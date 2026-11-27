@@ -1073,7 +1073,11 @@
               <span>${escapeHtml(ap.name)}</span>
               <span style="font-size:0.78rem;font-weight:400;color:var(--muted);">${escapeHtml(ap.notes || '')}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:4px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+              <label class="chip-toggle" style="padding:3px 8px;font-size:0.75rem;" title="一键开启或暂停该机场参与总订阅聚合">
+                <input type="checkbox" data-toggle-ap="${ap.id}" ${ap.enabled ? 'checked' : ''} />
+                <span>参与聚合</span>
+              </label>
               <button type="button" class="btn btn-gray btn-sm" style="padding:3px 7px;" data-act="up" data-id="${ap.id}" title="提高主力优先级">↑</button>
               <button type="button" class="btn btn-gray btn-sm" style="padding:3px 7px;" data-act="down" data-id="${ap.id}" title="降低优先级">↓</button>
               <span class="${pillCls}">${escapeHtml(pillText)}</span>
@@ -1257,6 +1261,26 @@
       } else {
         pwdInput.type = 'password';
         $('btn-toggle-pwd').textContent = '👁️';
+      }
+    });
+
+    $('airport-grid').addEventListener('change', async (e) => {
+      const chk = e.target.closest('input[data-toggle-ap]');
+      if (!chk) return;
+      const id = chk.dataset.toggleAp;
+      const ap = appState?.airports?.find((x) => x.id === id);
+      if (!ap) return;
+      chk.disabled = true;
+      try {
+        await fetch('/api/airport/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, enabled: chk.checked }),
+        });
+        showToast(chk.checked ? `已启用「${ap.name}」参与聚合` : `已暂停「${ap.name}」参与聚合`);
+        await refreshState();
+      } finally {
+        chk.disabled = false;
       }
     });
 
