@@ -1,0 +1,2764 @@
+import http from 'node:http';
+import https from 'node:https';
+import fs from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import crypto from 'node:crypto';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.SUB_PANEL_PORT || 25599);
+const DATA_DIR = path.join(__dirname, 'data');
+const CACHE_DIR = path.join(DATA_DIR, 'cache');
+const BACKUP_DIR = path.join(__dirname, 'backups');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const KEY_PATH = path.join(DATA_DIR, '.vault.key');
+const VAULT_PATH = path.join(DATA_DIR, 'vault.enc.json');
+const OUTPUT_YAML_PATH = path.join(DATA_DIR, 'aggregated-sub.yaml');
+
+const STARTUP_REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const STARTUP_REG_NAME = 'ClashSubFollowFlClash';
+
+const MAIN_SELECT_GROUP = '🚀 日常上网主选';
+const DAILY_FAST_GROUP = '⚡ 日常极速优选 (含港澳全节点)';
+const AI_MASTER_GROUP = '🤖 AI专属解锁 (隔离港澳锁区)';
+const GITHUB_GROUP = '🐙 GitHub高速直通';
+const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
+const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
+
+const REGION_DEFS = [
+  {
+    code: 'US',
+    groupName: '🇺🇸 美国测速组',
+    regex: /美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|凤凰城|波特兰|阿什本|华盛顿|🇺🇸|\bUS\b|\bUSA\b|United\s*States|Los\s*Angeles|San\s*Jose|Seattle|New\s*York/i,
+  },
+  {
+    code: 'SG',
+    groupName: '🇸🇬 新加坡测速组',
+    regex: /新加坡|狮城|坡县|🇸🇬|\bSG\b|\bSGP\b|Singapore/i,
+  },
+  {
+    code: 'JP',
+    groupName: '🇯🇵 日本测速组',
+    regex: /日本|东京|大阪|埼玉|名古屋|🇯🇵|\bJP\b|\bJPN\b|Japan|Tokyo|Osaka/i,
+  },
+  {
+    code: 'DE',
+    groupName: '🇩🇪 德国测速组',
+    regex: /德国|法兰克福|柏林|慕尼黑|🇩🇪|\bDE\b|\bDEU\b|Germany|Frankfurt/i,
+  },
+  {
+    code: 'TW',
+    groupName: '🇹🇼 台湾测速组',
+    regex: /台湾|台北|新北|彰化|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i,
+  },
+  {
+    code: 'KR',
+    groupName: '🇰🇷 韩国测速组',
+    regex: /韩国|首尔|春川|釜山|🇰🇷|\bKR\b|\bKOR\b|Korea|Seoul/i,
+  },
+  {
+    code: 'GB',
+    groupName: '🇬🇧 英国测速组',
+    regex: /英国|伦敦|曼彻斯特|🇬🇧|\bUK\b|\bGBR\b|United\s*Kingdom|London/i,
+  },
+  {
+    code: 'HK_MO',
+    groupName: '🇭🇰 港澳极速组 (AI已隔离)',
+    regex: /香港|港线|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|\bMAC\b|Hong\s*Kong|HongKong|Macau|Macao/i,
+  },
+];
+
+// 默认对 AI 隔离不可用的地区（香港、澳门、俄罗斯、白俄罗斯、中国大陆等锁区节点）
+const DEFAULT_AI_BLOCKED_REGEX_STR =
+  '香港|港线|澳门|🇭🇰|🇲🇴|\\bHK\\b|\\bHKG\\b|\\bMO\\b|Hong\\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\\bRU\\b|Russia|白俄罗斯|中国|回国|\\bCN\\b';
+
+// 全面拦截机场混入节点列表的“剩余流量/到期时间/发布页网址/价格广告/过滤提示”等假节点
+const INFO_NODE_REGEX =
+  /剩余流量|套餐到期|过期时间|距离下次重置|流量重置|官网|网址|发布页|地址页|备用地址|导航页|https?:\/\/|www\.|\.[a-z]{2,4}\/(?:[^\s]*)?|\.(?:com|xyz|top|cn|org|net|vip|cc|icu|club|site|ink)\b|更新订阅|重置订阅|过滤掉\s*\d+\s*条|失联|防失联|群组|频道|Telegram|TG群|客服|工单|通知|公告|邀请|返利|优惠码|\d+\s*元\s*\d+\s*[GT]B?|长期有效|套餐已到期/i;
+
+export const ROUTING_PRESETS = {
+  ai_dev: {
+    label: '🤖 AI 生产力优先 (美→新→日→德)',
+    regionOrder: ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW', 'OTHER'],
+    dailyRegionOrder: ['HK_MO', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB', 'OTHER'],
+    useAiIsolation: true,
+  },
+  streaming_fast: {
+    label: '🎬 流媒体与极速日常 (港澳→台→新→日→美)',
+    regionOrder: ['SG', 'JP', 'TW', 'US', 'KR', 'DE', 'GB', 'OTHER'],
+    dailyRegionOrder: ['HK_MO', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB', 'OTHER'],
+    useAiIsolation: true,
+  },
+  asia_gaming: {
+    label: '🎮 亚太低延迟模式 (日→韩→台→新→港澳)',
+    regionOrder: ['JP', 'KR', 'TW', 'SG', 'US', 'DE', 'GB', 'OTHER'],
+    dailyRegionOrder: ['JP', 'KR', 'TW', 'SG', 'HK_MO', 'US', 'DE', 'GB', 'OTHER'],
+    useAiIsolation: true,
+  },
+  custom: {
+    label: '🛠️ 自定义地区顺延顺序',
+    regionOrder: ['US', 'SG', 'JP', 'DE', 'TW', 'KR', 'GB', 'OTHER'],
+    dailyRegionOrder: ['HK_MO', 'SG', 'JP', 'US', 'DE', 'TW', 'KR', 'GB', 'OTHER'],
+    useAiIsolation: true,
+  },
+};
+
+export const ADBLOCK_SOURCES = {
+  awavenue: {
+    name: 'AWAvenue 秋风广告规则 (轻量低误杀·推荐)',
+    repo: 'https://github.com/TG-Twilight/AWAvenue-Ads-Rule',
+    url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Classical.yaml',
+    behavior: 'classical',
+    format: 'yaml',
+  },
+  anti_ad: {
+    name: 'anti-AD 综合去广告规则 (中文区高覆盖)',
+    repo: 'https://github.com/privacy-protection-tools/anti-AD',
+    url: 'https://anti-ad.net/clash.yaml',
+    behavior: 'domain',
+    format: 'yaml',
+  },
+  loyalsoldier: {
+    name: 'Loyalsoldier clash-rules reject (经典全量广告域)',
+    repo: 'https://github.com/Loyalsoldier/clash-rules',
+    url: 'https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/reject.txt',
+    behavior: 'domain',
+    format: 'yaml',
+  },
+  custom: {
+    name: '自定义导入规则源 (支持自定义名称与 URL)',
+    repo: '用户自定义来源',
+    url: '',
+    behavior: 'classical',
+    format: 'yaml',
+  },
+};
+
+function createDefaultState() {
+  return {
+    settings: {
+      userAgent: 'clash.meta',
+      // 覆盖 FlClash(7890), Clash Verge(7897), Karing(3067), Mihomo Party(7890/7891), v2rayN(10808)
+      localProxyPorts: [7890, 7897, 3067, 7891, 7892, 10808],
+      lanShare: {
+        enabled: false,
+        subToken: crypto.randomBytes(6).toString('hex'),
+      },
+      routing: {
+        mode: 'same_region',
+        preset: 'ai_dev',
+        regionOrder: ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW', 'OTHER'],
+        // 运营商/线路筛选: 'all'(全部) | 'tri_net'(仅三网/通用) | 'ct'(电信可用) | 'cu'(联通可用) | 'cm'(移动可用)
+        ispFilter: 'all',
+        useAiIsolation: true,
+        aiBlockedKeywords: '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU',
+        // 开关 1：过滤订阅里的广告/流量提示假节点（默认开启）
+        filterJunkNodes: true,
+        customFilterKeywords: '',
+        // 开关 2：代理层去广告分流 REJECT（默认关闭，支持知名开源规则源与用户自定义导入）
+        adBlock: {
+          enabled: false,
+          source: 'awavenue',
+          customName: '',
+          customUrl: '',
+          customBehavior: 'classical',
+        },
+        // 大文件下载专用分流区（自动路由 HuggingFace / GitHub Releases / Docker / Steam / 网盘等）
+        download: {
+          enabled: true,
+          preferLowRate: true,
+          preferredAirports: [],
+          preferredRegions: ['HK_MO', 'SG', 'JP'],
+          customDomains: '',
+        },
+        // 指定应用进程分流 (PROCESS-NAME, 配合 Mihomo find-process-mode: strict 精准接管指定 .exe / App)
+        appRouting: {
+          enabled: true,
+          aiApps: 'Cursor.exe, Antigravity.exe, Windsurf.exe, Claude.exe, ChatGPT.exe',
+          proxyApps: 'Telegram.exe, Discord.exe',
+          downloadApps: 'steam.exe, EpicGamesLauncher.exe, IDMan.exe, qbittorrent.exe, Motrix.exe',
+          directApps: 'WeChat.exe, Weixin.exe, QQ.exe, DingTalk.exe, baidunetdisk.exe',
+        },
+      },
+      autoSync: {
+        enabled: true,
+        intervalMinutes: 30,
+        syncOnClientStart: true,
+      },
+      autoFailover: {
+        enabled: true,
+        maxLatencyMs: 800,
+        timeoutMs: 3000,
+        urlTestIntervalSec: 60,
+        testUrl: 'http://www.gstatic.com/generate_204',
+      },
+      alerts: {
+        enabled: true,
+        expireWarnDays: 14,
+        lowTrafficPercent: 10,
+        subBrokenAlert: true,
+        notifiedMap: {},
+      },
+      mihomoApi: {
+        controllerUrl: 'http://127.0.0.1:9090',
+        secret: '',
+        dashboardUrl: 'https://metacubex.github.io/metacubexd/',
+      },
+    },
+    // GitHub 开源干净初始模板（无真实第三方机场硬编码）
+    airports: [
+      {
+        id: 'primary_a',
+        name: '主力机场A',
+        enabled: true,
+        priority: 1,
+        syncMode: 'auto_login',
+        panelUrls: [],
+        publishPageUrl: '',
+        email: '',
+        password: '',
+        manualSubUrl: '',
+        customExpireDate: '',
+        notes: '支持自动登录换链或仅订阅模式',
+        status: {},
+      },
+      {
+        id: 'backup_b',
+        name: '备用机场B',
+        enabled: true,
+        priority: 2,
+        syncMode: 'sub_only',
+        panelUrls: [],
+        publishPageUrl: '',
+        email: '',
+        password: '',
+        manualSubUrl: '',
+        customExpireDate: '',
+        notes: '仅订阅链接模式示例',
+        status: {},
+      },
+    ],
+    lastAggregation: {
+      time: '',
+      totalNodes: 0,
+      filteredJunkNodes: 0,
+      aiAvailableNodes: 0,
+      aiIsolatedNodes: 0,
+      activeAirports: 0,
+      regionStats: {},
+    },
+  };
+}
+
+// ==================== AES-256-GCM 本地加密保险箱 ====================
+
+function ensureDirs() {
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
+
+function getOrCreateMasterKey() {
+  ensureDirs();
+  if (fs.existsSync(KEY_PATH)) {
+    const hex = fs.readFileSync(KEY_PATH, 'utf8').trim();
+    if (hex.length === 64) return Buffer.from(hex, 'hex');
+  }
+  const key = crypto.randomBytes(32);
+  fs.writeFileSync(KEY_PATH, key.toString('hex'), { encoding: 'utf8' });
+  return key;
+}
+
+export function encryptObject(obj, keyBuf = getOrCreateMasterKey()) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', keyBuf, iv);
+  const plaintext = JSON.stringify(obj);
+  const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return {
+    v: 1,
+    alg: 'aes-256-gcm',
+    iv: iv.toString('base64'),
+    tag: tag.toString('base64'),
+    data: enc.toString('base64'),
+  };
+}
+
+export function decryptObject(payload, keyBuf = getOrCreateMasterKey()) {
+  const iv = Buffer.from(payload.iv, 'base64');
+  const tag = Buffer.from(payload.tag, 'base64');
+  const enc = Buffer.from(payload.data, 'base64');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, iv);
+  decipher.setAuthTag(tag);
+  const json = Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+  return JSON.parse(json);
+}
+
+function loadVault() {
+  ensureDirs();
+  if (!fs.existsSync(VAULT_PATH)) {
+    const init = createDefaultState();
+    saveVault(init);
+    return init;
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(VAULT_PATH, 'utf8'));
+    const dec = decryptObject(raw);
+    const def = createDefaultState();
+    const airports = (Array.isArray(dec.airports) ? dec.airports : def.airports).map((ap, idx) => ({
+      publishPageUrl: '',
+      priority: idx + 1,
+      syncMode: ap.manualSubUrl && !(ap.panelUrls?.length > 0 && ap.email && ap.password) ? 'sub_only' : 'auto',
+      ...ap,
+    }));
+    airports.sort((a, b) => Number(a.priority || 99) - Number(b.priority || 99));
+    return {
+      settings: {
+        ...def.settings,
+        ...(dec.settings || {}),
+        lanShare: { ...def.settings.lanShare, ...(dec.settings?.lanShare || {}) },
+        routing: {
+          ...def.settings.routing,
+          ...(dec.settings?.routing || {}),
+          adBlock: { ...def.settings.routing.adBlock, ...(dec.settings?.routing?.adBlock || {}) },
+          download: { ...def.settings.routing.download, ...(dec.settings?.routing?.download || {}) },
+          appRouting: { ...def.settings.routing.appRouting, ...(dec.settings?.routing?.appRouting || {}) },
+        },
+        autoSync: { ...def.settings.autoSync, ...(dec.settings?.autoSync || {}) },
+        autoFailover: { ...def.settings.autoFailover, ...(dec.settings?.autoFailover || {}) },
+        alerts: { ...def.settings.alerts, ...(dec.settings?.alerts || {}) },
+        mihomoApi: { ...def.settings.mihomoApi, ...(dec.settings?.mihomoApi || {}) },
+      },
+      airports,
+      lastAggregation: { ...def.lastAggregation, ...(dec.lastAggregation || {}) },
+    };
+  } catch (err) {
+    console.error('[Vault] 解密失败，回退默认状态:', err.message);
+    return createDefaultState();
+  }
+}
+
+function saveVault(state) {
+  ensureDirs();
+  const payload = encryptObject(state);
+  fs.writeFileSync(VAULT_PATH, JSON.stringify(payload, null, 2), 'utf8');
+}
+
+// ==================== 日志与通用工具 ====================
+
+const runtimeLogs = [];
+function pushLog(msg) {
+  const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  const line = `[${ts}] ${msg}`;
+  runtimeLogs.push(line);
+  if (runtimeLogs.length > 260) runtimeLogs.shift();
+  console.log(line);
+  return line;
+}
+
+function normalizeOrigin(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(s)) return '';
+  try {
+    return new URL(s).origin;
+  } catch {
+    return s.replace(/\/+$/, '');
+  }
+}
+
+function maskEmail(email) {
+  if (!email) return '';
+  const at = email.indexOf('@');
+  if (at <= 1) return '***' + email.slice(Math.max(0, at));
+  if (at <= 3) return email[0] + '***' + email.slice(at);
+  return email.slice(0, 2) + '***' + email.slice(at - 1);
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 ** 4) return (n / 1024 ** 4).toFixed(2) + ' TB';
+  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + ' GB';
+  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(2) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(2) + ' KB';
+  return `${Math.round(n)} B`;
+}
+
+export function evaluateAirportQuota(userInfoHeader, customExpireDate = '', warnDays = 14, lowTrafficPct = 10) {
+  const map = {};
+  if (userInfoHeader) {
+    for (const part of String(userInfoHeader).split(';')) {
+      const [k, v] = part.split('=').map((s) => (s || '').trim());
+      if (k && v !== undefined) map[k.toLowerCase()] = v;
+    }
+  }
+  const upload = Number(map.upload || 0);
+  const download = Number(map.download || 0);
+  const total = Number(map.total || 0);
+  const used = upload + download;
+  const remain = total > 0 ? Math.max(0, total - used) : null;
+  const usedPercent = total > 0 ? Math.min(100, Math.round((used / total) * 1000) / 10) : 0;
+
+  let expireMs = Number(map.expire || 0) > 0 ? Number(map.expire) * 1000 : 0;
+  if (!expireMs && customExpireDate) {
+    const parsed = Date.parse(`${customExpireDate}T23:59:59`);
+    if (!Number.isNaN(parsed)) expireMs = parsed;
+  }
+
+  let daysLeft = null;
+  let expireDateStr = '';
+  if (expireMs > 0) {
+    daysLeft = Math.ceil((expireMs - Date.now()) / (24 * 3600 * 1000));
+    expireDateStr = new Date(expireMs).toISOString().slice(0, 10);
+  }
+
+  const isExpired = daysLeft !== null && daysLeft <= 0;
+  const isExhausted = total > 0 && remain <= 0;
+  const isExpiringSoon = !isExpired && daysLeft !== null && daysLeft <= warnDays;
+  const isLowTraffic = !isExhausted && total > 0 && (remain / total) * 100 <= lowTrafficPct;
+
+  return {
+    upload,
+    download,
+    used,
+    total,
+    remain,
+    usedPercent,
+    trafficText: total > 0 ? `${formatBytes(used)} / ${formatBytes(total)} (剩 ${formatBytes(remain)})` : '不限/未知流量',
+    expireDateStr,
+    daysLeft,
+    isExpired,
+    isExhausted,
+    isExpiringSoon,
+    isLowTraffic,
+  };
+}
+
+// ==================== Windows 系统通知气泡 ====================
+
+function sendWindowsNotification(title, message) {
+  return new Promise((resolve) => {
+    const safeTitle = String(title).replace(/'/g, "''");
+    const safeMsg = String(message).replace(/'/g, "''");
+    const ps = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$n = New-Object System.Windows.Forms.NotifyIcon
+$n.Icon = [System.Drawing.SystemIcons]::Warning
+$n.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Warning
+$n.BalloonTipTitle = '${safeTitle}'
+$n.BalloonTipText = '${safeMsg}'
+$n.Visible = $true
+$n.ShowBalloonTip(8000)
+Start-Sleep -Milliseconds 1500
+$n.Dispose()
+`;
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 8000 }, () => {
+      resolve(true);
+    });
+  });
+}
+
+async function checkAndTriggerAlerts(state) {
+  if (!state.settings.alerts?.enabled) return [];
+  const warnDays = Number(state.settings.alerts.expireWarnDays || 14);
+  const lowPct = Number(state.settings.alerts.lowTrafficPercent || 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const activeWarnings = [];
+  let stateChanged = false;
+
+  for (const ap of state.airports) {
+    if (!ap.enabled) continue;
+    const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, warnDays, lowPct);
+    let warnMsg = '';
+    let level = '';
+
+    if (q.isExpired) {
+      level = 'danger';
+      warnMsg = `「${ap.name}」已到期 (${q.expireDateStr})，已自动剔除其失效节点。`;
+    } else if (q.isExhausted) {
+      level = 'danger';
+      warnMsg = `「${ap.name}」套餐流量已耗尽，已自动剔除其节点。`;
+    } else if (ap.status?.ok === false && ap.status?.error && state.settings.alerts.subBrokenAlert !== false) {
+      level = 'danger';
+      warnMsg = `「${ap.name}」订阅链接或同步不可用 (${ap.status.error})，请检查或更新订阅链接！`;
+    } else if (q.isExpiringSoon) {
+      level = 'warn';
+      warnMsg = `「${ap.name}」还有 ${q.daysLeft} 天到期 (${q.expireDateStr})，${q.trafficText}，请留意续费或消耗！`;
+    } else if (q.isLowTraffic) {
+      level = 'warn';
+      warnMsg = `「${ap.name}」剩余流量不足 (${q.trafficText})，请留意补充！`;
+    }
+
+    if (warnMsg) {
+      activeWarnings.push({ airportId: ap.id, airportName: ap.name, level, message: warnMsg });
+      const notifyKey = `${ap.id}:${level}`;
+      if (state.settings.alerts.notifiedMap?.[notifyKey] !== today) {
+        state.settings.alerts.notifiedMap = state.settings.alerts.notifiedMap || {};
+        state.settings.alerts.notifiedMap[notifyKey] = today;
+        stateChanged = true;
+        pushLog(`🔔 [提醒] ${warnMsg}`);
+        sendWindowsNotification('机场管家 · 到期与流量提醒', warnMsg).catch(() => {});
+      }
+    }
+  }
+
+  if (stateChanged) saveVault(state);
+  return activeWarnings;
+}
+
+// ==================== 网络请求与本地代理双通道回退 ====================
+
+function checkPortOpen(port, host = '127.0.0.1', timeoutMs = 250) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let settled = false;
+    const done = (ok) => {
+      if (!settled) {
+        settled = true;
+        socket.destroy();
+        resolve(ok);
+      }
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => done(true));
+    socket.once('timeout', () => done(false));
+    socket.once('error', () => done(false));
+    socket.connect(port, host);
+  });
+}
+
+async function detectActiveProxyPort(ports) {
+  for (const port of ports || [7890, 7897, 7891, 7892, 10808]) {
+    if (await checkPortOpen(port)) return port;
+  }
+  return null;
+}
+
+function detectClashProcess() {
+  return new Promise((resolve) => {
+    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 }, (err, stdout) => {
+      if (err || !stdout) return resolve([]);
+      const results = [];
+      for (const line of stdout.split(/\r?\n/)) {
+        const m = line.match(/^"([^"]+)","(\d+)"/);
+        if (!m) continue;
+        const name = m[1].replace(/\.exe$/i, '');
+        // 兼容 Karing, Clash Verge Rev, FlClash, Mihomo Party, Clash Nyanpasu, v2rayN, sing-box
+        if (/^(karing|karingService|clash-verge|FlClashCore|FlClash|mihomo-party|clash-nyanpasu|mihomo|v2rayN|sing-box|clash)$/i.test(name)) {
+          results.push({ ProcessName: name, Id: Number(m[2]) });
+        }
+      }
+      resolve(results.slice(0, 5));
+    });
+  });
+}
+
+function detectRunningUserApps() {
+  return new Promise((resolve) => {
+    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 }, (err, stdout) => {
+      if (err || !stdout) return resolve([]);
+      const ignoreSys =
+        /^(svchost|conhost|csrss|wininit|winlogon|services|lsass|smss|fontdrvhost|dwm|explorer|RuntimeBroker|SearchHost|StartMenuExperienceHost|ShellExperienceHost|sihost|taskhostw|ctfmon|dllhost|WmiPrvSE|spoolsv|audiodg|System|Registry|Idle|Memory Compression|SecurityHealthService|MsMpEng|NisSrv|powershell|pwsh|cmd|tasklist|node|wscript|FlClash|FlClashCore|FlClashHelperService|clash-verge|karing|karingService|mihomo)\.exe$/i;
+      const seen = new Set();
+      for (const line of stdout.split(/\r?\n/)) {
+        const m = line.match(/^"([^"]+\.exe)"/i);
+        if (!m) continue;
+        const exe = m[1];
+        if (ignoreSys.test(exe)) continue;
+        seen.add(exe);
+      }
+      resolve([...seen].sort((a, b) => a.localeCompare(b)).slice(0, 45));
+    });
+  });
+}
+
+function getLanIpv4() {
+  try {
+    const nets = os.networkInterfaces();
+    for (const items of Object.values(nets)) {
+      for (const netInfo of items || []) {
+        if (
+          netInfo.family === 'IPv4' &&
+          !netInfo.internal &&
+          !netInfo.address.startsWith('198.18.') &&
+          !netInfo.address.startsWith('169.254.')
+        ) {
+          return netInfo.address;
+        }
+      }
+    }
+  } catch {}
+  return '';
+}
+
+function collectResponse(res, resolve, reject) {
+  const chunks = [];
+  res.on('data', (c) => chunks.push(c));
+  res.on('end', () => {
+    const body = Buffer.concat(chunks).toString('utf8');
+    const rawSetCookie = res.headers?.['set-cookie'] || [];
+    const headers = {};
+    for (const [k, v] of Object.entries(res.headers || {})) {
+      headers[k.toLowerCase()] = Array.isArray(v) ? v.join('; ') : String(v ?? '');
+    }
+    resolve({ status: res.statusCode || 0, headers, rawSetCookie, body });
+  });
+  res.on('error', reject);
+}
+
+function requestViaProxy(targetUrl, options = {}, proxyPort) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(targetUrl);
+    const isHttps = u.protocol === 'https:';
+    const targetPort = Number(u.port || (isHttps ? 443 : 80));
+    const timeoutMs = options.timeoutMs || 20000;
+
+    if (!isHttps) {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port: proxyPort,
+          method: options.method || 'GET',
+          path: targetUrl,
+          headers: { ...(options.headers || {}), Host: u.host },
+          timeout: timeoutMs,
+        },
+        (res) => collectResponse(res, resolve, reject)
+      );
+      req.on('error', reject);
+      req.on('timeout', () => req.destroy(new Error('代理请求超时')));
+      if (options.body) req.write(options.body);
+      req.end();
+      return;
+    }
+
+    const connectReq = http.request({
+      host: '127.0.0.1',
+      port: proxyPort,
+      method: 'CONNECT',
+      path: `${u.hostname}:${targetPort}`,
+      timeout: timeoutMs,
+    });
+
+    connectReq.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy();
+        return reject(new Error(`代理 CONNECT 失败: HTTP ${res.statusCode}`));
+      }
+      const tlsReq = https.request(
+        {
+          host: u.hostname,
+          port: targetPort,
+          socket,
+          servername: u.hostname,
+          method: options.method || 'GET',
+          path: u.pathname + u.search,
+          headers: { ...(options.headers || {}), Host: u.host },
+          timeout: timeoutMs,
+        },
+        (tlsRes) => collectResponse(tlsRes, resolve, reject)
+      );
+      tlsReq.on('error', reject);
+      tlsReq.on('timeout', () => tlsReq.destroy(new Error('代理 HTTPS 超时')));
+      if (options.body) tlsReq.write(options.body);
+      tlsReq.end();
+    });
+
+    connectReq.on('error', reject);
+    connectReq.on('timeout', () => connectReq.destroy(new Error('连接本地代理超时')));
+    connectReq.end();
+  });
+}
+
+async function smartFetch(targetUrl, options = {}, proxyPorts = [], log = () => {}) {
+  const method = options.method || 'GET';
+  const headers = options.headers || {};
+  const body = options.body;
+  const timeoutMs = options.timeoutMs || 16000;
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch(targetUrl, {
+      method,
+      headers,
+      body,
+      redirect: options.redirect || 'follow',
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    const text = await res.text();
+    const hdrs = {};
+    res.headers.forEach((v, k) => {
+      hdrs[k.toLowerCase()] = v;
+    });
+    const rawSetCookie = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+    return { status: res.status, headers: hdrs, rawSetCookie, body: text, via: 'direct' };
+  } catch (directErr) {
+    const proxyPort = await detectActiveProxyPort(proxyPorts);
+    if (!proxyPort) throw new Error(`直连失败 (${directErr.message})，且无可用本地代理`);
+    log(`直连受阻，自动走本机代理 127.0.0.1:${proxyPort} 重试...`);
+    let currentUrl = targetUrl;
+    for (let hop = 0; hop < 5; hop++) {
+      const res = await requestViaProxy(
+        currentUrl,
+        { method: hop === 0 ? method : 'GET', headers, body: hop === 0 ? body : undefined, timeoutMs },
+        proxyPort
+      );
+      if (options.redirect !== 'manual' && res.status >= 300 && res.status < 400 && res.headers.location) {
+        currentUrl = new URL(res.headers.location, currentUrl).toString();
+        continue;
+      }
+      return { ...res, via: `proxy:${proxyPort}` };
+    }
+    throw new Error('代理重定向次数过多');
+  }
+}
+
+// ==================== 强化版：域名轮询 + 发布页自动嗅探 + 多协议登录模块 ====================
+
+/**
+ * 从机场“防失联发布页/导航页”自动嗅探候选新面板域名
+ */
+export async function discoverDomainsFromPublishPage(publishPageUrl, proxyPorts = [], log = () => {}) {
+  const cleanUrl = String(publishPageUrl || '').trim();
+  if (!/^https?:\/\//i.test(cleanUrl)) return [];
+  log(`正在从防失联发布页嗅探最新可用域名: ${cleanUrl}`);
+  try {
+    const res = await smartFetch(
+      cleanUrl,
+      {
+        method: 'GET',
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        timeoutMs: 12000,
+      },
+      proxyPorts,
+      log
+    );
+    if (res.status < 200 || res.status >= 400) return [];
+
+    const matches = res.body.match(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::\d+)?/g) || [];
+    const ignoreHosts = /github\.com|google\.com|t\.me|telegram\.org|jsdelivr\.net|cloudflare\.com|w3\.org|twitter\.com|x\.com/i;
+    const pubOrigin = normalizeOrigin(cleanUrl);
+    const candidates = [];
+    for (const raw of matches) {
+      const origin = normalizeOrigin(raw);
+      if (origin && origin !== pubOrigin && !ignoreHosts.test(origin) && !candidates.includes(origin)) {
+        candidates.push(origin);
+      }
+    }
+    if (candidates.length > 0) {
+      log(`发布页嗅探到 ${candidates.length} 个候选域名: ${candidates.slice(0, 5).join(', ')}`);
+    }
+    return candidates.slice(0, 8);
+  } catch (err) {
+    log(`⚠ 发布页访问失败: ${err.message}`);
+    return [];
+  }
+}
+
+/**
+ * 并发诊断某机场配置的所有主备域名连通性、面板协议类型与验证码状态
+ */
+export async function diagnoseAirportDomains(airport, proxyPorts = []) {
+  const domains = [...new Set((airport.panelUrls || []).map(normalizeOrigin).filter(Boolean))];
+  if (airport.publishPageUrl) {
+    const discovered = await discoverDomainsFromPublishPage(airport.publishPageUrl, proxyPorts);
+    for (const d of discovered) {
+      if (!domains.includes(d)) domains.push(d);
+    }
+  }
+
+  const results = await Promise.all(
+    domains.map(async (domain) => {
+      const t0 = Date.now();
+      try {
+        // 1. 探测 V2Board / Xboard 标准配置接口
+        const r = await smartFetch(
+          `${domain}/api/v1/guest/comm/config`,
+          {
+            method: 'GET',
+            headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+            timeoutMs: 8000,
+          },
+          proxyPorts
+        );
+        const latencyMs = Date.now() - t0;
+        if (r.status === 403 && /just a moment|cf-challenge|turnstile|captcha/i.test(r.body)) {
+          return { domain, ok: false, panelType: 'Cloudflare人机拦截', latencyMs, via: r.via, captcha: true };
+        }
+        try {
+          const j = JSON.parse(r.body);
+          if (j && typeof j === 'object' && j.data) {
+            const captcha = Boolean(j.data.is_recaptcha);
+            return {
+              domain,
+              ok: true,
+              panelType: 'V2Board/Xboard',
+              latencyMs,
+              via: r.via,
+              captcha,
+              appUrl: j.data.app_url || '',
+            };
+          }
+        } catch {}
+
+        // 2. 探测 SSPanel-UIM 登录页
+        const sp = await smartFetch(
+          `${domain}/auth/login`,
+          { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0' }, timeoutMs: 8000 },
+          proxyPorts
+        );
+        if (sp.status === 200 && /passwd|email|auth\/login/i.test(sp.body)) {
+          return {
+            domain,
+            ok: true,
+            panelType: 'SSPanel-UIM',
+            latencyMs: Date.now() - t0,
+            via: sp.via,
+            captcha: /geetest|recaptcha|turnstile/i.test(sp.body),
+          };
+        }
+        return { domain, ok: false, panelType: `未知响应 (HTTP ${r.status})`, latencyMs, via: r.via, captcha: false };
+      } catch (err) {
+        return { domain, ok: false, panelType: `连接失败 (${err.message})`, latencyMs: Date.now() - t0, via: 'none' };
+      }
+    })
+  );
+
+  return results;
+}
+
+/**
+ * 探测前后端分离面板（如 EZ-Theme 主题等）在前端 JS 中配置的独立 API 域名，并检测是否开启了人机验证
+ */
+async function resolveSeparatedApiOrigin(frontendOrigin, proxyPorts) {
+  try {
+    const htmlRes = await smartFetch(
+      frontendOrigin,
+      { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0' }, timeoutMs: 8000 },
+      proxyPorts
+    );
+    if (htmlRes.status !== 200) return null;
+
+    // 匹配 index.js 中 chunk 映射（如 EZ-Theme 配置文件）
+    const indexMatch = htmlRes.body.match(/src=["']([^"']*index\.[a-f0-9]+\.js)["']/i);
+    if (indexMatch) {
+      const idxUrl = new URL(indexMatch[1], frontendOrigin + '/').toString();
+      const idxRes = await smartFetch(idxUrl, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeoutMs: 8000 }, proxyPorts);
+      // 查找配置 chunk id
+      const chunkMapMatch = idxRes.body.match(/t\.e\((\d+)\).*?EZ_CONFIG/);
+      const hashMapMatch = idxRes.body.match(/\{([0-9:"a-f,]+)\}\[e\]\+"\.js"/);
+      if (chunkMapMatch && hashMapMatch) {
+        const cid = chunkMapMatch[1];
+        const hashPair = hashMapMatch[1].match(new RegExp(`\\b${cid}:"([a-f0-9]+)"`));
+        if (hashPair) {
+          const cfgUrl = new URL(`static/js/${cid}.${hashPair[1]}.js`, frontendOrigin + '/').toString();
+          const cfgRes = await smartFetch(cfgUrl, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeoutMs: 8000 }, proxyPorts);
+          const apiMatch = cfgRes.body.match(/staticBaseUrl:\s*\[\s*["'](https?:\/\/[^"']+)["']/);
+          if (apiMatch) {
+            return normalizeOrigin(apiMatch[1]);
+          }
+        }
+      }
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * 尝试在单个域名执行 V2Board/Xboard 登录（兼容前后端分离 API 发现、人机验证诚实检测、JSON/Form 与 Bearer/裸 auth_data）
+ */
+async function tryV2BoardOnDomain(domain, email, password, proxyPorts, log, resetSubToken) {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  let apiBase = domain;
+
+  // 先检查 guest/comm/config 确认是否直通 V2Board 或前后端分离，以及是否开启强制验证码
+  const probeConfig = async (originUrl) => {
+    try {
+      const r = await smartFetch(
+        `${originUrl}/api/v1/guest/comm/config`,
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json', 'User-Agent': ua, 'Content-Lengths': 'e3b0c44298fc1c149afbf4c8996fb924' },
+          timeoutMs: 8000,
+        },
+        proxyPorts
+      );
+      if (r.status === 200) {
+        const j = JSON.parse(r.body);
+        if (j?.data) return { ok: true, isRecaptcha: Boolean(j.data.is_recaptcha) };
+      }
+    } catch {}
+    return { ok: false, isRecaptcha: false };
+  };
+
+  let cfgCheck = await probeConfig(apiBase);
+  if (!cfgCheck.ok) {
+    const separatedOrigin = await resolveSeparatedApiOrigin(domain, proxyPorts);
+    if (separatedOrigin && separatedOrigin !== domain) {
+      log(`识别到前后端分离架构，定位后端接口: ${separatedOrigin}`);
+      apiBase = separatedOrigin;
+      cfgCheck = await probeConfig(apiBase);
+    }
+  }
+
+  if (cfgCheck.isRecaptcha) {
+    throw new Error(
+      '该机场登录启用了人机验证(Turnstile/reCAPTCHA)，账号密码已安全加密保存在保险箱；请在「编辑」中粘贴一次它的「当前订阅 URL」即可自动聚合！'
+    );
+  }
+
+  let loginRes = await smartFetch(
+    `${apiBase}/api/v1/passport/auth/login`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': ua,
+        'Content-Lengths': 'e3b0c44298fc1c149afbf4c8996fb924',
+      },
+      body: JSON.stringify({ email, password }),
+      timeoutMs: 14000,
+    },
+    proxyPorts,
+    log
+  );
+
+  // 部分魔改 Xboard 仅接受 x-www-form-urlencoded
+  if (loginRes.status === 422 || loginRes.status === 400) {
+    const formBody = new URLSearchParams({ email, password }).toString();
+    const retryForm = await smartFetch(
+      `${apiBase}/api/v1/passport/auth/login`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': ua },
+        body: formBody,
+        timeoutMs: 14000,
+      },
+      proxyPorts,
+      log
+    );
+    if (retryForm.status === 200) loginRes = retryForm;
+  }
+
+  if (
+    loginRes.status === 403 &&
+    /just a moment|cf-challenge|turnstile|captcha|verify you are human/i.test(loginRes.body)
+  ) {
+    throw new Error('开启了 Cloudflare 人机验证，请在编辑框粘贴一次「当前订阅 URL」直接聚合');
+  }
+
+  if (loginRes.status === 404) {
+    if (/_next\/static/.test(loginRes.body)) {
+      throw new Error(
+        '该机场采用前端分离与人机验证保护，账号密码已为您加密保存在保险箱；请在「编辑」中粘贴一次它的「当前订阅 URL」即可自动聚合！'
+      );
+    }
+    return null; // 交由 SSPanel 协议继续尝试
+  }
+
+  let loginJson;
+  try {
+    loginJson = JSON.parse(loginRes.body);
+  } catch {
+    return null;
+  }
+
+  if (loginRes.status !== 200 || !loginJson?.data) {
+    const msg = loginJson?.message || `登录返回 HTTP ${loginRes.status}`;
+    if (/captcha|验证|turnstile|recaptcha/i.test(msg)) {
+      throw new Error(`该机场登录需人机验证 (${msg})，请在「编辑」中粘贴一次「当前订阅 URL」即可自动聚合`);
+    }
+    throw new Error(msg);
+  }
+
+  const rawAuth = loginJson.data.auth_data || loginJson.data.token;
+  if (!rawAuth) throw new Error('登录响应未包含 auth_data / token');
+
+  const fetchWithAuth = async (apiPath) => {
+    let r = await smartFetch(
+      `${apiBase}${apiPath}`,
+      { method: 'GET', headers: { Authorization: rawAuth, Accept: 'application/json', 'User-Agent': ua }, timeoutMs: 14000 },
+      proxyPorts,
+      log
+    );
+    if (r.status === 401 || r.status === 403) {
+      const altAuth = rawAuth.startsWith('Bearer ') ? rawAuth.slice(7) : `Bearer ${rawAuth}`;
+      r = await smartFetch(
+        `${apiBase}${apiPath}`,
+        { method: 'GET', headers: { Authorization: altAuth, Accept: 'application/json', 'User-Agent': ua }, timeoutMs: 14000 },
+        proxyPorts,
+        log
+      );
+    }
+    return r;
+  };
+
+  if (resetSubToken) {
+    log(`正在向 ${apiBase} 请求重置订阅 Token (resetSecurity)...`);
+    const resetRes = await fetchWithAuth('/api/v1/user/resetSecurity');
+    if (resetRes.status >= 200 && resetRes.status < 300) {
+      log(`订阅 Token 重置成功！正在获取全新链接...`);
+    }
+  }
+
+  const subRes = await fetchWithAuth('/api/v1/user/getSubscribe');
+  const subJson = JSON.parse(subRes.body);
+  const subscribeUrl = subJson?.data?.subscribe_url;
+  if (!subscribeUrl) throw new Error('getSubscribe 未返回 subscribe_url');
+
+  let panelUserInfo = '';
+  if (subJson.data.transfer_enable !== undefined) {
+    const u = subJson.data.u || 0;
+    const d = subJson.data.d || 0;
+    const total = subJson.data.transfer_enable || 0;
+    const exp = subJson.data.expired_at || 0;
+    panelUserInfo = `upload=${u}; download=${d}; total=${total}; expire=${exp}`;
+  }
+
+  return { subscribeUrl, panelUserInfo, matchedDomain: domain, protocol: 'V2Board/Xboard' };
+}
+
+/**
+ * 尝试在单个域名执行 SSPanel-UIM 登录并提取 Clash 订阅链接
+ */
+async function trySSPanelOnDomain(domain, email, password, proxyPorts, log) {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  const formBody = new URLSearchParams({ email, passwd: password, remember_me: 'on' }).toString();
+  const loginRes = await smartFetch(
+    `${domain}/auth/login`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+        'User-Agent': ua,
+      },
+      body: formBody,
+      timeoutMs: 14000,
+    },
+    proxyPorts,
+    log
+  );
+
+  let j;
+  try {
+    j = JSON.parse(loginRes.body);
+  } catch {
+    return null;
+  }
+  if (j.ret !== 1) {
+    throw new Error(j.msg || 'SSPanel 账号或密码错误');
+  }
+
+  const cookies = (loginRes.rawSetCookie || [])
+    .map((c) => c.split(';')[0])
+    .filter(Boolean)
+    .join('; ');
+  if (!cookies) throw new Error('SSPanel 登录未返回 Session Cookie');
+
+  const userRes = await smartFetch(
+    `${domain}/user`,
+    { method: 'GET', headers: { Cookie: cookies, 'User-Agent': ua }, timeoutMs: 14000 },
+    proxyPorts,
+    log
+  );
+
+  // 匹配 SSPanel 页面中的 Clash 订阅链接 (?clash=1 或 ?sub=3 或 /link/xxxx)
+  const clashMatch =
+    userRes.body.match(/https?:\/\/[^\s"'<>]+\/link\/[^\s"'<>]+[?&](?:clash=1|sub=3)[^\s"'<>]*/i) ||
+    userRes.body.match(/https?:\/\/[^\s"'<>]+\/link\/[a-zA-Z0-9]+/i);
+  if (!clashMatch) {
+    throw new Error('SSPanel 登录成功但未能在 /user 页解析出订阅链接');
+  }
+  let subUrl = clashMatch[0].replace(/&amp;/g, '&');
+  if (!/[?&](clash=1|sub=)/i.test(subUrl)) {
+    subUrl += (subUrl.includes('?') ? '&' : '?') + 'clash=1';
+  }
+  return { subscribeUrl: subUrl, panelUserInfo: '', matchedDomain: domain, protocol: 'SSPanel-UIM' };
+}
+
+/**
+ * 统一域名轮询 + 发布页嗅探兜底 + 最优域名自动置顶登录器
+ */
+async function authenticateAndGetSub(airport, proxyPorts, log, { resetSubToken = false } = {}) {
+  let domains = [...new Set((airport.panelUrls || []).map(normalizeOrigin).filter(Boolean))];
+
+  if (domains.length === 0 && airport.publishPageUrl) {
+    domains = await discoverDomainsFromPublishPage(airport.publishPageUrl, proxyPorts, log);
+    if (domains.length > 0) airport.panelUrls = domains;
+  }
+
+  if (domains.length === 0) {
+    throw new Error(`「${airport.name}」未配置官网域名或发布页`);
+  }
+  if (!airport.email || !airport.password) {
+    throw new Error(`「${airport.name}」未填写邮箱或密码`);
+  }
+
+  const attemptList = async (domainList) => {
+    let lastErr = '所有域名均未能成功登录';
+    for (const domain of domainList) {
+      log(`[${airport.name}] 轮询尝试域名: ${domain}`);
+      try {
+        const v2 = await tryV2BoardOnDomain(domain, airport.email, airport.password, proxyPorts, log, resetSubToken);
+        if (v2) {
+          // 将成功登录的域名自动置顶（LRU 记忆最优域名）
+          airport.panelUrls = [domain, ...domainList.filter((d) => d !== domain)];
+          log(`[${airport.name}] 登录成功 (${v2.protocol} · ${domain})！已置顶该可用域名。`);
+          return v2;
+        }
+        const sp = await trySSPanelOnDomain(domain, airport.email, airport.password, proxyPorts, log);
+        if (sp) {
+          airport.panelUrls = [domain, ...domainList.filter((d) => d !== domain)];
+          log(`[${airport.name}] 登录成功 (${sp.protocol} · ${domain})！已置顶该可用域名。`);
+          return sp;
+        }
+        lastErr = `${domain} 未识别为支持的面板协议`;
+      } catch (err) {
+        lastErr = `${domain}: ${err.message}`;
+        log(`⚠ [${airport.name}] ${lastErr}`);
+      }
+    }
+    throw new Error(lastErr);
+  };
+
+  try {
+    return await attemptList(domains);
+  } catch (firstErr) {
+    // 如果现有主备域名全部失败且配置了“防失联发布页”，自动去发布页抓取新域名再战一轮！
+    if (airport.publishPageUrl) {
+      const discovered = await discoverDomainsFromPublishPage(airport.publishPageUrl, proxyPorts, log);
+      const fresh = discovered.filter((d) => !domains.includes(d));
+      if (fresh.length > 0) {
+        const merged = [...fresh, ...domains];
+        airport.panelUrls = merged;
+        return await attemptList(fresh);
+      }
+    }
+    throw firstErr;
+  }
+}
+
+// ==================== 多机场 YAML 提取 + 机场优先级/混排 + AI 港澳隔离双轨引擎 ====================
+
+export function isJunkInfoNode(rawName, extraFilterRegex = null) {
+  if (!rawName) return true;
+  if (INFO_NODE_REGEX.test(rawName)) return true;
+  if (extraFilterRegex && extraFilterRegex.test(rawName)) return true;
+  return false;
+}
+
+/**
+ * 运营商 / 三网与单网筛选引擎：
+ * - 'all'     : 全部线路不限
+ * - 'tri_net' : 仅三网与未限制单网的通用线路（自动过滤明确标注了单网/双网的节点，如仅移动、CMCU、电信联通）
+ * - 'ct'      : 中国电信可用（三网 + 通用 + 含电信/CT/CN2）
+ * - 'cu'      : 中国联通可用（三网 + 通用 + 含联通/CU/9929）
+ * - 'cm'      : 中国移动可用（三网 + 通用 + 含移动/CM/CMI）
+ */
+export function matchesIspFilter(rawName, ispFilter = 'all') {
+  const mode = String(ispFilter || 'all').toLowerCase();
+  if (mode === 'all') return true;
+  const s = String(rawName || '');
+
+  const isTriExplicit = /三网|全网|三线|CTCUCM|CMCTCU|CUCMCT/i.test(s);
+  const hasCT = /电信|CN2|GIA|\bCT\b|CTCU|CMCT|CTCM/i.test(s);
+  const hasCU = /联通|9929|AS9929|\bCU\b|CMCU|CTCU|CUCM/i.test(s);
+  const hasCM = /移动|CMI|CMIN2|\bCM\b|CMCU|CMCT|CTCM/i.test(s);
+
+  const isAllThree = isTriExplicit || (hasCT && hasCU && hasCM);
+  const hasAnyCarrierTag = isAllThree || hasCT || hasCU || hasCM;
+
+  if (isAllThree) return true;
+  if (!hasAnyCarrierTag) return true; // 未标注运营商限制的通用节点保留
+
+  if (mode === 'tri_net') return false; // 仅三网模式：剔除单网/双网受限节点
+  if (mode === 'ct') return hasCT;
+  if (mode === 'cu') return hasCU;
+  if (mode === 'cm') return hasCM;
+  return true;
+}
+
+export function extractAndPrefixProxyBlocks(
+  yamlContent,
+  airportTag,
+  usedGlobalNames = new Set(),
+  extraFilterRegex = null,
+  ispFilter = 'all',
+  filterJunkNodes = true
+) {
+  const lines = yamlContent.split(/\r?\n/);
+  let inProxies = false;
+  let itemIndent = null;
+  const rawItems = [];
+  let currentItem = null;
+
+  for (const line of lines) {
+    if (/^proxies\s*:\s*(#.*)?$/.test(line)) {
+      inProxies = true;
+      continue;
+    }
+    if (inProxies && /^[a-zA-Z0-9_-]+\s*:/.test(line)) {
+      if (currentItem) rawItems.push(currentItem);
+      currentItem = null;
+      inProxies = false;
+      break;
+    }
+    if (!inProxies) continue;
+    if (/^\s*(#.*)?$/.test(line)) continue;
+
+    const dashMatch = line.match(/^(\s*)-\s+(.*)$/);
+    if (dashMatch) {
+      const indent = dashMatch[1].length;
+      if (itemIndent === null || indent <= itemIndent) {
+        itemIndent = indent;
+        if (currentItem) rawItems.push(currentItem);
+        currentItem = [line];
+        continue;
+      }
+    }
+    if (currentItem) currentItem.push(line);
+  }
+  if (currentItem) rawItems.push(currentItem);
+
+  const parsedNodes = [];
+  for (const itemLines of rawItems) {
+    const first = itemLines[0];
+    const isFlow = /^\s*-\s*\{/.test(first);
+    let rawName = '';
+
+    if (isFlow) {
+      const m = first.match(/\bname\s*:\s*(?:"([^"]+)"|'([^']+)'|([^,}]+))/);
+      if (m) rawName = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+    } else {
+      for (const l of itemLines) {
+        const m = l.match(/^\s*-?\s*name\s*:\s*(?:"([^"]+)"|'([^']+)'|([^#\r\n]+))/);
+        if (m) {
+          rawName = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+          break;
+        }
+      }
+    }
+
+    if (!rawName) continue;
+    if (filterJunkNodes && isJunkInfoNode(rawName, extraFilterRegex)) continue;
+    if (!matchesIspFilter(rawName, ispFilter)) continue;
+
+    const cleanRaw = rawName.replace(/^\[[^\]]+\]\s*/, '');
+    let finalName = `[${airportTag}] ${cleanRaw}`;
+    let seq = 2;
+    while (usedGlobalNames.has(finalName)) {
+      finalName = `[${airportTag}] ${cleanRaw} #${seq++}`;
+    }
+    usedGlobalNames.add(finalName);
+
+    let normalizedBlock = '';
+    if (isFlow) {
+      const replaced = first
+        .trim()
+        .replace(/\bname\s*:\s*(?:"[^"]+"|'[^']+'|[^,}]+)/, `name: ${JSON.stringify(finalName)}`);
+      normalizedBlock = `  ${replaced}`;
+    } else {
+      const baseIndent = itemLines[0].match(/^(\s*)-/)[1].length;
+      let nameReplaced = false;
+      const normLines = itemLines.map((l) => {
+        const stripped = l.slice(Math.min(baseIndent, l.search(/\S|$/)));
+        let outLine = `  ${stripped}`;
+        if (!nameReplaced && /^\s*-?\s*name\s*:/.test(outLine)) {
+          nameReplaced = true;
+          outLine = outLine.replace(/name\s*:\s*(?:"[^"]+"|'[^']+'|[^#\r\n]+)/, `name: ${JSON.stringify(finalName)}`);
+        }
+        return outLine;
+      });
+      normalizedBlock = normLines.join('\n');
+    }
+
+    parsedNodes.push({ name: finalName, rawName: cleanRaw, airportTag, yamlBlock: normalizedBlock });
+  }
+
+  return parsedNodes;
+}
+
+export function classifyNodeRegion(nodeName) {
+  for (const def of REGION_DEFS) {
+    if (def.regex.test(nodeName)) return def.code;
+  }
+  return 'OTHER';
+}
+
+function buildAiBlockedRegex(customKeywordsStr) {
+  const extra = String(customKeywordsStr || '')
+    .split(/[,，\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const combined = extra.length > 0 ? `${DEFAULT_AI_BLOCKED_REGEX_STR}|${extra.join('|')}` : DEFAULT_AI_BLOCKED_REGEX_STR;
+  return new RegExp(combined, 'i');
+}
+
+/**
+ * 核心聚合器：
+ * 1. 支持两种调度模式：
+ *    - 'mixed_latency'（多机场混排测速优选）
+ *    - 'airport_priority'（按用户排定的主力机场顺序 1→2→3→4 优先，主力机场内部自动测速选最快，挂了才切下一机场）
+ * 2. 支持「AI 锁区隔离双轨制」(useAiIsolation)：
+ *    - 日常上网/GitHub：包含香港、澳门等全节点极速测速（不删港澳节点，刷网页/视频飞快）！
+ *    - AI 流量（ChatGPT/Claude/Gemini/Cursor/Copilot 等）：自动把港澳俄等锁区节点隔离为对 AI 不可用，严格在「美>新>日>德>其他非锁区」中测速自动选最优！
+ */
+/**
+ * 核心聚合器 —— 支持三类延迟超标/超时自动更换策略：
+ * 1. 'same_region'（同地区节点优先）：
+ *    - 每个地区内部（如所有机场的美国节点）每 60s 自动测速，一旦当前节点延迟变高或超时，优先秒切同地区延迟最低的其他节点；
+ *    - 整区全挂时才按 美 > 新 > 日 > 德 > 其他 顺延切换！
+ * 2. 'same_airport'（同代理/同机场优先）：
+ *    - 每家机场内部每 60s 自动测速，当前节点延迟变高或超时，优先秒切「同一家机场」内延迟最低的健康节点；
+ *    - 整家机场全挂时才按 P1 → P2 → P3 → P4 顺延切下一家机场！
+ * 3. 'global_fastest'（全池最低延迟优先）：
+ *    - 跨所有机场与地区打通实时测速（60s + 30ms 容差），出现延迟波动或超时，直接切全网当前最低延迟节点！
+ * （注：以上三类均支持「AI 锁区智能隔离」—— 日常/GitHub 保留港澳极速节点，AI 流量自动隔离港澳节点）
+ */
+export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failoverCfg = {}) {
+  const rawMode = routingCfg.mode || 'same_region';
+  const mode =
+    rawMode === 'same_airport' || rawMode === 'airport_priority'
+      ? 'same_airport'
+      : rawMode === 'global_fastest'
+        ? 'global_fastest'
+        : 'same_region';
+  const useAiIsolation = routingCfg.useAiIsolation !== false;
+  const aiBlockedRegex = buildAiBlockedRegex(routingCfg.aiBlockedKeywords);
+  const testUrl = failoverCfg.testUrl || 'http://www.gstatic.com/generate_204';
+  const fastInterval = Math.max(30, Number(failoverCfg.urlTestIntervalSec || 60));
+
+  const extraFilterWords = String(routingCfg.customFilterKeywords || '')
+    .split(/[,，\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const extraFilterRegex = extraFilterWords.length > 0 ? new RegExp(extraFilterWords.join('|'), 'i') : null;
+
+  const ispFilter = routingCfg.ispFilter || 'all';
+  const filterJunkNodes = routingCfg.filterJunkNodes !== false;
+  const usedGlobalNames = new Set();
+  const allNodes = [];
+  const perAirport = [];
+
+  for (const ap of airportInputs) {
+    if (!ap.yamlContent) continue;
+    const nodes = extractAndPrefixProxyBlocks(
+      ap.yamlContent,
+      ap.name,
+      usedGlobalNames,
+      extraFilterRegex,
+      ispFilter,
+      filterJunkNodes
+    );
+    if (nodes.length > 0) {
+      allNodes.push(...nodes);
+      perAirport.push({
+        name: ap.name,
+        priority: ap.priority || 99,
+        allNodeNames: nodes.map((n) => n.name),
+        aiSafeNodeNames: nodes.filter((n) => !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
+      });
+    }
+  }
+
+  if (allNodes.length === 0) {
+    throw new Error('没有可用的健康节点可供聚合');
+  }
+
+  const buckets = { US: [], SG: [], JP: [], DE: [], TW: [], KR: [], GB: [], OTHER: [], HK_MO: [] };
+  const aiSafeAll = [];
+  const aiIsolatedNodes = [];
+
+  for (const n of allNodes) {
+    const rCode = classifyNodeRegion(n.rawName);
+    buckets[rCode] = buckets[rCode] || [];
+    buckets[rCode].push(n.name);
+    if (aiBlockedRegex.test(n.rawName)) {
+      aiIsolatedNodes.push(n.name);
+    } else {
+      aiSafeAll.push(n.name);
+    }
+  }
+
+  const regionStats = {
+    US: buckets.US.length,
+    SG: buckets.SG.length,
+    JP: buckets.JP.length,
+    DE: buckets.DE.length,
+    TW: buckets.TW.length,
+    KR: buckets.KR.length,
+    GB: buckets.GB.length,
+    OTHER: buckets.OTHER.length,
+    HK: buckets.HK_MO.length,
+  };
+
+  const makeUrlTest = (groupName, nodeNames, interval = 150, tolerance = 35) =>
+    [
+      `  - name: ${JSON.stringify(groupName)}`,
+      `    type: url-test`,
+      `    url: ${JSON.stringify(testUrl)}`,
+      `    interval: ${interval}`,
+      `    tolerance: ${tolerance}`,
+      `    lazy: false`,
+      `    proxies:`,
+      ...nodeNames.map((n) => `      - ${JSON.stringify(n)}`),
+    ].join('\n');
+
+  const makeFallback = (groupName, groupOrNodeNames, interval = 120) =>
+    [
+      `  - name: ${JSON.stringify(groupName)}`,
+      `    type: fallback`,
+      `    url: ${JSON.stringify(testUrl)}`,
+      `    interval: ${interval}`,
+      `    lazy: false`,
+      `    proxies:`,
+      ...groupOrNodeNames.map((n) => `      - ${JSON.stringify(n)}`),
+    ].join('\n');
+
+  const extraGroupsYaml = [];
+
+  // 1. 按用户自选或预设的地区顺延顺序 (regionOrder) 构建各地区测速小组
+  const regionLabelMap = {
+    US: '🇺🇸 美国测速组',
+    SG: '🇸🇬 新加坡测速组',
+    JP: '🇯🇵 日本测速组',
+    DE: '🇩🇪 德国测速组',
+    TW: '🇹🇼 台湾测速组',
+    KR: '🇰🇷 韩国测速组',
+    GB: '🇬🇧 英国测速组',
+    OTHER: '🌐 其他地区测速组',
+    HK_MO: '🇭🇰 港澳极速组 (AI已隔离)',
+  };
+
+  const userOrderRaw = Array.isArray(routingCfg.regionOrder) && routingCfg.regionOrder.length > 0
+    ? routingCfg.regionOrder
+    : ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW', 'OTHER'];
+  const allCodes = ['US', 'SG', 'JP', 'DE', 'TW', 'KR', 'GB', 'OTHER', 'HK_MO'];
+  const normalizedOrder = [
+    ...userOrderRaw.map((c) => String(c).trim().toUpperCase()).filter((c) => allCodes.includes(c)),
+    ...allCodes,
+  ].filter((v, i, a) => a.indexOf(v) === i);
+
+  const activeRegionGroupNames = [];
+  const aiRegionChain = [];
+  for (const code of normalizedOrder) {
+    const groupName = regionLabelMap[code];
+    const rawList = buckets[code] || [];
+    const aiSafeInRegion = code === 'HK_MO' ? [] : rawList.filter((nodeName) => !aiIsolatedNodes.includes(nodeName));
+    const displayList = code === 'HK_MO' ? rawList : aiSafeInRegion.length > 0 ? aiSafeInRegion : rawList;
+    if (displayList.length > 0) {
+      activeRegionGroupNames.push(groupName);
+      extraGroupsYaml.push(makeUrlTest(groupName, displayList, fastInterval, 30));
+      if (code !== 'HK_MO' && aiSafeInRegion.length > 0) {
+        aiRegionChain.push(groupName);
+      }
+    }
+  }
+
+  // 2. 各机场独立测速小组（按用户设定的优先级排序，60s 高频测速秒切同机场最优节点）
+  const airportAllGroupNames = [];
+  const airportAiGroupNames = [];
+  for (const ap of perAirport) {
+    const gAll = `📦 [P${ap.priority}] ${ap.name}全节点 (${ap.allNodeNames.length})`;
+    airportAllGroupNames.push(gAll);
+    extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30));
+
+    if (ap.aiSafeNodeNames.length > 0) {
+      const gAi = `🤖 [P${ap.priority}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
+      airportAiGroupNames.push(gAi);
+      extraGroupsYaml.push(makeUrlTest(gAi, ap.aiSafeNodeNames, fastInterval, 30));
+    }
+  }
+
+  // 3. 按三类自动更换策略构建「⚡ 日常极速优选」与「🤖 AI专属解锁」
+  let dailyFastYaml = '';
+  if (mode === 'same_airport' && airportAllGroupNames.length > 1) {
+    // 同代理(同机场)优先：先在 P1 机场内自动换最低延迟节点，P1 全挂才切 P2
+    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, airportAllGroupNames, fastInterval);
+  } else if (mode === 'same_region' && activeRegionGroupNames.length > 1) {
+    // 日常流量的同地区优先：港澳极速置顶 + 按用户自定义地区顺延顺序
+    const dailyRegionOrder = [
+      '🇭🇰 港澳极速组 (AI已隔离)',
+      ...activeRegionGroupNames.filter((g) => g !== '🇭🇰 港澳极速组 (AI已隔离)'),
+    ].filter((g) => activeRegionGroupNames.includes(g));
+    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, dailyRegionOrder, fastInterval);
+  } else {
+    // 全池最低延迟优先：跨所有机场所有地区 60s 自动测速换最快
+    dailyFastYaml = makeUrlTest(
+      DAILY_FAST_GROUP,
+      allNodes.map((n) => n.name),
+      fastInterval,
+      25
+    );
+  }
+
+  let aiMasterYaml = '';
+  const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
+  if (aiSafeAll.length > 0) {
+    extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25));
+  }
+
+  if (!useAiIsolation) {
+    aiMasterYaml = makeUrlTest(
+      AI_MASTER_GROUP,
+      allNodes.map((n) => n.name),
+      fastInterval,
+      30
+    );
+  } else if (mode === 'same_airport' && airportAiGroupNames.length > 0) {
+    // 第二类：同代理(同机场)优先 —— 在当前主力机场的 AI 解锁节点内自动换最低延迟，整家挂了切下一机场
+    const chain = [...airportAiGroupNames];
+    if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
+    aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
+  } else if (mode === 'global_fastest' && aiSafeAll.length > 0) {
+    // 第三类：全池最低延迟优先 —— 在所有非港澳解锁节点中谁延迟低直接换谁
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25);
+  } else if (aiRegionChain.length > 0) {
+    // 第一类（默认）：同地区节点优先 —— 美国组内自动换最低延迟 -> 新加坡 -> 日本 -> 德国 -> 其他
+    const chain = [...aiRegionChain];
+    if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
+    aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
+  } else {
+    aiMasterYaml = makeUrlTest(
+      AI_MASTER_GROUP,
+      allNodes.map((n) => n.name),
+      fastInterval,
+      30
+    );
+  }
+
+  // 5. GitHub 专属高速组（默认走日常极速优选含港澳，也可手动切美国/日本）
+  const githubGroupYaml = [
+    `  - name: ${JSON.stringify(GITHUB_GROUP)}`,
+    `    type: select`,
+    `    proxies:`,
+    `      - ${JSON.stringify(DAILY_FAST_GROUP)}`,
+    `      - ${JSON.stringify(AI_MASTER_GROUP)}`,
+    ...activeRegionGroupNames.map((g) => `      - ${JSON.stringify(g)}`),
+    `      - "DIRECT"`,
+  ].join('\n');
+
+  // 5.5 大文件下载专用高速通道（优先低倍率 0.1x/0.5x + 指定大流量机场 + 指定高带宽地区）
+  const dlCfg = routingCfg.download || { enabled: true, preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
+  let downloadGroupYaml = '';
+  let downloadRuleLines = [];
+  if (dlCfg.enabled !== false) {
+    const prefAirports = Array.isArray(dlCfg.preferredAirports) ? dlCfg.preferredAirports.filter(Boolean) : [];
+    const prefRegions = Array.isArray(dlCfg.preferredRegions) ? dlCfg.preferredRegions.filter(Boolean) : [];
+
+    let dlCandidates = allNodes.filter((n) => {
+      const matchAirport = prefAirports.length === 0 || prefAirports.includes(n.airportTag);
+      const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
+      return matchAirport && matchRegion;
+    });
+
+    if (dlCfg.preferLowRate !== false) {
+      const lowRatePool = dlCandidates.filter((n) => LOW_RATE_REGEX.test(n.rawName));
+      if (lowRatePool.length > 0) dlCandidates = lowRatePool;
+    }
+
+    if (dlCandidates.length === 0) {
+      // 如果勾选组合过严没有命中，回退到勾选机场的全部节点，再回退全部节点
+      dlCandidates = prefAirports.length > 0 ? allNodes.filter((n) => prefAirports.includes(n.airportTag)) : allNodes;
+    }
+    if (dlCandidates.length === 0) dlCandidates = allNodes;
+
+    downloadGroupYaml = makeUrlTest(
+      DOWNLOAD_GROUP,
+      dlCandidates.map((n) => n.name),
+      fastInterval,
+      40
+    );
+
+    const extraDlDomains = String(dlCfg.customDomains || '')
+      .split(/[,，\n\s]+/)
+      .map((s) => s.trim())
+      .filter((s) => /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(s))
+      .map((d) => `  - DOMAIN-SUFFIX,${d},${DOWNLOAD_GROUP}`);
+
+    downloadRuleLines = [
+      `  # === 大文件 / 模型 / 安装包下载专用分流（低倍率 & 高带宽机场优先） ===`,
+      `  - DOMAIN-SUFFIX,objects.githubusercontent.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,release-assets.githubusercontent.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,codeload.github.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,cdn-lfs.huggingface.co,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,cdn-lfs-us-1.huggingface.co,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,huggingface.co,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,hf.co,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,registry-1.docker.io,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,production.cloudflare.docker.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,files.pythonhosted.org,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,registry.npmjs.org,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,drive.usercontent.google.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,mega.nz,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,steamcontent.com,${DOWNLOAD_GROUP}`,
+      ...extraDlDomains,
+    ];
+  }
+
+  // 6. 顶层日常主选择组（日常流量默认走含港澳的极速组，AI/GitHub/下载各有独立分流通道！）
+  const mainSelectOptions = [
+    DAILY_FAST_GROUP,
+    AI_MASTER_GROUP,
+    ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
+    ...(aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
+    ...airportAllGroupNames,
+    ...activeRegionGroupNames,
+    'DIRECT',
+  ];
+  const mainSelectYaml = [
+    `  - name: ${JSON.stringify(MAIN_SELECT_GROUP)}`,
+    `    type: select`,
+    `    proxies:`,
+    ...mainSelectOptions.map((o) => `      - ${JSON.stringify(o)}`),
+  ].join('\n');
+
+  const aiTarget = useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP;
+
+  const modeTitle =
+    mode === 'same_airport'
+      ? '同代理(同机场)优先'
+      : mode === 'global_fastest'
+        ? '全池最低延迟优先'
+        : '同地区节点优先';
+
+  // 可选：代理层去广告 rule-providers（标明开源规则来源，支持用户自定义导入）
+  const adCfg = routingCfg.adBlock || {};
+  let adProviderBlock = [];
+  let adRuleLines = [];
+  if (adCfg.enabled) {
+    const srcKey = ADBLOCK_SOURCES[adCfg.source] ? adCfg.source : 'awavenue';
+    const srcDef = ADBLOCK_SOURCES[srcKey];
+    const adUrl = srcKey === 'custom' ? (adCfg.customUrl || '').trim() : srcDef.url;
+    const adBehavior = srcKey === 'custom' ? (adCfg.customBehavior || 'classical') : srcDef.behavior;
+    const adLabel = srcKey === 'custom' && adCfg.customName ? adCfg.customName.trim() : srcDef.name;
+    if (/^https?:\/\//i.test(adUrl)) {
+      adProviderBlock = [
+        ``,
+        `rule-providers:`,
+        `  # 去广告规则: ${adLabel} (来源: ${srcDef.repo})`,
+        `  adblock_rules:`,
+        `    type: http`,
+        `    behavior: ${adBehavior}`,
+        `    url: ${JSON.stringify(adUrl)}`,
+        `    path: ./ruleset/adblock_rules.yaml`,
+        `    interval: 86400`,
+      ];
+      adRuleLines = [
+        `  # === 可选：代理层去广告分流 (${adLabel} | 来源: ${srcDef.repo}) ===`,
+        `  - RULE-SET,adblock_rules,REJECT`,
+      ];
+    }
+  }
+
+  // 5.8 指定应用进程分流 (PROCESS-NAME + find-process-mode: strict)
+  const appCfg = routingCfg.appRouting || {};
+  const appRuleLines = [];
+  if (appCfg.enabled !== false) {
+    const parseExeList = (str) =>
+      String(str || '')
+        .split(/[,，\n]+/)
+        .map((s) => s.trim())
+        .filter((s) => /^[a-zA-Z0-9._\u4e00-\u9fa5 -]+$/.test(s));
+
+    const dlTarget = downloadGroupYaml ? DOWNLOAD_GROUP : DAILY_FAST_GROUP;
+    const groups = [
+      { list: parseExeList(appCfg.directApps), target: 'DIRECT', comment: '强制直连应用（防微信/网盘走代理耗流或风控）' },
+      { list: parseExeList(appCfg.aiApps), target: aiTarget, comment: '强制走 AI 解锁通道应用（全进程隔离港澳）' },
+      { list: parseExeList(appCfg.downloadApps), target: dlTarget, comment: '强制走大文件下载通道应用（游戏平台/下载器）' },
+      { list: parseExeList(appCfg.proxyApps), target: DAILY_FAST_GROUP, comment: '强制走日常极速节点应用' },
+    ];
+    for (const g of groups) {
+      if (g.list.length > 0) {
+        appRuleLines.push(`  # --- ${g.comment} ---`);
+        for (const appName of g.list) {
+          appRuleLines.push(`  - PROCESS-NAME,${appName},${g.target}`);
+        }
+      }
+    }
+  }
+
+  const yamlLines = [
+    `# 多机场账号保险箱 & 全自动聚合管家 生成`,
+    `# 自动换节点模式: ${modeTitle} (${fastInterval}s高频测速) | AI锁区隔离: ${useAiIsolation ? '开启 (港澳自动隔离仅作日常加速)' : '关闭'}`,
+    `mixed-port: 7890`,
+    `allow-lan: false`,
+    `mode: rule`,
+    `log-level: info`,
+    `find-process-mode: strict`,
+    `unified-delay: true`,
+    `tcp-concurrent: true`,
+    ``,
+    `proxies:`,
+    ...allNodes.map((n) => n.yamlBlock),
+    ``,
+    `proxy-groups:`,
+    mainSelectYaml,
+    dailyFastYaml,
+    aiMasterYaml,
+    githubGroupYaml,
+    ...(downloadGroupYaml ? [downloadGroupYaml] : []),
+    ...extraGroupsYaml,
+    ...adProviderBlock,
+    ``,
+    `rules:`,
+    ...adRuleLines,
+    ...appRuleLines,
+    ...downloadRuleLines,
+    `  # === AI 专属隔离分流（自动避开香港/澳门等锁区节点，日常看视频不受影响照走港澳极速） ===`,
+    `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,oaistatic.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,oaiusercontent.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,anthropic.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,claude.ai,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,gemini.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,aistudio.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,cursor.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,githubcopilot.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
+    `  # === GitHub 全家桶高速直通（网页浏览 & git clone/push/pull 走最低延迟含港澳极速） ===`,
+    `  - DOMAIN-SUFFIX,github.com,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,gist.github.com,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,githubusercontent.com,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,raw.githubusercontent.com,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,githubassets.com,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,github.io,${GITHUB_GROUP}`,
+    `  - DOMAIN-SUFFIX,ghcr.io,${GITHUB_GROUP}`,
+    `  # === 局域网与国内直连 ===`,
+    `  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve`,
+    `  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve`,
+    `  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve`,
+    `  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve`,
+    `  - DOMAIN-SUFFIX,cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,baidu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,qq.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,taobao.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,tmall.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alipay.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,jd.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,bilibili.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,163.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,douyin.com,DIRECT`,
+    `  - GEOIP,CN,DIRECT`,
+    `  - MATCH,${MAIN_SELECT_GROUP}`,
+    ``,
+  ];
+
+  return {
+    yaml: yamlLines.join('\n'),
+    totalNodes: allNodes.length,
+    aiAvailableNodes: aiSafeAll.length,
+    aiIsolatedNodes: aiIsolatedNodes.length,
+    activeAirports: perAirport.length,
+    regionStats,
+  };
+}
+
+// ==================== 同步与重新聚合 ====================
+
+async function syncSingleAirport(state, airport, log, { resetSubToken = false } = {}) {
+  let subUrl = (airport.manualSubUrl || '').trim();
+  let panelUserInfo = '';
+  const isSubOnlyMode = airport.syncMode === 'sub_only';
+
+  const hasLogin =
+    !isSubOnlyMode &&
+    airport.email &&
+    airport.password &&
+    ((airport.panelUrls && airport.panelUrls.length > 0) || airport.publishPageUrl);
+
+  if (resetSubToken) {
+    if (!airport.email || !airport.password || !(airport.panelUrls?.length > 0 || airport.publishPageUrl)) {
+      throw new Error(`「${airport.name}」未填写官网域名与账号密码，无法调用自动重置接口`);
+    }
+    const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: true });
+    subUrl = authRes.subscribeUrl;
+    panelUserInfo = authRes.panelUserInfo || '';
+    airport.manualSubUrl = subUrl;
+  } else if (!subUrl && hasLogin) {
+    const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: false });
+    subUrl = authRes.subscribeUrl;
+    panelUserInfo = authRes.panelUserInfo || '';
+    airport.manualSubUrl = subUrl;
+  }
+
+  if (!subUrl) {
+    throw new Error(
+      isSubOnlyMode
+        ? `「${airport.name}」当前为【仅订阅链接】模式，请粘贴有效的订阅 URL`
+        : `「${airport.name}」请填写官网+账号密码，或切换为【仅订阅链接】粘贴订阅 URL`
+    );
+  }
+
+  log(`[${airport.name}] 正在拉取订阅节点...`);
+  let res = await smartFetch(
+    subUrl,
+    {
+      method: 'GET',
+      headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' },
+      timeoutMs: 25000,
+    },
+    state.settings.localProxyPorts,
+    log
+  );
+
+  // 当已存订阅链接失效 (401/403/404 或非 YAML) 且存了账号密码时，自动尝试登录换取新链接
+  const isInvalidYaml = res.status >= 200 && res.status < 300 && !/^(proxies|proxy-providers)\s*:/m.test(res.body);
+  if ((res.status === 401 || res.status === 403 || res.status === 404 || isInvalidYaml) && hasLogin && !resetSubToken) {
+    log(`⚠ [${airport.name}] 当前订阅链接已失效，正在尝试自动登录面板换取最新订阅链接...`);
+    const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: false });
+    airport.manualSubUrl = authRes.subscribeUrl;
+    panelUserInfo = authRes.panelUserInfo || panelUserInfo;
+    res = await smartFetch(
+      authRes.subscribeUrl,
+      { method: 'GET', headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' }, timeoutMs: 25000 },
+      state.settings.localProxyPorts,
+      log
+    );
+  }
+
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`拉取订阅返回 HTTP ${res.status}`);
+  }
+
+  if (!/^(proxies|proxy-providers)\s*:/m.test(res.body)) {
+    throw new Error('订阅链接返回内容不是有效 Clash YAML（请确认复制的是 Clash 订阅地址或更新链接）');
+  }
+
+  const cacheFile = path.join(CACHE_DIR, `${airport.id}.yaml`);
+  fs.writeFileSync(cacheFile, res.body, 'utf8');
+
+  const userInfoHeader = res.headers['subscription-userinfo'] || panelUserInfo || '';
+  const nodes = extractAndPrefixProxyBlocks(res.body, airport.name);
+  const quota = evaluateAirportQuota(
+    userInfoHeader,
+    airport.customExpireDate,
+    state.settings.alerts?.expireWarnDays,
+    state.settings.alerts?.lowTrafficPercent
+  );
+
+  airport.status = {
+    ok: true,
+    lastSyncTime: new Date().toLocaleString('zh-CN', { hour12: false }),
+    nodeCount: nodes.length,
+    userInfoHeader,
+    error: '',
+  };
+
+  log(
+    `✓ [${airport.name}] 同步成功：${nodes.length} 个节点 | ${quota.trafficText}${
+      quota.expireDateStr ? ` | 到期: ${quota.expireDateStr} (${quota.daysLeft}天)` : ''
+    }`
+  );
+  return airport.status;
+}
+
+async function rebuildMasterAggregation(state, log) {
+  const warnDays = Number(state.settings.alerts?.expireWarnDays || 14);
+  const lowPct = Number(state.settings.alerts?.lowTrafficPercent || 10);
+  const sortedAirports = [...state.airports].sort((a, b) => Number(a.priority || 99) - Number(b.priority || 99));
+  const validInputs = [];
+
+  for (const ap of sortedAirports) {
+    if (!ap.enabled) continue;
+    const cacheFile = path.join(CACHE_DIR, `${ap.id}.yaml`);
+    if (!fs.existsSync(cacheFile)) continue;
+
+    const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, warnDays, lowPct);
+    if (q.isExpired) {
+      log(`⏭ 跳过「${ap.name}」：已到期 (${q.expireDateStr})，自动剔除失效节点。`);
+      continue;
+    }
+    if (q.isExhausted) {
+      log(`⏭ 跳过「${ap.name}」：流量已耗尽，自动剔除节点。`);
+      continue;
+    }
+
+    validInputs.push({
+      id: ap.id,
+      name: ap.name,
+      priority: ap.priority || 99,
+      yamlContent: fs.readFileSync(cacheFile, 'utf8'),
+    });
+  }
+
+  if (validInputs.length === 0) {
+    saveVault(state);
+    return null;
+  }
+
+  const agg = buildAggregatedClashYaml(validInputs, state.settings.routing, state.settings.autoFailover);
+
+  if (fs.existsSync(OUTPUT_YAML_PATH)) {
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    fs.copyFileSync(OUTPUT_YAML_PATH, path.join(BACKUP_DIR, `agg-${ts}.yaml`));
+    const files = fs
+      .readdirSync(BACKUP_DIR)
+      .filter((f) => f.startsWith('agg-') && f.endsWith('.yaml'))
+      .sort()
+      .reverse();
+    for (const old of files.slice(5)) fs.rmSync(path.join(BACKUP_DIR, old), { force: true });
+  }
+
+  fs.writeFileSync(OUTPUT_YAML_PATH, agg.yaml, 'utf8');
+  state.lastAggregation = {
+    time: new Date().toLocaleString('zh-CN', { hour12: false }),
+    totalNodes: agg.totalNodes,
+    aiAvailableNodes: agg.aiAvailableNodes,
+    aiIsolatedNodes: agg.aiIsolatedNodes,
+    activeAirports: agg.activeAirports,
+    regionStats: agg.regionStats,
+  };
+  saveVault(state);
+
+  const m = state.settings.routing?.mode;
+  const modeLabel =
+    m === 'same_airport' ? '同代理(同机场)优先' : m === 'global_fastest' ? '全池最低延迟优先' : '同地区节点优先';
+  log(
+    `★ 聚合完成 [${modeLabel}]：共 ${agg.totalNodes} 节点（AI解锁可用 ${agg.aiAvailableNodes} 个，港澳等仅日常保留/对AI隔离 ${agg.aiIsolatedNodes} 个）`
+  );
+
+  const ctrlUrl = (state.settings.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+  if (ctrlUrl) {
+    try {
+      const cu = new URL(ctrlUrl);
+      if (await checkPortOpen(Number(cu.port || 9090), cu.hostname, 200)) {
+        const reloadHeaders = { 'Content-Type': 'application/json' };
+        if (state.settings.mihomoApi.secret) reloadHeaders.Authorization = `Bearer ${state.settings.mihomoApi.secret}`;
+        const r = await fetch(`${ctrlUrl}/configs?force=true`, {
+          method: 'PUT',
+          headers: reloadHeaders,
+          body: JSON.stringify({ path: OUTPUT_YAML_PATH }),
+        });
+        if (r.ok || r.status === 204) log('⚡ 已热重载 Mihomo 最新分流与优选节点！');
+      }
+    } catch {}
+  }
+
+  await checkAndTriggerAlerts(state);
+  return state.lastAggregation;
+}
+
+async function syncAllEnabledAirports(log = pushLog) {
+  const state = loadVault();
+  let updatedAny = false;
+
+  for (const ap of state.airports) {
+    if (!ap.enabled) continue;
+    const hasConfig =
+      (ap.manualSubUrl && ap.manualSubUrl.trim()) ||
+      (ap.email && ap.password && ((ap.panelUrls && ap.panelUrls.length > 0) || ap.publishPageUrl));
+    if (!hasConfig) continue;
+
+    try {
+      await syncSingleAirport(state, ap, log);
+      updatedAny = true;
+    } catch (err) {
+      ap.status = {
+        ...(ap.status || {}),
+        ok: false,
+        lastSyncTime: new Date().toLocaleString('zh-CN', { hour12: false }),
+        error: err.message,
+      };
+      log(`✖ [${ap.name}] 失败: ${err.message}`);
+    }
+  }
+
+  saveVault(state);
+  if (updatedAny || fs.existsSync(OUTPUT_YAML_PATH)) {
+    await rebuildMasterAggregation(state, log);
+  }
+  return state;
+}
+
+// ==================== 自启与快捷方式 ====================
+
+function getAutostartEnabled() {
+  return new Promise((resolve) => {
+    execFile('reg.exe', ['query', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME], { timeout: 3000 }, (err, stdout) => {
+      if (err) return resolve(false);
+      resolve(stdout.toLowerCase().includes(__dirname.toLowerCase()));
+    });
+  });
+}
+
+function setAutostartEnabled(enable) {
+  return new Promise((resolve, reject) => {
+    if (enable) {
+      const vbsPath = path.join(__dirname, 'silent-start.vbs');
+      const cmd = `wscript.exe //B "${vbsPath}"`;
+      execFile(
+        'reg.exe',
+        ['add', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME, '/t', 'REG_SZ', '/d', cmd, '/f'],
+        { timeout: 3000 },
+        (err) => (err ? reject(err) : resolve(true))
+      );
+    } else {
+      execFile('reg.exe', ['delete', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME, '/f'], { timeout: 3000 }, () =>
+        resolve(false)
+      );
+    }
+  });
+}
+
+function createDesktopShortcuts() {
+  return new Promise((resolve, reject) => {
+    const flVbs = path.join(__dirname, 'launch-flclash.vbs').replace(/'/g, "''");
+    const panelBat = path.join(__dirname, '打开机场管家面板.bat').replace(/'/g, "''");
+    const workDir = __dirname.replace(/'/g, "''");
+    const ps = `
+$desktop = [Environment]::GetFolderPath('Desktop')
+$sh = New-Object -ComObject WScript.Shell
+
+$lnk1 = Join-Path $desktop 'FlClash(带自动换链守护).lnk'
+$s1 = $sh.CreateShortcut($lnk1)
+$s1.TargetPath = 'wscript.exe'
+$s1.Arguments = '//B "${flVbs}"'
+$s1.WorkingDirectory = '${workDir}'
+if (Test-Path 'D:\\FlClash\\FlClash.exe') { $s1.IconLocation = 'D:\\FlClash\\FlClash.exe,0' }
+$s1.Description = '启动 FlClash 并静默运行多机场订阅管家'
+$s1.Save()
+
+$lnk2 = Join-Path $desktop '多机场账号与订阅管家.lnk'
+$s2 = $sh.CreateShortcut($lnk2)
+$s2.TargetPath = '${panelBat}'
+$s2.WorkingDirectory = '${workDir}'
+$s2.Description = '打开本地加密多机场账号密码与聚合管理面板'
+$s2.Save()
+
+Write-Output "$lnk1 | $lnk2"
+`;
+    execFile('powershell.exe', ['-NoProfile', '-Command', ps], { timeout: 6000 }, (err, stdout) => {
+      if (err) return reject(err);
+      resolve(stdout.trim());
+    });
+  });
+}
+
+// ==================== 主动延迟超标看门狗（支持三类自动更换规则） ====================
+
+export function pickReplacementCandidate(currentNodeName, candidatesWithDelay, mode = 'same_region') {
+  if (!candidatesWithDelay || candidatesWithDelay.length === 0) return null;
+  const parseTag = (name) => {
+    const m = String(name).match(/^\[([^\]]+)\]\s*(.*)$/);
+    return { airport: m ? m[1] : '', raw: m ? m[2] : String(name) };
+  };
+  const cur = parseTag(currentNodeName);
+  const curRegion = classifyNodeRegion(cur.raw);
+
+  const enriched = candidatesWithDelay.map((c) => {
+    const p = parseTag(c.name);
+    return { ...c, airport: p.airport, region: classifyNodeRegion(p.raw) };
+  });
+
+  if (mode === 'same_region') {
+    const sameReg = enriched.filter((x) => x.region === curRegion).sort((a, b) => a.delay - b.delay);
+    if (sameReg.length > 0) return sameReg[0];
+  } else if (mode === 'same_airport') {
+    const sameAp = enriched.filter((x) => x.airport && x.airport === cur.airport).sort((a, b) => a.delay - b.delay);
+    if (sameAp.length > 0) return sameAp[0];
+  }
+
+  return [...enriched].sort((a, b) => a.delay - b.delay)[0];
+}
+
+async function activeLatencyWatchdog(log = pushLog) {
+  const state = loadVault();
+  if (!state.settings.autoFailover?.enabled) return { checked: false };
+  const ctrlUrl = (state.settings.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+  if (!ctrlUrl) return { checked: false };
+
+  try {
+    const cu = new URL(ctrlUrl);
+    if (!(await checkPortOpen(Number(cu.port || 9090), cu.hostname, 200))) return { checked: false };
+
+    const headers = {};
+    if (state.settings.mihomoApi.secret) headers.Authorization = `Bearer ${state.settings.mihomoApi.secret}`;
+
+    const pRes = await fetch(`${ctrlUrl}/proxies`, { headers });
+    if (!pRes.ok) return { checked: false };
+    const { proxies } = await pRes.json();
+
+    const mainGroup = proxies?.[MAIN_SELECT_GROUP] || Object.values(proxies || {}).find((p) => p.type === 'Selector' && p.name !== 'GLOBAL');
+    if (!mainGroup?.now) return { checked: false };
+
+    // 追踪当前实际落地的叶子节点
+    let leaf = mainGroup.now;
+    let guard = 0;
+    while (proxies[leaf]?.now && guard++ < 5) {
+      leaf = proxies[leaf].now;
+    }
+    if (!leaf || leaf === 'DIRECT' || leaf === 'REJECT') return { checked: true, ok: true, current: leaf };
+
+    const timeoutMs = Number(state.settings.autoFailover.timeoutMs || 3000);
+    const maxLatencyMs = Number(state.settings.autoFailover.maxLatencyMs || 800);
+    const testUrl = encodeURIComponent(state.settings.autoFailover.testUrl || 'http://www.gstatic.com/generate_204');
+
+    const dRes = await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(leaf)}/delay?timeout=${timeoutMs}&url=${testUrl}`, { headers });
+    let curDelay = null;
+    if (dRes.ok) {
+      const dj = await dRes.json();
+      if (dj?.delay > 0) curDelay = dj.delay;
+    }
+
+    if (curDelay !== null && curDelay <= maxLatencyMs) {
+      return { checked: true, ok: true, current: leaf, delay: curDelay };
+    }
+
+    const mode = state.settings.routing?.mode || 'same_region';
+    const reasonStr = curDelay === null ? `超时(>${timeoutMs}ms)` : `延迟过高(${curDelay}ms > ${maxLatencyMs}ms)`;
+    log(`⚠ 检测到当前节点「${leaf}」${reasonStr}，正在按 [${mode}] 规则测速更换...`);
+
+    // 若主选组当前指向的是单个具体节点，自动测速所有真实节点并按三类规则切换
+    const allRealLeaves = Object.values(proxies || {})
+      .filter((p) => p && !['Selector', 'URLTest', 'Fallback', 'Direct', 'Reject', 'Compatible', 'Pass'].includes(p.type))
+      .map((p) => p.name)
+      .filter((n) => n !== leaf);
+
+    const tested = (
+      await Promise.all(
+        allRealLeaves.slice(0, 35).map(async (name) => {
+          try {
+            const r = await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(name)}/delay?timeout=${timeoutMs}&url=${testUrl}`, { headers });
+            if (!r.ok) return null;
+            const j = await r.json();
+            return j?.delay > 0 ? { name, delay: j.delay } : null;
+          } catch {
+            return null;
+          }
+        })
+      )
+    ).filter(Boolean);
+
+    const best = pickReplacementCandidate(leaf, tested, mode);
+    if (!best) return { checked: true, ok: false };
+
+    if (mainGroup.all?.includes(best.name)) {
+      await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(mainGroup.name)}`, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: best.name }),
+      });
+    }
+    log(`⚡ 已自动更换高延迟/超时节点：「${leaf}」→「${best.name}」(${best.delay}ms)`);
+    return { checked: true, switched: true, from: leaf, to: best.name, delay: best.delay };
+  } catch {
+    return { checked: false };
+  }
+}
+
+// ==================== 后台守护定时器 ====================
+
+let syncLock = false;
+function startBackgroundWatchers() {
+  let wasFlClashRunning = false;
+  let lastSyncAt = Date.now();
+
+  setInterval(async () => {
+    try {
+      const procs = await detectClashProcess();
+      const isRunning = procs.some((p) => /FlClash/i.test(p.ProcessName));
+      if (isRunning && !wasFlClashRunning) {
+        wasFlClashRunning = true;
+        const st = loadVault();
+        if (st.settings.autoSync?.syncOnFlClashStart && !syncLock) {
+          syncLock = true;
+          pushLog('检测到 FlClash 启动，自动巡检所有启用机场并检查到期状态...');
+          syncAllEnabledAirports(pushLog).finally(() => {
+            syncLock = false;
+          });
+        }
+      } else if (!isRunning && wasFlClashRunning) {
+        wasFlClashRunning = false;
+      }
+    } catch {}
+  }, 15 * 1000);
+
+  setInterval(() => {
+    const st = loadVault();
+    checkAndTriggerAlerts(st).catch(() => {});
+    if (!st.settings.autoSync?.enabled || syncLock) return;
+    const intervalMs = Math.max(10, Number(st.settings.autoSync.intervalMinutes || 30)) * 60 * 1000;
+    if (Date.now() - lastSyncAt >= intervalMs) {
+      lastSyncAt = Date.now();
+      syncLock = true;
+      pushLog('开始定时自动巡检各机场订阅更新与到期提醒...');
+      syncAllEnabledAirports(pushLog).finally(() => {
+        syncLock = false;
+      });
+    }
+  }, 60 * 1000);
+
+  // 3. 每 45 秒主动检测节点延迟超标/超时并按三类策略自动更换
+  setInterval(() => {
+    activeLatencyWatchdog(pushLog).catch(() => {});
+  }, 45 * 1000);
+}
+
+// ==================== HTTP API ====================
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('JSON 格式错误'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, data, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+function serializeAirportForUi(ap, alertsCfg) {
+  const q = evaluateAirportQuota(
+    ap.status?.userInfoHeader,
+    ap.customExpireDate,
+    alertsCfg?.expireWarnDays || 14,
+    alertsCfg?.lowTrafficPercent || 10
+  );
+  return {
+    id: ap.id,
+    name: ap.name,
+    enabled: Boolean(ap.enabled),
+    priority: Number(ap.priority || 1),
+    syncMode: ap.syncMode || 'auto',
+    panelUrls: ap.panelUrls || [],
+    publishPageUrl: ap.publishPageUrl || '',
+    email: ap.email || '',
+    emailMasked: maskEmail(ap.email),
+    hasPassword: Boolean(ap.password),
+    manualSubUrl: ap.manualSubUrl || '',
+    customExpireDate: ap.customExpireDate || '',
+    notes: ap.notes || '',
+    status: ap.status || {},
+    quota: q,
+  };
+}
+
+function startServer() {
+  const initSt = loadVault();
+  const bindHost = initSt.settings.lanShare?.enabled ? '0.0.0.0' : '127.0.0.1';
+
+  const server = http.createServer(async (req, res) => {
+    const remoteIp = req.socket.remoteAddress || '';
+    const isLoopback = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1';
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+
+    // 安全防护：管理面板与账号保险箱 API 仅限本机 127.0.0.1 访问！局域网其他设备仅允许凭 token 拉取 /sub 订阅！
+    if (!isLoopback && url.pathname !== '/sub') {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Forbidden: Admin Vault UI is restricted to localhost (127.0.0.1) only.');
+      return;
+    }
+
+    try {
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(html);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/sub') {
+        const state = loadVault();
+        if (!isLoopback) {
+          const reqToken = url.searchParams.get('token') || '';
+          if (!state.settings.lanShare?.enabled || reqToken !== state.settings.lanShare?.subToken) {
+            res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('Forbidden: Invalid LAN subscription token.');
+            return;
+          }
+        }
+        if (!fs.existsSync(OUTPUT_YAML_PATH)) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('尚未聚合任何机场节点，请先在 http://127.0.0.1:25599 添加并同步至少一个机场。');
+          return;
+        }
+        const yaml = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+        let sumUsed = 0;
+        let sumTotal = 0;
+        for (const ap of state.airports) {
+          if (!ap.enabled) continue;
+          const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate);
+          if (!q.isExpired && q.total > 0) {
+            sumUsed += q.used;
+            sumTotal += q.total;
+          }
+        }
+        const headers = {
+          'Content-Type': 'text/yaml; charset=utf-8',
+          'Content-Disposition': `attachment; filename="AirportManager-AI.yaml"`,
+          'profile-update-interval': '6',
+        };
+        if (sumTotal > 0) {
+          headers['subscription-userinfo'] = `upload=0; download=${sumUsed}; total=${sumTotal}; expire=0`;
+        }
+        res.writeHead(200, headers);
+        res.end(yaml);
+        return;
+      }
+
+      // 一键扫描本机当前运行的用户桌面程序（方便点击加入指定应用分流）
+      if (req.method === 'GET' && url.pathname === '/api/running-apps') {
+        const apps = await detectRunningUserApps();
+        sendJson(res, { ok: true, apps });
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/state') {
+        const state = loadVault();
+        const [processes, activeProxyPort, autostartEnabled, warnings] = await Promise.all([
+          detectClashProcess(),
+          detectActiveProxyPort(state.settings.localProxyPorts),
+          getAutostartEnabled(),
+          checkAndTriggerAlerts(state),
+        ]);
+        const lanIp = getLanIpv4();
+        const localSubUrl = `http://127.0.0.1:${PORT}/sub`;
+        const lanSubUrl =
+          state.settings.lanShare?.enabled && lanIp
+            ? `http://${lanIp}:${PORT}/sub?token=${state.settings.lanShare.subToken}`
+            : '';
+        sendJson(res, {
+          installDir: __dirname,
+          localSubUrl,
+          lanSubUrl,
+          lanIp,
+          presets: ROUTING_PRESETS,
+          adBlockSources: ADBLOCK_SOURCES,
+          processes,
+          activeProxyPort,
+          autostartEnabled,
+          warnings,
+          settings: state.settings,
+          airports: state.airports.map((a) => serializeAirportForUi(a, state.settings.alerts)),
+          lastAggregation: state.lastAggregation,
+          logs: runtimeLogs.slice(-70),
+        });
+        return;
+      }
+
+      // 实时切换三类延迟自动更换策略、地区顺延预设/自定义顺序与 AI 隔离
+      if (req.method === 'POST' && url.pathname === '/api/routing') {
+        const body = await readJsonBody(req);
+        const state = loadVault();
+        if (body.mode && ['same_region', 'same_airport', 'global_fastest'].includes(body.mode)) {
+          state.settings.routing.mode = body.mode;
+        }
+        if (body.preset && ROUTING_PRESETS[body.preset]) {
+          state.settings.routing.preset = body.preset;
+          if (body.preset !== 'custom') {
+            state.settings.routing.regionOrder = [...ROUTING_PRESETS[body.preset].regionOrder];
+          }
+        }
+        if (body.regionOrder !== undefined) {
+          const arr = Array.isArray(body.regionOrder)
+            ? body.regionOrder
+            : String(body.regionOrder)
+                .split(/[,，>\s→-]+/)
+                .map((s) => s.trim().toUpperCase())
+                .filter(Boolean);
+          if (arr.length > 0) state.settings.routing.regionOrder = arr;
+        }
+        if (body.ispFilter && ['all', 'tri_net', 'ct', 'cu', 'cm'].includes(body.ispFilter)) {
+          state.settings.routing.ispFilter = body.ispFilter;
+        }
+        if (body.useAiIsolation !== undefined) state.settings.routing.useAiIsolation = Boolean(body.useAiIsolation);
+        if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
+        if (body.filterJunkNodes !== undefined) {
+          state.settings.routing.filterJunkNodes = Boolean(body.filterJunkNodes);
+        }
+        if (body.customFilterKeywords !== undefined) {
+          state.settings.routing.customFilterKeywords = String(body.customFilterKeywords).trim();
+        }
+        if (body.adBlock && typeof body.adBlock === 'object') {
+          state.settings.routing.adBlock = {
+            ...(state.settings.routing.adBlock || {}),
+            enabled: Boolean(body.adBlock.enabled),
+            source: ADBLOCK_SOURCES[body.adBlock.source] ? body.adBlock.source : 'awavenue',
+            customName: String(body.adBlock.customName || '').trim(),
+            customUrl: String(body.adBlock.customUrl || '').trim(),
+            customBehavior: ['classical', 'domain', 'ipcidr'].includes(body.adBlock.customBehavior)
+              ? body.adBlock.customBehavior
+              : 'classical',
+          };
+        }
+        if (body.download && typeof body.download === 'object') {
+          state.settings.routing.download = {
+            ...(state.settings.routing.download || {}),
+            enabled: Boolean(body.download.enabled),
+            preferLowRate: Boolean(body.download.preferLowRate),
+            preferredAirports: Array.isArray(body.download.preferredAirports) ? body.download.preferredAirports : [],
+            preferredRegions: Array.isArray(body.download.preferredRegions) ? body.download.preferredRegions : [],
+            customDomains: String(body.download.customDomains || '').trim(),
+          };
+        }
+        if (body.appRouting && typeof body.appRouting === 'object') {
+          state.settings.routing.appRouting = {
+            ...(state.settings.routing.appRouting || {}),
+            enabled: Boolean(body.appRouting.enabled),
+            aiApps: String(body.appRouting.aiApps ?? ''),
+            proxyApps: String(body.appRouting.proxyApps ?? ''),
+            downloadApps: String(body.appRouting.downloadApps ?? ''),
+            directApps: String(body.appRouting.directApps ?? ''),
+          };
+        }
+        if (body.maxLatencyMs !== undefined) {
+          state.settings.autoFailover.maxLatencyMs = Math.max(200, Number(body.maxLatencyMs || 800));
+        }
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, routing: state.settings.routing });
+        return;
+      }
+
+      // 调整机场主力优先级顺序 (上移 / 下移)
+      if (req.method === 'POST' && url.pathname === '/api/airport/reorder') {
+        const { id, direction } = await readJsonBody(req);
+        const state = loadVault();
+        const idx = state.airports.findIndex((x) => x.id === id);
+        if (idx >= 0) {
+          const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+          if (swapIdx >= 0 && swapIdx < state.airports.length) {
+            const tmp = state.airports[idx];
+            state.airports[idx] = state.airports[swapIdx];
+            state.airports[swapIdx] = tmp;
+            state.airports.forEach((a, i) => {
+              a.priority = i + 1;
+            });
+            saveVault(state);
+            pushLog(`↕ 已调整机场主力优先级顺序: ${state.airports.map((a, i) => `P${i + 1}.${a.name}`).join(' > ')}`);
+            await rebuildMasterAggregation(state, pushLog);
+          }
+        }
+        sendJson(res, { ok: true });
+        return;
+      }
+
+      // 并发诊断某机场的域名轮询池与发布页嗅探状态
+      if (req.method === 'POST' && url.pathname === '/api/airport/diagnose') {
+        const { id } = await readJsonBody(req);
+        const state = loadVault();
+        const ap = state.airports.find((x) => x.id === id);
+        if (!ap) return sendJson(res, { ok: false, error: '未找到机场' }, 404);
+        pushLog(`🩺 开始并发诊断「${ap.name}」的域名池与面板协议...`);
+        const report = await diagnoseAirportDomains(ap, state.settings.localProxyPorts);
+        for (const r of report) {
+          pushLog(
+            `  [${ap.name}] ${r.domain} -> ${r.ok ? '✅ 可用' : '❌ 不可用'} | ${r.panelType} | ${r.latencyMs}ms (${r.via})${
+              r.captcha ? ' | ⚠含人机验证' : ''
+            }`
+          );
+          if (r.ok && !ap.panelUrls.includes(r.domain)) {
+            ap.panelUrls.push(r.domain);
+          }
+        }
+        saveVault(state);
+        sendJson(res, { ok: true, report });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/airport/reveal') {
+        const { id } = await readJsonBody(req);
+        const state = loadVault();
+        const ap = state.airports.find((x) => x.id === id);
+        if (!ap) return sendJson(res, { ok: false, error: '未找到该机场' }, 404);
+        sendJson(res, { ok: true, email: ap.email || '', password: ap.password || '', manualSubUrl: ap.manualSubUrl || '' });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/airport/save') {
+        const body = await readJsonBody(req);
+        const state = loadVault();
+        let ap = state.airports.find((x) => x.id === body.id);
+        if (!ap) {
+          ap = {
+            id: 'ap_' + Date.now().toString(36),
+            name: (body.name || '新机场').trim(),
+            enabled: true,
+            priority: state.airports.length + 1,
+            panelUrls: [],
+            publishPageUrl: '',
+            email: '',
+            password: '',
+            manualSubUrl: '',
+            customExpireDate: '',
+            notes: '',
+            status: {},
+          };
+          state.airports.push(ap);
+        }
+        if (body.name !== undefined) ap.name = body.name.trim() || ap.name;
+        if (body.enabled !== undefined) ap.enabled = Boolean(body.enabled);
+        if (body.syncMode !== undefined) ap.syncMode = body.syncMode === 'sub_only' ? 'sub_only' : 'auto';
+        if (body.panelUrls !== undefined) {
+          ap.panelUrls = String(body.panelUrls)
+            .split(/[\n,，]+/)
+            .map(normalizeOrigin)
+            .filter(Boolean);
+        }
+        if (body.publishPageUrl !== undefined) ap.publishPageUrl = body.publishPageUrl.trim();
+        if (body.email !== undefined) ap.email = body.email.trim();
+        if (body.password !== undefined && body.password !== '') ap.password = body.password;
+        if (body.manualSubUrl !== undefined) ap.manualSubUrl = body.manualSubUrl.trim();
+        if (body.customExpireDate !== undefined) ap.customExpireDate = body.customExpireDate.trim();
+        if (body.notes !== undefined) ap.notes = body.notes.trim();
+
+        saveVault(state);
+        pushLog(`💾 已加密保存「${ap.name}」账号与域名配置。`);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, id: ap.id });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/airport/delete') {
+        const { id } = await readJsonBody(req);
+        const state = loadVault();
+        const idx = state.airports.findIndex((x) => x.id === id);
+        if (idx >= 0) {
+          const removed = state.airports.splice(idx, 1)[0];
+          state.airports.forEach((a, i) => {
+            a.priority = i + 1;
+          });
+          fs.rmSync(path.join(CACHE_DIR, `${removed.id}.yaml`), { force: true });
+          saveVault(state);
+          pushLog(`🗑 已删除机场「${removed.name}」并重新生成聚合配置。`);
+          await rebuildMasterAggregation(state, pushLog);
+        }
+        sendJson(res, { ok: true });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/airport/sync') {
+        const { id, resetSubToken } = await readJsonBody(req);
+        const state = loadVault();
+        const ap = state.airports.find((x) => x.id === id);
+        if (!ap) return sendJson(res, { ok: false, error: '未找到该机场' }, 404);
+
+        const logs = [];
+        const log = (m) => logs.push(pushLog(m));
+        try {
+          await syncSingleAirport(state, ap, log, { resetSubToken: Boolean(resetSubToken) });
+          saveVault(state);
+          await rebuildMasterAggregation(state, log);
+          sendJson(res, { ok: true, logs });
+        } catch (err) {
+          ap.status = { ...(ap.status || {}), ok: false, error: err.message };
+          saveVault(state);
+          await checkAndTriggerAlerts(state);
+          log(`✖ [${ap.name}] 失败: ${err.message}`);
+          sendJson(res, { ok: false, error: err.message, logs }, 400);
+        }
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/sync-all') {
+        const logs = [];
+        const log = (m) => logs.push(pushLog(m));
+        await syncAllEnabledAirports(log);
+        sendJson(res, { ok: true, logs });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/settings') {
+        const body = await readJsonBody(req);
+        const state = loadVault();
+        if (body.autoSync) {
+          state.settings.autoSync.enabled = Boolean(body.autoSync.enabled);
+          state.settings.autoSync.syncOnFlClashStart = Boolean(body.autoSync.syncOnFlClashStart);
+          state.settings.autoSync.intervalMinutes = Math.max(10, Number(body.autoSync.intervalMinutes || 30));
+        }
+        if (body.alerts) {
+          state.settings.alerts.enabled = Boolean(body.alerts.enabled);
+          state.settings.alerts.expireWarnDays = Math.max(1, Number(body.alerts.expireWarnDays || 14));
+          state.settings.alerts.lowTrafficPercent = Math.max(1, Number(body.alerts.lowTrafficPercent || 10));
+        }
+        if (body.mihomoApi) {
+          state.settings.mihomoApi.controllerUrl = (body.mihomoApi.controllerUrl || '').trim();
+        }
+        if (body.lanShare !== undefined) {
+          state.settings.lanShare = state.settings.lanShare || {};
+          state.settings.lanShare.enabled = Boolean(body.lanShare.enabled);
+          if (!state.settings.lanShare.subToken) {
+            state.settings.lanShare.subToken = crypto.randomBytes(6).toString('hex');
+          }
+        }
+        saveVault(state);
+        pushLog('⚙ 已更新自动巡检、到期提醒与局域网多端共享设置（如修改局域网监听开关，重启服务后生效）。');
+        sendJson(res, { ok: true });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/test-notify') {
+        await sendWindowsNotification(
+          '机场管家 · 到期提醒测试',
+          '桌面通知已就绪！当任意已启用机场临近到期、流量不足或订阅链接失效时，会自动弹窗提醒你。'
+        );
+        pushLog('🔔 已发送 Windows 桌面右下角提醒测试通知。');
+        sendJson(res, { ok: true });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/autostart') {
+        const { enabled } = await readJsonBody(req);
+        const nowEnabled = await setAutostartEnabled(Boolean(enabled));
+        pushLog(nowEnabled ? '✅ 已开启开机静默守护（指向 D:\\AirportManager）。' : '⏹ 已关闭开机静默守护。');
+        sendJson(res, { ok: true, enabled: nowEnabled });
+        return;
+      }
+
+      // 导出当前聚合好的完整 Clash/Mihomo YAML 配置文件（可离线导入任意客户端）
+      if (req.method === 'GET' && url.pathname === '/api/export/yaml') {
+        if (!fs.existsSync(OUTPUT_YAML_PATH)) {
+          return sendJson(res, { ok: false, error: '尚未生成聚合订阅文件，请先同步至少一个机场' }, 404);
+        }
+        const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const yaml = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/yaml; charset=utf-8',
+          'Content-Disposition': `attachment; filename="AirportManager-Sub-${day}.yaml"`,
+        });
+        res.end(yaml);
+        return;
+      }
+
+      // 导出保险箱与规则备份 JSON（支持含密码完整迁移备份，或不含密码的脱敏清单）
+      if (req.method === 'GET' && url.pathname === '/api/export/backup') {
+        const includeSecrets = url.searchParams.get('includeSecrets') === '1';
+        const state = loadVault();
+        const exportObj = {
+          exportedAt: new Date().toISOString(),
+          version: 1,
+          includeSecrets,
+          settings: state.settings,
+          airports: state.airports.map((ap) => ({
+            id: ap.id,
+            name: ap.name,
+            enabled: ap.enabled,
+            priority: ap.priority,
+            syncMode: ap.syncMode || 'auto',
+            panelUrls: ap.panelUrls || [],
+            publishPageUrl: ap.publishPageUrl || '',
+            email: includeSecrets ? ap.email || '' : maskEmail(ap.email),
+            password: includeSecrets ? ap.password || '' : '',
+            manualSubUrl: includeSecrets ? ap.manualSubUrl || '' : '',
+            customExpireDate: ap.customExpireDate || '',
+            notes: ap.notes || '',
+          })),
+        };
+        const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const tag = includeSecrets ? 'FullBackup' : 'SafeList';
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': `attachment; filename="AirportManager-${tag}-${day}.json"`,
+        });
+        res.end(JSON.stringify(exportObj, null, 2));
+        return;
+      }
+
+      // 从备份 JSON 一键恢复机场与策略配置
+      if (req.method === 'POST' && url.pathname === '/api/import/backup') {
+        const body = await readJsonBody(req);
+        if (!Array.isArray(body.airports)) {
+          return sendJson(res, { ok: false, error: '无效的备份文件格式（缺少 airports 数组）' }, 400);
+        }
+        const state = loadVault();
+        if (body.settings && typeof body.settings === 'object') {
+          state.settings = {
+            ...state.settings,
+            ...body.settings,
+            routing: { ...state.settings.routing, ...(body.settings.routing || {}) },
+            autoSync: { ...state.settings.autoSync, ...(body.settings.autoSync || {}) },
+            autoFailover: { ...state.settings.autoFailover, ...(body.settings.autoFailover || {}) },
+            alerts: { ...state.settings.alerts, ...(body.settings.alerts || {}) },
+          };
+        }
+        let importedCount = 0;
+        for (const item of body.airports) {
+          if (!item?.name) continue;
+          const existing = state.airports.find((x) => x.id === item.id || x.name === item.name);
+          if (existing) {
+            if (Array.isArray(item.panelUrls)) existing.panelUrls = item.panelUrls;
+            if (item.publishPageUrl !== undefined) existing.publishPageUrl = item.publishPageUrl;
+            if (item.email && !item.email.includes('***')) existing.email = item.email;
+            if (item.password) existing.password = item.password;
+            if (item.manualSubUrl) existing.manualSubUrl = item.manualSubUrl;
+            if (item.customExpireDate !== undefined) existing.customExpireDate = item.customExpireDate;
+            if (item.syncMode) existing.syncMode = item.syncMode;
+            if (item.notes !== undefined) existing.notes = item.notes;
+          } else {
+            state.airports.push({
+              id: item.id || 'ap_' + Date.now().toString(36) + importedCount,
+              name: item.name,
+              enabled: item.enabled !== false,
+              priority: item.priority || state.airports.length + 1,
+              syncMode: item.syncMode || 'auto',
+              panelUrls: Array.isArray(item.panelUrls) ? item.panelUrls : [],
+              publishPageUrl: item.publishPageUrl || '',
+              email: item.email && !item.email.includes('***') ? item.email : '',
+              password: item.password || '',
+              manualSubUrl: item.manualSubUrl || '',
+              customExpireDate: item.customExpireDate || '',
+              notes: item.notes || '',
+              status: {},
+            });
+          }
+          importedCount++;
+        }
+        saveVault(state);
+        pushLog(`📤 已从备份恢复 ${importedCount} 家机场配置并重新加密保存！`);
+        sendJson(res, { ok: true, importedCount });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/shortcut') {
+        const out = await createDesktopShortcuts();
+        pushLog(`🖥 已更新桌面快捷方式: ${out}`);
+        sendJson(res, { ok: true, path: out });
+        return;
+      }
+
+      sendJson(res, { error: 'Not Found' }, 404);
+    } catch (err) {
+      sendJson(res, { ok: false, error: err.message }, 500);
+    }
+  });
+
+  server.listen(PORT, bindHost, () => {
+    startBackgroundWatchers();
+    pushLog(`多机场账号保险箱与聚合管家已启动 (目录: ${__dirname})`);
+    pushLog(`管理面板(仅本机): http://127.0.0.1:${PORT} | 统一订阅: http://127.0.0.1:${PORT}/sub`);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === __filename.toLowerCase()) {
+  startServer();
+}

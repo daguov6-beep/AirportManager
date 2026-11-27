@@ -1,0 +1,119 @@
+# 🛡️ AirportManager — 多机场订阅聚合、自动换链与账号保险箱 (Clash / FlClash / Karing / Clash Verge / Mihomo)
+
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0ea5e9?style=flat-square)
+![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-6366f1?style=flat-square)
+![Clients](https://img.shields.io/badge/Clients-FlClash%20%7C%20Clash%20Verge%20%7C%20Karing%20%7C%20Mihomo-22c55e?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)
+
+**AirportManager** 是一款**零外部依赖、本地 AES-256-GCM 加密**的代理订阅全自动聚合与多机场账号管家。完美适配 **FlClash、Clash Verge Rev、Karing、Mihomo Party、Clash Meta、Stash、Shadowrocket** 等主流客户端，提供比传统 `SubConverter` / `Sub-Store` 更省心的**官网自动登录换链（V2Board / Xboard / SSPanel）+ 节点超时秒切 + AI 锁区双轨隔离 + 大文件低倍率下载分流 + 可选去广告**一站式体验。
+
+> 💡 **如果这个项目帮到了你，欢迎点亮右上角 ⭐ Star 支持！**
+
+---
+
+## 🔥 为什么选择 AirportManager？（对比传统方案）
+
+| 常见痛点 | 传统手动维护 / 普通订阅转换 | 🛡️ AirportManager 全自动方案 |
+| :--- | :--- | :--- |
+| **机场频繁换域名 / 重置订阅** | 断网后到处找新官网、手动复制粘贴改客户端 | **多域名轮询 + 发布页自动嗅探 + 一键 `resetSecurity` 重置换链**，客户端永久只填一条固定本地链接 |
+| **多机场账号密码容易忘** | 散落在浏览器或备忘录，续费找不到官网 | **内置 AES-256-GCM 本地加密保险箱**，支持小眼睛查看、一键复制账密、临期桌面弹窗提醒 |
+| **广告/流量提示假节点骗过测速** | `3元100G`、`剩余流量` 延迟 60ms 被误选导致断流 | **深度净网引擎**，自动清洗一切伪装广告与提示假节点 |
+| **AI 落入香港节点被锁区封号** | 全局切美国导致日常刷视频/B站/网页变慢 | **AI 双轨隔离**：日常与 GitHub 照跑港澳极速节点，ChatGPT / Claude / Gemini / Cursor 自动隔离港澳锁区 |
+| **下大模型 / Steam 烧光主力流量** | 高倍率主力机场流量几分钟被跑光 | **大文件下载专用通道**：自动识别 `0.1x / 0.5x` 低倍率节点或指定大流量机场专供 HuggingFace / Docker / Steam |
+| **单网线路跨运营商绕路丢包** | 电信宽带误连“仅移动”节点卡成 PPT | **三网 / 电信(CT) / 联通(CU) / 移动(CM)** 一键精准筛选 |
+
+---
+
+## 🏗️ 系统架构
+
+```mermaid
+flowchart LR
+    classDef c1 fill:#1e3a8a,stroke:#60a5fa,color:#f8fafc,stroke-width:2px
+    classDef c2 fill:#065f46,stroke:#34d399,color:#f8fafc,stroke-width:2px
+    classDef c3 fill:#581c87,stroke:#c084fc,color:#f8fafc,stroke-width:2px
+    classDef c4 fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:2px
+    classDef warn fill:#9a3412,stroke:#fb923c,color:#fff7ed,stroke-width:2px
+
+    subgraph L1["🔐 保险箱与触发"]
+        A["AES-256 保险箱\n定时/跟随启动"]:::c1
+    end
+
+    subgraph L2["🌐 获取与换链"]
+        B["自动登录 / 发布页嗅探\n直连失败自动走代理"]:::c2
+        C["仅订阅模式\n适配人机验证"]:::c2
+    end
+
+    subgraph L3["⚙️ 清洗与双轨聚合"]
+        D["去广告假节点\n三网/单网筛选"]:::c3
+        E["三类自动换节点\nAI 港澳双轨隔离"]:::c3
+        F["到期/失效提醒\n自动剔除坏节点"]:::warn
+    end
+
+    subgraph L4["🖥️ 多端分发与自愈"]
+        G["统一入口 /sub\nYAML导出 & 局域网共享"]:::c4
+        H["Karing · Clash Verge\nFlClash · 手机端"]:::c4
+        W["60s 延迟看门狗\n超时自动换节点"]:::warn
+    end
+
+    A --> B & C
+    B & C --> D --> E --> G --> H
+    D -.->|"到期/失效"| F
+    H -.->|"延迟高/超时"| W
+    W -.->|"全挂自愈"| A
+```
+
+---
+
+## ✨ 核心特性
+
+1. **🔐 本地 AES-256-GCM 加密账号保险箱**
+   - 集中管理多家机场的官网/备用域名、防失联发布页、账号密码与订阅链接，数据仅加密存储在本地 `data/vault.enc.json`（已内置 `.gitignore` 防上传泄密）。
+   - 支持 **「🤖 官网自动登录换链」**（V2Board / Xboard / SSPanel，支持一键重置订阅 `resetSecurity`）与 **「🔗 仅导入订阅链接」**（带人机验证的面板适用，链接失效自动桌面弹窗提醒）。
+2. **🧹 广告与假节点深度净网 + 📡 三网/单网运营商筛选**
+   - 自动清洗 `剩余流量`、`套餐到期`、`距离下次重置`、`发布页网址`、`过滤掉N条线路` 等伪装广告节点。
+   - 支持一键按 **全部 / 仅三网通用 / 中国电信(CT) / 中国联通(CU) / 中国移动(CM)** 精准过滤绕路单网节点。
+3. **⚡ 三类延迟高/超时自动换节点 + 可自选地区顺延预设**
+   - **🌍 同地区节点优先** / **🏢 同代理(同机场)优先** / **🚀 全池最低延迟优先** 三选一即时生效。
+   - 内置 **AI 生产力 (`US→SG→JP→DE`)**、**流媒体极速 (`SG→JP→TW→US`)**、**亚太低延迟 (`JP→KR→TW→SG`)** 预设及完全自定义顺延顺序。
+4. **🤖 AI 锁区智能双轨隔离 + 🐙 GitHub 高速直通**
+   - 日常网页、视频与 **GitHub** 保留港澳等超低延迟节点极速直通；OpenAI / Claude / Gemini / Cursor / Copilot / Grok 等 AI 流量自动隔离港澳俄等锁区节点。
+5. **🧩 指定应用进程精准分流 (`PROCESS-NAME`)**
+   - 支持一键扫描本机正在运行的 `.exe` 应用，点击即可将任意软件分配到 **🤖 AI 解锁通道**（如 `Cursor.exe`）、**⚡ 日常极速代理**（如 `Telegram.exe`）、**⬇️ 低倍率下载通道**（如 `steam.exe` / `qbittorrent.exe`）或 **🟢 强制直连**（如 `WeChat.exe` / `baidunetdisk.exe`）。
+6. **🛡️ 可选去广告拦截（标明开源来源，支持自定义导入）**
+   - **订阅假节点过滤**（默认开启，可关闭并补充自定义屏蔽词）。
+   - **代理层去广告分流 (`REJECT`)**（默认关闭防误杀，一键可选接入 [TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule)、[privacy-protection-tools/anti-AD](https://github.com/privacy-protection-tools/anti-AD) 或自行导入任意 Clash `rule-provider` URL）。
+6. **🖥️ 全平台多端一键导入 + 导出备份与迁移**
+   - 原生支持一键唤起导入 **Karing**、**Clash Verge Rev**、**FlClash**，支持同 Wi-Fi 局域网 Token 共享。
+   - 支持 **📥 导出 YAML**、**💾 导出完整备份(含账密)**、**📄 导出脱敏清单** 与 **📤 一键导入恢复**。
+
+---
+
+## 🚀 快速启动
+
+确保本机已安装 **Node.js 18+**，无需安装任何第三方 npm 包：
+
+```bash
+git clone <你的仓库地址>
+cd AirportManager
+node server.mjs
+```
+
+Windows 用户可直接双击 `打开机场管家面板.bat`，浏览器将自动打开 `http://127.0.0.1:25599`。
+
+---
+
+## 🔒 开源与隐私安全说明
+
+| 文件 / 目录 | 是否提交到 GitHub | 说明 |
+| :--- | :---: | :--- |
+| `server.mjs`、`public/index.html`、`*.vbs`、`*.bat` | ✅ 提交 | 纯净源代码，零硬编码第三方机场信息 |
+| `data/`（含 `.vault.key`、`vault.enc.json`、`aggregated-sub.yaml`、`cache/`） | ❌ 已由 `.gitignore` 严格忽略 | 你的加密密钥、账号密码与聚合节点，永远只保留在本机 |
+| `backups/` | ❌ 已由 `.gitignore` 严格忽略 | 本地历史配置备份 |
+
+---
+
+## 🔍 关键词索引 (Topics)
+
+`clash` · `mihomo` · `flclash` · `clash-verge` · `clash-verge-rev` · `karing` · `clash-meta` · `subconverter` · `sub-store` · `v2board` · `xboard` · `sspanel` · `hysteria2` · `v2ray` · `sing-box` · `adblock` · `ai-routing` · `subscription-aggregator`
+

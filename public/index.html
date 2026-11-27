@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多机场账号保险箱与全自动聚合管家</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      accent-color: #38bdf8;
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-border: #334155;
+      --input-bg: #0f172a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --blue-hover: #0ea5e9;
+      --green: #4ade80;
+      --green-btn: #22c55e;
+      --green-hover: #16a34a;
+      --amber: #fbbf24;
+      --danger: #f87171;
+      --gray-btn: #334155;
+      --gray-hover: #475569;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 50%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      line-height: 1.5;
+      padding: 22px 16px 56px;
+      scrollbar-color: #475569 #0b1120;
+      scrollbar-width: auto;
+    }
+
+    ::selection {
+      background: rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 4px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 34px rgba(14, 165, 233, 0.14);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      border-radius: 12px;
+      padding: 12px 15px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      margin-top: 5px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .sub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .sub-url {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #7dd3fc;
+      font-size: 1rem;
+      font-weight: 700;
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    .client-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 460px) {
+      .policy-grid { grid-template-columns: 1fr; }
+    }
+
+    .policy-box {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .policy-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .policy-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .chip-toggle:has(input:checked) {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .sub-panel {
+      background: rgba(2, 6, 23, 0.52);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert-banner {
+      padding: 11px 15px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert-warn {
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    .alert-danger {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.93);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      margin-top: 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .sub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .sub-url {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--blue);
+      font-size: 0.92rem;
+      word-break: break-all;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .airport-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 460px) {
+      .airport-grid { grid-template-columns: 1fr; }
+    }
+
+    .ap-card {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: border-color 0.15s;
+    }
+
+    .ap-card.disabled {
+      opacity: 0.6;
+    }
+
+    .ap-card.expiring {
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .ap-card.expired {
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+
+    .ap-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ap-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .pill-ok { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .pill-warn { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .pill-err { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+    .pill-muted { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+
+    .progress-track {
+      height: 7px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      border-radius: 999px;
+    }
+
+    .progress-fill.warn { background: var(--amber); }
+    .progress-fill.err { background: var(--danger); }
+
+    .ap-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vault-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-blue { background: var(--blue); color: #082f49; }
+    .btn-blue:hover:not(:disabled) { background: var(--blue-hover); color: #fff; }
+    .btn-green { background: var(--green-btn); color: #052e16; }
+    .btn-green:hover:not(:disabled) { background: var(--green-hover); color: #fff; }
+    .btn-gray { background: var(--gray-btn); color: var(--text); }
+    .btn-gray:hover:not(:disabled) { background: var(--gray-hover); }
+    .btn-amber { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .btn-amber:hover:not(:disabled) { background: rgba(251, 191, 36, 0.32); }
+    .btn-danger { background: rgba(248, 113, 113, 0.18); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.32); }
+
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="url"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.83rem;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    input:user-invalid, textarea:user-invalid {
+      border-color: var(--danger);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 9px 0;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .terminal {
+      background: #060a13;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft YaHei UI", monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      max-height: 230px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+      scrollbar-color: #475569 #060a13;
+      scrollbar-width: auto;
+    }
+
+    .log-ok { color: var(--green); }
+    .log-warn { color: var(--amber); }
+    .log-err { color: var(--danger); }
+
+    /* Native modal <dialog> styling per modern-web-guidance */
+    dialog {
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      background: #1e293b;
+      color: var(--text);
+      padding: 20px;
+      width: min(500px, calc(100vw - 28px));
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    dialog h1 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--blue);
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0284c7;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <h1>🛡️ 多机场账号保险箱 & 全自动聚合管家</h1>
+        <p id="install-dir-label">独立目录运行 · AES-256 本地加密 · 多客户端通用 (Karing / Clash Verge / FlClash) · 到期与失效自动提醒</p>
+      </div>
+      <div class="btn-group">
+        <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
+        <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
+      </div>
+    </header>
+
+    <!-- 到期 / 流量 / 订阅失效预警横幅 -->
+    <div id="alert-container" class="alert-stack" aria-live="polite"></div>
+
+    <!-- 1. 视觉焦点区：永久统一订阅 & 多端一键导入 -->
+    <section class="hero-card" aria-label="运行总览与订阅入口">
+      <div class="kpi-grid">
+        <div class="stat-box">
+          <div class="stat-label">客户端内核状态 (Karing / Verge / FlClash)</div>
+          <div id="stat-proc" class="stat-val">检测中...</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">已聚合健康机场 / 纯净节点数</div>
+          <div id="stat-agg" class="stat-val">等待首次同步</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">节点地区分布 (已净网过滤广告假节点)</div>
+          <div id="stat-regions" class="stat-val">-</div>
+        </div>
+      </div>
+
+      <div class="sub-bar">
+        <div>
+          <div style="font-size:0.78rem;color:var(--muted);">🔗 永久统一聚合订阅链接（导入一次，客户端升级重装永不丢）</div>
+          <div id="local-sub-url" class="sub-url">http://127.0.0.1:25599/sub</div>
+          <div id="lan-sub-row" style="font-size:0.78rem;color:var(--green);margin-top:4px;" hidden>
+            📱 局域网多设备订阅 (同Wi-Fi手机 Karing/Shadowrocket 可直接导入): <span id="lan-sub-url" style="font-family:monospace;"></span>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btn-copy-sub" class="btn btn-blue">📋 复制订阅链接</button>
+          <a id="link-export-yaml" class="btn btn-gray" style="text-decoration:none;" href="/api/export/yaml" download>📥 导出 YAML</a>
+        </div>
+      </div>
+
+      <div class="client-bar">
+        <span style="font-size:0.8rem;color:var(--muted);margin-right:4px;">一键唤起客户端导入：</span>
+        <a id="link-import-karing" class="btn btn-green btn-sm" style="text-decoration:none;" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 导入 Karing</a>
+        <a id="link-import-verge" class="btn btn-gray btn-sm" style="text-decoration:none;" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 导入 Clash Verge</a>
+        <a id="link-import-flclash" class="btn btn-gray btn-sm" style="text-decoration:none;" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ 导入 FlClash</a>
+      </div>
+    </section>
+
+    <!-- 2. 核心策略中心（上移至第二顺位，重要功能一眼可控！） -->
+    <section class="card" aria-labelledby="policy-center-title">
+      <div class="section-head" style="margin-bottom:14px;">
+        <h2 id="policy-center-title">🎛️ 智能分流、自动换节点与去广告策略中心</h2>
+        <button type="button" id="btn-save-routing" class="btn btn-blue btn-sm">💾 保存并重新编译订阅</button>
+      </div>
+
+      <div class="policy-grid">
+        <!-- Row 1 Left：三类延迟自动更换 -->
+        <div class="policy-box">
+          <div class="policy-title">
+            <span>⚡ 延迟高 / 超时自动更换模式</span>
+            <span class="policy-hint">60秒高频测速</span>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="mode-same-region" class="btn btn-blue btn-sm" title="当前节点慢/超时时，优先换同地区其他低延迟节点，整区挂了按下方顺延顺序切换">🌍 同地区节点优先</button>
+            <button type="button" id="mode-same-airport" class="btn btn-gray btn-sm" title="优先换同一家机场内的低延迟节点，整家挂了按 P1→P4 切下一家">🏢 同代理(同机场)优先</button>
+            <button type="button" id="mode-global-fastest" class="btn btn-gray btn-sm" title="跨所有机场与地区，谁延迟最低直接切谁">🚀 全池最低延迟优先</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+            <label for="inp-max-latency" style="font-size:0.78rem;color:var(--muted);white-space:nowrap;">主动切换延迟阈值(ms)：</label>
+            <input id="inp-max-latency" type="text" inputmode="numeric" placeholder="800" style="width:96px;padding:5px 9px;font-size:0.82rem;" />
+          </div>
+        </div>
+
+        <!-- Row 1 Right：运营商线路筛选 -->
+        <div class="policy-box">
+          <div class="policy-title">
+            <span>📡 运营商线路筛选 (三网 / 单网)</span>
+            <span class="policy-hint">自动剔除绕路单网</span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-blue btn-sm" data-isp="all">🌐 全部线路</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="tri_net" title="只保留三网优化与通用线路，过滤掉单网专属节点">⚡ 仅三网 / 通用</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="ct" title="保留三网 + 电信(CT/CN2)，过滤仅移动/仅联通节点">🔵 电信 (CT)</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="cu" title="保留三网 + 联通(CU/9929)，过滤仅移动/仅电信节点">🟠 联通 (CU)</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="cm" title="保留三网 + 移动(CM/CMI)，过滤仅电信/仅联通节点">🟢 移动 (CM)</button>
+          </div>
+        </div>
+
+        <!-- 序列 2（全宽放大突出）：广告拦截与净网中心 -->
+        <div class="policy-box" style="grid-column:1 / -1;padding:18px 20px;border-color:rgba(56,189,248,0.42);background:linear-gradient(145deg,rgba(15,23,42,0.86),rgba(30,41,59,0.72));gap:12px;">
+          <div class="policy-title" style="font-size:1.02rem;color:#7dd3fc;">
+            <span>🛡️ 广告拦截与净网中心（双开关独立控制）</span>
+            <span class="policy-hint" style="font-size:0.82rem;">标明开源来源 · 支持自定义命名与导入</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:stretch;">
+            <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+              <label class="checkbox-row" style="margin:0;font-size:0.93rem;">
+                <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.15);" />
+                <span><strong>🧹 过滤订阅广告 / 流量假节点</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认开)</span></span>
+              </label>
+              <input id="inp-custom-filter" type="text" placeholder="补充自定义屏蔽节点词（逗号分隔，可选）" style="padding:8px 12px;font-size:0.86rem;" />
+            </div>
+
+            <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+              <label class="checkbox-row" style="margin:0;font-size:0.93rem;">
+                <input type="checkbox" id="chk-adblock" style="transform:scale(1.15);" />
+                <span><strong>🛡️ 开启代理层去广告 (REJECT)</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认关防误杀)</span></span>
+              </label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="sel-adblock-source" style="flex:1;min-width:210px;padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
+                  <option value="awavenue">AWAvenue 秋风广告规则 (TG-Twilight · 低误杀推荐)</option>
+                  <option value="anti_ad">anti-AD 综合广告规则 (privacy-protection-tools)</option>
+                  <option value="loyalsoldier">Loyalsoldier clash-rules reject (经典全量广告域)</option>
+                  <option value="custom">自定义导入规则源 (支持自定义名称与 URL)</option>
+                </select>
+                <a id="link-adblock-repo" href="https://github.com/TG-Twilight/AWAvenue-Ads-Rule" target="_blank" rel="noopener" style="font-size:0.82rem;color:var(--blue);text-decoration:none;white-space:nowrap;">查看来源 ↗</a>
+              </div>
+              <div id="adblock-custom-box" style="margin-top:4px;display:none;flex-wrap:wrap;gap:6px;">
+                <input id="inp-adblock-name" type="text" placeholder="自定义规则名 (如：我的精选去广告)" style="width:190px;padding:7px 10px;font-size:0.84rem;" />
+                <input id="inp-adblock-url" type="url" placeholder="粘贴 Clash rule-provider URL..." style="flex:1;min-width:180px;padding:7px 10px;font-size:0.84rem;" />
+                <select id="sel-adblock-behavior" style="width:98px;padding:7px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;">
+                  <option value="classical">classical</option>
+                  <option value="domain">domain</option>
+                  <option value="ipcidr">ipcidr</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 序列 3 Left：订阅解析后可视化勾选 & 排序地区顺延 -->
+        <div class="policy-box">
+          <div class="policy-title">
+            <span>🎯 地区顺延优先级</span>
+            <span class="policy-hint">勾选启用 · ◀ ▶ 调序</span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-gray btn-sm" data-preset="ai_dev">🤖 AI生产力</button>
+            <button type="button" class="btn btn-gray btn-sm" data-preset="streaming_fast">🎬 流媒体极速</button>
+            <button type="button" class="btn btn-gray btn-sm" data-preset="asia_gaming">🎮 亚太低延迟</button>
+          </div>
+          <div id="region-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;"></div>
+          <input id="inp-region-order" type="hidden" />
+        </div>
+
+        <!-- 序列 3 Right：AI 锁区智能隔离 -->
+        <div class="policy-box">
+          <div class="policy-title">
+            <span>🤖 AI 锁区智能双轨隔离</span>
+            <span class="policy-hint">日常照用港澳 · AI 避开</span>
+          </div>
+          <label class="checkbox-row" style="margin:2px 0;">
+            <input type="checkbox" id="chk-ai-isolation" checked />
+            <span><strong>启用 AI 锁区隔离</strong>（ChatGPT / Claude / Gemini / Cursor 自动隔离锁区节点）</span>
+          </label>
+          <div>
+            <label for="inp-ai-blocked" style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">AI 隔离地区关键词（逗号分隔）：</label>
+            <input id="inp-ai-blocked" type="text" placeholder="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" style="padding:7px 10px;font-size:0.82rem;" />
+          </div>
+        </div>
+
+        <!-- 序列 4 全宽独立一排：大文件下载专用分流区（统一精致子卡片排版） -->
+        <div class="policy-box" style="grid-column:1 / -1;padding:16px 18px;gap:12px;">
+          <div class="policy-title" style="font-size:0.96rem;">
+            <span>⬇️ 大文件 / 模型 / 安装包下载专用分流区</span>
+            <span class="policy-hint">HuggingFace · GitHub Releases · Docker · Steam · PyPI</span>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <label class="chip-toggle" style="padding:7px 12px;font-size:0.86rem;">
+              <input type="checkbox" id="chk-dl-enabled" checked />
+              <span>⚡ 启用下载专用高速通道（不消耗主力 AI 机场小流量）</span>
+            </label>
+            <label class="chip-toggle" style="padding:7px 12px;font-size:0.86rem;">
+              <input type="checkbox" id="chk-dl-lowrate" checked />
+              <span>🪙 优先匹配低倍率节点（自动识别 0.1x / 0.2x / 0.5x）</span>
+            </label>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
+            <div class="sub-panel">
+              <div style="font-size:0.82rem;font-weight:600;color:#e2e8f0;">🏢 指定下载专用机场 <span style="font-weight:400;color:var(--muted);font-size:0.76rem;">（不勾 = 默认全部健康机场）</span></div>
+              <div id="dl-airport-chips" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+            </div>
+            <div class="sub-panel">
+              <div style="font-size:0.82rem;font-weight:600;color:#e2e8f0;">🌍 指定下载专用地区 <span style="font-weight:400;color:var(--muted);font-size:0.76rem;">（推荐港澳 / 新加坡 / 日本高带宽）</span></div>
+              <div id="dl-region-chips" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="inp-dl-domains" style="font-size:0.8rem;color:var(--muted);white-space:nowrap;">🌐 自定义下载域名：</label>
+            <input id="inp-dl-domains" type="text" placeholder="逗号分隔，如：releases.ubuntu.com, download.pytorch.org（可选）" style="flex:1;min-width:240px;padding:7px 11px;font-size:0.83rem;" />
+          </div>
+        </div>
+
+        <!-- 序列 5 全宽独立一排：指定应用进程分流 (PROCESS-NAME) -->
+        <div class="policy-box" style="grid-column:1 / -1;padding:16px 18px;gap:12px;">
+          <div class="policy-title" style="font-size:0.96rem;">
+            <span>🧩 指定应用进程分流（按软件 .exe 精准走代理 / AI / 下载 / 直连）</span>
+            <span class="policy-hint">普通软件开系统代理即生效 · 游戏/终端建议同时开启客户端 TUN 模式</span>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <label class="chip-toggle" style="padding:6px 12px;font-size:0.86rem;">
+              <input type="checkbox" id="chk-app-routing" checked />
+              <span>🎯 启用按应用进程名精准分流 (PROCESS-NAME)</span>
+            </label>
+            <button type="button" id="btn-scan-apps" class="btn btn-gray btn-sm">🔍 扫描本机运行中软件（点击快速添加）</button>
+          </div>
+
+          <div id="running-apps-panel" class="sub-panel" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:0.8rem;color:var(--blue);font-weight:600;">👇 先选要加入哪个通道，再点击下方检测到的本机程序即可自动填入：</span>
+              <select id="sel-app-target" style="padding:4px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
+                <option value="inp-app-proxy">⚡ 加入「日常极速代理」</option>
+                <option value="inp-app-ai">🤖 加入「AI 解锁通道 (防港澳)」</option>
+                <option value="inp-app-dl">⬇️ 加入「大文件下载通道」</option>
+                <option value="inp-app-direct">🟢 加入「强制国内直连 (不耗流量)」</option>
+              </select>
+            </div>
+            <div id="running-apps-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">
+            <div class="sub-panel">
+              <label for="inp-app-ai" style="font-size:0.82rem;font-weight:600;color:#7dd3fc;">🤖 强制走 AI 解锁通道（隔离港澳）</label>
+              <input id="inp-app-ai" type="text" placeholder="Cursor.exe, Antigravity.exe, Claude.exe" style="padding:7px 10px;font-size:0.82rem;" />
+            </div>
+            <div class="sub-panel">
+              <label for="inp-app-proxy" style="font-size:0.82rem;font-weight:600;color:#4ade80;">⚡ 强制走日常极速节点</label>
+              <input id="inp-app-proxy" type="text" placeholder="Telegram.exe, Discord.exe" style="padding:7px 10px;font-size:0.82rem;" />
+            </div>
+            <div class="sub-panel">
+              <label for="inp-app-dl" style="font-size:0.82rem;font-weight:600;color:#fbbf24;">⬇️ 强制走大文件下载通道（低倍率）</label>
+              <input id="inp-app-dl" type="text" placeholder="steam.exe, IDMan.exe, qbittorrent.exe" style="padding:7px 10px;font-size:0.82rem;" />
+            </div>
+            <div class="sub-panel">
+              <label for="inp-app-direct" style="font-size:0.82rem;font-weight:600;color:#cbd5e1;">🟢 强制国内直连 DIRECT（防风控/省流量）</label>
+              <input id="inp-app-direct" type="text" placeholder="WeChat.exe, QQ.exe, baidunetdisk.exe" style="padding:7px 10px;font-size:0.82rem;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 多机场账号密码保险箱 -->
+    <div class="section-head">
+      <h2>🔐 机场账号密码保险箱（AES-256 本地加密）</h2>
+      <span style="font-size:0.82rem;color:var(--muted);">支持面板自动换链 / 仅订阅链接 / 一键复制密码 / ↑↓ 调整主力优先级</span>
+    </div>
+    <section id="airport-grid" class="airport-grid" aria-label="机场列表"></section>
+
+    <!-- 实时日志与自动守护设置 -->
+    <section class="card" aria-labelledby="guardian-title">
+      <div class="section-head" style="margin-bottom:10px;">
+        <h2 id="guardian-title">⚙️ 自动守护、导出备份与实时日志</h2>
+        <div class="btn-group">
+          <a class="btn btn-blue btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=1" download>💾 导出完整备份(含账密)</a>
+          <a class="btn btn-gray btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=0" download>📄 导出脱敏清单</a>
+          <button type="button" id="btn-import-backup" class="btn btn-gray btn-sm">📤 导入备份恢复</button>
+          <input type="file" id="file-import-backup" accept=".json,application/json" hidden />
+          <button type="button" id="btn-test-notify" class="btn btn-amber btn-sm">🔔 测试弹窗</button>
+          <button type="button" id="btn-shortcut" class="btn btn-gray btn-sm">🖥️ 桌面图标</button>
+          <button type="button" id="btn-autostart" class="btn btn-gray btn-sm">🚀 开机守护</button>
+        </div>
+      </div>
+
+      <div id="terminal" class="terminal" role="log" aria-live="polite">正在加载日志...</div>
+
+      <details style="margin-top:14px;">
+        <summary style="cursor:pointer;color:var(--muted);font-size:0.88rem;font-weight:600;">展开修改：巡检间隔 & 到期提前提醒天数设置 ▾</summary>
+        <form id="settings-form" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+          <div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-autosync" />
+              <span>开启后台定时自动巡检与换链</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-follow-flclash" />
+              <span>检测到客户端 (Karing/Verge/FlClash) 启动自动同步</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-alerts" />
+              <span>开启到期 / 流量不足 / 订阅失效桌面弹窗提醒</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-lanshare" />
+              <span>开启局域网多设备订阅共享 (供同Wi-Fi手机Karing拉取)</span>
+            </label>
+          </div>
+          <div>
+            <div class="field">
+              <label for="set-interval">自动巡检间隔（分钟）</label>
+              <input id="set-interval" type="text" inputmode="numeric" placeholder="30" />
+            </div>
+            <div class="field">
+              <label for="set-warndays">提前多少天弹窗提醒到期（默认 14 天）</label>
+              <input id="set-warndays" type="text" inputmode="numeric" placeholder="14" />
+            </div>
+          </div>
+          <div>
+            <div class="field">
+              <label for="set-lowpct">剩余流量低于百分之几提醒（%）</label>
+              <input id="set-lowpct" type="text" inputmode="numeric" placeholder="10" />
+            </div>
+            <div class="field">
+              <label for="set-ctrl">Mihomo 控制端口（可选热重载）</label>
+              <input id="set-ctrl" type="url" placeholder="http://127.0.0.1:9090" />
+            </div>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <button type="submit" class="btn btn-blue">💾 保存守护与提醒设置</button>
+          </div>
+        </form>
+      </details>
+    </section>
+  </main>
+
+  <!-- 原生 Modal Dialog：编辑 / 新增机场凭据 -->
+  <dialog id="airport-dialog" closedby="any" aria-labelledby="dialog-title">
+    <h1 id="dialog-title">编辑机场账号与订阅</h1>
+    <form id="airport-form">
+      <input type="hidden" id="ap-id" />
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="ap-name">机场名称（将作为节点前缀，如 [主力A]）</label>
+          <input id="ap-name" type="text" required autofocus placeholder="例如：主力机场A / 备用机场B" />
+        </div>
+        <label class="checkbox-row" style="margin-bottom:10px;">
+          <input type="checkbox" id="ap-enabled" checked />
+          <span>参与聚合</span>
+        </label>
+      </div>
+
+      <!-- 接入模式显式选择：支持「仅导入订阅链接」并附带失效自动提醒说明 -->
+      <div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.75);border:1px solid var(--card-border);">
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">选择同步接入方式：</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.86rem;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="ap-syncmode" id="syncmode-sub" value="sub_only" />
+            <span>🔗 <strong>仅导入订阅链接</strong>（适用于开启人机验证的机场）</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="ap-syncmode" id="syncmode-auto" value="auto" checked />
+            <span>🤖 <strong>官网自动登录换链</strong>（无验证码面板适用）</span>
+          </label>
+        </div>
+        <div id="syncmode-hint" style="margin-top:6px;font-size:0.78rem;color:var(--amber);">
+          💡 提示：选「仅导入订阅链接」时无需尝试网页登录，当订阅链接失效不可用时系统会自动桌面弹窗提醒你更新；下方仍可放心保存官网与账号密码作加密备忘！
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ap-sub">当前订阅 URL（仅订阅模式必填；自动登录模式可留空自动获取）</label>
+        <input id="ap-sub" type="url" placeholder="https://sub.example.com/api/v1/client/subscribe?token=..." />
+      </div>
+
+      <div class="field" style="margin-top:11px;">
+        <label for="ap-urls">官网 / 备用域名池（可换行填多个示例域名，仅订阅模式下仅供一键跳官网备忘）</label>
+        <textarea id="ap-urls" placeholder="https://panel.example.com&#10;https://backup.example.com"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="ap-pub">防失联发布页 / 地址导航页（可选：主备域名全失效时自动嗅探新域名）</label>
+        <input id="ap-pub" type="url" placeholder="例如：https://publish.example.io" />
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;">
+        <div class="field">
+          <label for="ap-email">登录邮箱 / 账号 (AES-256 加密)</label>
+          <input id="ap-email" type="text" autocomplete="username" placeholder="user@example.com" />
+        </div>
+        <div class="field">
+          <label for="ap-password">登录密码 (AES-256 加密)</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input id="ap-password" type="password" autocomplete="new-password" placeholder="已存可留空，点右侧小眼睛查看" style="padding-right:38px;" />
+            <button type="button" id="btn-toggle-pwd" aria-label="显示或隐藏密码" title="查看/隐藏已保存的密码" style="position:absolute;right:6px;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px;">👁️</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field">
+          <label for="ap-expire">到期日期备注/兜底提醒（可选）</label>
+          <input id="ap-expire" type="date" />
+        </div>
+        <div class="field">
+          <label for="ap-notes">备注说明</label>
+          <input id="ap-notes" type="text" placeholder="例如：100G 临期 / 1TB 不限时" />
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="btn-delete-ap" class="btn btn-danger btn-sm">🗑 删除此机场</button>
+        <div class="btn-group">
+          <button type="button" id="btn-cancel-dialog" class="btn btn-gray">取消</button>
+          <button type="submit" class="btn btn-green">💾 加密保存并同步</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const dialog = $('airport-dialog');
+    let appState = null;
+
+    // Fallback for browsers without native dialog closedBy support (per modern-web-guidance)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+    dialog.addEventListener('close', () => { dialog.returnValue = ''; });
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function renderLogs(lines) {
+      const term = $('terminal');
+      term.textContent = '';
+      for (const line of lines || []) {
+        const div = document.createElement('div');
+        div.textContent = line;
+        if (/★|✓|完成|已开启/.test(line)) div.className = 'log-ok';
+        else if (/⚠|🔔|⏭/.test(line)) div.className = 'log-warn';
+        else if (/✖|失败/.test(line)) div.className = 'log-err';
+        term.appendChild(div);
+      }
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function renderAirports(airports) {
+      const grid = $('airport-grid');
+      grid.textContent = '';
+
+      for (const ap of airports) {
+        const q = ap.quota || {};
+        const card = document.createElement('article');
+        let cardCls = 'ap-card';
+        if (!ap.enabled) cardCls += ' disabled';
+        else if (q.isExpired || q.isExhausted) cardCls += ' expired';
+        else if (q.isExpiringSoon || q.isLowTraffic) cardCls += ' expiring';
+        card.className = cardCls;
+
+        let pillText = '待配置';
+        let pillCls = 'pill pill-muted';
+        if (!ap.enabled) {
+          pillText = '已暂停';
+        } else if (q.isExpired) {
+          pillText = `已到期 (${q.expireDateStr}) · 已自动剔除`;
+          pillCls = 'pill pill-err';
+        } else if (q.isExhausted) {
+          pillText = '流量已耗尽 · 已自动剔除';
+          pillCls = 'pill pill-err';
+        } else if (q.isExpiringSoon) {
+          pillText = `⏰ 剩 ${q.daysLeft} 天到期 (${q.expireDateStr})`;
+          pillCls = 'pill pill-warn';
+        } else if (ap.status?.ok) {
+          pillText = q.expireDateStr ? `正常 (${ap.status.nodeCount}节点 · ${q.expireDateStr})` : `正常 (${ap.status.nodeCount}节点 · 不限时)`;
+          pillCls = 'pill pill-ok';
+        } else if (ap.status?.error) {
+          pillText = '同步异常';
+          pillCls = 'pill pill-err';
+        } else if (q.expireDateStr) {
+          pillText = `到期日: ${q.expireDateStr} (${q.daysLeft}天)`;
+          pillCls = q.daysLeft <= 14 ? 'pill pill-warn' : 'pill pill-muted';
+        }
+
+        const fillCls = q.isExpired || q.isExhausted ? 'err' : (q.isExpiringSoon || q.isLowTraffic ? 'warn' : '');
+        const pct = q.total > 0 ? q.usedPercent : 0;
+        const hasPanelLogin = ap.panelUrls?.length > 0 && ap.email && ap.hasPassword;
+
+        card.innerHTML = `
+          <div class="ap-top">
+            <div class="ap-name">
+              <span class="pill pill-muted" title="主力机场优先级 P${ap.priority}">P${ap.priority}</span>
+              <span>${escapeHtml(ap.name)}</span>
+              <span style="font-size:0.78rem;font-weight:400;color:var(--muted);">${escapeHtml(ap.notes || '')}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" class="btn btn-gray btn-sm" style="padding:3px 7px;" data-act="up" data-id="${ap.id}" title="提高主力优先级">↑</button>
+              <button type="button" class="btn btn-gray btn-sm" style="padding:3px 7px;" data-act="down" data-id="${ap.id}" title="降低优先级">↓</button>
+              <span class="${pillCls}">${escapeHtml(pillText)}</span>
+            </div>
+          </div>
+
+          <div class="progress-track" title="已用 ${pct}%">
+            <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
+          </div>
+
+          <div class="ap-meta">
+            <span>流量：${escapeHtml(q.trafficText || '尚未拉取')}</span>
+            <span>${ap.status?.lastSyncTime ? '更新于 ' + escapeHtml(ap.status.lastSyncTime) : '尚未同步'}</span>
+          </div>
+
+          <div class="vault-row">
+            <span>账号：${ap.emailMasked ? escapeHtml(ap.emailMasked) : '未存账号 (纯订阅模式)'}</span>
+            <div class="btn-group">
+              ${ap.email ? `<button type="button" class="btn btn-gray btn-sm" data-act="copy-email" data-id="${ap.id}">复制账号</button>` : ''}
+              ${ap.hasPassword ? `<button type="button" class="btn btn-gray btn-sm" data-act="copy-pwd" data-id="${ap.id}">🔑 复制密码</button>` : ''}
+              ${ap.panelUrls?.[0] ? `<a class="btn btn-gray btn-sm" style="text-decoration:none;" href="${escapeAttr(ap.panelUrls[0])}" target="_blank" rel="noopener">官网</a>` : ''}
+            </div>
+          </div>
+
+          <div class="btn-group" style="margin-top:auto;">
+            <button type="button" class="btn btn-blue btn-sm" data-act="edit" data-id="${ap.id}">✏️ 账号/域名</button>
+            <button type="button" class="btn btn-green btn-sm" data-act="sync" data-id="${ap.id}">🔄 同步节点</button>
+            ${(ap.panelUrls?.length > 0 || ap.publishPageUrl) ? `<button type="button" class="btn btn-gray btn-sm" data-act="diagnose" data-id="${ap.id}" title="并发测速所有备用域名并识别面板类型">🩺 域名诊断</button>` : ''}
+            ${hasPanelLogin ? `<button type="button" class="btn btn-amber btn-sm" data-act="reset-token" data-id="${ap.id}" title="自动登录官网调用 resetSecurity 重置订阅链接并同步">🧨 重置换链</button>` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    async function refreshState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      appState = data;
+
+      $('install-dir-label').textContent = `运行目录: ${data.installDir} · AES-256 本地加密 · 多端通用 (Karing / Clash Verge / FlClash)`;
+      $('local-sub-url').textContent = data.localSubUrl;
+      const encSub = encodeURIComponent(data.localSubUrl);
+      $('link-import-karing').href = `karing://install-config?url=${encSub}&name=AirportManager`;
+      $('link-import-verge').href = `clash://install-config?url=${encSub}&name=AirportManager`;
+      $('link-import-flclash').href = `flclash://install-config?url=${encSub}`;
+
+      if (data.lanSubUrl) {
+        $('lan-sub-row').hidden = false;
+        $('lan-sub-url').textContent = data.lanSubUrl;
+      } else {
+        $('lan-sub-row').hidden = true;
+      }
+
+      if (data.processes?.length > 0) {
+        const names = [...new Set(data.processes.map((p) => p.ProcessName))].join(' / ');
+        $('stat-proc').innerHTML = `<span style="color:var(--green);">● 运行中</span> (${escapeHtml(names)} · 端口 ${data.activeProxyPort || '-'})`;
+      } else {
+        $('stat-proc').textContent = '未检测到活跃客户端';
+      }
+
+      const agg = data.lastAggregation || {};
+      $('stat-agg').textContent = agg.totalNodes
+        ? `${agg.activeAirports} 家机场 · 共 ${agg.totalNodes} 净节点 (AI可用 ${agg.aiAvailableNodes ?? agg.totalNodes} / 港澳隔离 ${agg.aiIsolatedNodes ?? 0})`
+        : '等待首次同步机场';
+
+      const rs = agg.regionStats || {};
+      $('stat-regions').textContent = agg.totalNodes
+        ? `🇺🇸${rs.US || 0} · 🇸🇬${rs.SG || 0} · 🇯🇵${rs.JP || 0} · 🇩🇪${rs.DE || 0} · 🇹🇼${rs.TW || 0} · 🇰🇷${rs.KR || 0} · 🇭🇰港澳${rs.HK || 0}`
+        : '-';
+
+      const rawMode = data.settings?.routing?.mode || 'same_region';
+      const rMode = rawMode === 'airport_priority' ? 'same_airport' : (rawMode === 'mixed_latency' ? 'same_region' : rawMode);
+      $('mode-same-region').className = rMode === 'same_region' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      $('mode-same-airport').className = rMode === 'same_airport' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      $('mode-global-fastest').className = rMode === 'global_fastest' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      $('chk-ai-isolation').checked = data.settings?.routing?.useAiIsolation !== false;
+      $('inp-ai-blocked').value = data.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU';
+      $('inp-max-latency').value = data.settings?.autoFailover?.maxLatencyMs ?? 800;
+      const rOrder = data.settings?.routing?.regionOrder || ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
+      renderRegionChips(rOrder, rs);
+      renderDownloadChips(data.settings?.routing?.download || {}, data.airports || [], rs);
+      const ar = data.settings?.routing?.appRouting || {};
+      $('chk-app-routing').checked = ar.enabled !== false;
+      $('inp-app-ai').value = ar.aiApps ?? 'Cursor.exe, Antigravity.exe, Windsurf.exe, Claude.exe, ChatGPT.exe';
+      $('inp-app-proxy').value = ar.proxyApps ?? 'Telegram.exe, Discord.exe';
+      $('inp-app-dl').value = ar.downloadApps ?? 'steam.exe, EpicGamesLauncher.exe, IDMan.exe, qbittorrent.exe, Motrix.exe';
+      $('inp-app-direct').value = ar.directApps ?? 'WeChat.exe, Weixin.exe, QQ.exe, DingTalk.exe, baidunetdisk.exe';
+      const curPreset = data.settings?.routing?.preset || 'ai_dev';
+      document.querySelectorAll('button[data-preset]').forEach((b) => {
+        b.className = b.dataset.preset === curPreset ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      });
+      const curIsp = data.settings?.routing?.ispFilter || 'all';
+      document.querySelectorAll('button[data-isp]').forEach((b) => {
+        b.className = b.dataset.isp === curIsp ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      });
+      $('chk-filter-junk').checked = data.settings?.routing?.filterJunkNodes !== false;
+      $('inp-custom-filter').value = data.settings?.routing?.customFilterKeywords || '';
+      const ad = data.settings?.routing?.adBlock || {};
+      $('chk-adblock').checked = Boolean(ad.enabled);
+      $('sel-adblock-source').value = ad.source || 'awavenue';
+      $('inp-adblock-name').value = ad.customName || '';
+      $('inp-adblock-url').value = ad.customUrl || '';
+      $('sel-adblock-behavior').value = ad.customBehavior || 'classical';
+      updateAdBlockSourceUi();
+
+      // 顶部到期/低流量警告横幅
+      const alertBox = $('alert-container');
+      alertBox.textContent = '';
+      for (const w of data.warnings || []) {
+        const div = document.createElement('div');
+        div.className = `alert-banner ${w.level === 'danger' ? 'alert-danger' : 'alert-warn'}`;
+        div.textContent = `${w.level === 'danger' ? '🚫' : '⏰'} ${w.message}`;
+        alertBox.appendChild(div);
+      }
+
+      renderAirports(data.airports || []);
+      renderLogs(data.logs || []);
+
+      $('set-autosync').checked = Boolean(data.settings?.autoSync?.enabled);
+      $('set-follow-flclash').checked = Boolean(data.settings?.autoSync?.syncOnFlClashStart ?? data.settings?.autoSync?.syncOnClientStart ?? true);
+      $('set-alerts').checked = Boolean(data.settings?.alerts?.enabled);
+      $('set-lanshare').checked = Boolean(data.settings?.lanShare?.enabled);
+      $('set-interval').value = data.settings?.autoSync?.intervalMinutes ?? 30;
+      $('set-warndays').value = data.settings?.alerts?.expireWarnDays ?? 14;
+      $('set-lowpct').value = data.settings?.alerts?.lowTrafficPercent ?? 10;
+      $('set-ctrl').value = data.settings?.mihomoApi?.controllerUrl || '';
+
+      const autoBtn = $('btn-autostart');
+      autoBtn.textContent = data.autostartEnabled ? '✅ 开机静默守护：已开启' : '🚀 开启开机静默守护';
+      autoBtn.className = data.autostartEnabled ? 'btn btn-green btn-sm' : 'btn btn-gray btn-sm';
+    }
+
+    function openEditDialog(ap) {
+      $('dialog-title').textContent = ap ? `编辑机场：${ap.name}` : '新增机场到加密保险箱';
+      $('ap-id').value = ap?.id || '';
+      $('ap-name').value = ap?.name || '';
+      $('ap-enabled').checked = ap ? Boolean(ap.enabled) : true;
+      const sm = ap?.syncMode === 'sub_only' ? 'sub_only' : 'auto';
+      $('syncmode-sub').checked = sm === 'sub_only';
+      $('syncmode-auto').checked = sm !== 'sub_only';
+      $('ap-urls').value = (ap?.panelUrls || []).join('\n');
+      $('ap-pub').value = ap?.publishPageUrl || '';
+      $('ap-email').value = ap?.email || '';
+      $('ap-password').value = '';
+      $('ap-password').type = 'password';
+      $('btn-toggle-pwd').textContent = '👁️';
+      $('ap-password').placeholder = ap?.hasPassword ? '已加密保存，点右侧👁️查看' : '输入机场登录密码';
+      $('ap-sub').value = ap?.manualSubUrl || '';
+      $('ap-expire').value = ap?.customExpireDate || '';
+      $('ap-notes').value = ap?.notes || '';
+      $('btn-delete-ap').style.visibility = ap ? 'visible' : 'hidden';
+      dialog.showModal();
+    }
+
+    $('btn-add-airport').addEventListener('click', () => openEditDialog(null));
+    $('btn-cancel-dialog').addEventListener('click', () => dialog.close());
+
+    // 小眼睛切换显示/隐藏密码（如果密码已加密保存且输入框为空，自动从本机解密填充显示）
+    $('btn-toggle-pwd').addEventListener('click', async () => {
+      const pwdInput = $('ap-password');
+      if (pwdInput.type === 'password') {
+        const id = $('ap-id').value;
+        if (!pwdInput.value && id) {
+          try {
+            const r = await (await fetch('/api/airport/reveal', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id }),
+            })).json();
+            if (r.ok && r.password) pwdInput.value = r.password;
+          } catch {}
+        }
+        pwdInput.type = 'text';
+        $('btn-toggle-pwd').textContent = '🙈';
+      } else {
+        pwdInput.type = 'password';
+        $('btn-toggle-pwd').textContent = '👁️';
+      }
+    });
+
+    $('airport-grid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const ap = appState?.airports?.find((x) => x.id === id);
+      if (!ap) return;
+
+      if (act === 'edit') {
+        openEditDialog(ap);
+      } else if (act === 'up' || act === 'down') {
+        await fetch('/api/airport/reorder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, direction: act }),
+        });
+        await refreshState();
+      } else if (act === 'diagnose') {
+        btn.disabled = true;
+        showToast(`正在并发探测「${ap.name}」的所有域名连通性...`);
+        try {
+          const r = await (await fetch('/api/airport/diagnose', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+          })).json();
+          const okCount = (r.report || []).filter((x) => x.ok).length;
+          showToast(`诊断完成：${okCount}/${(r.report || []).length} 个域名可用（详见底部日志）`);
+          await refreshState();
+        } finally {
+          btn.disabled = false;
+        }
+      } else if (act === 'copy-email') {
+        const r = await (await fetch('/api/airport/reveal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        })).json();
+        if (r.ok && r.email) {
+          await navigator.clipboard.writeText(r.email);
+          showToast(`已复制「${ap.name}」账号`);
+        }
+      } else if (act === 'copy-pwd') {
+        const r = await (await fetch('/api/airport/reveal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        })).json();
+        if (r.ok && r.password) {
+          await navigator.clipboard.writeText(r.password);
+          showToast(`已复制「${ap.name}」密码到剪贴板`);
+        }
+      } else if (act === 'sync' || act === 'reset-token') {
+        if (act === 'reset-token' && !confirm(`确定要重置「${ap.name}」的机场订阅链接并自动换上新链接吗？`)) return;
+        btn.disabled = true;
+        showToast(act === 'reset-token' ? `正在重置「${ap.name}」订阅并换链...` : `正在同步「${ap.name}」...`);
+        try {
+          const r = await (await fetch('/api/airport/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, resetSubToken: act === 'reset-token' }),
+          })).json();
+          showToast(r.ok ? `「${ap.name}」同步聚合完成！` : `失败：${r.error}`);
+          await refreshState();
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    });
+
+    $('airport-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        id: $('ap-id').value,
+        name: $('ap-name').value,
+        enabled: $('ap-enabled').checked,
+        syncMode: $('syncmode-sub').checked ? 'sub_only' : 'auto',
+        panelUrls: $('ap-urls').value,
+        publishPageUrl: $('ap-pub').value,
+        email: $('ap-email').value,
+        password: $('ap-password').value,
+        manualSubUrl: $('ap-sub').value,
+        customExpireDate: $('ap-expire').value,
+        notes: $('ap-notes').value,
+      };
+      const res = await (await fetch('/api/airport/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })).json();
+
+      dialog.close();
+      showToast('已加密保存！正在自动同步...');
+      if (res.id && (payload.manualSubUrl || (payload.panelUrls && payload.email))) {
+        await fetch('/api/airport/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: res.id }),
+        });
+      }
+      await refreshState();
+    });
+
+    $('btn-delete-ap').addEventListener('click', async () => {
+      const id = $('ap-id').value;
+      if (!id || !confirm('确定从保险箱删除该机场吗？')) return;
+      await fetch('/api/airport/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      dialog.close();
+      showToast('已删除机场');
+      await refreshState();
+    });
+
+    $('btn-sync-all').addEventListener('click', async () => {
+      const btn = $('btn-sync-all');
+      btn.disabled = true;
+      showToast('正在全量同步所有启用机场并重新聚合...');
+      try {
+        await fetch('/api/sync-all', { method: 'POST' });
+        showToast('全量聚合完成！');
+        await refreshState();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-copy-sub').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(appState?.localSubUrl || 'http://127.0.0.1:25599/sub');
+      showToast('已复制永久统一聚合订阅链接！');
+    });
+
+    $('btn-import-backup').addEventListener('click', () => $('file-import-backup').click());
+    $('file-import-backup').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        const r = await (await fetch('/api/import/backup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(json),
+        })).json();
+        showToast(r.ok ? `成功导入并加密保存了 ${r.importedCount} 家机场配置！` : `导入失败：${r.error}`);
+        await refreshState();
+      } catch (err) {
+        showToast('备份文件解析失败：' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('btn-test-notify').addEventListener('click', async () => {
+      await fetch('/api/test-notify', { method: 'POST' });
+      showToast('已触发 Windows 右下角提醒通知！');
+      await refreshState();
+    });
+
+    $('btn-shortcut').addEventListener('click', async () => {
+      await fetch('/api/shortcut', { method: 'POST' });
+      showToast('已在桌面生成快捷方式！');
+      await refreshState();
+    });
+
+    $('btn-autostart').addEventListener('click', async () => {
+      const next = !appState?.autostartEnabled;
+      await fetch('/api/autostart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      });
+      showToast(next ? '已开启开机静默守护' : '已关闭开机自启');
+      await refreshState();
+    });
+
+    $('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autoSync: {
+            enabled: $('set-autosync').checked,
+            syncOnFlClashStart: $('set-follow-flclash').checked,
+            intervalMinutes: Number($('set-interval').value) || 30,
+          },
+          alerts: {
+            enabled: $('set-alerts').checked,
+            expireWarnDays: Number($('set-warndays').value) || 14,
+            lowTrafficPercent: Number($('set-lowpct').value) || 10,
+          },
+          mihomoApi: {
+            controllerUrl: $('set-ctrl').value,
+          },
+          lanShare: {
+            enabled: $('set-lanshare').checked,
+          },
+        }),
+      });
+      showToast('设置已保存');
+      await refreshState();
+    });
+
+    const REGION_META = [
+      { code: 'US', label: '🇺🇸 美国', statKey: 'US' },
+      { code: 'SG', label: '🇸🇬 新加坡', statKey: 'SG' },
+      { code: 'JP', label: '🇯🇵 日本', statKey: 'JP' },
+      { code: 'DE', label: '🇩🇪 德国', statKey: 'DE' },
+      { code: 'TW', label: '🇹🇼 台湾', statKey: 'TW' },
+      { code: 'KR', label: '🇰🇷 韩国', statKey: 'KR' },
+      { code: 'GB', label: '🇬🇧 英国', statKey: 'GB' },
+      { code: 'HK_MO', label: '🇭🇰 港澳', statKey: 'HK' },
+    ];
+    let currentRegionOrder = ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
+
+    function renderRegionChips(activeOrder, regionStats = {}) {
+      const cleanActive = (activeOrder || []).filter((c) => REGION_META.some((m) => m.code === c && c !== 'HK_MO'));
+      currentRegionOrder = cleanActive.length > 0 ? [...cleanActive] : ['US', 'SG', 'JP', 'DE'];
+      $('inp-region-order').value = currentRegionOrder.join(',');
+
+      const box = $('region-chips');
+      box.textContent = '';
+      const displayCodes = [
+        ...currentRegionOrder,
+        ...REGION_META.map((m) => m.code).filter((c) => c !== 'HK_MO' && !currentRegionOrder.includes(c)),
+      ];
+
+      displayCodes.forEach((code) => {
+        const meta = REGION_META.find((m) => m.code === code);
+        if (!meta) return;
+        const idx = currentRegionOrder.indexOf(code);
+        const isChecked = idx >= 0;
+        const count = regionStats?.[meta.statKey] ?? 0;
+
+        const chip = document.createElement('div');
+        chip.style.cssText = `display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;font-size:0.78rem;border:1px solid ${
+          isChecked ? 'rgba(56,189,248,0.6)' : 'var(--card-border)'
+        };background:${isChecked ? 'rgba(56,189,248,0.14)' : 'var(--input-bg)'};opacity:${isChecked ? '1' : '0.62'};`;
+
+        chip.innerHTML = `
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" data-reg-toggle="${code}" ${isChecked ? 'checked' : ''} />
+            <span>${meta.label}</span>
+            <span style="color:var(--muted);font-size:0.72rem;">(${count})</span>
+          </label>
+          ${isChecked && idx > 0 ? `<button type="button" data-reg-move="${code}" data-dir="-1" title="前移优先级" style="background:none;border:none;color:var(--blue);cursor:pointer;padding:0 2px;font-size:0.72rem;">◀</button>` : ''}
+          ${isChecked && idx < currentRegionOrder.length - 1 ? `<button type="button" data-reg-move="${code}" data-dir="1" title="后移优先级" style="background:none;border:none;color:var(--blue);cursor:pointer;padding:0 2px;font-size:0.72rem;">▶</button>` : ''}
+        `;
+        box.appendChild(chip);
+      });
+    }
+
+    function renderDownloadChips(dlCfg, airports, regionStats = {}) {
+      $('chk-dl-enabled').checked = dlCfg.enabled !== false;
+      $('chk-dl-lowrate').checked = dlCfg.preferLowRate !== false;
+      $('inp-dl-domains').value = dlCfg.customDomains || '';
+
+      const prefAps = new Set(dlCfg.preferredAirports || []);
+      const apBox = $('dl-airport-chips');
+      apBox.textContent = '';
+      for (const ap of airports) {
+        const lbl = document.createElement('label');
+        lbl.className = 'chip-toggle';
+        lbl.innerHTML = `<input type="checkbox" class="dl-ap-chk" value="${escapeAttr(ap.name)}" ${prefAps.has(ap.name) ? 'checked' : ''} /><span>${escapeHtml(ap.name)}</span>`;
+        apBox.appendChild(lbl);
+      }
+
+      const prefRegs = new Set(dlCfg.preferredRegions || ['HK_MO', 'SG', 'JP']);
+      const regBox = $('dl-region-chips');
+      regBox.textContent = '';
+      for (const meta of REGION_META) {
+        const count = regionStats?.[meta.statKey] ?? 0;
+        const lbl = document.createElement('label');
+        lbl.className = 'chip-toggle';
+        lbl.innerHTML = `<input type="checkbox" class="dl-reg-chk" value="${meta.code}" ${prefRegs.has(meta.code) ? 'checked' : ''} /><span>${meta.label} <small style="opacity:0.75;">(${count})</small></span>`;
+        regBox.appendChild(lbl);
+      }
+    }
+
+    $('region-chips').addEventListener('click', (e) => {
+      const moveBtn = e.target.closest('button[data-reg-move]');
+      if (moveBtn) {
+        const code = moveBtn.dataset.regMove;
+        const dir = Number(moveBtn.dataset.dir);
+        const i = currentRegionOrder.indexOf(code);
+        const j = i + dir;
+        if (i >= 0 && j >= 0 && j < currentRegionOrder.length) {
+          [currentRegionOrder[i], currentRegionOrder[j]] = [currentRegionOrder[j], currentRegionOrder[i]];
+          $('inp-region-order').value = currentRegionOrder.join(',');
+          saveRouting({});
+        }
+        return;
+      }
+      const chk = e.target.closest('input[data-reg-toggle]');
+      if (chk) {
+        const code = chk.dataset.regToggle;
+        if (chk.checked && !currentRegionOrder.includes(code)) currentRegionOrder.push(code);
+        else if (!chk.checked) currentRegionOrder = currentRegionOrder.filter((c) => c !== code);
+        $('inp-region-order').value = currentRegionOrder.join(',');
+        saveRouting({});
+      }
+    });
+
+    function updateAdBlockSourceUi() {
+      const src = $('sel-adblock-source').value;
+      const customBox = $('adblock-custom-box');
+      const repoLink = $('link-adblock-repo');
+      customBox.style.display = src === 'custom' ? 'flex' : 'none';
+      const srcInfo = appState?.adBlockSources?.[src];
+      if (srcInfo?.repo && srcInfo.repo.startsWith('http')) {
+        repoLink.href = srcInfo.repo;
+        repoLink.hidden = false;
+      } else {
+        repoLink.hidden = true;
+      }
+    }
+
+    async function saveRouting(opts = {}) {
+      const mode = opts.mode || (appState?.settings?.routing?.mode || 'same_region');
+      const body = {
+        mode,
+        ispFilter: opts.ispFilter || (appState?.settings?.routing?.ispFilter || 'all'),
+        useAiIsolation: $('chk-ai-isolation').checked,
+        aiBlockedKeywords: $('inp-ai-blocked').value,
+        filterJunkNodes: $('chk-filter-junk').checked,
+        customFilterKeywords: $('inp-custom-filter').value,
+        adBlock: {
+          enabled: $('chk-adblock').checked,
+          source: $('sel-adblock-source').value,
+          customName: $('inp-adblock-name').value,
+          customUrl: $('inp-adblock-url').value,
+          customBehavior: $('sel-adblock-behavior').value,
+        },
+        download: {
+          enabled: $('chk-dl-enabled').checked,
+          preferLowRate: $('chk-dl-lowrate').checked,
+          preferredAirports: [...document.querySelectorAll('.dl-ap-chk:checked')].map((el) => el.value),
+          preferredRegions: [...document.querySelectorAll('.dl-reg-chk:checked')].map((el) => el.value),
+          customDomains: $('inp-dl-domains').value,
+        },
+        appRouting: {
+          enabled: $('chk-app-routing').checked,
+          aiApps: $('inp-app-ai').value,
+          proxyApps: $('inp-app-proxy').value,
+          downloadApps: $('inp-app-dl').value,
+          directApps: $('inp-app-direct').value,
+        },
+        maxLatencyMs: Number($('inp-max-latency').value) || 800,
+      };
+      if (opts.preset) {
+        body.preset = opts.preset;
+      } else {
+        body.preset = 'custom';
+        body.regionOrder = $('inp-region-order').value;
+      }
+      await fetch('/api/routing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showToast('策略与地区顺延顺序已即时生效！');
+      await refreshState();
+    }
+
+    $('mode-same-region').addEventListener('click', () => saveRouting({ mode: 'same_region' }));
+    $('mode-same-airport').addEventListener('click', () => saveRouting({ mode: 'same_airport' }));
+    $('mode-global-fastest').addEventListener('click', () => saveRouting({ mode: 'global_fastest' }));
+    document.querySelectorAll('button[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => saveRouting({ preset: b.dataset.preset }));
+    });
+    document.querySelectorAll('button[data-isp]').forEach((b) => {
+      b.addEventListener('click', () => saveRouting({ ispFilter: b.dataset.isp }));
+    });
+    $('chk-ai-isolation').addEventListener('change', () => saveRouting({}));
+    $('chk-filter-junk').addEventListener('change', () => saveRouting({}));
+    $('chk-adblock').addEventListener('change', () => saveRouting({}));
+    $('sel-adblock-source').addEventListener('change', () => {
+      updateAdBlockSourceUi();
+      if ($('sel-adblock-source').value !== 'custom') saveRouting({});
+    });
+    $('chk-dl-enabled').addEventListener('change', () => saveRouting({}));
+    $('chk-dl-lowrate').addEventListener('change', () => saveRouting({}));
+    $('chk-app-routing').addEventListener('change', () => saveRouting({}));
+    $('dl-airport-chips').addEventListener('change', () => saveRouting({}));
+    $('dl-region-chips').addEventListener('change', () => saveRouting({}));
+
+    $('btn-scan-apps').addEventListener('click', async () => {
+      const r = await (await fetch('/api/running-apps')).json();
+      const panel = $('running-apps-panel');
+      const box = $('running-apps-chips');
+      box.textContent = '';
+      panel.style.display = 'flex';
+      for (const exe of r.apps || []) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-gray btn-sm';
+        b.style.cssText = 'padding:4px 9px;font-size:0.76rem;font-family:monospace;';
+        b.textContent = `+ ${exe}`;
+        b.addEventListener('click', () => {
+          const targetInput = $($('sel-app-target').value);
+          const existing = targetInput.value
+            .split(/[,，]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (!existing.some((x) => x.toLowerCase() === exe.toLowerCase())) {
+            existing.push(exe);
+            targetInput.value = existing.join(', ');
+            saveRouting({});
+          } else {
+            showToast(`${exe} 已在该通道中`);
+          }
+        });
+        box.appendChild(b);
+      }
+    });
+    $('btn-save-routing').addEventListener('click', () => saveRouting({}));
+
+    refreshState();
+  </script>
+</body>
+</html>

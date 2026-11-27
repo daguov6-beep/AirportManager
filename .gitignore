@@ -1,0 +1,10 @@
+# 严禁将本地加密密钥、账号密码保险箱与生成的订阅文件上传到 Git / GitHub！
+data/
+backups/
+*.key
+*.enc.json
+*.yaml
+*.yml
+!/.github/workflows/*.yml
+*.log
+node_modules/
