@@ -1,0 +1,10 @@
+.git
+data/
+backups/
+*.key
+*.enc.json
+*.yaml
+*.yml
+*.log
+*.vbs
+*.bat

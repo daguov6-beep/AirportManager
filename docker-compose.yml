@@ -1,0 +1,15 @@
+services:
+  airport-manager:
+    build: .
+    container_name: airport-manager
+    restart: unless-stopped
+    ports:
+      - "25599:25599"
+    environment:
+      - TZ=Asia/Shanghai
+      - SUB_PANEL_PORT=25599
+      - SUB_PANEL_HOST=0.0.0.0
+      - ALLOW_LAN_ADMIN=1
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups

@@ -1,7 +1,12 @@
 # 🛡️ AirportManager — 多机场订阅聚合、自动换链与账号保险箱 (Clash / FlClash / Karing / Clash Verge / Mihomo)
 
+<p align="center">
+  <strong>简体中文</strong> · <a href="./README_EN.md">English</a>
+</p>
+
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0ea5e9?style=flat-square)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=flat-square&logo=docker&logoColor=white)
 ![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-6366f1?style=flat-square)
 ![Clients](https://img.shields.io/badge/Clients-FlClash%20%7C%20Clash%20Verge%20%7C%20Karing%20%7C%20Mihomo-22c55e?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)
@@ -91,15 +96,27 @@ flowchart LR
 
 ## 🚀 快速启动
 
-确保本机已安装 **Node.js 18+**，无需安装任何第三方 npm 包：
+### 方式一：本地 Node.js 直接运行（零依赖，无需 `npm install`）
+
+确保本机已安装 **Node.js 18+**：
 
 ```bash
-git clone <你的仓库地址>
+git clone https://github.com/daguov6-beep/AirportManager.git
 cd AirportManager
 node server.mjs
 ```
 
 Windows 用户可直接双击 `打开机场管家面板.bat`，浏览器将自动打开 `http://127.0.0.1:25599`。
+
+### 方式二：Docker / NAS（群晖 / 威联通 / 飞牛OS / 软路由一键部署）
+
+```bash
+git clone https://github.com/daguov6-beep/AirportManager.git
+cd AirportManager
+docker compose up -d
+```
+
+启动后访问 `http://<你的NAS或服务器IP>:25599`，加密数据自动持久化保存在 `./data` 目录。
 
 ---
 

@@ -1810,21 +1810,29 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   }
 
   log(`[${airport.name}] 正在拉取订阅节点...`);
-  let res = await smartFetch(
-    subUrl,
-    {
-      method: 'GET',
-      headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' },
-      timeoutMs: 25000,
-    },
-    state.settings.localProxyPorts,
-    log
-  );
+  let res = null;
+  let fetchErr = null;
+  try {
+    res = await smartFetch(
+      subUrl,
+      {
+        method: 'GET',
+        headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' },
+        timeoutMs: 25000,
+      },
+      state.settings.localProxyPorts,
+      log
+    );
+  } catch (err) {
+    fetchErr = err;
+  }
 
-  // 当已存订阅链接失效 (401/403/404 或非 YAML) 且存了账号密码时，自动尝试登录换取新链接
-  const isInvalidYaml = res.status >= 200 && res.status < 300 && !/^(proxies|proxy-providers)\s*:/m.test(res.body);
-  if ((res.status === 401 || res.status === 403 || res.status === 404 || isInvalidYaml) && hasLogin && !resetSubToken) {
-    log(`⚠ [${airport.name}] 当前订阅链接已失效，正在尝试自动登录面板换取最新订阅链接...`);
+  // 当已存订阅链接失效（重置导致 401/403/404、返回非 YAML、5xx，或旧订阅域名彻底失效/超时）且存了账号密码时，自动登录面板换取最新链接！
+  const isInvalidYaml = res && res.status >= 200 && res.status < 300 && !/^(proxies|proxy-providers)\s*:/m.test(res.body);
+  const needRelogin = !res || res.status < 200 || res.status >= 300 || isInvalidYaml;
+  if (needRelogin && hasLogin && !resetSubToken) {
+    const reason = fetchErr ? fetchErr.message : `HTTP ${res.status}${isInvalidYaml ? ' (非YAML)' : ''}`;
+    log(`⚠ [${airport.name}] 旧订阅链接不可用 (${reason})，正在自动登录面板检测并同步最新订阅链接...`);
     const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: false });
     airport.manualSubUrl = authRes.subscribeUrl;
     panelUserInfo = authRes.panelUserInfo || panelUserInfo;
@@ -1834,6 +1842,8 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
       state.settings.localProxyPorts,
       log
     );
+  } else if (fetchErr) {
+    throw fetchErr;
   }
 
   if (res.status < 200 || res.status >= 300) {
@@ -2265,15 +2275,16 @@ function serializeAirportForUi(ap, alertsCfg) {
 
 function startServer() {
   const initSt = loadVault();
-  const bindHost = initSt.settings.lanShare?.enabled ? '0.0.0.0' : '127.0.0.1';
+  const bindHost = process.env.SUB_PANEL_HOST || (initSt.settings.lanShare?.enabled ? '0.0.0.0' : '127.0.0.1');
+  const allowLanAdmin = process.env.ALLOW_LAN_ADMIN === '1';
 
   const server = http.createServer(async (req, res) => {
     const remoteIp = req.socket.remoteAddress || '';
     const isLoopback = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1';
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
-    // 安全防护：管理面板与账号保险箱 API 仅限本机 127.0.0.1 访问！局域网其他设备仅允许凭 token 拉取 /sub 订阅！
-    if (!isLoopback && url.pathname !== '/sub') {
+    // 安全防护：桌面运行默认仅限本机 127.0.0.1 访问管理面板（Docker/NAS 模式可通过 ALLOW_LAN_ADMIN=1 放行内网）
+    if (!isLoopback && !allowLanAdmin && url.pathname !== '/sub') {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden: Admin Vault UI is restricted to localhost (127.0.0.1) only.');
       return;

@@ -6,5 +6,6 @@ backups/
 *.yaml
 *.yml
 !/.github/workflows/*.yml
+!/docker-compose.yml
 *.log
 node_modules/
