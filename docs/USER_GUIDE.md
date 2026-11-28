@@ -1,6 +1,16 @@
-# 📖 AirportManager 完整使用说明书（小白 3 分钟上手版）
+# 📖 AirportManager 完整使用说明书（小白 3 分钟图解上手版）
 
-本说明书适用于 **Windows / macOS / Linux / NAS (Docker)** 用户，配合 **FlClash、Clash Verge Rev、Karing、Mihomo Party、Stash、Shadowrocket** 等主流客户端使用。
+本说明书适用于 **Windows / macOS / Linux / NAS (Docker) / 手机 (iOS & Android)** 用户，配合 **FlClash、Clash Verge Rev、Karing、Mihomo Party、ClashMi、ClashBox / Bettbox、Stash、Shadowrocket (小火箭)** 等主流客户端使用。
+
+## 🖼️ 一图看懂：电脑端 & 手机端怎么用
+
+<p align="center">
+  <img src="./guide-pc.svg" alt="电脑端 3 步极速上手图解" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./guide-mobile.svg" alt="手机端 3 种使用方式图解" width="100%" />
+</p>
 
 ---
 

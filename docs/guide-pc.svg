@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 430" width="1120" height="430">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111c33"/>
+    </linearGradient>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <style>
+      text { font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="430" rx="18" fill="url(#bg)"/>
+  <text x="36" y="44" fill="#f8fafc" font-size="22" font-weight="800">🖥️ 电脑端 3 步极速上手图解（无需安装 Node.js，解压双击即用）</text>
+  <text x="36" y="68" fill="#94a3b8" font-size="13">跟着红框和箭头点 3 下就搞定，其他高级按钮全部保持默认即可！</text>
+
+  <!-- Step 1 -->
+  <rect x="36" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="64" cy="122" r="15" fill="#38bdf8"/>
+  <text x="64" y="128" text-anchor="middle" fill="#082f49" font-size="15" font-weight="800">1</text>
+  <text x="88" y="128" fill="#f8fafc" font-size="16" font-weight="700">下载免装包并双击启动</text>
+
+  <rect x="54" y="148" width="294" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
+  <text x="68" y="170" fill="#94a3b8" font-size="11.5">Releases 页面下载压缩包并解压：</text>
+  <text x="68" y="192" fill="#7dd3fc" font-size="12" font-weight="700">📦 Windows-x64-Portable.zip</text>
+
+  <line x1="201" y1="208" x2="201" y2="232" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#arrow-red)"/>
+
+  <!-- Folder mock with red highlight -->
+  <rect x="54" y="236" width="294" height="106" rx="9" fill="#0f172a" stroke="#334155"/>
+  <rect x="64" y="246" width="274" height="30" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="2"/>
+  <text x="76" y="266" fill="#fef08a" font-size="12.5" font-weight="700">▶ 双击启动机场管家.bat   ← 点这个！</text>
+  <text x="76" y="296" fill="#cbd5e1" font-size="11.5">⚙ 设置开机自启.bat（可选，点一次以后全自动）</text>
+  <text x="76" y="318" fill="#94a3b8" font-size="11.5">🛑 停止机场管家.bat / 📄 使用说明-先看我.txt</text>
+
+  <text x="54" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动静默启动并弹出浏览器控制面板</text>
+  <text x="54" y="390" fill="#94a3b8" font-size="11">（不用装 Node.js，不会弹出吓人的命令行黑框）</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="368" y1="245" x2="392" y2="245" stroke="#f43f5e" stroke-width="3" marker-end="url(#arrow-red)"/>
+
+  <!-- Step 2 -->
+  <rect x="395" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="423" cy="122" r="15" fill="#22c55e"/>
+  <text x="423" y="128" text-anchor="middle" fill="#052e16" font-size="15" font-weight="800">2</text>
+  <text x="447" y="128" fill="#f8fafc" font-size="16" font-weight="700">粘贴你原来的机场订阅</text>
+
+  <text x="413" y="160" fill="#cbd5e1" font-size="12">网页往下滑一点，找到「⚡ 快速添加订阅」条：</text>
+
+  <!-- Quick add bar mock -->
+  <rect x="413" y="172" width="294" height="122" rx="10" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+  <text x="427" y="194" fill="#38bdf8" font-size="12.5" font-weight="700">⚡ 快速添加订阅：</text>
+  <rect x="427" y="204" width="266" height="28" rx="6" fill="#020617" stroke="#475569"/>
+  <text x="437" y="222" fill="#94a3b8" font-size="11.5">粘贴原机场订阅链接 (https://...)</text>
+  <rect x="427" y="242" width="166" height="32" rx="7" fill="#22c55e"/>
+  <text x="510" y="263" text-anchor="middle" fill="#052e16" font-size="12.5" font-weight="800">➕ 添加订阅并同步</text>
+  <text x="602" y="263" fill="#fb7185" font-size="12" font-weight="700">← 点这里</text>
+
+  <text x="413" y="322" fill="#e2e8f0" font-size="12">• 有 2~3 家机场？重复粘贴添加就行！</text>
+  <text x="413" y="344" fill="#e2e8f0" font-size="12">• 想自动登录换链？点旁边「详细新增」填账密</text>
+  <text x="413" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动清洗广告假节点 + 锁死最稳线路</text>
+  <text x="413" y="390" fill="#94a3b8" font-size="11">（数据 AES-256 仅存在你本地电脑，绝不上传）</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="727" y1="245" x2="751" y2="245" stroke="#f43f5e" stroke-width="3" marker-end="url(#arrow-red)"/>
+
+  <!-- Step 3 -->
+  <rect x="754" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="782" cy="122" r="15" fill="#f59e0b"/>
+  <text x="782" y="128" text-anchor="middle" fill="#451a03" font-size="15" font-weight="800">3</text>
+  <text x="806" y="128" fill="#f8fafc" font-size="16" font-weight="700">复制链接进你用的软件</text>
+
+  <text x="772" y="160" fill="#cbd5e1" font-size="12">回到网页最顶部，二选一导入你的客户端：</text>
+
+  <!-- Import bar mock -->
+  <rect x="772" y="172" width="294" height="122" rx="10" fill="#0f172a" stroke="#334155"/>
+  <text x="786" y="193" fill="#7dd3fc" font-size="11.5" font-family="Consolas, monospace">http://127.0.0.1:25599/sub</text>
+  <rect x="786" y="203" width="82" height="24" rx="5" fill="#22c55e"/>
+  <text x="827" y="219" text-anchor="middle" fill="#052e16" font-size="10.5" font-weight="700">🦋 Karing</text>
+  <rect x="874" y="203" width="90" height="24" rx="5" fill="#334155"/>
+  <text x="919" y="219" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">🔥 Verge</text>
+  <rect x="970" y="203" width="82" height="24" rx="5" fill="#334155"/>
+  <text x="1011" y="219" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">⚡ FlClash</text>
+
+  <rect x="786" y="238" width="266" height="32" rx="7" fill="#38bdf8" stroke="#f43f5e" stroke-width="2"/>
+  <text x="919" y="258" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="800">📋 其他软件点此复制（全软件通用）</text>
+  <text x="786" y="286" fill="#fb7185" font-size="11" font-weight="700">↑ Bettbox / ClashBox / ClashMi 点这个复制再粘贴</text>
+
+  <text x="772" y="322" fill="#e2e8f0" font-size="12">• 打开你的代理软件 → 添加远程订阅 → 粘贴</text>
+  <text x="772" y="344" fill="#e2e8f0" font-size="12">• 以后永远不用再手动换订阅链接！</text>
+  <text x="772" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 电脑端配置完成！</text>
+  <text x="772" y="390" fill="#94a3b8" font-size="11">（想给手机一起用？看下面「📱 手机端图解」）</text>
+</svg>

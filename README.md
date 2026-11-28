@@ -26,25 +26,31 @@
 
 ---
 
-## ⚡ 小白 3 步傻瓜版（无需安装 Node.js，下载解压双击即用！）
+## ⚡ 小白 3 步傻瓜版（电脑端：无需安装 Node.js，下载解压双击即用！）
 
-> **不需要懂代码、不需要装 Node.js、不用开命令行黑框！**
+> **不需要懂代码、不需要装 Node.js、不用开命令行黑框！看下面这张图跟着点 3 下就搞定：**
+
+<p align="center">
+  <img src="./docs/guide-pc.svg" alt="电脑端 3 步极速上手图解" width="100%" />
+</p>
 
 1. **下载免装版**：点这里前往 👉 [**Releases 下载最新版 `AirportManager-vX.X.X-Windows-x64-Portable.zip`**](https://github.com/daguov6-beep/AirportManager/releases/latest)（内置官方签名运行环境，解压到任意固定目录如 `D:\AirportManager`）。
 2. **双击启动**：双击文件夹里的 **`双击启动机场管家.bat`**，会自动在后台静默启动并弹出网页管理面板（想开机自动运行就顺手双击一次 **`设置开机自启.bat`**）。
 3. **贴订阅 & 导入软件**：
-   - 在网页点右上角 **`+ 新增机场`**，把你原来机场的订阅链接贴进去保存；
-   - 点击顶部 **`📋 复制订阅链接`**（`http://127.0.0.1:25599/sub`），粘贴到你现在用的软件（**Bettbox、ClashBox、FlClash、Clash Verge、Karing、ClashMi、Mihomo Party、小火箭**全部直接通用）即可！
+   - 在网页往下滑一点，在 **「⚡ 快速添加订阅」** 栏粘贴你原来的机场订阅链接点 **`➕ 添加订阅并同步`**；
+   - 回到顶部点 **`📋 其他软件点此复制`**（或直接点一键导入 Karing / Clash Verge / FlClash），粘贴到你正在用的软件（**Bettbox、ClashBox、FlClash、Clash Verge、Karing、ClashMi、Mihomo Party、小火箭**全部直接通用）即可！
 
 > 第一次用看不懂其他按钮？**全部保持默认就已经是最佳配置了！** 详细图文教程见 [📖 完整使用说明书](./docs/USER_GUIDE.md)。
 
-### 📱 只有手机、没有电脑怎么办？（苹果 / 安卓全通吃，免费云端专属版）
+### 📱 手机端怎么用？（不用装手机 App，3 种方式任选！）
 
-没有电脑也没关系！可以借一台免费云端小容器（跑在**你自己的账号**下，完全私密、不经任何第三方），手机浏览器就能直接打开管理：
+<p align="center">
+  <img src="./docs/guide-mobile.svg" alt="手机端 3 种使用方式图解" width="100%" />
+</p>
 
-1. 手机浏览器点这里一键免费部署 👉 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/daguov6-beep/AirportManager)（用 GitHub 登录，也支持 **Zeabur / ClawCloud / Railway** 直接导入本仓库）。
-2. 部署时在 **`ADMIN_PASSWORD`** 里设一个你自己的管理密码（防止别人打开你的后台），等约 1 分钟拿到你的专属网址（如 `https://xxx.onrender.com`）。
-3. 手机浏览器打开你的专属网址，用户名填 `admin`、密码填刚才设的密码，贴入机场订阅，再复制顶部生成的加密订阅链接导进 **小火箭 (Shadowrocket) / Karing / FlClash / Stash** 即可！
+- **⭐ 方式一（最简单，推荐有电脑的人）**：在电脑网页右上角点 **`📥 导出 YAML`**，把生成的 `.yaml` 配置文件通过微信/QQ/Telegram 发到手机，打开手机代理软件点 **「添加配置 → 📁 文件」** 选中导入即可！出门用 4G/5G 照样稳用。
+- **🏠 方式二（家里同 Wi-Fi 自动同步）**：电脑面板底部勾选「开启局域网多设备订阅共享」，手机连同一个 Wi-Fi 选 **「☁️ 链接」** 贴入 `http://192.168.x.x:25599/sub?token=xxxx`。
+- **☁️ 方式三（完全没有电脑的人，苹果/安卓通吃）**：手机浏览器点这里一键免费部署到你自己的云端空间 👉 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/daguov6-beep/AirportManager)（支持 **Render / Zeabur / ClawCloud / Railway**），在 **`ADMIN_PASSWORD`** 里设一个你自己的管理密码，等 1 分钟打开你的专属网址，复制 HTTPS 链接选 **「☁️ 链接」** 导入 **小火箭 (Shadowrocket) / Karing / FlClash / Stash / Bettbox** 即可！
 
 ---
 
