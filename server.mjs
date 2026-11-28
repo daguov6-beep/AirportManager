@@ -2224,7 +2224,8 @@ async function rebuildMasterAggregation(state, log) {
       continue;
     }
 
-    const remStr = q.total > 0 ? `剩${formatBytes(q.remaining).replace(/\s+/g, '')}` : '';
+    const remBytes = q.total > 0 ? Math.max(0, q.total - (q.used || 0)) : 0;
+    const remStr = q.total > 0 ? `剩${formatBytes(remBytes).replace(/\s+/g, '')}` : '';
     const expStr = q.expireDateStr ? `至${q.expireDateStr.slice(0, 7)}` : q.total > 0 ? '不限时' : '';
     const quotaBadge = [remStr, expStr].filter(Boolean).join('·');
 
