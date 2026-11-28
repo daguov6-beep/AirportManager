@@ -1,9 +1,9 @@
 /**
  * AirportManager Web Edition (Cloudflare Worker — 100% Stateless, Zero-Storage, Open Source)
  * - 零数据库、不落盘、不记录日志：所有机场订阅链接仅存在于用户客户端本地保存的 URL 参数中
- * - 支持多机场聚合 + 纯粘性防断流自动换稳节点 (type: fallback) + 广告/流量假节点清洗
- * - 支持 AI 专属隔离港澳锁区 + 三网/单网运营商筛选 + 低倍率大文件下载通道
- * - 同时兼容标准 Clash YAML 订阅与常见 Base64 URI 订阅 (ss / trojan / vless / vmess / hysteria2 / hy2 / tuic)
+ * - 支持多机场聚合 + 纯粘性防断流 (fallback) / 均衡测速 (url-test) 双档可选
+ * - 支持地区优先级预设（默认港澳台新日亚太极速优先，不误杀香港好节点！）
+ * - 可选 AI 独立分流避开锁区（日常照跑香港，且香港自带解锁的用户可一键关闭隔离）
  */
 
 const INFO_NODE_REGEX =
@@ -12,16 +12,32 @@ const INFO_NODE_REGEX =
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
 const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
 
-const REGION_DEFS = [
-  { code: 'US', name: '🇺🇸 美国稳态组', regex: /美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|🇺🇸|\bUS\b|\bUSA\b|United\s*States|Los\s*Angeles|San\s*Jose|Seattle/i },
-  { code: 'SG', name: '🇸🇬 新加坡稳态组', regex: /新加坡|狮城|坡县|🇸🇬|\bSG\b|\bSGP\b|Singapore/i },
-  { code: 'JP', name: '🇯🇵 日本稳态组', regex: /日本|东京|大阪|埼玉|名古屋|🇯🇵|\bJP\b|\bJPN\b|Japan|Tokyo|Osaka/i },
-  { code: 'DE', name: '🇩🇪 德国稳态组', regex: /德国|法兰克福|慕尼黑|🇩🇪|\bDE\b|\bDEU\b|Germany|Frankfurt/i },
-  { code: 'GB', name: '🇬🇧 英国稳态组', regex: /英国|伦敦|🇬🇧|\bUK\b|\bGB\b|United\s*Kingdom|London/i },
-  { code: 'KR', name: '🇰🇷 韩国稳态组', regex: /韩国|首尔|春川|🇰🇷|\bKR\b|\bKOR\b|Korea|Seoul/i },
-  { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
-  { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
-];
+const REGION_MAP = {
+  HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
+  TW: { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
+  SG: { code: 'SG', name: '🇸🇬 新加坡稳态组', regex: /新加坡|狮城|坡县|🇸🇬|\bSG\b|\bSGP\b|Singapore/i },
+  JP: { code: 'JP', name: '🇯🇵 日本稳态组', regex: /日本|东京|大阪|埼玉|名古屋|🇯🇵|\bJP\b|\bJPN\b|Japan|Tokyo|Osaka/i },
+  KR: { code: 'KR', name: '🇰🇷 韩国稳态组', regex: /韩国|首尔|春川|🇰🇷|\bKR\b|\bKOR\b|Korea|Seoul/i },
+  US: { code: 'US', name: '🇺🇸 美国稳态组', regex: /美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|🇺🇸|\bUS\b|\bUSA\b|United\s*States|Los\s*Angeles|San\s*Jose|Seattle/i },
+  DE: { code: 'DE', name: '🇩🇪 德国稳态组', regex: /德国|法兰克福|慕尼黑|🇩🇪|\bDE\b|\bDEU\b|Germany|Frankfurt/i },
+  GB: { code: 'GB', name: '🇬🇧 英国稳态组', regex: /英国|伦敦|🇬🇧|\bUK\b|\bGB\b|United\s*Kingdom|London/i },
+};
+
+const PRESET_ORDERS = {
+  asia_fast: ['HK', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB'],
+  streaming: ['SG', 'TW', 'JP', 'HK', 'US', 'KR', 'DE', 'GB'],
+  ai_first: ['US', 'SG', 'JP', 'DE', 'GB', 'TW', 'KR', 'HK'],
+};
+
+function buildKeywordRegex(csvStr, fallbackRegex) {
+  const parts = String(csvStr || '')
+    .split(/[,，|]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!parts.length) return fallbackRegex;
+  return new RegExp(parts.join('|'), 'i');
+}
 
 const AI_BLOCKED_DEFAULT_REGEX = /香港|深港|沪港|广港|九龙|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau|俄罗斯|莫斯科|🇷🇺|\bRU\b|Russia/i;
 
@@ -183,7 +199,6 @@ export function extractProxiesFromContent(rawText, tagPrefix) {
   const text = String(rawText || '').trim();
   if (!text) return out;
 
-  // 1. 尝试提取标准 Clash YAML 中的 proxies 段落（支持单行流式对象 { ... } 与多行块）
   if (/^proxies\s*:/m.test(text)) {
     const lines = text.split(/\r?\n/);
     let inProxies = false;
@@ -225,7 +240,6 @@ export function extractProxiesFromContent(rawText, tagPrefix) {
     flushBlock();
   }
 
-  // 2. 若非 YAML，尝试解析 URI 列表或 Base64 编码订阅
   if (out.length === 0) {
     const candidateText = /^(?:vmess|vless|trojan|ss|hy2|hysteria2):\/\//im.test(text) ? text : b64DecodeUtf8(text);
     for (const line of candidateText.split(/\r?\n/)) {
@@ -268,8 +282,14 @@ function serializeProxyEntry(item, finalName) {
 export function compileAggregatedYaml(sources, opts = {}) {
   const filterAds = opts.filterAds !== false;
   const isp = opts.isp || 'all';
-  const aiIsolation = opts.aiIsolation !== false;
+  const presetKey = PRESET_ORDERS[opts.preset] ? opts.preset : 'asia_fast';
+  const stabilityMode = opts.stability === 'balanced' ? 'balanced' : 'sticky';
+  const aiIsolation = Boolean(opts.aiIsolation);
+  const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
+  const customExcludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
+  const dlSplit = opts.dlSplit !== false;
   const adReject = Boolean(opts.adReject);
+
   const usedNames = new Set();
   const validNodes = [];
 
@@ -278,6 +298,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     const parsed = extractProxiesFromContent(src.content, prefix);
     for (const p of parsed) {
       if (filterAds && INFO_NODE_REGEX.test(p.rawName)) continue;
+      if (customExcludeRegex && customExcludeRegex.test(p.rawName)) continue;
       if (!matchIspFilter(p.rawName, isp)) continue;
       let uniq = p.finalName;
       let n = 2;
@@ -291,74 +312,83 @@ export function compileAggregatedYaml(sources, opts = {}) {
   });
 
   if (validNodes.length === 0) {
-    throw new Error('过滤后未找到可用代理节点，请检查订阅链接是否有效或放宽运营商筛选条件');
+    throw new Error('过滤后未找到可用代理节点，请检查订阅内容或放宽筛选条件');
   }
 
   validNodes.sort((a, b) => b.score - a.score || a.orderIdx - b.orderIdx);
 
   const proxyLines = validNodes.map((n) => serializeProxyEntry(n, n.uniqName)).filter(Boolean);
   const allNames = validNodes.map((n) => n.uniqName);
-  const aiNames = aiIsolation ? allNames.filter((n) => !AI_BLOCKED_DEFAULT_REGEX.test(n)) : allNames;
+  const aiNames = aiIsolation ? allNames.filter((n) => !aiBlockedRegex.test(n)) : allNames;
   const effectiveAiNames = aiNames.length > 0 ? aiNames : allNames;
   const lowRateNames = allNames.filter((n) => LOW_RATE_REGEX.test(n));
   const effectiveDlNames = lowRateNames.length > 0 ? lowRateNames : allNames;
 
+  const regionOrderCodes = PRESET_ORDERS[presetKey];
   const regionGroups = [];
-  const aiRegionOrder = [];
   const dailyRegionOrder = [];
+  const aiRegionOrder = [];
 
-  for (const r of REGION_DEFS) {
+  for (const code of regionOrderCodes) {
+    const r = REGION_MAP[code];
+    if (!r) continue;
     const matched = allNames.filter((n) => r.regex.test(n));
     if (matched.length === 0) continue;
     regionGroups.push({ name: r.name, code: r.code, proxies: matched });
     dailyRegionOrder.push(r.name);
-    if (!aiIsolation || r.code !== 'HK') {
+    const aiMatched = matched.filter((n) => !aiBlockedRegex.test(n));
+    if (!aiIsolation || aiMatched.length > 0) {
       aiRegionOrder.push(r.name);
     }
   }
 
   const fmtList = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
-
-  const groupYaml = [
-    `  - name: "🚀 日常上网主选"`,
-    `    type: select`,
-    `    proxies:`,
-    `      - "🧊 纯粘性自动防断流 (推荐)"`,
-    ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
-    `      - "DIRECT"`,
-    `  - name: "🧊 纯粘性自动防断流 (推荐)"`,
-    `    type: fallback`,
-    `    url: "https://www.gstatic.com/generate_204"`,
-    `    interval: 60`,
-    `    lazy: false`,
-    `    proxies:`,
-    ...(dailyRegionOrder.length ? dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`) : [fmtList(allNames)]),
-    `  - name: "🤖 AI专属解锁 (自动隔离港澳)"`,
-    `    type: fallback`,
-    `    url: "https://www.gstatic.com/generate_204"`,
-    `    interval: 60`,
-    `    lazy: true`,
-    `    proxies:`,
-    ...(aiRegionOrder.length ? aiRegionOrder.map((g) => `      - ${JSON.stringify(g)}`) : [fmtList(effectiveAiNames)]),
-    `  - name: "⬇️ 大文件下载专用"`,
-    `    type: fallback`,
-    `    url: "https://www.gstatic.com/generate_204"`,
-    `    interval: 90`,
-    `    lazy: true`,
-    `    proxies:`,
-    fmtList(effectiveDlNames),
-    ...regionGroups.map((rg) =>
-      [
-        `  - name: ${JSON.stringify(rg.name)}`,
-        `    type: fallback`,
+  const buildAutoGroup = (name, proxiesArr, lazy = true, interval = 60) => {
+    if (stabilityMode === 'balanced') {
+      return [
+        `  - name: ${JSON.stringify(name)}`,
+        `    type: url-test`,
         `    url: "https://www.gstatic.com/generate_204"`,
-        `    interval: 60`,
-        `    lazy: true`,
+        `    interval: 180`,
+        `    tolerance: 120`,
+        `    lazy: ${lazy}`,
         `    proxies:`,
-        fmtList(rg.proxies),
-      ].join('\n')
-    ),
-  ].join('\n');
+        fmtList(proxiesArr),
+      ].join('\n');
+    }
+    return [
+      `  - name: ${JSON.stringify(name)}`,
+      `    type: fallback`,
+      `    url: "https://www.gstatic.com/generate_204"`,
+      `    interval: ${interval}`,
+      `    lazy: ${lazy}`,
+      `    proxies:`,
+      fmtList(proxiesArr),
+    ].join('\n');
+  };
+
+  const autoLabel = stabilityMode === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
+  const aiGroupName = aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
+
+  const groupChunks = [
+    [
+      `  - name: "🚀 日常上网主选"`,
+      `    type: select`,
+      `    proxies:`,
+      `      - ${JSON.stringify(autoLabel)}`,
+      ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
+      `      - "DIRECT"`,
+    ].join('\n'),
+    buildAutoGroup(autoLabel, dailyRegionOrder.length ? dailyRegionOrder : allNames, false, 60),
+    buildAutoGroup(aiGroupName, aiIsolation ? effectiveAiNames : (aiRegionOrder.length ? aiRegionOrder : allNames), true, 60),
+  ];
+
+  if (dlSplit) {
+    groupChunks.push(buildAutoGroup('⬇️ 大文件下载专用', effectiveDlNames, true, 90));
+  }
+  for (const rg of regionGroups) {
+    groupChunks.push(buildAutoGroup(rg.name, rg.proxies, true, 60));
+  }
 
   const ruleProvidersYaml = adReject
     ? [
@@ -375,22 +405,26 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   const rules = [
     ...(adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
-    '  - DOMAIN-SUFFIX,openai.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,oaistatic.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,anthropic.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,claude.ai,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,cursor.sh,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,cursor.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,x.ai,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,grok.com,🤖 AI专属解锁 (自动隔离港澳)',
-    '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
-    '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
-    '  - DOMAIN-SUFFIX,civitai.com,⬇️ 大文件下载专用',
-    '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
-    '  - DOMAIN-SUFFIX,objects.githubusercontent.com,⬇️ 大文件下载专用',
+    `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,oaistatic.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,claude.ai,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,gemini.google.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,cursor.sh,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+    ...(dlSplit
+      ? [
+          '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,civitai.com,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,objects.githubusercontent.com,⬇️ 大文件下载专用',
+        ]
+      : []),
     '  - GEOIP,LAN,DIRECT,no-resolve',
     '  - GEOIP,CN,DIRECT',
     '  - MATCH,🚀 日常上网主选',
@@ -398,7 +432,6 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   return [
     `# AirportManager Stateless Web Aggregated Subscription`,
-    `# Pure Sticky Fallback Anti-Flapping | Zero Server Storage`,
     `mixed-port: 7890`,
     `allow-lan: false`,
     `mode: rule`,
@@ -408,7 +441,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `proxies:`,
     ...proxyLines,
     `proxy-groups:`,
-    groupYaml,
+    groupChunks.join('\n'),
     ruleProvidersYaml + `rules:`,
     rules,
     '',
@@ -421,24 +454,24 @@ const WEB_HTML = `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager 网页在线版 — 零存储无后门 · 断网自动换稳节点</title>
+  <title>AirportManager 在线网页版 — 零存储无后门 · 断网自动换稳节点</title>
   <style>
     :root { --bg:#0b1220; --card:#1e293b; --border:#334155; --blue:#38bdf8; --green:#22c55e; --text:#f1f5f9; --muted:#94a3b8; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; padding:16px; }
-    .wrap { max-width:780px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .wrap { max-width:800px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
-    h1 { margin:0 0 6px; font-size:1.3rem; color:var(--blue); }
-    .badge { display:inline-block; font-size:0.75rem; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.4); }
-    textarea, select, input { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:0.9rem; font-family:inherit; }
-    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:10px; }
-    .btn { border:none; border-radius:9px; padding:10px 15px; font-size:0.9rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    h1 { margin:0 0 6px; font-size:1.28rem; color:var(--blue); }
+    .badge { display:inline-block; font-size:0.74rem; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.4); }
+    textarea, select, input[type="text"] { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:0.88rem; font-family:inherit; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:10px; }
+    .btn { border:none; border-radius:9px; padding:10px 15px; font-size:0.88rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
     .btn-blue { background:var(--blue); color:#082f49; }
     .btn-green { background:var(--green); color:#052e16; }
     .btn-gray { background:#334155; color:var(--text); }
     .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-    .sub-box { background:#020617; border:1px solid rgba(56,189,248,0.45); border-radius:9px; padding:10px 12px; word-break:break-all; font-family:Consolas,monospace; color:#7dd3fc; font-size:0.84rem; margin-top:10px; }
-    .chk { display:flex; align-items:center; gap:7px; font-size:0.86rem; cursor:pointer; }
+    .sub-box { background:#020617; border:1px solid rgba(56,189,248,0.45); border-radius:9px; padding:10px 12px; word-break:break-all; font-family:Consolas,monospace; color:#7dd3fc; font-size:0.82rem; margin-top:10px; }
+    .chk { display:flex; align-items:center; gap:7px; font-size:0.85rem; cursor:pointer; }
     .chk input { width:auto; }
   </style>
 </head>
@@ -447,10 +480,7 @@ const WEB_HTML = `<!DOCTYPE html>
     <section class="card">
       <h1>🛡️ AirportManager 在线网页版 <span class="badge">零数据库 · 绝不存订阅 · 开源无后门</span></h1>
       <div style="font-size:0.84rem;color:var(--muted);">
-        手机/电脑打开即用！自动为你的订阅注入 <b>「哪个节点卡死自动换稳节点 (纯粘性 fallback)」+「清洗剩余流量/广告假节点」+「AI 自动避开香港锁区」</b>。全客户端通用（小火箭 / Karing / FlClash / Clash Verge / Bettbox）。
-      </div>
-      <div style="font-size:0.78rem;color:#fbbf24;margin-top:6px;">
-        💡 说明：在线版<b>做得到「节点卡死断网自动换稳节点 + 客户端刷新时自动拉最新节点」</b>！唯一区别是为保障绝对无后门，在线版不存你的机场账号密码（如需官网改域名/重置订阅时自动登录换链，电脑用户请下载 <a href="https://github.com/daguov6-beep/AirportManager/releases/latest" style="color:#38bdf8;" target="_blank">Windows .exe 软件版</a>）。
+        默认保留香港等亚太极速节点！支持自由选择 <b>防断流稳态档位、地区顺延偏好、三网筛选、以及是否需要对 AI 单独避开香港</b>。
       </div>
     </section>
 
@@ -460,7 +490,22 @@ const WEB_HTML = `<!DOCTYPE html>
 
       <div class="row">
         <div>
-          <label for="isp" style="font-size:0.82rem;color:var(--muted);">运营商线路筛选：</label>
+          <label for="stability" style="font-size:0.8rem;color:var(--muted);">自动换节点模式：</label>
+          <select id="stability">
+            <option value="sticky">🧊 纯粘性·仅断线才换 (推荐·不重连)</option>
+            <option value="balanced">⚖️ 均衡测速·自动选低延迟</option>
+          </select>
+        </div>
+        <div>
+          <label for="preset" style="font-size:0.8rem;color:var(--muted);">主力地区优先顺序：</label>
+          <select id="preset">
+            <option value="asia_fast">⚡ 港澳台新日极速优先 (日常推荐)</option>
+            <option value="streaming">🎬 新台日港流媒体优先</option>
+            <option value="ai_first">🤖 美新日欧美优先</option>
+          </select>
+        </div>
+        <div>
+          <label for="isp" style="font-size:0.8rem;color:var(--muted);">运营商线路筛选：</label>
           <select id="isp">
             <option value="all">🌐 全部线路</option>
             <option value="tri_net">⚡ 仅三网通用 (剔除单网绕路)</option>
@@ -469,10 +514,18 @@ const WEB_HTML = `<!DOCTYPE html>
             <option value="cm">🟢 中国移动 (CM)</option>
           </select>
         </div>
-        <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:14px;">
-          <label class="chk"><input type="checkbox" id="aiIso" checked /> 🤖 AI 自动隔离港澳锁区</label>
-          <label class="chk"><input type="checkbox" id="filterAds" checked /> 🧹 自动过滤流量/广告假节点</label>
-          <label class="chk"><input type="checkbox" id="adReject" /> 🛡️ 开启代理层去广告 (AWAvenue)</label>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <label class="chk"><input type="checkbox" id="filterAds" checked /> 🧹 自动过滤「剩余流量/到期/官网」假节点</label>
+        <label class="chk"><input type="checkbox" id="dlSplit" checked /> ⬇️ 开启大文件下载专用通道 (自动优选 0.1x-0.5x 低倍率节点)</label>
+        <label class="chk"><input type="checkbox" id="aiIso" /> 🤖 仅对 ChatGPT/Claude 避开香港等锁区（日常上网照用香港！香港自带解锁的用户无需勾选）</label>
+        <div id="aiBox" hidden style="padding-left:22px;">
+          <input type="text" id="aiWords" value="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" placeholder="AI 需避开的地区关键词，逗号分隔" />
+        </div>
+        <label class="chk"><input type="checkbox" id="adReject" /> 🛡️ 开启代理层去广告 (AWAvenue 秋风规则)</label>
+        <div>
+          <input type="text" id="excludeWords" placeholder="可选：自定义全局屏蔽节点词（例如：高倍率,实验,测试，不需要可留空）" />
         </div>
       </div>
 
@@ -494,6 +547,9 @@ const WEB_HTML = `<!DOCTYPE html>
     </section>
   </main>
   <script>
+    document.getElementById('aiIso').addEventListener('change', (e) => {
+      document.getElementById('aiBox').hidden = !e.target.checked;
+    });
     function b64UrlEncode(str) {
       const bytes = new TextEncoder().encode(str);
       let bin = '';
@@ -503,12 +559,19 @@ const WEB_HTML = `<!DOCTYPE html>
     document.getElementById('btnGen').addEventListener('click', () => {
       const lines = document.getElementById('urls').value.split(/\\r?\\n/).map((s) => s.trim()).filter((s) => /^https?:\\/\\//i.test(s));
       if (!lines.length) { alert('请至少粘贴一条以 http:// 或 https:// 开头的机场订阅链接！'); return; }
-      const isp = document.getElementById('isp').value;
-      const ai = document.getElementById('aiIso').checked ? '1' : '0';
-      const clean = document.getElementById('filterAds').checked ? '1' : '0';
-      const ad = document.getElementById('adReject').checked ? '1' : '0';
-      const uParam = b64UrlEncode(lines.join('\\n'));
-      const subUrl = location.origin + '/sub?u=' + uParam + '&isp=' + isp + '&ai=' + ai + '&clean=' + clean + '&ad=' + ad;
+      const p = new URLSearchParams({
+        u: b64UrlEncode(lines.join('\\n')),
+        st: document.getElementById('stability').value,
+        pr: document.getElementById('preset').value,
+        isp: document.getElementById('isp').value,
+        ai: document.getElementById('aiIso').checked ? '1' : '0',
+        dl: document.getElementById('dlSplit').checked ? '1' : '0',
+        clean: document.getElementById('filterAds').checked ? '1' : '0',
+        ad: document.getElementById('adReject').checked ? '1' : '0',
+      });
+      if (document.getElementById('aiIso').checked) p.set('aiw', document.getElementById('aiWords').value.trim());
+      if (document.getElementById('excludeWords').value.trim()) p.set('ex', document.getElementById('excludeWords').value.trim());
+      const subUrl = location.origin + '/sub?' + p.toString();
       document.getElementById('outUrl').textContent = subUrl;
       const enc = encodeURIComponent(subUrl);
       document.getElementById('impShadow').href = 'shadowrocket://add/sub://' + b64UrlEncode(subUrl) + '?remark=AirportManager';
@@ -519,8 +582,8 @@ const WEB_HTML = `<!DOCTYPE html>
     });
     document.getElementById('btnCopy').addEventListener('click', async () => {
       await navigator.clipboard.writeText(document.getElementById('outUrl').textContent);
-      document.getElementById('btnCopy').textContent = '✅ 已复制！快去粘贴到你的软件里吧';
-      setTimeout(() => { document.getElementById('btnCopy').textContent = '📋 复制通用订阅链接 (Bettbox / 小火箭等通用)'; }, 2500);
+      document.getElementById('btnCopy').textContent = '✅ 已复制！';
+      setTimeout(() => { document.getElementById('btnCopy').textContent = '📋 复制通用订阅链接 (Bettbox / 小火箭等通用)'; }, 2200);
     });
   </script>
 </body>
@@ -529,9 +592,7 @@ const WEB_HTML = `<!DOCTYPE html>
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === '/healthz') {
-      return new Response('ok', { status: 200 });
-    }
+    if (url.pathname === '/healthz') return new Response('ok', { status: 200 });
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return new Response(WEB_HTML, {
         status: 200,
@@ -547,9 +608,7 @@ export default {
           .map((s) => s.trim())
           .filter((s) => /^https?:\/\//i.test(s))
           .slice(0, 10);
-        if (!subUrls.length) {
-          return new Response('Missing valid subscription URLs in parameter u', { status: 400 });
-        }
+        if (!subUrls.length) return new Response('Missing valid subscription URLs in parameter u', { status: 400 });
 
         const fetched = await Promise.allSettled(
           subUrls.map(async (target, idx) => {
@@ -565,15 +624,18 @@ export default {
         );
 
         const okSources = fetched.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-        if (!okSources.length) {
-          return new Response('All upstream subscription URLs failed to fetch.', { status: 502 });
-        }
+        if (!okSources.length) return new Response('All upstream subscription URLs failed to fetch.', { status: 502 });
 
         const yaml = compileAggregatedYaml(okSources, {
+          stability: url.searchParams.get('st') || 'sticky',
+          preset: url.searchParams.get('pr') || 'asia_fast',
           isp: url.searchParams.get('isp') || 'all',
-          aiIsolation: url.searchParams.get('ai') !== '0',
+          aiIsolation: url.searchParams.get('ai') === '1',
+          aiBlockedStr: url.searchParams.get('aiw') || '',
+          dlSplit: url.searchParams.get('dl') !== '0',
           filterAds: url.searchParams.get('clean') !== '0',
           adReject: url.searchParams.get('ad') === '1',
+          excludeStr: url.searchParams.get('ex') || '',
         });
 
         const headers = {
@@ -584,7 +646,6 @@ export default {
         };
         const firstInfo = okSources.find((s) => s.userInfo)?.userInfo;
         if (firstInfo) headers['Subscription-Userinfo'] = firstInfo;
-
         return new Response(yaml, { status: 200, headers });
       } catch (err) {
         return new Response('Aggregation Error: ' + err.message, { status: 500 });

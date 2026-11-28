@@ -9,20 +9,21 @@
     :root { --bg:#0b1220; --card:#1e293b; --border:#334155; --blue:#38bdf8; --green:#22c55e; --amber:#fbbf24; --text:#f1f5f9; --muted:#94a3b8; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; background:radial-gradient(circle at top,#13203d,#0b1220 65%); color:var(--text); line-height:1.55; padding:16px; }
-    .wrap { max-width:820px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .wrap { max-width:840px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
     .card { background:rgba(30,41,59,0.92); border:1px solid var(--border); border-radius:15px; padding:16px 18px; }
     h1 { margin:0 0 6px; font-size:1.32rem; color:var(--blue); display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
     h2 { margin:0 0 8px; font-size:1.05rem; color:#e2e8f0; }
+    code { background:#0f172a; padding:1px 6px; border-radius:5px; color:#7dd3fc; font-family:Consolas,monospace; font-size:0.84em; }
     .badge { font-size:0.74rem; padding:2px 9px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.4); }
-    textarea, select, input[type="text"], input[type="url"] { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:0.88rem; font-family:inherit; }
-    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:10px; }
+    textarea, select, input[type="text"], input[type="url"] { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:0.88rem; font-family:inherit; }
+    .row3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:10px; }
     .btn { border:none; border-radius:9px; padding:10px 15px; font-size:0.88rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
     .btn-blue { background:var(--blue); color:#082f49; }
     .btn-green { background:var(--green); color:#052e16; }
     .btn-gray { background:#334155; color:var(--text); }
     .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
     .sub-box { background:#020617; border:1px solid rgba(56,189,248,0.45); border-radius:9px; padding:10px 12px; word-break:break-all; font-family:Consolas,monospace; color:#7dd3fc; font-size:0.82rem; margin-top:8px; }
-    .chk { display:flex; align-items:center; gap:7px; font-size:0.85rem; cursor:pointer; }
+    .chk { display:flex; align-items:center; gap:7px; font-size:0.86rem; cursor:pointer; }
     .chk input { width:auto; }
     .cmp { width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:8px; }
     .cmp th, .cmp td { border:1px solid var(--border); padding:7px 10px; text-align:left; }
@@ -34,7 +35,7 @@
     <section class="card">
       <h1>🛡️ AirportManager 在线网页版 <span class="badge">纯浏览器本地运算 · 零服务器后门</span></h1>
       <div style="font-size:0.85rem;color:#cbd5e1;">
-        不用安装任何软件，手机（苹果/安卓）和电脑打开即用！一键给你的节点注入 <b>「哪个节点卡死自动换稳节点 (纯粘性 fallback)」+「清洗流量/广告假节点」+「AI 专属隔离港澳锁区」+「三网筛选」</b>。
+        手机（苹果/安卓）和电脑免安装即用！<b>默认保留并优先使用香港等亚太极速节点</b>，支持按需自由选择防断流模式、地区优先级、三网筛选与可选 AI 锁区分流。
       </div>
       <table class="cmp">
         <thead>
@@ -42,12 +43,12 @@
         </thead>
         <tbody>
           <tr><td><b>节点卡死断网 → 自动换稳节点</b></td><td style="color:#4ade80;"><b>✅ 支持</b>（写入客户端底层 fallback 引擎，60s 自动防断流）</td><td style="color:#4ade80;"><b>✅ 支持 + 本地实时测速看门狗</b></td></tr>
-          <tr><td><b>去广告假节点 / AI 隔离香港 / 三网筛选</b></td><td style="color:#4ade80;"><b>✅ 全部支持</b></td><td style="color:#4ade80;"><b>✅ 全部支持 + 指定软件进程分流</b></td></tr>
+          <tr><td><b>地区优先级 / 三网筛选 / 去假节点 / AI 可选隔离</b></td><td style="color:#4ade80;"><b>✅ 全部自由可选</b></td><td style="color:#4ade80;"><b>✅ 全部支持 + 指定软件进程分流</b></td></tr>
           <tr><td><b>存机场账密 → 官网换域名/重置时自动重登换链</b></td><td style="color:var(--amber);">⚠️ 为保证零后门不存账密，仅转换订阅/节点</td><td style="color:#4ade80;"><b>✅ 本地 AES-256 保险箱全自动登录换链</b></td></tr>
         </tbody>
       </table>
       <div class="btns" style="margin-top:10px;">
-        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载 Windows .exe 完整版</a>
+        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载 Windows .exe 完整软件版</a>
         <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub 开源主页</a>
       </div>
     </section>
@@ -55,7 +56,7 @@
     <section class="card">
       <h2>第 1 步：导入你原来的节点或订阅（手机/电脑本地处理，绝不上传）</h2>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
-        支持直接粘贴：① <b>订阅链接 (https://...)</b>、② <b>节点分享链接 (`hy2://` `vless://` `trojan://` `vmess://` `ss://` 或 Base64 串)</b>、③ <b>Clash YAML 文本</b>，或直接点下方按钮上传原 `.yaml` 配置文件（支持选多个文件合并！）：
+        支持直接粘贴：① <b>机场订阅链接 (https://...)</b>、② <b>节点分享链接</b>（<code>hy2://</code> <code>vless://</code> <code>trojan://</code> <code>vmess://</code> <code>ss://</code> 或 Base64 串）、③ <b>Clash YAML 文本</b>，或直接点下方按钮上传原 <code>.yaml</code> 配置文件（可多选合并）：
       </div>
       <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
         <label class="btn btn-gray" style="padding:7px 12px;font-size:0.82rem;">
@@ -64,11 +65,27 @@
         </label>
         <span id="fileHint" style="font-size:0.8rem;color:#4ade80;"></span>
       </div>
-      <textarea id="rawInput" rows="5" placeholder="在此粘贴订阅链接（每行一条），或直接粘贴原机场的节点链接 / Base64 / Clash YAML 内容..."></textarea>
+      <textarea id="rawInput" rows="5" placeholder="在此粘贴机场订阅链接（每行一条），或直接粘贴节点链接 / Base64 / Clash YAML 内容..."></textarea>
 
-      <div class="row">
+      <h2 style="margin-top:14px;">第 2 步：按需选择你的策略（默认不隔离香港，港澳台极速优先！）</h2>
+      <div class="row3">
         <div>
-          <label for="isp" style="font-size:0.82rem;color:var(--muted);">运营商线路筛选：</label>
+          <label for="stability" style="font-size:0.8rem;color:var(--muted);">自动换节点模式：</label>
+          <select id="stability">
+            <option value="sticky">🧊 纯粘性·仅断线才换 (推荐·不重连)</option>
+            <option value="balanced">⚖️ 均衡测速·自动选低延迟</option>
+          </select>
+        </div>
+        <div>
+          <label for="preset" style="font-size:0.8rem;color:var(--muted);">主力地区优先顺序：</label>
+          <select id="preset">
+            <option value="asia_fast">⚡ 港澳台新日极速优先 (默认推荐)</option>
+            <option value="streaming">🎬 新台日港流媒体优先</option>
+            <option value="ai_first">🤖 美新日欧美优先</option>
+          </select>
+        </div>
+        <div>
+          <label for="isp" style="font-size:0.8rem;color:var(--muted);">运营商线路筛选：</label>
           <select id="isp">
             <option value="all">🌐 全部线路</option>
             <option value="tri_net">⚡ 仅三网通用 (剔除单网绕路)</option>
@@ -77,10 +94,18 @@
             <option value="cm">🟢 中国移动 (CM)</option>
           </select>
         </div>
-        <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding-top:10px;">
-          <label class="chk"><input type="checkbox" id="aiIso" checked /> 🤖 AI 自动隔离港澳锁区 (ChatGPT/Claude/Gemini)</label>
-          <label class="chk"><input type="checkbox" id="filterAds" checked /> 🧹 自动过滤剩余流量/到期/广告假节点</label>
-          <label class="chk"><input type="checkbox" id="adReject" /> 🛡️ 开启代理层去广告 (AWAvenue 秋风规则)</label>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <label class="chk"><input type="checkbox" id="filterAds" checked /> 🧹 自动过滤「剩余流量 / 套餐到期 / 官网网址」等假节点</label>
+        <label class="chk"><input type="checkbox" id="dlSplit" checked /> ⬇️ 开启大文件下载专用通道（HuggingFace / Steam 自动优选 0.1x~0.5x 低倍率节点）</label>
+        <label class="chk"><input type="checkbox" id="aiIso" /> 🤖 仅访问 ChatGPT / Claude / Gemini 时避开香港等锁区（<b>默认不勾选</b>；勾选后日常网页依然照跑香港高速节点！）</label>
+        <div id="aiWordsWrap" hidden style="padding-left:24px;">
+          <input type="text" id="aiWords" value="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" placeholder="AI 需避开的地区词（逗号分隔，可自由增删）" />
+        </div>
+        <label class="chk"><input type="checkbox" id="adReject" /> 🛡️ 开启代理层去广告（接入开源 AWAvenue 秋风广告规则）</label>
+        <div>
+          <input type="text" id="excludeWords" placeholder="可选：自定义全局屏蔽节点词（例如：高倍率,实验,游戏专用 —— 不需要留空即可）" />
         </div>
       </div>
 
@@ -91,9 +116,9 @@
     </section>
 
     <section class="card">
-      <h2>进阶可选：连接你自己的免费 Cloudflare Worker 生成永久在线 `/sub` 链接</h2>
+      <h2>进阶可选：连接你自己的免费 Cloudflare Worker 生成永久在线 <code>/sub</code> 链接</h2>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
-        如果你想生成一条能随时下拉刷新的在线链接（给小火箭/Karing 填「链接」导入），只需把本仓库里的 <a href="https://github.com/daguov6-beep/AirportManager/blob/main/worker/worker.mjs" target="_blank" style="color:var(--blue);"><code>worker/worker.mjs</code></a> 粘贴到你自己的免费 Cloudflare Workers（0 成本、零数据库），在下方填入你的 Worker 域名即可：
+        如果你想生成一条能随时下拉刷新的在线链接（给小火箭 / Karing 填「链接」导入），只需把本仓库里的 <a href="https://github.com/daguov6-beep/AirportManager/blob/main/worker/worker.mjs" target="_blank" style="color:var(--blue);"><code>worker/worker.mjs</code></a> 粘贴到你自己的免费 Cloudflare Workers（0 成本、零数据库），在下方填入你的 Worker 域名即可：
       </div>
       <input type="url" id="workerOrigin" placeholder="填写你的私人 Worker 地址，例如 https://my-sub.xxx.workers.dev" />
       <div class="btns">
@@ -116,16 +141,31 @@
     const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
     const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
     const AI_BLOCKED_DEFAULT_REGEX = /香港|深港|沪港|广港|九龙|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau|俄罗斯|莫斯科|🇷🇺|\bRU\b|Russia/i;
-    const REGION_DEFS = [
-      { code: 'US', name: '🇺🇸 美国稳态组', regex: /美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|🇺🇸|\bUS\b|\bUSA\b|United\s*States|Los\s*Angeles|San\s*Jose|Seattle/i },
-      { code: 'SG', name: '🇸🇬 新加坡稳态组', regex: /新加坡|狮城|坡县|🇸🇬|\bSG\b|\bSGP\b|Singapore/i },
-      { code: 'JP', name: '🇯🇵 日本稳态组', regex: /日本|东京|大阪|埼玉|名古屋|🇯🇵|\bJP\b|\bJPN\b|Japan|Tokyo|Osaka/i },
-      { code: 'DE', name: '🇩🇪 德国稳态组', regex: /德国|法兰克福|慕尼黑|🇩🇪|\bDE\b|\bDEU\b|Germany|Frankfurt/i },
-      { code: 'GB', name: '🇬🇧 英国稳态组', regex: /英国|伦敦|🇬🇧|\bUK\b|\bGB\b|United\s*Kingdom|London/i },
-      { code: 'KR', name: '🇰🇷 韩国稳态组', regex: /韩国|首尔|春川|🇰🇷|\bKR\b|\bKOR\b|Korea|Seoul/i },
-      { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
-      { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
-    ];
+    const REGION_MAP = {
+      HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
+      TW: { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
+      SG: { code: 'SG', name: '🇸🇬 新加坡稳态组', regex: /新加坡|狮城|坡县|🇸🇬|\bSG\b|\bSGP\b|Singapore/i },
+      JP: { code: 'JP', name: '🇯🇵 日本稳态组', regex: /日本|东京|大阪|埼玉|名古屋|🇯🇵|\bJP\b|\bJPN\b|Japan|Tokyo|Osaka/i },
+      KR: { code: 'KR', name: '🇰🇷 韩国稳态组', regex: /韩国|首尔|春川|🇰🇷|\bKR\b|\bKOR\b|Korea|Seoul/i },
+      US: { code: 'US', name: '🇺🇸 美国稳态组', regex: /美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|🇺🇸|\bUS\b|\bUSA\b|United\s*States|Los\s*Angeles|San\s*Jose|Seattle/i },
+      DE: { code: 'DE', name: '🇩🇪 德国稳态组', regex: /德国|法兰克福|慕尼黑|🇩🇪|\bDE\b|\bDEU\b|Germany|Frankfurt/i },
+      GB: { code: 'GB', name: '🇬🇧 英国稳态组', regex: /英国|伦敦|🇬🇧|\bUK\b|\bGB\b|United\s*Kingdom|London/i },
+    };
+    const PRESET_ORDERS = {
+      asia_fast: ['HK', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB'],
+      streaming: ['SG', 'TW', 'JP', 'HK', 'US', 'KR', 'DE', 'GB'],
+      ai_first: ['US', 'SG', 'JP', 'DE', 'GB', 'TW', 'KR', 'HK'],
+    };
+
+    document.getElementById('aiIso').addEventListener('change', (e) => {
+      document.getElementById('aiWordsWrap').hidden = !e.target.checked;
+    });
+
+    function buildKeywordRegex(csvStr, fallbackRegex) {
+      const parts = String(csvStr || '').split(/[,，|]/).map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (!parts.length) return fallbackRegex;
+      return new RegExp(parts.join('|'), 'i');
+    }
 
     function b64DecodeUtf8(str) {
       try {
@@ -259,11 +299,14 @@
     }
 
     function compileAggregatedYaml(sources, opts) {
+      const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
+      const excludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
       const used = new Set(), valid = [];
       sources.forEach((src, sIdx) => {
         const prefix = sources.length > 1 ? src.label || `机场${sIdx + 1}` : '';
         for (const p of extractProxiesFromContent(src.content, prefix)) {
           if (opts.filterAds && INFO_NODE_REGEX.test(p.rawName)) continue;
+          if (excludeRegex && excludeRegex.test(p.rawName)) continue;
           if (!matchIspFilter(p.rawName, opts.isp)) continue;
           let uniq = p.finalName, n = 2;
           while (used.has(uniq)) uniq = `${p.finalName} #${n++}`;
@@ -271,52 +314,67 @@
           valid.push({ ...p, uniqName: uniq, score: (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - sIdx * 5 });
         }
       });
-      if (!valid.length) throw new Error('未解析出有效节点！如果粘贴的是 http 订阅链接且该机场未开启浏览器跨域(CORS)，请先在浏览器打开该链接下载为文件后再点上方「上传原机场文件」，或使用下方 Worker 模式。');
+      if (!valid.length) throw new Error('未解析出有效节点！若粘贴的是 http 订阅链接且该机场封了网页跨域读取，请先在浏览器打开该链接全选复制内容贴进来（或另存后点上传文件）！');
       valid.sort((a, b) => b.score - a.score || a.orderIdx - b.orderIdx);
+
       const allNames = valid.map((n) => n.uniqName);
-      const aiNames = opts.aiIsolation ? allNames.filter((n) => !AI_BLOCKED_DEFAULT_REGEX.test(n)) : allNames;
+      const aiNames = opts.aiIsolation ? allNames.filter((n) => !aiBlockedRegex.test(n)) : allNames;
       const effAi = aiNames.length ? aiNames : allNames;
       const lowNames = allNames.filter((n) => LOW_RATE_REGEX.test(n));
       const effDl = lowNames.length ? lowNames : allNames;
+
+      const orderCodes = PRESET_ORDERS[opts.preset] || PRESET_ORDERS.asia_fast;
       const rgs = [], dailyOrder = [], aiOrder = [];
-      for (const r of REGION_DEFS) {
+      for (const code of orderCodes) {
+        const r = REGION_MAP[code];
+        if (!r) continue;
         const m = allNames.filter((n) => r.regex.test(n));
         if (!m.length) continue;
         rgs.push({ name: r.name, proxies: m });
         dailyOrder.push(r.name);
-        if (!opts.aiIsolation || r.code !== 'HK') aiOrder.push(r.name);
+        if (!opts.aiIsolation || m.some((n) => !aiBlockedRegex.test(n))) aiOrder.push(r.name);
       }
+
       const fmt = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
+      const buildAuto = (name, arr, lazy = true, interval = 60) => opts.stability === 'balanced'
+        ? `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://www.gstatic.com/generate_204"\n    interval: 180\n    tolerance: 120\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
+        : `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: ${interval}\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
+
+      const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
+      const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
+
       const groups = [
-        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - "🧊 纯粘性自动防断流 (推荐)"`,
+        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}`,
         ...dailyOrder.map((g) => `      - ${JSON.stringify(g)}`),
         `      - "DIRECT"`,
-        `  - name: "🧊 纯粘性自动防断流 (推荐)"\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: 60\n    lazy: false\n    proxies:`,
-        ...(dailyOrder.length ? dailyOrder.map((g) => `      - ${JSON.stringify(g)}`) : [fmt(allNames)]),
-        `  - name: "🤖 AI专属解锁 (自动隔离港澳)"\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: 60\n    lazy: true\n    proxies:`,
-        ...(aiOrder.length ? aiOrder.map((g) => `      - ${JSON.stringify(g)}`) : [fmt(effAi)]),
-        `  - name: "⬇️ 大文件下载专用"\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: 90\n    lazy: true\n    proxies:\n${fmt(effDl)}`,
-        ...rgs.map((rg) => `  - name: ${JSON.stringify(rg.name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: 60\n    lazy: true\n    proxies:\n${fmt(rg.proxies)}`),
+        buildAuto(autoLabel, dailyOrder.length ? dailyOrder : allNames, false, 60),
+        buildAuto(aiGroupName, opts.aiIsolation ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
+        ...(opts.dlSplit ? [buildAuto('⬇️ 大文件下载专用', effDl, true, 90)] : []),
+        ...rgs.map((rg) => buildAuto(rg.name, rg.proxies, true, 60)),
       ].join('\n');
+
       const rp = opts.adReject ? `rule-providers:\n  AWAvenue-Ads:\n    type: http\n    behavior: domain\n    format: yaml\n    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"\n    path: ./ruleset/AWAvenue-Ads.yaml\n    interval: 86400\n` : '';
       const rules = [
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
-        '  - DOMAIN-SUFFIX,openai.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,anthropic.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,claude.ai,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,cursor.sh,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,cursor.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,x.ai,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,grok.com,🤖 AI专属解锁 (自动隔离港澳)',
-        '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
-        '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
-        '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
+        `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,claude.ai,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,gemini.google.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,cursor.sh,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+        ...(opts.dlSplit ? [
+          '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
+        ] : []),
         '  - GEOIP,LAN,DIRECT,no-resolve',
         '  - GEOIP,CN,DIRECT',
         '  - MATCH,🚀 日常上网主选',
       ].join('\n');
+
       return {
         nodeCount: valid.length,
         yaml: `mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
@@ -352,10 +410,15 @@
         }
         if (!sources.length) throw new Error('请先粘贴订阅/节点内容，或点击上传原机场 .yaml 文件！');
         const res = compileAggregatedYaml(sources, {
+          stability: document.getElementById('stability').value,
+          preset: document.getElementById('preset').value,
           isp: document.getElementById('isp').value,
           aiIsolation: document.getElementById('aiIso').checked,
+          aiBlockedStr: document.getElementById('aiWords').value.trim(),
+          dlSplit: document.getElementById('dlSplit').checked,
           filterAds: document.getElementById('filterAds').checked,
           adReject: document.getElementById('adReject').checked,
+          excludeStr: document.getElementById('excludeWords').value.trim(),
         });
         const blob = new Blob([res.yaml], { type: 'text/yaml;charset=utf-8' });
         const a = document.createElement('a');
@@ -363,10 +426,10 @@
         a.download = 'AirportManager-防断流聚合.yaml';
         a.click();
         statusEl.style.color = '#4ade80';
-        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个纯净节点，已开始下载「AirportManager-防断流聚合.yaml」，打开手机/电脑代理软件选「文件」导入即可！`;
+        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个纯净节点，已下载「AirportManager-防断流聚合.yaml」，打开手机/电脑代理软件选「文件」导入即可！`;
       } catch (err) {
         statusEl.style.color = '#fb7185';
-        statusEl.textContent = '⚠️ ' + (err.message.includes('Failed to fetch') ? '该机场订阅链接未开放网页直接跨域读取，请先在浏览器打开该订阅链接保存为文件后点上方「上传原机场文件」，或使用下方 Cloudflare Worker 模式！' : err.message);
+        statusEl.textContent = '⚠️ ' + (err.message.includes('Failed to fetch') ? '该机场订阅链接未开放网页跨域读取，请先在浏览器打开该链接全选复制内容贴进框里（或另存后点上传文件），或配合下方 Worker 地址使用！' : err.message);
       }
     });
 
@@ -379,11 +442,19 @@
       localStorage.setItem('am_worker_origin', origin);
       const urls = document.getElementById('rawInput').value.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
       if (!urls.length) { alert('请在上方输入框粘贴至少一条以 http:// 或 https:// 开头的机场订阅链接！'); return; }
-      const isp = document.getElementById('isp').value;
-      const ai = document.getElementById('aiIso').checked ? '1' : '0';
-      const clean = document.getElementById('filterAds').checked ? '1' : '0';
-      const ad = document.getElementById('adReject').checked ? '1' : '0';
-      const subUrl = `${origin}/sub?u=${b64UrlEncode(urls.join('\n'))}&isp=${isp}&ai=${ai}&clean=${clean}&ad=${ad}`;
+      const p = new URLSearchParams({
+        u: b64UrlEncode(urls.join('\n')),
+        st: document.getElementById('stability').value,
+        pr: document.getElementById('preset').value,
+        isp: document.getElementById('isp').value,
+        ai: document.getElementById('aiIso').checked ? '1' : '0',
+        dl: document.getElementById('dlSplit').checked ? '1' : '0',
+        clean: document.getElementById('filterAds').checked ? '1' : '0',
+        ad: document.getElementById('adReject').checked ? '1' : '0',
+      });
+      if (document.getElementById('aiIso').checked) p.set('aiw', document.getElementById('aiWords').value.trim());
+      if (document.getElementById('excludeWords').value.trim()) p.set('ex', document.getElementById('excludeWords').value.trim());
+      const subUrl = `${origin}/sub?${p.toString()}`;
       document.getElementById('workerOutUrl').textContent = subUrl;
       const enc = encodeURIComponent(subUrl);
       document.getElementById('wShadow').href = `shadowrocket://add/sub://${b64UrlEncode(subUrl)}?remark=AirportManager`;
