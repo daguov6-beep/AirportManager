@@ -1,7 +1,7 @@
 # 🛡️ AirportManager — 多机场订阅聚合、自动换链与账号保险箱 (Clash / FlClash / Karing / Clash Verge / Mihomo)
 
 <p align="center">
-  <strong>简体中文</strong> · <a href="./README_EN.md">English</a> · <a href="./docs/USER_GUIDE.md">📖 完整使用说明书（小白 3 分钟上手）</a>
+  <strong>简体中文</strong> · <a href="./README_EN.md">English</a> · <a href="https://daguov6-beep.github.io/AirportManager/">🌐 打开在线网页版（手机/电脑免安装即用）</a> · <a href="./docs/USER_GUIDE.md">📖 完整使用说明书</a>
 </p>
 
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
@@ -55,7 +55,11 @@
 
 > 第一次用看不懂其他按钮？**全部保持默认就已经是最佳配置了！** 详细图文教程见 [📖 完整使用说明书](./docs/USER_GUIDE.md)。
 
-### 📱 手机端怎么用？（不用装手机 App，3 种方式任选！）
+### 📱 手机端怎么用？（不用装手机 App，在线网页版 + 3 种方式任选！）
+
+> **🌐 新增纯前端在线网页版（苹果 / 安卓手机浏览器直接点开就能用，100% 浏览器本地运算、零服务器后门）：**  
+> 👉 [**https://daguov6-beep.github.io/AirportManager/**](https://daguov6-beep.github.io/AirportManager/)  
+> 打开网页粘贴节点或上传原 `.yaml` 文件，一键注入**「哪个节点卡死自动换稳节点 + 去广告假节点 + AI 避开香港 + 三网筛选」**！（想搭专属免费在线订阅链接也可直接将 [`worker/worker.mjs`](./worker/worker.mjs) 一键部署到你自己的免费 Cloudflare Workers。）
 
 <p align="center">
   <img src="./docs/guide-mobile.svg" alt="手机端 3 种使用方式图解" width="100%" />

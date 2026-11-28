@@ -1,0 +1,5 @@
+name = "airport-manager-web"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+
+# 100% 无状态零存储设计：无需绑定任何 KV / D1 数据库，彻底杜绝隐私留存与后门顾虑！
