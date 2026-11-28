@@ -623,10 +623,11 @@
       </div>
 
       <div class="client-bar">
-        <span style="font-size:0.8rem;color:var(--muted);margin-right:4px;">一键唤起客户端导入：</span>
-        <a id="link-import-karing" class="btn btn-green btn-sm" style="text-decoration:none;" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 导入 Karing</a>
-        <a id="link-import-verge" class="btn btn-gray btn-sm" style="text-decoration:none;" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 导入 Clash Verge</a>
-        <a id="link-import-flclash" class="btn btn-gray btn-sm" style="text-decoration:none;" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ 导入 FlClash</a>
+        <span style="font-size:0.8rem;color:var(--muted);margin-right:4px;">导入到你的代理软件（全软件通用）：</span>
+        <a id="link-import-karing" class="btn btn-green btn-sm" style="text-decoration:none;" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 一键导入 Karing</a>
+        <a id="link-import-verge" class="btn btn-gray btn-sm" style="text-decoration:none;" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 一键导入 Clash Verge</a>
+        <a id="link-import-flclash" class="btn btn-gray btn-sm" style="text-decoration:none;" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ 一键导入 FlClash</a>
+        <button type="button" id="btn-copy-other-clients" class="btn btn-blue btn-sm" title="点此复制通用订阅链接，直接粘贴进 Bettbox / ClashBox / ClashMi / Mihomo Party / 小火箭等任意软件即可使用">📋 其他软件点此复制（Bettbox / ClashBox / 小火箭等通用）</button>
       </div>
     </section>
 
@@ -1463,7 +1464,12 @@
 
     $('btn-copy-sub').addEventListener('click', async () => {
       await navigator.clipboard.writeText(appState?.localSubUrl || 'http://127.0.0.1:25599/sub');
-      showToast('已复制永久统一聚合订阅链接！');
+      showToast('已复制永久统一聚合订阅链接！所有主流客户端全部通用');
+    });
+
+    $('btn-copy-other-clients').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(appState?.localSubUrl || 'http://127.0.0.1:25599/sub');
+      showToast('已复制通用订阅链接！直接粘贴进 Bettbox / ClashBox / ClashMi / 小火箭等软件即可使用');
     });
 
     $('btn-import-backup').addEventListener('click', () => $('file-import-backup').click());
