@@ -578,15 +578,31 @@
   <main class="container">
     <header>
       <div class="brand">
-        <h1>🛡️ 多机场账号保险箱 & 全自动聚合管家</h1>
+        <h1>🛡️ 多机场账号保险箱 & 全自动聚合管家 <span id="app-version-badge" style="font-size:0.76rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:var(--blue);border:1px solid rgba(56,189,248,0.35);vertical-align:middle;margin-left:6px;">v1.4.0</span></h1>
         <p id="install-dir-label">独立目录运行 · AES-256 本地加密 · 多客户端通用 (Karing / Clash Verge / FlClash) · 到期与失效自动提醒</p>
       </div>
       <div class="btn-group">
+        <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
         <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
       </div>
     </header>
+
+    <!-- 软件新版本自动提醒与一键升级横幅 -->
+    <div id="update-banner" class="card" style="border-color:rgba(34,197,94,0.55);background:linear-gradient(135deg,rgba(6,78,59,0.55),rgba(15,23,42,0.95));padding:14px 18px;" hidden>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div id="update-banner-title" style="font-size:1rem;font-weight:700;color:#4ade80;">🎉 发现新版本可升级！</div>
+          <div id="update-banner-desc" style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;">升级将自动保留您本地加密保存的所有机场账号、密码与分流配置。</div>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btn-install-update" class="btn btn-green btn-sm">🚀 一键自动下载并更新</button>
+          <a id="link-update-release" class="btn btn-gray btn-sm" style="text-decoration:none;" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">🌐 查看更新日志 / 手动下载</a>
+          <button type="button" id="btn-dismiss-update" class="btn btn-gray btn-sm">稍后提醒</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 到期 / 流量 / 订阅失效预警横幅 -->
     <div id="alert-container" class="alert-stack" aria-live="polite"></div>
@@ -1178,6 +1194,10 @@
       appState = data;
 
       $('install-dir-label').textContent = `运行目录: ${data.installDir} · AES-256 本地加密 · 多端通用 (Karing / Clash Verge / FlClash)`;
+      if (data.appVersion) {
+        $('app-version-badge').textContent = `v${data.appVersion}`;
+      }
+      renderUpdateBanner(data.updateInfo);
       $('local-sub-url').textContent = data.localSubUrl;
       const encSub = encodeURIComponent(data.localSubUrl);
       $('link-import-karing').href = `karing://install-config?url=${encSub}&name=AirportManager`;
@@ -1295,6 +1315,78 @@
       $('btn-delete-ap').style.visibility = ap ? 'visible' : 'hidden';
       dialog.showModal();
     }
+
+    let dismissedUpdateVer = '';
+    function renderUpdateBanner(info) {
+      const banner = $('update-banner');
+      if (!info || !info.hasUpdate || dismissedUpdateVer === info.latestVersion) {
+        banner.hidden = true;
+        return;
+      }
+      banner.hidden = false;
+      $('update-banner-title').textContent = `🎉 发现新版本 v${info.latestVersion}（当前 v${info.currentVersion}）— ${info.releaseTitle || '点击右侧即可一键升级'}`;
+      const summary = (info.releaseNotes || '')
+        .replace(/[#*`>-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 140);
+      $('update-banner-desc').textContent = summary
+        ? `更新亮点：${summary}${summary.length >= 140 ? '...' : ''}（升级自动保留全部加密账号与配置）`
+        : '升级将完整保留您本地加密保存的所有机场账号、密码与分流配置。';
+      $('link-update-release').href = info.releaseUrl || 'https://github.com/daguov6-beep/AirportManager/releases/latest';
+    }
+
+    $('btn-check-update').addEventListener('click', async () => {
+      const btn = $('btn-check-update');
+      btn.disabled = true;
+      showToast('正在连接 GitHub 检查是否有新版本...');
+      try {
+        const res = await (await fetch('/api/update/check', { method: 'POST' })).json();
+        dismissedUpdateVer = '';
+        await refreshState();
+        if (res.error) {
+          showToast(`检查更新失败：${res.error}`);
+        } else if (res.hasUpdate) {
+          showToast(`🎉 发现新版本 v${res.latestVersion}！点击顶部绿色按钮即可一键更新`);
+        } else {
+          showToast(`✅ 当前 v${res.currentVersion} 已是最新版本！`);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-install-update').addEventListener('click', async () => {
+      const btn = $('btn-install-update');
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = '⏳ 正在高速下载更新包...';
+      showToast('正在后台下载最新安装包（自动走代理加速），请稍候约 5-15 秒...');
+      try {
+        const res = await (await fetch('/api/update/install', { method: 'POST' })).json();
+        if (!res.ok) {
+          showToast(`自动更新失败：${res.error || '请点击手动下载'}`);
+          return;
+        }
+        if (res.alreadyLatest) {
+          showToast(`当前 v${res.currentVersion} 已是最新版本！`);
+        } else if (res.silentUpgrade) {
+          showToast(`✅ 下载完成！正在自动覆盖安装 v${res.latestVersion} 并重启软件，5 秒后请刷新页面...`);
+        } else {
+          showToast(`✅ 安装包已下载完成并自动打开安装向导，请按提示点「下一步」完成升级！`);
+        }
+      } catch (err) {
+        showToast(`请求更新失败：${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+
+    $('btn-dismiss-update').addEventListener('click', () => {
+      dismissedUpdateVer = appState?.updateInfo?.latestVersion || '';
+      $('update-banner').hidden = true;
+    });
 
     $('btn-add-airport').addEventListener('click', () => openEditDialog(null));
     $('btn-add-airport-vault').addEventListener('click', () => openEditDialog(null));

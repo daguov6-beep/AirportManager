@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /app
 
 # Copy only clean source files (zero external npm dependencies needed)
-COPY server.mjs LICENSE README.md README_EN.md ./
+COPY package.json server.mjs LICENSE README.md README_EN.md ./
 COPY public ./public
 
 RUN mkdir -p /app/data/cache /app/backups

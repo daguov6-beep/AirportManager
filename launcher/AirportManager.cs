@@ -2,7 +2,10 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -206,6 +209,9 @@ namespace AirportManagerLauncher
             _autoStartItem.Checked = IsAutoStartEnabled();
             _autoStartItem.Click += (s, e) => SetAutoStart(_autoStartItem.Checked);
 
+            ToolStripMenuItem checkUpdateItem = new ToolStripMenuItem("🔄 检查软件更新");
+            checkUpdateItem.Click += (s, e) => CheckForUpdatesFromTray();
+
             ToolStripMenuItem exitItem = new ToolStripMenuItem("🛑 退出 AirportManager");
             exitItem.Click += (s, e) =>
             {
@@ -215,6 +221,7 @@ namespace AirportManagerLauncher
 
             menu.Items.Add(openItem);
             menu.Items.Add(copySubItem);
+            menu.Items.Add(checkUpdateItem);
             menu.Items.Add(_autoStartItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
@@ -241,6 +248,75 @@ namespace AirportManagerLauncher
                 });
             }
             catch { }
+        }
+
+        private static string ExtractJsonStr(string json, string key)
+        {
+            Match m = Regex.Match(json ?? "", "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"([^\"]*)\"");
+            return m.Success ? m.Groups[1].Value : "";
+        }
+
+        private static void CheckForUpdatesFromTray()
+        {
+            if (_trayIcon != null)
+            {
+                _trayIcon.ShowBalloonTip(1800, "AirportManager", "正在连接 GitHub 检查是否有新版本...", ToolTipIcon.Info);
+            }
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        string json = wc.UploadString("http://127.0.0.1:" + _port + "/api/update/check", "POST", "{}");
+                        bool hasUpdate = Regex.IsMatch(json, "\"hasUpdate\"\\s*:\\s*true");
+                        string curVer = ExtractJsonStr(json, "currentVersion");
+                        string latestVer = ExtractJsonStr(json, "latestVersion");
+                        string err = ExtractJsonStr(json, "error");
+
+                        if (!string.IsNullOrEmpty(err))
+                        {
+                            if (_trayIcon != null)
+                            {
+                                _trayIcon.ShowBalloonTip(3000, "检查更新失败", err, ToolTipIcon.Warning);
+                            }
+                            return;
+                        }
+
+                        if (!hasUpdate)
+                        {
+                            if (_trayIcon != null)
+                            {
+                                _trayIcon.ShowBalloonTip(2500, "已是最新版本", "当前版本 v" + curVer + " 已是最新正式版！", ToolTipIcon.Info);
+                            }
+                            return;
+                        }
+
+                        DialogResult dr = MessageBox.Show(
+                            "发现新版本 v" + latestVer + "（当前版本 v" + curVer + "）！\n\n是否立即自动下载并安装更新？\n（升级会自动保留您本地加密保存的所有机场账号与配置）",
+                            "AirportManager 发现新版本",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Information
+                        );
+                        if (dr == DialogResult.Yes)
+                        {
+                            if (_trayIcon != null)
+                            {
+                                _trayIcon.ShowBalloonTip(3500, "正在下载更新", "正在后台高速下载 v" + latestVer + " 安装包，完成后将自动开始升级...", ToolTipIcon.Info);
+                            }
+                            wc.UploadString("http://127.0.0.1:" + _port + "/api/update/install", "POST", "{}");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (_trayIcon != null)
+                    {
+                        _trayIcon.ShowBalloonTip(3000, "更新请求异常", ex.Message, ToolTipIcon.Warning);
+                    }
+                }
+            });
         }
 
         private static bool IsAutoStartEnabled()

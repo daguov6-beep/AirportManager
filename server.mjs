@@ -12,6 +12,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || process.env.SUB_PANEL_PORT || 25599);
+const GITHUB_REPO = 'daguov6-beep/AirportManager';
+const APP_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+    if (pkg?.version) return String(pkg.version).trim();
+  } catch {}
+  return '1.4.0';
+})();
 const DATA_DIR = path.join(__dirname, 'data');
 const CACHE_DIR = path.join(DATA_DIR, 'cache');
 const BACKUP_DIR = path.join(__dirname, 'backups');
@@ -602,17 +610,18 @@ function getLanIpv4() {
   return '';
 }
 
-function collectResponse(res, resolve, reject) {
+function collectResponse(res, resolve, reject, binary = false) {
   const chunks = [];
   res.on('data', (c) => chunks.push(c));
   res.on('end', () => {
-    const body = Buffer.concat(chunks).toString('utf8');
+    const rawBuffer = Buffer.concat(chunks);
+    const body = binary ? '' : rawBuffer.toString('utf8');
     const rawSetCookie = res.headers?.['set-cookie'] || [];
     const headers = {};
     for (const [k, v] of Object.entries(res.headers || {})) {
       headers[k.toLowerCase()] = Array.isArray(v) ? v.join('; ') : String(v ?? '');
     }
-    resolve({ status: res.statusCode || 0, headers, rawSetCookie, body });
+    resolve({ status: res.statusCode || 0, headers, rawSetCookie, body, rawBuffer });
   });
   res.on('error', reject);
 }
@@ -623,6 +632,7 @@ function requestViaProxy(targetUrl, options = {}, proxyPort) {
     const isHttps = u.protocol === 'https:';
     const targetPort = Number(u.port || (isHttps ? 443 : 80));
     const timeoutMs = options.timeoutMs || 20000;
+    const isBinary = Boolean(options.binary);
 
     if (!isHttps) {
       const req = http.request(
@@ -634,7 +644,7 @@ function requestViaProxy(targetUrl, options = {}, proxyPort) {
           headers: { ...(options.headers || {}), Host: u.host },
           timeout: timeoutMs,
         },
-        (res) => collectResponse(res, resolve, reject)
+        (res) => collectResponse(res, resolve, reject, isBinary)
       );
       req.on('error', reject);
       req.on('timeout', () => req.destroy(new Error('代理请求超时')));
@@ -667,7 +677,7 @@ function requestViaProxy(targetUrl, options = {}, proxyPort) {
           headers: { ...(options.headers || {}), Host: u.host },
           timeout: timeoutMs,
         },
-        (tlsRes) => collectResponse(tlsRes, resolve, reject)
+        (tlsRes) => collectResponse(tlsRes, resolve, reject, isBinary)
       );
       tlsReq.on('error', reject);
       tlsReq.on('timeout', () => tlsReq.destroy(new Error('代理 HTTPS 超时')));
@@ -2307,10 +2317,256 @@ async function activeLatencyWatchdog(log = pushLog) {
   }
 }
 
+// ==================== 软件版本自动检测更新 & 一键升级模块 ====================
+
+export function compareSemver(a, b) {
+  const pa = String(a || '').trim().replace(/^v/i, '').split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '').trim().replace(/^v/i, '').split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
+let cachedUpdateInfo = {
+  currentVersion: APP_VERSION,
+  latestVersion: APP_VERSION,
+  hasUpdate: false,
+  releaseUrl: `https://github.com/${GITHUB_REPO}/releases/latest`,
+  setupExeUrl: '',
+  portableZipUrl: '',
+  releaseTitle: '',
+  releaseNotes: '',
+  publishedAt: '',
+  checkedAt: '',
+  error: '',
+};
+let notifiedUpdateVersion = '';
+let updateCheckPromise = null;
+let updateDownloadLock = false;
+
+async function downloadBinarySmart(targetUrl, proxyPorts = [], timeoutMs = 120000) {
+  const headers = { 'User-Agent': `AirportManager/${APP_VERSION}` };
+  const proxyPort = await detectActiveProxyPort(proxyPorts);
+  // 优先走活跃本地代理高速拉取 GitHub Release 大文件，若无代理或代理失败再回退直连
+  if (proxyPort) {
+    try {
+      let currentUrl = targetUrl;
+      for (let hop = 0; hop < 6; hop++) {
+        const res = await requestViaProxy(currentUrl, { method: 'GET', headers, timeoutMs, binary: true }, proxyPort);
+        if (res.status >= 300 && res.status < 400 && res.headers.location) {
+          currentUrl = new URL(res.headers.location, currentUrl).toString();
+          continue;
+        }
+        if (res.status === 200 && res.rawBuffer?.length > 0) {
+          return res.rawBuffer;
+        }
+        break;
+      }
+    } catch {}
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(targetUrl, { headers, redirect: 'follow', signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ab = await res.arrayBuffer();
+    return Buffer.from(ab);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function checkAppUpdate({ force = false, silent = false } = {}) {
+  if (!force && cachedUpdateInfo.checkedAt && !cachedUpdateInfo.error) {
+    const ageMs = Date.now() - new Date(cachedUpdateInfo.checkedAt).getTime();
+    if (ageMs < 5 * 60 * 1000) return cachedUpdateInfo;
+  }
+  if (updateCheckPromise) return updateCheckPromise;
+
+  updateCheckPromise = (async () => {
+    try {
+      const state = loadVault();
+      const proxyPorts = state.settings?.localProxyPorts || [7890, 7897, 3067, 7891, 7892, 10808];
+      let tag = '';
+      let releaseTitle = '';
+      let releaseNotes = '';
+      let publishedAt = '';
+      let htmlUrl = '';
+      let setupExeUrl = '';
+      let portableZipUrl = '';
+
+      // 优先尝试 GitHub API 获取完整更新日志；若共享代理出口 IP 触发 GitHub API 60次/小时限流 (HTTP 403/429)，无缝回退 302 重定向解析（永不限流！）
+      try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+        const res = await smartFetch(
+          apiUrl,
+          {
+            headers: {
+              'User-Agent': `AirportManager/${APP_VERSION}`,
+              Accept: 'application/vnd.github+json',
+            },
+            timeoutMs: 8000,
+          },
+          proxyPorts
+        );
+        if (res.status === 200) {
+          const data = JSON.parse(res.body);
+          tag = String(data.tag_name || '').trim();
+          releaseTitle = data.name || tag;
+          releaseNotes = String(data.body || '').slice(0, 1200);
+          publishedAt = data.published_at || '';
+          htmlUrl = data.html_url || '';
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          setupExeUrl = assets.find((a) => /-Setup\.exe$/i.test(a.name || ''))?.browser_download_url || '';
+          portableZipUrl = assets.find((a) => /-Portable\.zip$/i.test(a.name || ''))?.browser_download_url || '';
+        }
+      } catch {}
+
+      if (!tag) {
+        const latestWebUrl = `https://github.com/${GITHUB_REPO}/releases/latest`;
+        const webRes = await smartFetch(
+          latestWebUrl,
+          {
+            headers: { 'User-Agent': `AirportManager/${APP_VERSION}` },
+            redirect: 'manual',
+            timeoutMs: 10000,
+          },
+          proxyPorts
+        );
+        const loc = webRes.headers?.location || '';
+        const mLoc = loc.match(/\/releases\/tag\/([^/?#]+)/i);
+        const mBody = !mLoc && webRes.body ? webRes.body.match(/\/releases\/tag\/(v\d+\.\d+\.\d+[^"'<>?\s]*)/i) : null;
+        tag = decodeURIComponent((mLoc && mLoc[1]) || (mBody && mBody[1]) || '').trim();
+        if (!tag) {
+          throw new Error(`无法解析最新版本标签 (HTTP ${webRes.status})`);
+        }
+        releaseTitle = `${tag} 正式版`;
+        htmlUrl = `https://github.com/${GITHUB_REPO}/releases/tag/${tag}`;
+        setupExeUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag}/AirportManager-${tag}-Setup.exe`;
+        portableZipUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag}/AirportManager-${tag}-Windows-x64-Portable.zip`;
+      }
+
+      const latestVer = tag.replace(/^v/i, '') || APP_VERSION;
+      const hasUpdate = compareSemver(latestVer, APP_VERSION) > 0;
+      if (!setupExeUrl && tag) {
+        setupExeUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag}/AirportManager-${tag}-Setup.exe`;
+      }
+      if (!portableZipUrl && tag) {
+        portableZipUrl = `https://github.com/${GITHUB_REPO}/releases/download/${tag}/AirportManager-${tag}-Windows-x64-Portable.zip`;
+      }
+
+      cachedUpdateInfo = {
+        currentVersion: APP_VERSION,
+        latestVersion: latestVer,
+        hasUpdate,
+        releaseUrl: htmlUrl || `https://github.com/${GITHUB_REPO}/releases/latest`,
+        setupExeUrl,
+        portableZipUrl,
+        releaseTitle: releaseTitle || tag,
+        releaseNotes,
+        publishedAt,
+        checkedAt: new Date().toISOString(),
+        error: '',
+      };
+
+      if (hasUpdate && notifiedUpdateVersion !== latestVer) {
+        notifiedUpdateVersion = latestVer;
+        pushLog(`🎉 发现软件新版本 v${latestVer}（当前 v${APP_VERSION}）！可在面板顶部点击「一键自动更新」`);
+        sendWindowsNotification(
+          `AirportManager 发现新版本 v${latestVer}`,
+          `当前版本 v${APP_VERSION}，打开管理面板或右键托盘图标即可一键自动升级（加密数据完整保留）。`
+        );
+      } else if (!silent) {
+        pushLog(
+          hasUpdate
+            ? `发现可用新版本 v${latestVer}（当前 v${APP_VERSION}）`
+            : `版本检查完成：当前 v${APP_VERSION} 已是最新版本`
+        );
+      }
+    } catch (err) {
+      cachedUpdateInfo = {
+        ...cachedUpdateInfo,
+        currentVersion: APP_VERSION,
+        checkedAt: new Date().toISOString(),
+        error: err.message,
+      };
+      if (!silent) {
+        pushLog(`检查软件更新失败: ${err.message}`);
+      }
+    } finally {
+      updateCheckPromise = null;
+    }
+    return cachedUpdateInfo;
+  })();
+
+  return updateCheckPromise;
+}
+
+async function downloadAndInstallUpdate() {
+  if (process.platform !== 'win32') {
+    throw new Error('自动覆盖安装仅支持 Windows 桌面版，Docker/Linux 用户请拉取最新镜像或 git pull');
+  }
+  if (updateDownloadLock) {
+    throw new Error('正在下载新版本安装包中，请稍候...');
+  }
+  updateDownloadLock = true;
+  try {
+    const info = await checkAppUpdate({ force: true, silent: true });
+    if (!info.hasUpdate) {
+      return { ok: true, alreadyLatest: true, currentVersion: APP_VERSION };
+    }
+    if (!info.setupExeUrl) {
+      throw new Error('最新 Release 中未找到 Setup.exe 安装包，请点击前往 GitHub 手动下载');
+    }
+    const state = loadVault();
+    pushLog(`⬇️ 正在高速下载新版本安装包 (v${info.latestVersion})...`);
+    const buf = await downloadBinarySmart(
+      info.setupExeUrl,
+      state.settings?.localProxyPorts || [7890, 7897, 3067, 7891, 7892, 10808],
+      180000
+    );
+    if (!buf || buf.length < 1024 * 1024 || buf.subarray(0, 2).toString('ascii') !== 'MZ') {
+      throw new Error('下载的安装包校验未通过（非完整可执行文件），请检查网络后重试或前往 GitHub 下载');
+    }
+    const destPath = path.join(os.tmpdir(), `AirportManager-v${info.latestVersion}-Setup.exe`);
+    fs.writeFileSync(destPath, buf);
+    const parentDir = path.dirname(__dirname);
+    const isInnoInstalled = fs.existsSync(path.join(parentDir, 'unins000.exe'));
+    const args = isInnoInstalled ? ['/SILENT'] : [];
+    pushLog(
+      isInnoInstalled
+        ? `✅ 安装包下载校验通过 (${(buf.length / 1048576).toFixed(1)} MB)，正在静默覆盖升级并自动重启...`
+        : `✅ 安装包下载校验通过 (${(buf.length / 1048576).toFixed(1)} MB)，已自动拉起新版本安装向导！`
+    );
+    const child = execFile(destPath, args, { detached: true, windowsHide: false });
+    child.unref?.();
+    return {
+      ok: true,
+      latestVersion: info.latestVersion,
+      silentUpgrade: isInnoInstalled,
+      installerPath: destPath,
+    };
+  } finally {
+    updateDownloadLock = false;
+  }
+}
+
 // ==================== 后台守护定时器 ====================
 
 let syncLock = false;
 function startBackgroundWatchers() {
+  // 启动 8 秒后静默检测一次软件新版本，之后每 6 小时自动检测一次
+  setTimeout(() => {
+    checkAppUpdate({ silent: true }).catch(() => {});
+  }, 8 * 1000);
+  setInterval(() => {
+    checkAppUpdate({ silent: true }).catch(() => {});
+  }, 6 * 60 * 60 * 1000);
   let wasFlClashRunning = false;
   let lastSyncAt = Date.now();
 
@@ -2547,6 +2803,8 @@ function startServer() {
             ? `http://${lanIp}:${PORT}/sub?token=${subToken}`
             : '';
         sendJson(res, {
+          appVersion: APP_VERSION,
+          updateInfo: cachedUpdateInfo,
           installDir: __dirname,
           localSubUrl,
           lanSubUrl,
@@ -2945,6 +3203,18 @@ function startServer() {
         const out = await createDesktopShortcuts();
         pushLog(`🖥 已更新桌面快捷方式: ${out}`);
         sendJson(res, { ok: true, path: out });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/update/check') {
+        const info = await checkAppUpdate({ force: true, silent: false });
+        sendJson(res, { ok: true, ...info });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/update/install') {
+        const result = await downloadAndInstallUpdate();
+        sendJson(res, result);
         return;
       }
 
