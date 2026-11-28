@@ -1028,13 +1028,24 @@
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="field">
+          <label for="ap-role">🎯 机场角色（智能流量分配与防误耗）</label>
+          <select id="ap-role" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
+            <option value="auto">✨ 自动识别（不限时自动归备用·月付归主力）</option>
+            <option value="ai_vip">💎 AI专享·精品省用（专供AI，不跑下载/4K）</option>
+            <option value="monthly_main">📅 月付主力·优先消耗（临近月底自动加权防清零）</option>
+            <option value="bulk_download">⬇️ 便宜大碗·下载/视频（大流量主力，踢出AI池）</option>
+            <option value="backup_never_expire">🔋 不限时备用·兜底0消耗（平时不耗流，全挂才接管）</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="ap-expire">到期日期备注/兜底提醒（可选）</label>
           <input id="ap-expire" type="date" />
         </div>
-        <div class="field">
-          <label for="ap-notes">备注说明</label>
-          <input id="ap-notes" type="text" placeholder="例如：100G 临期 / 1TB 不限时" />
-        </div>
+      </div>
+
+      <div class="field">
+        <label for="ap-notes">备注说明</label>
+        <input id="ap-notes" type="text" placeholder="例如：100G 临期 / 1TB 不限时" />
       </div>
 
       <div class="dialog-footer">
@@ -1168,15 +1179,35 @@
         const fillCls = q.isExpired || q.isExhausted ? 'err' : (q.isExpiringSoon || q.isLowTraffic ? 'warn' : '');
         const pct = q.total > 0 ? q.usedPercent : 0;
         const hasPanelLogin = ap.panelUrls?.length > 0 && ap.email && ap.hasPassword;
+        const roleLabels = {
+          ai_vip: '💎AI专享',
+          monthly_main: '📅月付主力',
+          bulk_download: '⬇️便宜大碗',
+          backup_never_expire: '🔋不限时备用',
+        };
+        const curRole = ap.role || 'auto';
+        const effRole = ap.effectiveRole || 'monthly_main';
+        const effLabel = roleLabels[effRole] || '📅月付主力';
+        const monthEndBadge = ap.monthEndBonus > 0
+          ? `<span class="pill pill-warn" style="font-size:0.72rem;" title="临近月底还有较多剩余流量，已自动提高日常与视频权重防清零">🔥 月底优先消耗</span>`
+          : '';
 
         card.innerHTML = `
           <div class="ap-top">
             <div class="ap-name">
-              <span class="pill pill-muted" title="主力机场优先级 P${ap.priority}">P${ap.priority}</span>
+              <span class="pill pill-muted" title="机场优先级 P${ap.priority}（点右侧 ↑↓ 调整）">P${ap.priority}</span>
               <span>${escapeHtml(ap.name)}</span>
+              ${monthEndBadge}
               <span style="font-size:0.78rem;font-weight:400;color:var(--muted);">${escapeHtml(ap.notes || '')}</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+              <select data-role-ap="${ap.id}" title="切换机场角色（自动保存并重编订阅，保护贵机场与不限时备用流量）" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.9);color:#e2e8f0;font-size:0.75rem;cursor:pointer;">
+                <option value="auto" ${curRole === 'auto' ? 'selected' : ''}>✨ 自动(${effLabel})</option>
+                <option value="ai_vip" ${curRole === 'ai_vip' ? 'selected' : ''}>💎 AI专享·省用</option>
+                <option value="monthly_main" ${curRole === 'monthly_main' ? 'selected' : ''}>📅 月付主力·优先耗</option>
+                <option value="bulk_download" ${curRole === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗·下载/视频</option>
+                <option value="backup_never_expire" ${curRole === 'backup_never_expire' ? 'selected' : ''}>🔋 不限时备用·0消耗</option>
+              </select>
               <label class="chip-toggle" style="padding:3px 8px;font-size:0.75rem;" title="一键开启或暂停该机场参与总订阅聚合">
                 <input type="checkbox" data-toggle-ap="${ap.id}" ${ap.enabled ? 'checked' : ''} />
                 <span>参与聚合</span>
@@ -1354,6 +1385,7 @@
       $('btn-toggle-pwd').textContent = '👁️';
       $('ap-password').placeholder = ap?.hasPassword ? '已加密保存，点右侧👁️查看' : '输入机场登录密码';
       $('ap-sub').value = ap?.manualSubUrl || '';
+      $('ap-role').value = ap?.role || 'auto';
       $('ap-expire').value = ap?.customExpireDate || '';
       $('ap-notes').value = ap?.notes || '';
       $('btn-delete-ap').style.visibility = ap ? 'visible' : 'hidden';
@@ -1519,6 +1551,25 @@
     });
 
     $('airport-grid').addEventListener('change', async (e) => {
+      const roleSel = e.target.closest('select[data-role-ap]');
+      if (roleSel) {
+        const id = roleSel.dataset.roleAp;
+        const ap = appState?.airports?.find((x) => x.id === id);
+        if (!ap) return;
+        roleSel.disabled = true;
+        try {
+          await fetch('/api/airport/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, role: roleSel.value }),
+          });
+          showToast(`🎯 已更新「${ap.name}」的角色分配并重编订阅`);
+          await refreshState();
+        } finally {
+          roleSel.disabled = false;
+        }
+        return;
+      }
       const chk = e.target.closest('input[data-toggle-ap]');
       if (!chk) return;
       const id = chk.dataset.toggleAp;
@@ -1620,6 +1671,7 @@
         email: $('ap-email').value,
         password: $('ap-password').value,
         manualSubUrl: $('ap-sub').value,
+        role: $('ap-role').value,
         customExpireDate: $('ap-expire').value,
         notes: $('ap-notes').value,
       };

@@ -65,7 +65,7 @@
         </label>
         <span id="fileHint" style="font-size:0.8rem;color:#4ade80;"></span>
       </div>
-      <textarea id="rawInput" rows="5" placeholder="在此粘贴机场订阅链接（每行一条），或直接粘贴节点链接 / Base64 / Clash YAML 内容..."></textarea>
+      <textarea id="rawInput" rows="5" placeholder="在此粘贴机场订阅链接（每行一条，顺序即 P1→P4 优先级），或直接粘贴节点链接 / Base64 / Clash YAML 内容...&#10;💡 进阶：链接后可加空格与角色标签，如：https://... #ai（💎AI专享）、#monthly（📅月付主力）、#dl（⬇️便宜大碗）、#backup（🔋不限时备用0消耗）"></textarea>
 
       <h2 style="margin-top:14px;">第 2 步：按需选择你的策略（默认不隔离香港，港澳台极速优先！）</h2>
       <div class="row3">
@@ -301,12 +301,30 @@
       return '';
     }
 
+    function parseLineRoleTag(line) {
+      const m = String(line || '').trim().match(/^(https?:\/\/\S+)(?:\s+#(ai|monthly|dl|backup))?$/i);
+      if (!m) return null;
+      const map = { ai: 'ai_vip', monthly: 'monthly_main', dl: 'bulk_download', backup: 'backup_never_expire' };
+      return { url: m[1], role: m[2] ? map[m[2].toLowerCase()] : 'monthly_main' };
+    }
+
+    function roleSceneBonus(role, priority, scene) {
+      const pBonus = priority <= 1 ? 15 : priority === 2 ? 8 : priority === 3 ? 2 : -4;
+      if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
+      if (scene === 'media') return role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
+      if (scene === 'download') return role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
+      return role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
+    }
+
     function compileAggregatedYaml(sources, opts) {
       const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
       const excludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
+      const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
       const used = new Set(), valid = [], perSource = [];
       sources.forEach((src, sIdx) => {
         const label = src.label || `机场${sIdx + 1}`;
+        const role = src.role || 'monthly_main';
+        const priority = sIdx + 1;
         const prefix = sources.length > 1 ? label : '';
         const srcNames = [];
         for (const p of extractProxiesFromContent(src.content, prefix)) {
@@ -317,18 +335,31 @@
           while (used.has(uniq)) uniq = `${p.finalName} #${n++}`;
           used.add(uniq);
           srcNames.push(uniq);
-          valid.push({ ...p, uniqName: uniq, score: (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0) - sIdx * 5 });
+          const base = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0);
+          valid.push({ ...p, uniqName: uniq, role, priority, baseScore: base, score: base + roleSceneBonus(role, priority, 'daily') });
         }
-        if (srcNames.length) perSource.push({ name: `📦 ${label} (${srcNames.length}节点)`, proxies: srcNames });
+        if (srcNames.length) perSource.push({ name: `📦 [P${priority}·${roleIcons[role] || '📅'}] ${label} (${srcNames.length}节点)`, proxies: srcNames, role });
       });
       if (!valid.length) throw new Error('未解析出有效节点！若粘贴的是 http 订阅链接且该机场封了网页跨域读取，请先在浏览器打开该链接全选复制内容贴进来（或另存后点上传文件）！');
       valid.sort((a, b) => b.score - a.score || a.orderIdx - b.orderIdx);
 
-      const allNames = valid.map((n) => n.uniqName);
-      const aiNames = opts.aiIsolation ? allNames.filter((n) => !aiBlockedRegex.test(n)) : allNames;
-      const effAi = aiNames.length ? aiNames : allNames;
-      const lowNames = allNames.filter((n) => LOW_RATE_REGEX.test(n));
-      const effDl = lowNames.length ? lowNames : allNames;
+      const primaryNodes = valid.filter((n) => n.role !== 'backup_never_expire');
+      const backupNodes = valid.filter((n) => n.role === 'backup_never_expire');
+      const hasBackupSplit = primaryNodes.length > 0 && backupNodes.length > 0;
+      const activePool = hasBackupSplit ? primaryNodes : valid;
+      const BACKUP_GROUP = '🔋 不限时备用兜底池';
+
+      const allNames = activePool.map((n) => n.uniqName);
+      const aiVipNodes = valid.filter((n) => n.role === 'ai_vip');
+      const aiSourcePool = aiVipNodes.length ? aiVipNodes : activePool;
+      const aiSorted = [...aiSourcePool].sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'ai'))).map((n) => n.uniqName);
+      const aiNames = opts.aiIsolation ? aiSorted.filter((n) => !aiBlockedRegex.test(n)) : aiSorted;
+      const effAi = aiNames.length ? aiNames : aiSorted;
+
+      const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
+      const dlPool = bulkNodes.length ? bulkNodes : activePool;
+      const lowNames = dlPool.filter((n) => LOW_RATE_REGEX.test(n.rawName)).map((n) => n.uniqName);
+      const effDl = lowNames.length ? lowNames : [...dlPool].sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'download')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'download'))).map((n) => n.uniqName);
 
       const orderCodes = PRESET_ORDERS[opts.preset] || PRESET_ORDERS.asia_fast;
       const rgs = [], dailyOrder = [], aiOrder = [];
@@ -341,6 +372,7 @@
         dailyOrder.push(r.name);
         if (!opts.aiIsolation || m.some((n) => !aiBlockedRegex.test(n))) aiOrder.push(r.name);
       }
+      if (hasBackupSplit) dailyOrder.push(BACKUP_GROUP);
 
       const fmt = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
       const buildAuto = (name, arr, lazy = true, interval = 60) => opts.stability === 'balanced'
@@ -350,23 +382,25 @@
       const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
       const mediaGroupName = '🎬 视频流媒体大带宽';
-      const mediaSortedNames = [...valid]
+      const mediaSortedNames = [...activePool]
         .sort((a, b) => {
-          const sa = (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
-          const sb = (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+          const sa = roleSceneBonus(a.role, a.priority, 'media') + (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+          const sb = roleSceneBonus(b.role, b.priority, 'media') + (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
           return sb - sa || a.orderIdx - b.orderIdx;
         })
         .map((n) => n.uniqName);
 
       const groups = [
         `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}\n      - ${JSON.stringify(mediaGroupName)}`,
-        ...dailyOrder.map((g) => `      - ${JSON.stringify(g)}`),
+        ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
+        ...dailyOrder.filter((g) => g !== BACKUP_GROUP).map((g) => `      - ${JSON.stringify(g)}`),
         ...perSource.map((sg) => `      - ${JSON.stringify(sg.name)}`),
         `      - "DIRECT"`,
         buildAuto(autoLabel, dailyOrder.length ? dailyOrder : allNames, false, 60),
-        buildAuto(aiGroupName, opts.aiIsolation ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
+        buildAuto(aiGroupName, (opts.aiIsolation || aiVipNodes.length) ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
         buildAuto(mediaGroupName, mediaSortedNames, true, 60),
         ...(opts.dlSplit ? [buildAuto('⬇️ 大文件下载专用', effDl, true, 90)] : []),
+        ...(hasBackupSplit ? [buildAuto(BACKUP_GROUP, backupNodes.map((n) => n.uniqName), true, 90)] : []),
         ...rgs.map((rg) => buildAuto(rg.name, rg.proxies, true, 60)),
         ...perSource.map((sg) => buildAuto(sg.name, sg.proxies, true, 60)),
       ].join('\n');
@@ -527,12 +561,13 @@
         const raw = document.getElementById('rawInput').value.trim();
         if (raw) {
           const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-          const allHttp = lines.length > 0 && lines.every((l) => /^https?:\/\//i.test(l));
+          const parsedLines = lines.map(parseLineRoleTag);
+          const allHttp = parsedLines.length > 0 && parsedLines.every(Boolean);
           if (allHttp) {
-            for (let i = 0; i < lines.length; i++) {
-              const resp = await fetch(lines[i]);
+            for (let i = 0; i < parsedLines.length; i++) {
+              const resp = await fetch(parsedLines[i].url);
               if (!resp.ok) throw new Error(`拉取第 ${i + 1} 条链接返回 HTTP ${resp.status}`);
-              sources.push({ label: `机场${i + 1}`, content: await resp.text() });
+              sources.push({ label: `机场${i + 1}`, role: parsedLines[i].role, content: await resp.text() });
             }
           } else {
             sources.push({ label: '手动粘贴', content: raw });

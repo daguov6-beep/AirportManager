@@ -282,6 +282,21 @@ function serializeProxyEntry(item, finalName) {
   return '';
 }
 
+function parseSubLineWithRole(line) {
+  const m = String(line || '').trim().match(/^(https?:\/\/\S+)(?:\s+#(ai|monthly|dl|backup))?$/i);
+  if (!m) return null;
+  const map = { ai: 'ai_vip', monthly: 'monthly_main', dl: 'bulk_download', backup: 'backup_never_expire' };
+  return { url: m[1], role: m[2] ? map[m[2].toLowerCase()] : 'auto' };
+}
+
+function workerRoleSceneBonus(role, priority, scene) {
+  const pBonus = priority <= 1 ? 15 : priority === 2 ? 8 : priority === 3 ? 2 : -4;
+  if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
+  if (scene === 'media') return role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
+  if (scene === 'download') return role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
+  return role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
+}
+
 export function compileAggregatedYaml(sources, opts = {}) {
   const filterAds = opts.filterAds !== false;
   const isp = opts.isp || 'all';
@@ -292,6 +307,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
   const customExcludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
   const dlSplit = opts.dlSplit !== false;
   const adReject = Boolean(opts.adReject);
+  const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
 
   const usedNames = new Set();
   const validNodes = [];
@@ -299,6 +315,21 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   sources.forEach((src, sIdx) => {
     const label = src.label || `机场${sIdx + 1}`;
+    const priority = sIdx + 1;
+    let role = src.role && src.role !== 'auto' ? src.role : 'monthly_main';
+    let badge = '';
+    if (src.userInfo) {
+      const up = Number((src.userInfo.match(/upload=(\d+)/i) || [])[1] || 0);
+      const dl = Number((src.userInfo.match(/download=(\d+)/i) || [])[1] || 0);
+      const tot = Number((src.userInfo.match(/total=(\d+)/i) || [])[1] || 0);
+      const exp = Number((src.userInfo.match(/expire=(\d+)/i) || [])[1] || 0);
+      if (tot > 0) {
+        const remGb = Math.max(0, (tot - up - dl) / 1073741824).toFixed(1);
+        const expTxt = exp > 0 ? `至${new Date(exp * 1000).toISOString().slice(0, 7)}` : '不限时';
+        badge = `剩${remGb}G·${expTxt}`;
+        if ((!src.role || src.role === 'auto') && exp === 0) role = 'backup_never_expire';
+      }
+    }
     const prefix = sources.length > 1 ? label : '';
     const parsed = extractProxiesFromContent(src.content, prefix);
     const srcNodeNames = [];
@@ -313,23 +344,16 @@ export function compileAggregatedYaml(sources, opts = {}) {
       }
       usedNames.add(uniq);
       srcNodeNames.push(uniq);
-      const score = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0) - sIdx * 5;
-      validNodes.push({ ...p, uniqName: uniq, score });
+      const baseScore = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0);
+      const score = baseScore + workerRoleSceneBonus(role, priority, 'daily');
+      validNodes.push({ ...p, uniqName: uniq, role, priority, baseScore, score });
     }
     if (srcNodeNames.length > 0) {
-      let badge = `${srcNodeNames.length}节点`;
-      if (src.userInfo) {
-        const up = Number((src.userInfo.match(/upload=(\d+)/i) || [])[1] || 0);
-        const dl = Number((src.userInfo.match(/download=(\d+)/i) || [])[1] || 0);
-        const tot = Number((src.userInfo.match(/total=(\d+)/i) || [])[1] || 0);
-        const exp = Number((src.userInfo.match(/expire=(\d+)/i) || [])[1] || 0);
-        if (tot > 0) {
-          const remGb = Math.max(0, (tot - up - dl) / 1073741824).toFixed(1);
-          const expTxt = exp > 0 ? `至${new Date(exp * 1000).toISOString().slice(0, 7)}` : '不限时';
-          badge = `剩${remGb}G·${expTxt}`;
-        }
-      }
-      perSourceGroups.push({ name: `📦 ${label} (${badge})`, proxies: srcNodeNames });
+      perSourceGroups.push({
+        name: `📦 [P${priority}·${roleIcons[role] || '📅'}] ${label} (${badge || `${srcNodeNames.length}节点`})`,
+        proxies: srcNodeNames,
+        role,
+      });
     }
   });
 
@@ -339,12 +363,30 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   validNodes.sort((a, b) => b.score - a.score || a.orderIdx - b.orderIdx);
 
+  const primaryNodes = validNodes.filter((n) => n.role !== 'backup_never_expire');
+  const backupNodes = validNodes.filter((n) => n.role === 'backup_never_expire');
+  const hasBackupSplit = primaryNodes.length > 0 && backupNodes.length > 0;
+  const activePool = hasBackupSplit ? primaryNodes : validNodes;
+  const BACKUP_GROUP = '🔋 不限时备用兜底池';
+
   const proxyLines = validNodes.map((n) => serializeProxyEntry(n, n.uniqName)).filter(Boolean);
-  const allNames = validNodes.map((n) => n.uniqName);
-  const aiNames = aiIsolation ? allNames.filter((n) => !aiBlockedRegex.test(n)) : allNames;
-  const effectiveAiNames = aiNames.length > 0 ? aiNames : allNames;
-  const lowRateNames = allNames.filter((n) => LOW_RATE_REGEX.test(n));
-  const effectiveDlNames = lowRateNames.length > 0 ? lowRateNames : allNames;
+  const allNames = activePool.map((n) => n.uniqName);
+  const aiVipNodes = validNodes.filter((n) => n.role === 'ai_vip');
+  const aiSourcePool = aiVipNodes.length > 0 ? aiVipNodes : activePool;
+  const aiSortedNames = [...aiSourcePool]
+    .sort((a, b) => (b.baseScore + workerRoleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + workerRoleSceneBonus(a.role, a.priority, 'ai')))
+    .map((n) => n.uniqName);
+  const aiNames = aiIsolation ? aiSortedNames.filter((n) => !aiBlockedRegex.test(n)) : aiSortedNames;
+  const effectiveAiNames = aiNames.length > 0 ? aiNames : aiSortedNames;
+
+  const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
+  const dlPool = bulkNodes.length > 0 ? bulkNodes : activePool;
+  const lowRateNames = dlPool.filter((n) => LOW_RATE_REGEX.test(n.rawName)).map((n) => n.uniqName);
+  const effectiveDlNames = lowRateNames.length > 0
+    ? lowRateNames
+    : [...dlPool]
+        .sort((a, b) => (b.baseScore + workerRoleSceneBonus(b.role, b.priority, 'download')) - (a.baseScore + workerRoleSceneBonus(a.role, a.priority, 'download')))
+        .map((n) => n.uniqName);
 
   const regionOrderCodes = PRESET_ORDERS[presetKey];
   const regionGroups = [];
@@ -363,6 +405,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
       aiRegionOrder.push(r.name);
     }
   }
+  if (hasBackupSplit) dailyRegionOrder.push(BACKUP_GROUP);
 
   const fmtList = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
   const buildAutoGroup = (name, proxiesArr, lazy = true, interval = 60) => {
@@ -392,10 +435,10 @@ export function compileAggregatedYaml(sources, opts = {}) {
   const autoLabel = stabilityMode === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
   const aiGroupName = aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
   const mediaGroupName = '🎬 视频流媒体大带宽';
-  const mediaSortedNames = [...validNodes]
+  const mediaSortedNames = [...activePool]
     .sort((a, b) => {
-      const sa = (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
-      const sb = (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+      const sa = workerRoleSceneBonus(a.role, a.priority, 'media') + (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+      const sb = workerRoleSceneBonus(b.role, b.priority, 'media') + (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
       return sb - sa || a.orderIdx - b.orderIdx;
     })
     .map((n) => n.uniqName);
@@ -407,17 +450,21 @@ export function compileAggregatedYaml(sources, opts = {}) {
       `    proxies:`,
       `      - ${JSON.stringify(autoLabel)}`,
       `      - ${JSON.stringify(mediaGroupName)}`,
-      ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
+      ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
+      ...dailyRegionOrder.filter((g) => g !== BACKUP_GROUP).map((g) => `      - ${JSON.stringify(g)}`),
       ...perSourceGroups.map((sg) => `      - ${JSON.stringify(sg.name)}`),
       `      - "DIRECT"`,
     ].join('\n'),
     buildAutoGroup(autoLabel, dailyRegionOrder.length ? dailyRegionOrder : allNames, false, 60),
-    buildAutoGroup(aiGroupName, aiIsolation ? effectiveAiNames : (aiRegionOrder.length ? aiRegionOrder : allNames), true, 60),
+    buildAutoGroup(aiGroupName, (aiIsolation || aiVipNodes.length > 0) ? effectiveAiNames : (aiRegionOrder.length ? aiRegionOrder : allNames), true, 60),
     buildAutoGroup(mediaGroupName, mediaSortedNames, true, 60),
   ];
 
   if (dlSplit) {
     groupChunks.push(buildAutoGroup('⬇️ 大文件下载专用', effectiveDlNames, true, 90));
+  }
+  if (hasBackupSplit) {
+    groupChunks.push(buildAutoGroup(BACKUP_GROUP, backupNodes.map((n) => n.uniqName), true, 90));
   }
   for (const rg of regionGroups) {
     groupChunks.push(buildAutoGroup(rg.name, rg.proxies, true, 60));
@@ -741,23 +788,23 @@ export default {
       try {
         const uParam = url.searchParams.get('u') || '';
         const decoded = b64DecodeUtf8(uParam);
-        const subUrls = decoded
+        const subEntries = decoded
           .split(/\r?\n|\|/)
-          .map((s) => s.trim())
-          .filter((s) => /^https?:\/\//i.test(s))
+          .map(parseSubLineWithRole)
+          .filter(Boolean)
           .slice(0, 10);
-        if (!subUrls.length) return new Response('Missing valid subscription URLs in parameter u', { status: 400 });
+        if (!subEntries.length) return new Response('Missing valid subscription URLs in parameter u', { status: 400 });
 
         const fetched = await Promise.allSettled(
-          subUrls.map(async (target, idx) => {
-            const resp = await fetch(target, {
+          subEntries.map(async (entry, idx) => {
+            const resp = await fetch(entry.url, {
               headers: { 'User-Agent': 'clash.meta/1.18.0 AirportManager-Web/1.4' },
               redirect: 'follow',
             });
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const text = await resp.text();
             const uInfo = resp.headers.get('subscription-userinfo') || '';
-            return { label: `机场${idx + 1}`, content: text, userInfo: uInfo };
+            return { label: `机场${idx + 1}`, role: entry.role, content: text, userInfo: uInfo };
           })
         );
 

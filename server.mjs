@@ -1419,8 +1419,79 @@ export function computeNodeStabilityScore(nodeName, customSamples = null) {
   return Math.round((successScore + jitterScore + latencyScore + bwBonus + lowRatePenalty) * 10) / 10;
 }
 
-export function sortNodesByStability(nodeNames) {
-  return [...nodeNames].sort((a, b) => computeNodeStabilityScore(b) - computeNodeStabilityScore(a));
+export const VALID_AIRPORT_ROLES = ['auto', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+
+export const AIRPORT_ROLE_META = {
+  ai_vip: { icon: '💎', short: '💎AI专享', label: '💎 AI专享·精品省用' },
+  monthly_main: { icon: '📅', short: '📅月付主力', label: '📅 月付主力·优先消耗' },
+  bulk_download: { icon: '⬇️', short: '⬇️便宜大碗', label: '⬇️ 便宜大碗·下载/视频' },
+  backup_never_expire: { icon: '🔋', short: '🔋不限时备用', label: '🔋 不限时备用·兜底0消耗' },
+};
+
+export function resolveEffectiveAirportRole(ap, quota, aiPreferredAirports = []) {
+  const explicit = String(ap?.role || 'auto');
+  if (explicit !== 'auto' && AIRPORT_ROLE_META[explicit]) return explicit;
+  if (Array.isArray(aiPreferredAirports) && aiPreferredAirports.includes(ap?.name)) {
+    return 'ai_vip';
+  }
+  if (quota && quota.total > 0 && !quota.expireDateStr) {
+    return 'backup_never_expire';
+  }
+  return 'monthly_main';
+}
+
+export function computeMonthEndBonus(role, quota) {
+  if (role !== 'monthly_main' || !quota || !quota.expireDateStr || quota.daysLeft == null) return 0;
+  const remainPct = quota.total > 0 ? 100 - (quota.usedPercent || 0) : 50;
+  if (quota.daysLeft <= 7 && remainPct >= 15) return 14;
+  if (quota.daysLeft <= 14 && remainPct >= 30) return 7;
+  return 0;
+}
+
+function computePriorityBonus(priority) {
+  const p = Number(priority || 2);
+  if (p <= 1) return 15;
+  if (p === 2) return 8;
+  if (p === 3) return 2;
+  return -4;
+}
+
+function computeSceneRoleBonus(meta, scene = 'daily') {
+  if (!meta) return 0;
+  const role = meta.role || 'monthly_main';
+  const pBonus = computePriorityBonus(meta.priority);
+  const mBonus = Number(meta.monthEndBonus || 0);
+  if (scene === 'ai') {
+    if (role === 'ai_vip') return 35 + pBonus;
+    if (role === 'monthly_main') return 6 + pBonus;
+    if (role === 'backup_never_expire') return -12 + pBonus;
+    return -35 + pBonus; // bulk_download
+  }
+  if (scene === 'media') {
+    if (role === 'bulk_download') return 22 + pBonus;
+    if (role === 'monthly_main') return 14 + mBonus + pBonus;
+    if (role === 'ai_vip') return -18;
+    return -45; // backup_never_expire
+  }
+  if (scene === 'download') {
+    if (role === 'bulk_download') return 40 + pBonus;
+    if (role === 'monthly_main') return 15 + mBonus + pBonus;
+    if (role === 'ai_vip') return -30;
+    return -50; // backup_never_expire
+  }
+  // daily
+  if (role === 'monthly_main') return 12 + mBonus + pBonus;
+  if (role === 'bulk_download') return 4 + pBonus;
+  if (role === 'ai_vip') return -6 + pBonus;
+  return -40; // backup_never_expire
+}
+
+export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
+  return [...nodeNames].sort((a, b) => {
+    const sa = computeNodeStabilityScore(a) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(a), scene) : 0);
+    const sb = computeNodeStabilityScore(b) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(b), scene) : 0);
+    return sb - sa;
+  });
 }
 
 export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failoverCfg = {}) {
@@ -1458,6 +1529,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const usedGlobalNames = new Set();
   let allNodes = [];
   const perAirport = [];
+  const nodeMetaMap = new Map();
   let prunedDeadCount = 0;
 
   for (const ap of airportInputs) {
@@ -1473,11 +1545,22 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const aliveNodes = deadNodeSet.size > 0 ? rawNodes.filter((n) => !deadNodeSet.has(n.name)) : rawNodes;
     prunedDeadCount += rawNodes.length - aliveNodes.length;
     const nodes = aliveNodes.length > 0 ? aliveNodes : rawNodes;
+    const effRole = ap.effectiveRole || 'monthly_main';
+    const effPriority = Number(ap.priority || 2);
+    const monthEndBonus = Number(ap.monthEndBonus || 0);
     if (nodes.length > 0) {
+      for (const n of nodes) {
+        n.airportRole = effRole;
+        n.airportPriority = effPriority;
+        n.monthEndBonus = monthEndBonus;
+        nodeMetaMap.set(n.name, { role: effRole, priority: effPriority, monthEndBonus });
+      }
       allNodes.push(...nodes);
       perAirport.push({
         name: ap.name,
-        priority: ap.priority || 99,
+        priority: effPriority,
+        role: effRole,
+        monthEndBonus,
         quotaBadge: ap.quotaBadge || '',
         allNodeNames: nodes.map((n) => n.name),
         aiSafeNodeNames: nodes.filter((n) => !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
@@ -1489,14 +1572,23 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     throw new Error('没有可用的健康节点可供聚合');
   }
 
+  // 🔋 不限时备用机场保护：只要存在非备用主力机场，不限时备用节点不混入日常测速/地区主力池，仅放入「🔋 不限时备用兜底池」作为最后防线（平时 0 消耗！）
+  const primaryNodes = allNodes.filter((n) => n.airportRole !== 'backup_never_expire');
+  const backupNodes = allNodes.filter((n) => n.airportRole === 'backup_never_expire');
+  const hasBackupSplit = primaryNodes.length > 0 && backupNodes.length > 0;
+  const activePoolNodes = hasBackupSplit ? primaryNodes : allNodes;
+  const BACKUP_POOL_GROUP = '🔋 不限时备用兜底池';
+
   const buckets = { US: [], SG: [], JP: [], DE: [], TW: [], KR: [], GB: [], OTHER: [], HK_MO: [] };
   const aiSafeAll = [];
   const aiIsolatedNodes = [];
 
-  for (const n of allNodes) {
+  for (const n of activePoolNodes) {
     const rCode = classifyNodeRegion(n.rawName);
     buckets[rCode] = buckets[rCode] || [];
     buckets[rCode].push(n.name);
+  }
+  for (const n of allNodes) {
     if (aiBlockedRegex.test(n.rawName)) {
       aiIsolatedNodes.push(n.name);
     } else {
@@ -1520,8 +1612,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   // - 在 'sticky_fallback' 模式下，先按稳定性评分排序（高连通+低抖动+大带宽排最前），再生成 type: fallback，
   //   保证只要当前节点不断线/不超时就死锁不乱跳，彻底消灭“网络已重新连接”！
   // - 在 'balanced' / 'aggressive' 模式下使用 url-test + 对应容差。
-  const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs) => {
-    const ordered = sortNodesByStability(nodeNames);
+  const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily') => {
+    const ordered = sortNodesByStability(nodeNames, nodeMetaMap, scene);
     if (isStickyFallback) {
       return [
         `  - name: ${JSON.stringify(groupName)}`,
@@ -1598,56 +1690,77 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
-  // 2. 各原始机场独立分组（始终保留在国家地区组后面！标题直显剩余流量与到期状态，方便一眼区分按月/按量机场并随时切换单家机场）
+  // 2. 各原始机场独立分组（始终保留在国家地区组后面！标题直显 P1~P4 优先级、角色标签、剩余流量与到期状态）
   const airportAllGroupNames = [];
+  const primaryAirportAllGroupNames = [];
   const airportAiGroupNames = [];
   const emitAirportAiGroups = clientViewMode === 'detailed' || mode === 'same_airport';
   for (const ap of perAirport) {
+    const roleTag = AIRPORT_ROLE_META[ap.role]?.icon || '📅';
     const badge = ap.quotaBadge ? ap.quotaBadge : `${ap.allNodeNames.length}节点`;
-    const gAll = `📦 ${ap.name} (${badge})`;
+    const gAll = `📦 [P${ap.priority}·${roleTag}] ${ap.name} (${badge})`;
     airportAllGroupNames.push(gAll);
-    extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30));
+    if (ap.role !== 'backup_never_expire') primaryAirportAllGroupNames.push(gAll);
+    extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30, 'daily'));
 
     if (emitAirportAiGroups && ap.aiSafeNodeNames.length > 0) {
-      const gAi = `🤖 [P${ap.priority}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
+      const gAi = `🤖 [P${ap.priority}·${roleTag}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
       airportAiGroupNames.push(gAi);
-      extraGroupsYaml.push(makeUrlTest(gAi, ap.aiSafeNodeNames, fastInterval, 30));
+      extraGroupsYaml.push(makeUrlTest(gAi, ap.aiSafeNodeNames, fastInterval, 30, 'ai'));
     }
+  }
+
+  // 若存在不限时备用机场，单独生成「🔋 不限时备用兜底池」，平时 0 消耗，仅主力全挂时自动接管
+  if (hasBackupSplit) {
+    extraGroupsYaml.push(makeUrlTest(BACKUP_POOL_GROUP, backupNodes.map((n) => n.name), fastInterval, 40, 'daily'));
   }
 
   // 3. 按三类自动更换策略构建「⚡ 日常极速优选」与「🤖 AI专属解锁」
   let dailyFastYaml = '';
   if (mode === 'same_airport' && airportAllGroupNames.length > 1) {
-    // 同代理(同机场)优先：先在 P1 机场内自动换最低延迟节点，P1 全挂才切 P2
-    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, airportAllGroupNames, fastInterval);
+    // 同代理(同机场)优先：主力按 P1→P4 顺延，不限时备用自动排在最后兜底
+    const chain = hasBackupSplit
+      ? [...primaryAirportAllGroupNames, BACKUP_POOL_GROUP]
+      : airportAllGroupNames;
+    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, chain, fastInterval);
   } else if (mode === 'same_region' && activeRegionGroupNames.length > 1) {
-    // 日常流量的同地区优先：港澳极速置顶 + 按用户自定义地区顺延顺序
+    // 日常流量的同地区优先：港澳极速置顶 + 按用户自定义地区顺延顺序 + 最后兜底不限时备用池
     const dailyRegionOrder = [
       '🇭🇰 港澳极速组 (AI已隔离)',
       ...activeRegionGroupNames.filter((g) => g !== '🇭🇰 港澳极速组 (AI已隔离)'),
     ].filter((g) => activeRegionGroupNames.includes(g));
+    if (hasBackupSplit) dailyRegionOrder.push(BACKUP_POOL_GROUP);
     dailyFastYaml = makeFallback(DAILY_FAST_GROUP, dailyRegionOrder, fastInterval);
   } else {
-    // 全池最低延迟优先：跨所有机场所有地区 60s 自动测速换最快
-    dailyFastYaml = makeUrlTest(
-      DAILY_FAST_GROUP,
-      allNodes.map((n) => n.name),
-      fastInterval,
-      25
-    );
+    // 全池最优：主力池优先，不限时备用排最末兜底
+    if (hasBackupSplit && !isStickyFallback) {
+      const primaryFastName = '⚡ 主力池极速测速';
+      extraGroupsYaml.push(makeUrlTest(primaryFastName, primaryNodes.map((n) => n.name), fastInterval, 25, 'daily'));
+      dailyFastYaml = makeFallback(DAILY_FAST_GROUP, [primaryFastName, BACKUP_POOL_GROUP], fastInterval);
+    } else {
+      dailyFastYaml = makeUrlTest(
+        DAILY_FAST_GROUP,
+        allNodes.map((n) => n.name),
+        fastInterval,
+        25,
+        'daily'
+      );
+    }
   }
 
   let aiMasterYaml = '';
-  const aiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
+  const explicitAiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
     ? routingCfg.aiPreferredAirports.filter(Boolean)
     : [];
+  const roleAiVipAirports = perAirport.filter((ap) => ap.role === 'ai_vip').map((ap) => ap.name);
+  const aiPrefAirports = [...new Set([...explicitAiPrefAirports, ...roleAiVipAirports])];
   const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
   if (clientViewMode === 'detailed' && aiSafeAll.length > 0) {
-    extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25));
+    extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25, 'ai'));
   }
 
   if (aiPrefAirports.length > 0) {
-    // 用户指定了 AI 专属优质机场（排除烂机场脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
+    // 用户指定了 AI 专属优质机场（或标记为 💎 AI专享角色，自动踢出脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
     let aiPreferredObjs = allNodes
       .filter((n) => aiPrefAirports.includes(n.airportTag))
       .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
@@ -1663,35 +1776,39 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         if (matched.length > 0) {
           const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
           aiCompactGroups.push(cleanLabel);
-          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 30));
+          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 30, 'ai'));
         }
       }
+      if (hasBackupSplit) aiCompactGroups.push(BACKUP_POOL_GROUP);
       aiMasterYaml =
         aiCompactGroups.length > 0
           ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, fastInterval)
-          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 30);
+          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 30, 'ai');
     } else {
       const aiPreferredPool = aiPreferredObjs.length > 0 ? aiPreferredObjs.map((n) => n.name) : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name));
-      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30);
+      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30, 'ai');
     }
   } else if (!useAiIsolation) {
+    const chain = hasBackupSplit ? [...activeRegionGroupNames, BACKUP_POOL_GROUP] : activeRegionGroupNames;
     aiMasterYaml =
       clientViewMode === 'region_compact' && activeRegionGroupNames.length > 0
-        ? makeFallback(AI_MASTER_GROUP, activeRegionGroupNames, fastInterval)
-        : makeUrlTest(AI_MASTER_GROUP, allNodes.map((n) => n.name), fastInterval, 30);
+        ? makeFallback(AI_MASTER_GROUP, chain, fastInterval)
+        : makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 30, 'ai');
   } else if (mode === 'same_airport' && airportAiGroupNames.length > 0) {
     const chain = [...airportAiGroupNames];
     if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
+    if (hasBackupSplit) chain.push(BACKUP_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else if (mode === 'global_fastest' && aiSafeAll.length > 0 && clientViewMode === 'detailed') {
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25);
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25, 'ai');
   } else if (aiRegionChain.length > 0) {
     // 极简地区视图 / 同地区优先：打开 AI 组干净清爽，只显示 美国 / 新加坡 / 日本 / 德国 等国家分组！
     const chain = [...aiRegionChain];
     if (buckets.HK_MO.length > 0 && clientViewMode === 'detailed') chain.push('🇭🇰 港澳极速组 (AI已隔离)');
+    if (hasBackupSplit) chain.push(BACKUP_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else {
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, allNodes.map((n) => n.name), fastInterval, 30);
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 30, 'ai');
   }
 
   // 5. GitHub 专属高速组（默认走日常极速优选含港澳，也可手动切美国/日本）
@@ -1705,21 +1822,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `      - "DIRECT"`,
   ].join('\n');
 
-  // 5.2 🎬 视频流媒体大带宽专用通道（自动优选 专线/IEPL/BGP/流媒体/高速 亚太大带宽节点，降权限速/低倍率小水管，秒开 4K 不缓冲！）
+  // 5.2 🎬 视频流媒体大带宽专用通道（优先便宜大碗/月付主力亚太大带宽，保护 AI 专享与不限时备用流量！）
   const asiaMediaRegions = new Set(['HK_MO', 'TW', 'SG', 'JP', 'KR']);
   const scoreMediaNode = (nodeObj) => {
-    let s = computeNodeStabilityScore(nodeObj.name);
+    let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeMetaMap.get(nodeObj.name), 'media');
     if (asiaMediaRegions.has(classifyNodeRegion(nodeObj.rawName))) s += 18;
     if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
-  const mediaSortedNames = [...allNodes]
+  const mediaSortedNames = [...activePoolNodes]
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
   const mediaGroupYaml = makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval);
 
-  // 5.5 大文件下载专用高速通道（优先低倍率 0.1x/0.5x + 指定大流量机场 + 指定高带宽地区）
+  // 5.5 大文件下载专用高速通道（优先 ⬇️便宜大碗 / 低倍率 0.1x~0.5x / 📅月付主力，保护 💎AI专享与 🔋不限时备用！）
   const dlCfg = routingCfg.download || { enabled: true, preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
   let downloadGroupYaml = '';
   let downloadRuleLines = [];
@@ -1727,10 +1844,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const prefAirports = Array.isArray(dlCfg.preferredAirports) ? dlCfg.preferredAirports.filter(Boolean) : [];
     const prefRegions = Array.isArray(dlCfg.preferredRegions) ? dlCfg.preferredRegions.filter(Boolean) : [];
 
-    let dlCandidates = allNodes.filter((n) => {
-      const matchAirport = prefAirports.length === 0 || prefAirports.includes(n.airportTag);
+    // 若用户未手动勾选下载机场，但存在标为「⬇️ 便宜大碗」的机场，则自动优先用便宜大碗机场！
+    const bulkAirports = perAirport.filter((ap) => ap.role === 'bulk_download').map((ap) => ap.name);
+    const effectiveDlPool = prefAirports.length > 0
+      ? allNodes.filter((n) => prefAirports.includes(n.airportTag))
+      : bulkAirports.length > 0
+        ? activePoolNodes.filter((n) => bulkAirports.includes(n.airportTag))
+        : activePoolNodes;
+
+    let dlCandidates = effectiveDlPool.filter((n) => {
       const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
-      return matchAirport && matchRegion;
+      return matchRegion;
     });
 
     if (dlCfg.preferLowRate !== false) {
@@ -1739,8 +1863,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
 
     if (dlCandidates.length === 0) {
-      // 如果勾选组合过严没有命中，回退到勾选机场的全部节点，再回退全部节点
-      dlCandidates = prefAirports.length > 0 ? allNodes.filter((n) => prefAirports.includes(n.airportTag)) : allNodes;
+      dlCandidates = effectiveDlPool.length > 0 ? effectiveDlPool : activePoolNodes;
     }
     if (dlCandidates.length === 0) dlCandidates = allNodes;
 
@@ -1748,7 +1871,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       DOWNLOAD_GROUP,
       dlCandidates.map((n) => n.name),
       fastInterval,
-      40
+      40,
+      'download'
     );
 
     const extraDlDomains = String(dlCfg.customDomains || '')
@@ -1783,6 +1907,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     AI_MASTER_GROUP,
     MEDIA_GROUP,
     ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
+    ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
     ...(clientViewMode === 'detailed' && aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
     ...airportAllGroupNames,
     ...activeRegionGroupNames,
@@ -2353,11 +2478,15 @@ async function rebuildMasterAggregation(state, log) {
     const remStr = q.total > 0 ? `剩${formatBytes(remBytes).replace(/\s+/g, '')}` : '';
     const expStr = q.expireDateStr ? `至${q.expireDateStr.slice(0, 7)}` : q.total > 0 ? '不限时' : '';
     const quotaBadge = [remStr, expStr].filter(Boolean).join('·');
+    const effectiveRole = resolveEffectiveAirportRole(ap, q, state.settings.routing?.aiPreferredAirports || []);
+    const monthEndBonus = computeMonthEndBonus(effectiveRole, q);
 
     validInputs.push({
       id: ap.id,
       name: ap.name,
       priority: ap.priority || 99,
+      effectiveRole,
+      monthEndBonus,
       quotaBadge,
       yamlContent: fs.readFileSync(cacheFile, 'utf8'),
     });
@@ -3039,18 +3168,23 @@ function sendJson(res, data, status = 200) {
   res.end(JSON.stringify(data));
 }
 
-function serializeAirportForUi(ap, alertsCfg) {
+function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
   const q = evaluateAirportQuota(
     ap.status?.userInfoHeader,
     ap.customExpireDate,
     alertsCfg?.expireWarnDays || 14,
     alertsCfg?.lowTrafficPercent || 10
   );
+  const effectiveRole = resolveEffectiveAirportRole(ap, q, aiPreferredAirports);
+  const monthEndBonus = computeMonthEndBonus(effectiveRole, q);
   return {
     id: ap.id,
     name: ap.name,
     enabled: Boolean(ap.enabled),
     priority: Number(ap.priority || 1),
+    role: VALID_AIRPORT_ROLES.includes(ap.role) ? ap.role : 'auto',
+    effectiveRole,
+    monthEndBonus,
     syncMode: ap.syncMode || 'auto',
     panelUrls: ap.panelUrls || [],
     publishPageUrl: ap.publishPageUrl || '',
@@ -3221,7 +3355,9 @@ function startServer() {
           autostartEnabled,
           warnings,
           settings: state.settings,
-          airports: state.airports.map((a) => serializeAirportForUi(a, state.settings.alerts)),
+          airports: state.airports.map((a) =>
+            serializeAirportForUi(a, state.settings.alerts, state.settings.routing?.aiPreferredAirports || [])
+          ),
           lastAggregation: state.lastAggregation,
           lastProbeReport: state.lastProbeReport || null,
           logs: runtimeLogs.slice(-70),
@@ -3393,6 +3529,7 @@ function startServer() {
         }
         if (body.name !== undefined) ap.name = body.name.trim() || ap.name;
         if (body.enabled !== undefined) ap.enabled = Boolean(body.enabled);
+        if (body.role !== undefined && VALID_AIRPORT_ROLES.includes(body.role)) ap.role = body.role;
         if (body.syncMode !== undefined) ap.syncMode = body.syncMode === 'sub_only' ? 'sub_only' : 'auto';
         if (body.panelUrls !== undefined) {
           ap.panelUrls = String(body.panelUrls)
