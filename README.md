@@ -26,16 +26,16 @@
 
 ---
 
-## ⚡ 小白 3 步傻瓜版（电脑端：无需安装 Node.js，下载解压双击即用！）
+## ⚡ 小白 3 步傻瓜版（电脑端：直接下载 `.exe` 安装，像装微信一样简单！）
 
-> **不需要懂代码、不需要装 Node.js、不用开命令行黑框！看下面这张图跟着点 3 下就搞定：**
+> **不需要懂代码、不需要装 Node.js、不用面对一堆杂乱文件！看下面这张图跟着点 3 下就搞定：**
 
 <p align="center">
   <img src="./docs/guide-pc.svg" alt="电脑端 3 步极速上手图解" width="100%" />
 </p>
 
-1. **下载免装版**：点这里前往 👉 [**Releases 下载最新版 `AirportManager-vX.X.X-Windows-x64-Portable.zip`**](https://github.com/daguov6-beep/AirportManager/releases/latest)（内置官方签名运行环境，解压到任意固定目录如 `D:\AirportManager`）。
-2. **双击启动**：双击文件夹里的 **`双击启动机场管家.bat`**，会自动在后台静默启动并弹出网页管理面板（想开机自动运行就顺手双击一次 **`设置开机自启.bat`**）。
+1. **下载安装包**：点这里前往 👉 [**Releases 下载最新版 `AirportManager-vX.X.X-Setup.exe`**](https://github.com/daguov6-beep/AirportManager/releases/latest)（单个 `.exe` 安装包，也提供只有 `AirportManager.exe` 的绿色免装 zip）。
+2. **双击安装启动**：像装普通软件一样一路点「下一步」，装完自动建好桌面图标并弹出控制面板（软件自动常驻在右下角系统托盘，右键托盘图标可一键开启开机自启、复制订阅链接或退出）。
 3. **贴订阅 & 导入软件**：
    - 在网页往下滑一点，在 **「⚡ 快速添加订阅」** 栏粘贴你原来的机场订阅链接点 **`➕ 添加订阅并同步`**；
    - 回到顶部点 **`📋 其他软件点此复制`**（或直接点一键导入 Karing / Clash Verge / FlClash），粘贴到你正在用的软件（**Bettbox、ClashBox、FlClash、Clash Verge、Karing、ClashMi、Mihomo Party、小火箭**全部直接通用）即可！

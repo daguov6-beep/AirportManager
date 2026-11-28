@@ -27,57 +27,64 @@ jobs:
           New-Item -ItemType Directory -Path "runtime" -Force | Out-Null
           Copy-Item "node-extract/node-v$ver-win-x64/node.exe" "runtime/node.exe" -Force
 
-      - name: Package Windows Portable (Zero-Install) & Source ZIPs
+      - name: Build native AirportManager.exe (Windows Tray App)
+        shell: pwsh
+        run: |
+          .\launcher\make-icon.ps1 -OutPath "launcher\app.ico"
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          New-Item -ItemType Directory -Path "dist\bin" -Force | Out-Null
+          & $csc /nologo /target:winexe /optimize+ /utf8output "/win32icon:launcher\app.ico" "/out:dist\bin\AirportManager.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "launcher\AirportManager.cs"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to compile AirportManager.exe" }
+
+      - name: Package Clean Windows Portable ZIP & Source ZIP
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
           $srcDir = "dist/source/AirportManager"
-          $portDir = "dist/portable/AirportManager"
-          New-Item -ItemType Directory -Path $srcDir, $portDir, "$portDir/runtime" -Force | Out-Null
+          $portRoot = "dist/portable/AirportManager"
+          $portApp = "$portRoot/app"
+          New-Item -ItemType Directory -Path $srcDir, $portApp, "$portApp/runtime" -Force | Out-Null
 
-          $commonItems = @(
-            "server.mjs",
-            "public",
-            "docs",
-            "LICENSE",
-            "README.md",
-            "README_EN.md",
-            ".gitignore",
-            "Dockerfile",
-            "docker-compose.yml",
-            ".dockerignore",
-            "silent-start.vbs",
-            "launch-flclash.vbs",
-            "打开机场管家面板.bat",
-            "双击启动机场管家.bat",
-            "停止机场管家.bat",
-            "设置开机自启.bat",
-            "使用说明-先看我.txt"
+          # Clean portable layout: ONLY AirportManager.exe + app/ in root!
+          Copy-Item "dist/bin/AirportManager.exe" -Destination "$portRoot/AirportManager.exe" -Force
+          Copy-Item "server.mjs", "public", "docs", "LICENSE", "README.md" -Destination $portApp -Recurse -Force
+          Copy-Item "runtime/node.exe" -Destination "$portApp/runtime/node.exe" -Force
+
+          # Source ZIP for macOS / Linux / Docker / Developers
+          $srcItems = @(
+            "server.mjs", "public", "docs", "launcher", "LICENSE",
+            "README.md", "README_EN.md", ".gitignore", "Dockerfile",
+            "docker-compose.yml", ".dockerignore", "render.yaml",
+            "silent-start.vbs", "launch-flclash.vbs", "打开机场管家面板.bat",
+            "双击启动机场管家.bat", "停止机场管家.bat", "设置开机自启.bat", "使用说明-先看我.txt"
           )
-
-          foreach ($item in $commonItems) {
+          foreach ($item in $srcItems) {
             if (Test-Path $item) {
               Copy-Item $item -Destination $srcDir -Recurse -Force
-              Copy-Item $item -Destination $portDir -Recurse -Force
             }
           }
 
-          # Normalize .bat files to CRLF for Windows cmd.exe
-          Get-ChildItem -Path $srcDir, $portDir -Filter "*.bat" | ForEach-Object {
-            $txt = [System.IO.File]::ReadAllText($_.FullName) -replace "`r?`n", "`r`n"
-            [System.IO.File]::WriteAllText($_.FullName, $txt, (New-Object System.Text.UTF8Encoding($false)))
-          }
-
-          # Add bundled official signed node.exe ONLY to the Windows Portable zip
-          Copy-Item "runtime/node.exe" -Destination "$portDir/runtime/node.exe" -Force
-
-          Compress-Archive -Path $portDir -DestinationPath "AirportManager-$tag-Windows-x64-Portable.zip" -Force
+          Compress-Archive -Path $portRoot -DestinationPath "AirportManager-$tag-Windows-x64-Portable.zip" -Force
           Compress-Archive -Path $srcDir -DestinationPath "AirportManager-$tag-Source.zip" -Force
+
+      - name: Build Windows Installer (Setup.exe) with Inno Setup
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $verNum = $tag -replace '^v', ''
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DMyAppVersion=$verNum" "launcher\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed" }
+          Copy-Item "dist\installer\AirportManager-v$verNum-Setup.exe" "AirportManager-$tag-Setup.exe" -Force
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            AirportManager-${{ github.ref_name }}-Setup.exe
             AirportManager-${{ github.ref_name }}-Windows-x64-Portable.zip
             AirportManager-${{ github.ref_name }}-Source.zip
           generate_release_notes: true

@@ -13,30 +13,30 @@
   </defs>
 
   <rect width="1120" height="430" rx="18" fill="url(#bg)"/>
-  <text x="36" y="44" fill="#f8fafc" font-size="22" font-weight="800">🖥️ 电脑端 3 步极速上手图解（无需安装 Node.js，解压双击即用）</text>
-  <text x="36" y="68" fill="#94a3b8" font-size="13">跟着红框和箭头点 3 下就搞定，其他高级按钮全部保持默认即可！</text>
+  <text x="36" y="44" fill="#f8fafc" font-size="22" font-weight="800">🖥️ 电脑端 3 步极速上手图解（双击 .exe 直接安装，像装微信一样简单）</text>
+  <text x="36" y="68" fill="#94a3b8" font-size="13">无需安装 Node.js、无杂乱文件！跟着红框和箭头点 3 下就搞定，其他高级按钮全保持默认即可</text>
 
   <!-- Step 1 -->
   <rect x="36" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
   <circle cx="64" cy="122" r="15" fill="#38bdf8"/>
   <text x="64" y="128" text-anchor="middle" fill="#082f49" font-size="15" font-weight="800">1</text>
-  <text x="88" y="128" fill="#f8fafc" font-size="16" font-weight="700">下载免装包并双击启动</text>
+  <text x="88" y="128" fill="#f8fafc" font-size="16" font-weight="700">下载 .exe 安装包直接安装</text>
 
-  <rect x="54" y="148" width="294" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
-  <text x="68" y="170" fill="#94a3b8" font-size="11.5">Releases 页面下载压缩包并解压：</text>
-  <text x="68" y="192" fill="#7dd3fc" font-size="12" font-weight="700">📦 Windows-x64-Portable.zip</text>
+  <rect x="54" y="148" width="294" height="58" rx="9" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+  <text x="68" y="170" fill="#94a3b8" font-size="11.5">Releases 页面直接下载这个安装软件：</text>
+  <text x="68" y="192" fill="#fef08a" font-size="12" font-weight="800">💿 AirportManager-vX.X.X-Setup.exe</text>
 
   <line x1="201" y1="208" x2="201" y2="232" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#arrow-red)"/>
 
-  <!-- Folder mock with red highlight -->
+  <!-- Desktop icon mock -->
   <rect x="54" y="236" width="294" height="106" rx="9" fill="#0f172a" stroke="#334155"/>
-  <rect x="64" y="246" width="274" height="30" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="2"/>
-  <text x="76" y="266" fill="#fef08a" font-size="12.5" font-weight="700">▶ 双击启动机场管家.bat   ← 点这个！</text>
-  <text x="76" y="296" fill="#cbd5e1" font-size="11.5">⚙ 设置开机自启.bat（可选，点一次以后全自动）</text>
-  <text x="76" y="318" fill="#94a3b8" font-size="11.5">🛑 停止机场管家.bat / 📄 使用说明-先看我.txt</text>
+  <rect x="64" y="246" width="274" height="32" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="76" y="267" fill="#4ade80" font-size="12.5" font-weight="700">🛡️ 一路点「下一步」装完自动启动！</text>
+  <text x="76" y="298" fill="#cbd5e1" font-size="11.5">• 自动在桌面建好 AirportManager 图标</text>
+  <text x="76" y="320" fill="#94a3b8" font-size="11.5">• 右下角托盘右键可开自启 / 复制链接 / 退出</text>
 
   <text x="54" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动静默启动并弹出浏览器控制面板</text>
-  <text x="54" y="390" fill="#94a3b8" font-size="11">（不用装 Node.js，不会弹出吓人的命令行黑框）</text>
+  <text x="54" y="390" fill="#94a3b8" font-size="11">（绿色便携版解压后也只有 AirportManager.exe）</text>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="368" y1="245" x2="392" y2="245" stroke="#f43f5e" stroke-width="3" marker-end="url(#arrow-red)"/>

@@ -16,12 +16,12 @@
 
 ## 一、如何安装与启动
 
-### 方式 A：Windows 傻瓜免装版（最推荐，无需安装 Node.js，解压双击即用！）
-1. 前往 [Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest) 下载 **`AirportManager-vX.X.X-Windows-x64-Portable.zip`**，解压到固定目录（例如 `D:\AirportManager`，**不要放在代理客户端安装目录里面**，这样客户端随便更新重装都不受影响）。
-2. **无需安装 Node.js，无需敲任何命令！** 直接双击目录里的 **`双击启动机场管家.bat`**，会自动在后台无黑框静默启动，并自动用浏览器打开控制面板：
+### 方式 A：Windows 一键安装包 `.exe`（最推荐，像装普通软件一样！）
+1. 前往 [Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest) 直接下载 **`AirportManager-vX.X.X-Setup.exe`**。
+2. **双击运行，一路点「下一步」即可**（无需管理员权限、无需安装 Node.js），安装完成会自动在桌面创建 `AirportManager` 图标并在右下角系统托盘静默运行，同时自动打开控制面板：
    - **管理面板地址**：`http://127.0.0.1:25599`
    - **永久统一聚合订阅**：`http://127.0.0.1:25599/sub`
-3. 建议顺手双击一次 **`设置开机自启.bat`**，以后每次电脑开机自动后台守护，完全无感。需要停止服务或移动文件夹前，双击 **`停止机场管家.bat`** 即可。
+3. 右键点击右下角蓝色盾牌托盘图标，可随时 **🌐 打开管理面板**、**📋 复制永久订阅链接**、勾选 **🚀 开机自动启动** 或 **🛑 退出**。（如需免安装绿色版，可下载同页面的 `Windows-x64-Portable.zip`，解压后根目录也只有 `AirportManager.exe` 一个程序，双击即用！）
 
 ### 方式 B：macOS / Linux 运行
 ```bash
