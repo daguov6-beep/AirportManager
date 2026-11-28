@@ -11,6 +11,9 @@ const INFO_NODE_REGEX =
 
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
 const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
+const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
+const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
+const ASIA_MEDIA_REGEX = /香港|澳门|台湾|新加坡|日本|韩国|🇭🇰|🇲🇴|🇹🇼|🇸🇬|🇯🇵|🇰🇷|\b(?:HK|MO|TW|SG|JP|KR)\b/i;
 
 const REGION_MAP = {
   HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
@@ -369,6 +372,14 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   const autoLabel = stabilityMode === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
   const aiGroupName = aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
+  const mediaGroupName = '🎬 视频流媒体大带宽';
+  const mediaSortedNames = [...validNodes]
+    .sort((a, b) => {
+      const sa = (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+      const sb = (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+      return sb - sa || a.orderIdx - b.orderIdx;
+    })
+    .map((n) => n.uniqName);
 
   const groupChunks = [
     [
@@ -376,11 +387,13 @@ export function compileAggregatedYaml(sources, opts = {}) {
       `    type: select`,
       `    proxies:`,
       `      - ${JSON.stringify(autoLabel)}`,
+      `      - ${JSON.stringify(mediaGroupName)}`,
       ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
       `      - "DIRECT"`,
     ].join('\n'),
     buildAutoGroup(autoLabel, dailyRegionOrder.length ? dailyRegionOrder : allNames, false, 60),
     buildAutoGroup(aiGroupName, aiIsolation ? effectiveAiNames : (aiRegionOrder.length ? aiRegionOrder : allNames), true, 60),
+    buildAutoGroup(mediaGroupName, mediaSortedNames, true, 60),
   ];
 
   if (dlSplit) {
@@ -422,6 +435,17 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,youtube.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,youtu.be,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,ytimg.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,netflix.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,nflxvideo.net,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,disneyplus.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,twitch.tv,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,ttvnw.net,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,tiktok.com,${mediaGroupName}`,
+    `  - DOMAIN-SUFFIX,tiktokcdn.com,${mediaGroupName}`,
     ...(dlSplit
       ? [
           '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',

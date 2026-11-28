@@ -35,7 +35,7 @@
     <section class="card">
       <h1>🛡️ AirportManager 在线网页版 <span class="badge">纯浏览器本地运算 · 零服务器后门</span></h1>
       <div style="font-size:0.85rem;color:#cbd5e1;">
-        手机（苹果/安卓）和电脑免安装即用！<b>默认保留并优先使用香港等亚太极速节点</b>，支持按需自由选择防断流模式、地区优先级、三网筛选与可选 AI 锁区分流。
+        手机（苹果/安卓）和电脑免安装即用！<b>默认保留并优先使用香港等亚太极速节点</b>，内置 <b>🎬 视频流媒体大带宽通道（YouTube/Netflix/TikTok 自动优选专线/BGP 大带宽）</b>、防断流模式、三网筛选与可选 AI 洁净池分流。
       </div>
       <table class="cmp">
         <thead>
@@ -140,6 +140,9 @@
     const INFO_NODE_REGEX = /剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉\s*\d+\s*条|过期|耗尽|流量不足|\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|xyz|top|icu|cc|me|io|vip|shop|club|online|site|cyou|work|lat|sbs)\b/i;
     const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
     const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
+    const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
+    const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
+    const ASIA_MEDIA_REGEX = /香港|澳门|台湾|新加坡|日本|韩国|🇭🇰|🇲🇴|🇹🇼|🇸🇬|🇯🇵|🇰🇷|\b(?:HK|MO|TW|SG|JP|KR)\b/i;
     const AI_BLOCKED_DEFAULT_REGEX = /香港|深港|沪港|广港|九龙|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau|俄罗斯|莫斯科|🇷🇺|\bRU\b|Russia/i;
     const REGION_MAP = {
       HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
@@ -342,13 +345,22 @@
 
       const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
+      const mediaGroupName = '🎬 视频流媒体大带宽';
+      const mediaSortedNames = [...valid]
+        .sort((a, b) => {
+          const sa = (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+          const sb = (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+          return sb - sa || a.orderIdx - b.orderIdx;
+        })
+        .map((n) => n.uniqName);
 
       const groups = [
-        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}`,
+        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}\n      - ${JSON.stringify(mediaGroupName)}`,
         ...dailyOrder.map((g) => `      - ${JSON.stringify(g)}`),
         `      - "DIRECT"`,
         buildAuto(autoLabel, dailyOrder.length ? dailyOrder : allNames, false, 60),
         buildAuto(aiGroupName, opts.aiIsolation ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
+        buildAuto(mediaGroupName, mediaSortedNames, true, 60),
         ...(opts.dlSplit ? [buildAuto('⬇️ 大文件下载专用', effDl, true, 90)] : []),
         ...rgs.map((rg) => buildAuto(rg.name, rg.proxies, true, 60)),
       ].join('\n');
@@ -372,6 +384,17 @@
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,youtube.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,youtu.be,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,ytimg.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,netflix.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,nflxvideo.net,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,disneyplus.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,twitch.tv,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,ttvnw.net,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktok.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktokcdn.com,${mediaGroupName}`,
         ...(opts.dlSplit ? [
           '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
