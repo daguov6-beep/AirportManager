@@ -14,5 +14,6 @@ unins*
 !/.github/workflows/*.yml
 !/docker-compose.yml
 !/render.yaml
+!/rules/*.yaml
 *.log
 node_modules/

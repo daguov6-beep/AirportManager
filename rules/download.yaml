@@ -1,0 +1,18 @@
+# AirportManager Official High-Traffic Download Ruleset
+# Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
+payload:
+  - DOMAIN-SUFFIX,objects.githubusercontent.com
+  - DOMAIN-SUFFIX,release-assets.githubusercontent.com
+  - DOMAIN-SUFFIX,codeload.github.com
+  - DOMAIN-SUFFIX,cdn-lfs.huggingface.co
+  - DOMAIN-SUFFIX,cdn-lfs-us-1.huggingface.co
+  - DOMAIN-SUFFIX,huggingface.co
+  - DOMAIN-SUFFIX,hf.co
+  - DOMAIN-SUFFIX,civitai.com
+  - DOMAIN-SUFFIX,registry-1.docker.io
+  - DOMAIN-SUFFIX,production.cloudflare.docker.com
+  - DOMAIN-SUFFIX,files.pythonhosted.org
+  - DOMAIN-SUFFIX,registry.npmjs.org
+  - DOMAIN-SUFFIX,drive.usercontent.google.com
+  - DOMAIN-SUFFIX,mega.nz
+  - DOMAIN-SUFFIX,steamcontent.com
