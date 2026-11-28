@@ -200,11 +200,11 @@ namespace AirportManagerLauncher
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string[] candidates = new[]
             {
-                Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
-                Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe"),
                 Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"),
                 Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"),
-                Path.Combine(localApp, @"Google\Chrome\Application\chrome.exe")
+                Path.Combine(localApp, @"Google\Chrome\Application\chrome.exe"),
+                Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
+                Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe")
             };
             foreach (string c in candidates)
             {
@@ -225,17 +225,11 @@ namespace AirportManagerLauncher
                 string browser = FindChromiumAppBrowser();
                 if (!string.IsNullOrEmpty(browser))
                 {
-                    string profileDir = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "AirportManager",
-                        "AppWindowProfile"
-                    );
-                    Directory.CreateDirectory(profileDir);
                     Process.Start(new ProcessStartInfo
                     {
                         FileName = browser,
-                        Arguments = "--app=" + url + " --window-size=1260,840 --no-first-run --no-default-browser-check --no-proxy-server --user-data-dir=\"" + profileDir + "\"",
-                        UseShellExecute = false
+                        Arguments = "--app=" + url + " --new-window --window-size=1260,840",
+                        UseShellExecute = true
                     });
                     return;
                 }
