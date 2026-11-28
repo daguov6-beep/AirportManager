@@ -192,9 +192,16 @@ function createDefaultState() {
       },
       autoFailover: {
         enabled: true,
-        maxLatencyMs: 800,
+        // 防断流稳态档位：
+        // 'sticky_fallback' = 🧊 纯粘性防断流（推荐默认：使用 fallback 策略组，仅当前节点真正超时/断线才换，彻底告别“网络已重新连接”）
+        // 'balanced'        = ⚖️ 均衡防抖（180s + 150ms 大容差）
+        // 'aggressive'      = ⚡ 激进竞速（60s + 30ms 低容差）
+        stabilityProfile: 'sticky_fallback',
+        maxLatencyMs: 1200,
         timeoutMs: 3000,
-        urlTestIntervalSec: 60,
+        urlTestIntervalSec: 300,
+        consecutiveFailuresToSwitch: 2,
+        cooldownMinutes: 10,
         testUrl: 'http://www.gstatic.com/generate_204',
       },
       alerts: {
@@ -1324,6 +1331,61 @@ function buildAiBlockedRegex(customKeywordsStr) {
  *    - 跨所有机场与地区打通实时测速（60s + 30ms 容差），出现延迟波动或超时，直接切全网当前最低延迟节点！
  * （注：以上三类均支持「AI 锁区智能隔离」—— 日常/GitHub 保留港澳极速节点，AI 流量自动隔离港澳节点）
  */
+// ==================== 节点稳定性时间窗口评分器（稳为主 + 大带宽加权 + 合理延迟） ====================
+
+// 内存中记录每个节点最近 10 次（滑动时间窗口）的连通与延迟样本：{ samples: [{ ok, delay, ts }] }
+const nodeHealthWindow = new Map();
+const HIGH_BANDWIDTH_REGEX = /BGP|IEPL|IPLC|CN2|GIA|9929|AWS|Azure|GCP|高速|极速|专线|三网|10G|大带宽/i;
+
+export function recordNodeSample(nodeName, ok, delayMs = null) {
+  const rec = nodeHealthWindow.get(nodeName) || { samples: [] };
+  rec.samples.push({ ok: Boolean(ok), delay: ok ? Number(delayMs || 0) : null, ts: Date.now() });
+  if (rec.samples.length > 10) rec.samples.shift();
+  nodeHealthWindow.set(nodeName, rec);
+}
+
+/**
+ * 计算单节点稳定性综合得分 (0 ~ 100)：
+ * - 连通成功率 (权重 60%)：不丢包、不断连最重要
+ * - 延迟平稳度 (权重 25%)：标准差越小越稳，拒绝忽高忽低
+ * - 合理延迟分 (权重 15%)：延迟不要特别高（>1200ms 严重扣分）
+ * - 高带宽/专线加权 (+6 分)：BGP / IEPL / IPLC / CN2 / AWS / 高速 / 三网 优先排前
+ */
+export function computeNodeStabilityScore(nodeName, customSamples = null) {
+  const samples = customSamples || nodeHealthWindow.get(nodeName)?.samples || [];
+  const bwBonus = HIGH_BANDWIDTH_REGEX.test(nodeName) ? 6 : 0;
+
+  // 尚无历史实测样本时，按高带宽线路特征给初始静态分（高带宽专线优先排在 fallback 前面）
+  if (samples.length === 0) {
+    return 70 + bwBonus;
+  }
+
+  const total = samples.length;
+  const okSamples = samples.filter((s) => s.ok && s.delay > 0);
+  const successRate = okSamples.length / total; // 0..1
+
+  if (okSamples.length === 0) return 0;
+
+  const delays = okSamples.map((s) => s.delay);
+  const avgDelay = delays.reduce((a, b) => a + b, 0) / delays.length;
+  const variance = delays.reduce((acc, d) => acc + (d - avgDelay) ** 2, 0) / delays.length;
+  const jitter = Math.sqrt(variance);
+
+  // 连通率 0~60 分
+  const successScore = successRate * 60;
+  // 抖动越低分越高：jitter=0 -> 25分，jitter>=250ms -> 0分
+  const jitterScore = Math.max(0, 25 * (1 - Math.min(jitter, 250) / 250));
+  // 延迟分：<=150ms 满分15分，150~1000ms 线性递减，>1200ms 额外惩罚 -20 分
+  let latencyScore = avgDelay <= 150 ? 15 : Math.max(0, 15 * (1 - (avgDelay - 150) / 850));
+  if (avgDelay > 1200) latencyScore -= 20;
+
+  return Math.round((successScore + jitterScore + latencyScore + bwBonus) * 10) / 10;
+}
+
+export function sortNodesByStability(nodeNames) {
+  return [...nodeNames].sort((a, b) => computeNodeStabilityScore(b) - computeNodeStabilityScore(a));
+}
+
 export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failoverCfg = {}) {
   const rawMode = routingCfg.mode || 'same_region';
   const mode =
@@ -1335,7 +1397,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const useAiIsolation = routingCfg.useAiIsolation !== false;
   const aiBlockedRegex = buildAiBlockedRegex(routingCfg.aiBlockedKeywords);
   const testUrl = failoverCfg.testUrl || 'http://www.gstatic.com/generate_204';
-  const fastInterval = Math.max(30, Number(failoverCfg.urlTestIntervalSec || 60));
+
+  // 防断流稳态档位参数
+  const stabilityProfile = failoverCfg.stabilityProfile || 'sticky_fallback';
+  const isStickyFallback = stabilityProfile === 'sticky_fallback';
+  const fastInterval =
+    stabilityProfile === 'aggressive' ? 60 : stabilityProfile === 'balanced' ? 180 : 300;
+  const toleranceMs =
+    stabilityProfile === 'aggressive' ? 30 : stabilityProfile === 'balanced' ? 150 : 200;
 
   const extraFilterWords = String(routingCfg.customFilterKeywords || '')
     .split(/[,，\n]+/)
@@ -1402,8 +1471,24 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     HK: buckets.HK_MO.length,
   };
 
-  const makeUrlTest = (groupName, nodeNames, interval = 150, tolerance = 35) =>
-    [
+  // 核心稳态策略组构造器：
+  // - 在 'sticky_fallback' 模式下，先按稳定性评分排序（高连通+低抖动+大带宽排最前），再生成 type: fallback，
+  //   保证只要当前节点不断线/不超时就死锁不乱跳，彻底消灭“网络已重新连接”！
+  // - 在 'balanced' / 'aggressive' 模式下使用 url-test + 对应容差。
+  const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs) => {
+    const ordered = sortNodesByStability(nodeNames);
+    if (isStickyFallback) {
+      return [
+        `  - name: ${JSON.stringify(groupName)}`,
+        `    type: fallback`,
+        `    url: ${JSON.stringify(testUrl)}`,
+        `    interval: ${interval}`,
+        `    lazy: false`,
+        `    proxies:`,
+        ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
+      ].join('\n');
+    }
+    return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: url-test`,
       `    url: ${JSON.stringify(testUrl)}`,
@@ -1411,8 +1496,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    tolerance: ${tolerance}`,
       `    lazy: false`,
       `    proxies:`,
-      ...nodeNames.map((n) => `      - ${JSON.stringify(n)}`),
+      ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
     ].join('\n');
+  };
+
+  const makeUrlTest = makeSmartGroup;
 
   const makeFallback = (groupName, groupOrNodeNames, interval = 120) =>
     [
@@ -1688,9 +1776,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
+  const profileTitle =
+    stabilityProfile === 'aggressive'
+      ? '激进竞速(60s/30ms)'
+      : stabilityProfile === 'balanced'
+        ? '均衡防抖(180s/150ms)'
+        : '纯粘性防断流(fallback·仅超时断线才换)';
+
   const yamlLines = [
     `# 多机场账号保险箱 & 全自动聚合管家 生成`,
-    `# 自动换节点模式: ${modeTitle} (${fastInterval}s高频测速) | AI锁区隔离: ${useAiIsolation ? '开启 (港澳自动隔离仅作日常加速)' : '关闭'}`,
+    `# 稳态档位: ${profileTitle} | 换节点策略: ${modeTitle} | AI锁区隔离: ${useAiIsolation ? '开启 (港澳自动隔离仅作日常加速)' : '关闭'}`,
     `mixed-port: 7890`,
     `allow-lan: false`,
     `mode: rule`,
@@ -2064,7 +2159,10 @@ Write-Output "$lnk1 | $lnk2"
   });
 }
 
-// ==================== 主动延迟超标看门狗（支持三类自动更换规则） ====================
+// ==================== 主动防抖看门狗（时间窗口评分 + 连续异常确认 + 冷却锁） ====================
+
+let consecutiveFailCount = 0;
+let lastSwitchTimestamp = 0;
 
 export function pickReplacementCandidate(currentNodeName, candidatesWithDelay, mode = 'same_region') {
   if (!candidatesWithDelay || candidatesWithDelay.length === 0) return null;
@@ -2075,20 +2173,25 @@ export function pickReplacementCandidate(currentNodeName, candidatesWithDelay, m
   const cur = parseTag(currentNodeName);
   const curRegion = classifyNodeRegion(cur.raw);
 
+  // 结合时间窗口稳定性得分排序（稳定性为主 + 带宽加权 + 延迟不要特别高）
   const enriched = candidatesWithDelay.map((c) => {
+    recordNodeSample(c.name, true, c.delay);
     const p = parseTag(c.name);
-    return { ...c, airport: p.airport, region: classifyNodeRegion(p.raw) };
+    const score = computeNodeStabilityScore(c.name);
+    return { ...c, airport: p.airport, region: classifyNodeRegion(p.raw), score };
   });
 
+  const byStabilityThenLatency = (a, b) => b.score - a.score || a.delay - b.delay;
+
   if (mode === 'same_region') {
-    const sameReg = enriched.filter((x) => x.region === curRegion).sort((a, b) => a.delay - b.delay);
+    const sameReg = enriched.filter((x) => x.region === curRegion).sort(byStabilityThenLatency);
     if (sameReg.length > 0) return sameReg[0];
   } else if (mode === 'same_airport') {
-    const sameAp = enriched.filter((x) => x.airport && x.airport === cur.airport).sort((a, b) => a.delay - b.delay);
+    const sameAp = enriched.filter((x) => x.airport && x.airport === cur.airport).sort(byStabilityThenLatency);
     if (sameAp.length > 0) return sameAp[0];
   }
 
-  return [...enriched].sort((a, b) => a.delay - b.delay)[0];
+  return [...enriched].sort(byStabilityThenLatency)[0];
 }
 
 async function activeLatencyWatchdog(log = pushLog) {
@@ -2111,7 +2214,6 @@ async function activeLatencyWatchdog(log = pushLog) {
     const mainGroup = proxies?.[MAIN_SELECT_GROUP] || Object.values(proxies || {}).find((p) => p.type === 'Selector' && p.name !== 'GLOBAL');
     if (!mainGroup?.now) return { checked: false };
 
-    // 追踪当前实际落地的叶子节点
     let leaf = mainGroup.now;
     let guard = 0;
     while (proxies[leaf]?.now && guard++ < 5) {
@@ -2120,7 +2222,10 @@ async function activeLatencyWatchdog(log = pushLog) {
     if (!leaf || leaf === 'DIRECT' || leaf === 'REJECT') return { checked: true, ok: true, current: leaf };
 
     const timeoutMs = Number(state.settings.autoFailover.timeoutMs || 3000);
-    const maxLatencyMs = Number(state.settings.autoFailover.maxLatencyMs || 800);
+    const maxLatencyMs = Number(state.settings.autoFailover.maxLatencyMs || 1200);
+    const profile = state.settings.autoFailover.stabilityProfile || 'sticky_fallback';
+    const requiredFails = Math.max(1, Number(state.settings.autoFailover.consecutiveFailuresToSwitch || 2));
+    const cooldownMs = Math.max(1, Number(state.settings.autoFailover.cooldownMinutes || 10)) * 60 * 1000;
     const testUrl = encodeURIComponent(state.settings.autoFailover.testUrl || 'http://www.gstatic.com/generate_204');
 
     const dRes = await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(leaf)}/delay?timeout=${timeoutMs}&url=${testUrl}`, { headers });
@@ -2130,15 +2235,31 @@ async function activeLatencyWatchdog(log = pushLog) {
       if (dj?.delay > 0) curDelay = dj.delay;
     }
 
-    if (curDelay !== null && curDelay <= maxLatencyMs) {
+    // 记录当前节点滑动时间窗口健康样本
+    recordNodeSample(leaf, curDelay !== null, curDelay);
+
+    // 在纯粘性模式下：只要没超时断线（且未超过极端高延迟阈值），就绝对不切换！
+    const isHealthy = curDelay !== null && (profile === 'sticky_fallback' ? curDelay <= Math.max(maxLatencyMs, 1500) : curDelay <= maxLatencyMs);
+    if (isHealthy) {
+      consecutiveFailCount = 0;
       return { checked: true, ok: true, current: leaf, delay: curDelay };
     }
 
-    const mode = state.settings.routing?.mode || 'same_region';
-    const reasonStr = curDelay === null ? `超时(>${timeoutMs}ms)` : `延迟过高(${curDelay}ms > ${maxLatencyMs}ms)`;
-    log(`⚠ 检测到当前节点「${leaf}」${reasonStr}，正在按 [${mode}] 规则测速更换...`);
+    consecutiveFailCount++;
+    const reasonStr = curDelay === null ? `超时断线(>${timeoutMs}ms)` : `严重高延迟(${curDelay}ms)`;
+    if (consecutiveFailCount < requiredFails) {
+      log(`⏳ 检测到「${leaf}」单次异常 (${reasonStr})，防抖观察中 (${consecutiveFailCount}/${requiredFails})，暂不切换...`);
+      return { checked: true, ok: false, waitingConfirm: true };
+    }
 
-    // 若主选组当前指向的是单个具体节点，自动测速所有真实节点并按三类规则切换
+    // 冷却锁保护（超时彻底断线除外，纯高延迟受冷却锁约束防乒乓）
+    if (curDelay !== null && Date.now() - lastSwitchTimestamp < cooldownMs) {
+      return { checked: true, ok: false, inCooldown: true };
+    }
+
+    const mode = state.settings.routing?.mode || 'same_region';
+    log(`⚠ 节点「${leaf}」连续 ${consecutiveFailCount} 次异常 (${reasonStr})，正在按时间窗口稳定性评分筛选替代节点...`);
+
     const allRealLeaves = Object.values(proxies || {})
       .filter((p) => p && !['Selector', 'URLTest', 'Fallback', 'Direct', 'Reject', 'Compatible', 'Pass'].includes(p.type))
       .map((p) => p.name)
@@ -2149,10 +2270,18 @@ async function activeLatencyWatchdog(log = pushLog) {
         allRealLeaves.slice(0, 35).map(async (name) => {
           try {
             const r = await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(name)}/delay?timeout=${timeoutMs}&url=${testUrl}`, { headers });
-            if (!r.ok) return null;
+            if (!r.ok) {
+              recordNodeSample(name, false, null);
+              return null;
+            }
             const j = await r.json();
-            return j?.delay > 0 ? { name, delay: j.delay } : null;
+            if (j?.delay > 0 && j.delay <= maxLatencyMs) {
+              return { name, delay: j.delay };
+            }
+            recordNodeSample(name, false, null);
+            return null;
           } catch {
+            recordNodeSample(name, false, null);
             return null;
           }
         })
@@ -2169,8 +2298,10 @@ async function activeLatencyWatchdog(log = pushLog) {
         body: JSON.stringify({ name: best.name }),
       });
     }
-    log(`⚡ 已自动更换高延迟/超时节点：「${leaf}」→「${best.name}」(${best.delay}ms)`);
-    return { checked: true, switched: true, from: leaf, to: best.name, delay: best.delay };
+    consecutiveFailCount = 0;
+    lastSwitchTimestamp = Date.now();
+    log(`🧊 已稳态切换节点：「${leaf}」→「${best.name}」(稳定分 ${best.score} · ${best.delay}ms)，已锁定防抖`);
+    return { checked: true, switched: true, from: leaf, to: best.name, delay: best.delay, score: best.score };
   } catch {
     return { checked: false };
   }
@@ -2442,8 +2573,11 @@ function startServer() {
             directApps: String(body.appRouting.directApps ?? ''),
           };
         }
+        if (body.stabilityProfile && ['sticky_fallback', 'balanced', 'aggressive'].includes(body.stabilityProfile)) {
+          state.settings.autoFailover.stabilityProfile = body.stabilityProfile;
+        }
         if (body.maxLatencyMs !== undefined) {
-          state.settings.autoFailover.maxLatencyMs = Math.max(200, Number(body.maxLatencyMs || 800));
+          state.settings.autoFailover.maxLatencyMs = Math.max(300, Number(body.maxLatencyMs || 1200));
         }
         saveVault(state);
         await rebuildMasterAggregation(state, pushLog);

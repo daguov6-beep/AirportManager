@@ -637,20 +637,26 @@
       </div>
 
       <div class="policy-grid">
-        <!-- Row 1 Left：三类延迟自动更换 -->
+        <!-- Row 1 Left：防断流稳态档位 + 三类超时更换模式 -->
         <div class="policy-box">
           <div class="policy-title">
-            <span>⚡ 延迟高 / 超时自动更换模式</span>
-            <span class="policy-hint">60秒高频测速</span>
+            <span>🧊 防断流稳态档位 & 超时更换策略</span>
+            <span class="policy-hint">稳字当头 · 杜绝频繁重连</span>
           </div>
           <div class="btn-group">
-            <button type="button" id="mode-same-region" class="btn btn-blue btn-sm" title="当前节点慢/超时时，优先换同地区其他低延迟节点，整区挂了按下方顺延顺序切换">🌍 同地区节点优先</button>
-            <button type="button" id="mode-same-airport" class="btn btn-gray btn-sm" title="优先换同一家机场内的低延迟节点，整家挂了按 P1→P4 切下一家">🏢 同代理(同机场)优先</button>
-            <button type="button" id="mode-global-fastest" class="btn btn-gray btn-sm" title="跨所有机场与地区，谁延迟最低直接切谁">🚀 全池最低延迟优先</button>
+            <button type="button" class="btn btn-blue btn-sm" data-stability="sticky_fallback" title="使用 fallback 粘性锁定：平时绝不因延迟波动乱跳，仅当前节点真正超时/断线才切下一个最稳大带宽节点">🧊 纯粘性·仅断线换(推荐)</button>
+            <button type="button" class="btn btn-gray btn-sm" data-stability="balanced" title="每 180 秒测速，容差 150ms">⚖️ 均衡防抖</button>
+            <button type="button" class="btn btn-gray btn-sm" data-stability="aggressive" title="每 60 秒测速，容差 30ms（易触发重连）">⚡ 激进竞速</button>
+          </div>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">超时断线后的切换优先级（综合稳定分 + 大带宽优先）：</div>
+          <div class="btn-group">
+            <button type="button" id="mode-same-region" class="btn btn-blue btn-sm" title="断线时优先换同地区最稳大带宽节点">🌍 同地区优先</button>
+            <button type="button" id="mode-same-airport" class="btn btn-gray btn-sm" title="断线时优先换同机场内最稳节点，整家挂了按 P1→P4 切下一家">🏢 同机场优先</button>
+            <button type="button" id="mode-global-fastest" class="btn btn-gray btn-sm" title="全池综合稳定分+低延迟优先">🚀 全池最优</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-            <label for="inp-max-latency" style="font-size:0.78rem;color:var(--muted);white-space:nowrap;">主动切换延迟阈值(ms)：</label>
-            <input id="inp-max-latency" type="text" inputmode="numeric" placeholder="800" style="width:96px;padding:5px 9px;font-size:0.82rem;" />
+            <label for="inp-max-latency" style="font-size:0.78rem;color:var(--muted);white-space:nowrap;">高延迟淘汰上限(ms)：</label>
+            <input id="inp-max-latency" type="text" inputmode="numeric" placeholder="1200" style="width:92px;padding:5px 9px;font-size:0.82rem;" />
           </div>
         </div>
 
@@ -1161,7 +1167,11 @@
       $('mode-global-fastest').className = rMode === 'global_fastest' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       $('chk-ai-isolation').checked = data.settings?.routing?.useAiIsolation !== false;
       $('inp-ai-blocked').value = data.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU';
-      $('inp-max-latency').value = data.settings?.autoFailover?.maxLatencyMs ?? 800;
+      $('inp-max-latency').value = data.settings?.autoFailover?.maxLatencyMs ?? 1200;
+      const curStability = data.settings?.autoFailover?.stabilityProfile || 'sticky_fallback';
+      document.querySelectorAll('button[data-stability]').forEach((b) => {
+        b.className = b.dataset.stability === curStability ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      });
       const rOrder = data.settings?.routing?.regionOrder || ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
       renderRegionChips(rOrder, rs);
       renderDownloadChips(data.settings?.routing?.download || {}, data.airports || [], rs);
@@ -1634,7 +1644,8 @@
           downloadApps: $('inp-app-dl').value,
           directApps: $('inp-app-direct').value,
         },
-        maxLatencyMs: Number($('inp-max-latency').value) || 800,
+        stabilityProfile: opts.stabilityProfile || (appState?.settings?.autoFailover?.stabilityProfile || 'sticky_fallback'),
+        maxLatencyMs: Number($('inp-max-latency').value) || 1200,
       };
       if (opts.preset) {
         body.preset = opts.preset;
@@ -1654,6 +1665,9 @@
     $('mode-same-region').addEventListener('click', () => saveRouting({ mode: 'same_region' }));
     $('mode-same-airport').addEventListener('click', () => saveRouting({ mode: 'same_airport' }));
     $('mode-global-fastest').addEventListener('click', () => saveRouting({ mode: 'global_fastest' }));
+    document.querySelectorAll('button[data-stability]').forEach((b) => {
+      b.addEventListener('click', () => saveRouting({ stabilityProfile: b.dataset.stability }));
+    });
     document.querySelectorAll('button[data-preset]').forEach((b) => {
       b.addEventListener('click', () => saveRouting({ preset: b.dataset.preset }));
     });
