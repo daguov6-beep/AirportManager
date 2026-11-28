@@ -165,6 +165,7 @@ function createDefaultState() {
         ispFilter: 'all',
         useAiIsolation: true,
         aiBlockedKeywords: '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU',
+        aiPreferredAirports: [],
         // 开关 1：过滤订阅里的广告/流量提示假节点（默认开启）
         filterJunkNodes: true,
         customFilterKeywords: '',
@@ -1617,12 +1618,28 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   }
 
   let aiMasterYaml = '';
+  const aiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
+    ? routingCfg.aiPreferredAirports.filter(Boolean)
+    : [];
   const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
   if (aiSafeAll.length > 0) {
     extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25));
   }
 
-  if (!useAiIsolation) {
+  if (aiPrefAirports.length > 0) {
+    // 用户指定了 AI 专属优质机场（排除烂机场脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
+    let aiPreferredPool = allNodes
+      .filter((n) => aiPrefAirports.includes(n.airportTag))
+      .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name))
+      .map((n) => n.name);
+    if (aiPreferredPool.length === 0) {
+      aiPreferredPool = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag)).map((n) => n.name);
+    }
+    if (aiPreferredPool.length === 0) {
+      aiPreferredPool = aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name);
+    }
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30);
+  } else if (!useAiIsolation) {
     aiMasterYaml = makeUrlTest(
       AI_MASTER_GROUP,
       allNodes.map((n) => n.name),
@@ -1845,7 +1862,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,claude.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,gemini.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,aistudio.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,ai.google.dev,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,antigravity.google,${aiTarget}`,
     `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,geller-pa.googleapis.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
@@ -1912,6 +1934,10 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
     subUrl = authRes.subscribeUrl;
     panelUserInfo = authRes.panelUserInfo || '';
     airport.manualSubUrl = subUrl;
+    sendWindowsNotification(
+      `🔄 「${airport.name}」已重置订阅链接`,
+      `已为您自动向官网重置并换取全新订阅链接！本机统一入口无需修改，如有其他独立使用旧链接的手机/设备请注意同步。`
+    );
   } else if (!subUrl && hasLogin) {
     const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: false });
     subUrl = authRes.subscribeUrl;
@@ -1962,9 +1988,17 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   if (needRelogin && hasLogin && !resetSubToken) {
     const reason = fetchErr ? fetchErr.message : `HTTP ${res.status}${isInvalidYaml ? ' (非YAML)' : ''}`;
     log(`⚠ [${airport.name}] 旧订阅链接不可用 (${reason})，正在自动登录面板检测并同步最新订阅链接...`);
+    const oldSubUrl = airport.manualSubUrl;
     const authRes = await authenticateAndGetSub(airport, state.settings.localProxyPorts, log, { resetSubToken: false });
     airport.manualSubUrl = authRes.subscribeUrl;
     panelUserInfo = authRes.panelUserInfo || panelUserInfo;
+    if (authRes.subscribeUrl && authRes.subscribeUrl !== oldSubUrl) {
+      log(`🔔 [${airport.name}] 检测到官网已更新/重置订阅链接，已自动同步换链！`);
+      sendWindowsNotification(
+        `🔄 「${airport.name}」订阅链接已自动换新`,
+        `检测到旧链接失效，后台已自动登录官网换取最新订阅并完成同步！其他独立使用旧链接的设备请注意更新。`
+      );
+    }
     res = await smartFetch(
       authRes.subscribeUrl,
       { method: 'GET', headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' }, timeoutMs: 25000 },
@@ -2874,6 +2908,9 @@ function startServer() {
         }
         if (body.useAiIsolation !== undefined) state.settings.routing.useAiIsolation = Boolean(body.useAiIsolation);
         if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
+        if (Array.isArray(body.aiPreferredAirports)) {
+          state.settings.routing.aiPreferredAirports = body.aiPreferredAirports.map((s) => String(s).trim()).filter(Boolean);
+        }
         if (body.filterJunkNodes !== undefined) {
           state.settings.routing.filterJunkNodes = Boolean(body.filterJunkNodes);
         }

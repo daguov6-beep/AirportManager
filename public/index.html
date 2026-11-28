@@ -758,11 +758,15 @@
           </div>
           <label class="checkbox-row" style="margin:2px 0;">
             <input type="checkbox" id="chk-ai-isolation" checked />
-            <span><strong>启用 AI 锁区隔离</strong>（ChatGPT / Claude / Gemini / Cursor 自动隔离锁区节点）</span>
+            <span><strong>启用 AI 锁区隔离</strong>（Antigravity / ChatGPT / Claude / Gemini / Cursor 自动避开锁区）</span>
           </label>
           <div>
             <label for="inp-ai-blocked" style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">AI 隔离地区关键词（逗号分隔）：</label>
             <input id="inp-ai-blocked" type="text" placeholder="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" style="padding:7px 10px;font-size:0.82rem;" />
+          </div>
+          <div style="margin-top:4px;">
+            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;">🏆 <strong>指定 AI 专属优质机场</strong>（勾选后踢出烂机场脏 IP，专治 Antigravity/Claude 反复 Retry；不勾=全部）：</div>
+            <div id="ai-airport-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
         </div>
 
@@ -1242,6 +1246,7 @@
       });
       const rOrder = data.settings?.routing?.regionOrder || ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
       renderRegionChips(rOrder, rs);
+      renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
       renderDownloadChips(data.settings?.routing?.download || {}, data.airports || [], rs);
       const ar = data.settings?.routing?.appRouting || {};
       $('chk-app-routing').checked = ar.enabled !== false;
@@ -1754,6 +1759,22 @@
       });
     }
 
+    function renderAiAirportChips(prefList, airports) {
+      const box = $('ai-airport-chips');
+      if (!box) return;
+      const prefSet = new Set(Array.isArray(prefList) ? prefList : []);
+      box.textContent = '';
+      for (const ap of airports) {
+        const lbl = document.createElement('label');
+        lbl.className = 'chip-toggle';
+        lbl.innerHTML = `<input type="checkbox" class="ai-ap-chk" value="${escapeAttr(ap.name)}" ${prefSet.has(ap.name) ? 'checked' : ''} /><span>${escapeHtml(ap.name)}</span>`;
+        box.appendChild(lbl);
+      }
+      if (!airports.length) {
+        box.innerHTML = '<span style="font-size:0.76rem;color:var(--muted);">暂无机场</span>';
+      }
+    }
+
     function renderDownloadChips(dlCfg, airports, regionStats = {}) {
       $('chk-dl-enabled').checked = dlCfg.enabled !== false;
       $('chk-dl-lowrate').checked = dlCfg.preferLowRate !== false;
@@ -1826,6 +1847,7 @@
         ispFilter: opts.ispFilter || (appState?.settings?.routing?.ispFilter || 'all'),
         useAiIsolation: $('chk-ai-isolation').checked,
         aiBlockedKeywords: $('inp-ai-blocked').value,
+        aiPreferredAirports: [...document.querySelectorAll('.ai-ap-chk:checked')].map((el) => el.value),
         filterJunkNodes: $('chk-filter-junk').checked,
         customFilterKeywords: $('inp-custom-filter').value,
         adBlock: {
@@ -1880,6 +1902,7 @@
       b.addEventListener('click', () => saveRouting({ ispFilter: b.dataset.isp }));
     });
     $('chk-ai-isolation').addEventListener('change', () => saveRouting({}));
+    $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
     $('chk-filter-junk').addEventListener('change', () => saveRouting({}));
     $('chk-adblock').addEventListener('change', () => saveRouting({}));
     $('sel-adblock-source').addEventListener('change', () => {
