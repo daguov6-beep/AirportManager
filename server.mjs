@@ -2192,6 +2192,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,clients6.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,ogs.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,accounts.google.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,chrome.google.com,${aiTarget}`,
+    `  - DOMAIN,www.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,googleapis.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
