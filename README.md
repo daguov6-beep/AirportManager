@@ -11,7 +11,7 @@
 ![Clients](https://img.shields.io/badge/Clients-FlClash%20%7C%20Clash%20Verge%20%7C%20Karing%20%7C%20Mihomo-22c55e?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)
 
-**AirportManager** 是一款**零外部依赖、本地 AES-256-GCM 加密**的代理订阅全自动聚合与多机场账号管家。完美适配 **FlClash、Clash Verge Rev、Karing、Mihomo Party、Clash Meta、Stash、Shadowrocket** 等主流客户端，提供比传统 `SubConverter` / `Sub-Store` 更省心的**官网自动登录换链（V2Board / Xboard / SSPanel）+ 节点超时秒切 + AI 锁区双轨隔离 + 大文件低倍率下载分流 + 可选去广告**一站式体验。
+**AirportManager** 是一款**零外部依赖、本地 AES-256-GCM 加密**的代理订阅全自动聚合与多机场账号管家。输出业界通用标准 Clash / Mihomo 订阅，**一个链接通吃全平台主流客户端**：**FlClash、Clash Verge Rev、Karing、Mihomo Party、Clash Nyanpasu、ClashMi、ClashBox / Bettbox、Stash、Shadowrocket**（无需担心不同软件格式不兼容！），提供比传统 `SubConverter` / `Sub-Store` 更省心的**官网自动登录换链（V2Board / Xboard / SSPanel）+ 纯粘性防断流 + AI 锁区双轨隔离 + 大文件低倍率下载分流 + 指定应用进程分流 + 可选去广告**一站式体验。
 
 > 💡 **如果这个项目帮到了你，欢迎点亮右上角 ⭐ Star 支持！**
 

@@ -60,7 +60,13 @@ docker compose up -d
 6. **🧩 指定应用进程分流 (`PROCESS-NAME`)**：
    - 点击 **🔍 扫描本机运行中软件**，一键把 `Cursor.exe` 加入 AI 通道、`steam.exe` 加入下载通道、`WeChat.exe` / `baidunetdisk.exe` 加入强制直连（不遵循系统代理的游戏/终端请同时打开客户端 TUN 模式）。
 
-### 第 3 步：客户端一次导入，永久不用再改地址！
+### 第 3 步：客户端一次导入，几乎所有主流软件通用！
+
+> **💡 给新手的定心丸（不用担心换软件用不了）**：  
+> 很多人以为“不同代理软件必须用不一样的订阅格式”——其实本工具输出的是业界通用的 **标准 Clash / Mihomo YAML 订阅**，**以下所有主流客户端全部直接原生兼容，复制同一条 `/sub` 链接即可使用**：
+> - **电脑端 (Win/Mac/Linux)**：FlClash、Clash Verge Rev、Karing、Mihomo Party、Clash Nyanpasu、ClashMi、ClashBox / Bettbox
+> - **手机/平板端 (iOS/Android)**：Karing、FlClash、Clash Meta for Android、Stash、Shadowrocket (小火箭)
+
 在顶部蓝色卡片里，任选一种方式导入你的客户端：
 - **⚡ FlClash / 🔥 Clash Verge Rev / 🦋 Karing**：直接点面板上的 **一键导入按钮**，或点 **📋 复制订阅链接**（`http://127.0.0.1:25599/sub`）手动添加为远程订阅。
 - **导入后节点组怎么选**：
