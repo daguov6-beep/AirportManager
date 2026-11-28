@@ -94,8 +94,8 @@ const INFO_NODE_REGEX =
 
 export const ROUTING_PRESETS = {
   ai_dev: {
-    label: '🤖 AI 生产力优先 (美→新→日→德)',
-    regionOrder: ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW', 'OTHER'],
+    label: '🤖 AI 生产力优先 (美→日→新→德·Claude/GPT/Gemini通吃)',
+    regionOrder: ['US', 'JP', 'SG', 'DE', 'GB', 'KR', 'TW', 'OTHER'],
     dailyRegionOrder: ['HK_MO', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB', 'OTHER'],
     useAiIsolation: true,
   },
@@ -1667,7 +1667,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   const userOrderRaw = Array.isArray(routingCfg.regionOrder) && routingCfg.regionOrder.length > 0
     ? routingCfg.regionOrder
-    : ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW', 'OTHER'];
+    : ['US', 'JP', 'SG', 'DE', 'GB', 'KR', 'TW', 'OTHER'];
   const allCodes = ['US', 'SG', 'JP', 'DE', 'TW', 'KR', 'GB', 'OTHER', 'HK_MO'];
   const normalizedOrder = [
     ...userOrderRaw.map((c) => String(c).trim().toUpperCase()).filter((c) => allCodes.includes(c)),
@@ -1943,9 +1943,34 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         ? '全池最低延迟优先'
         : '同地区节点优先';
 
-  // 成熟开源基础分流规则集（Loyalsoldier/clash-rules，每日更新、覆盖数万条国内 App/网站/银行/Apple/私有网段直连，彻底解决手机国内软件断网！）
+  // 成熟开源基础分流规则集（Loyalsoldier/clash-rules 国内直连 + blackmatrix7/ios_rule_script 权威 AI 域名库）
   const baseRuleProviders = [
-    `  # 成熟开源规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
+    `  # 成熟开源 AI 规则集来源: https://github.com/blackmatrix7/ios_rule_script (每日维护，防止 AI 厂商换新 API 域名漏网)`,
+    `  ai_openai:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
+    `    path: ./ruleset/ai_openai.yaml`,
+    `    interval: 86400`,
+    `  ai_claude:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
+    `    path: ./ruleset/ai_claude.yaml`,
+    `    interval: 86400`,
+    `  ai_gemini:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
+    `    path: ./ruleset/ai_gemini.yaml`,
+    `    interval: 86400`,
+    `  ai_copilot:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
+    `    path: ./ruleset/ai_copilot.yaml`,
+    `    interval: 86400`,
+    `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
     `  cn_private:`,
     `    type: http`,
     `    behavior: domain`,
@@ -2056,6 +2081,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `find-process-mode: strict`,
     `unified-delay: true`,
     `tcp-concurrent: true`,
+    `sniffer:`,
+    `  enable: true`,
+    `  parse-pure-ip: true`,
+    `  sniff:`,
+    `    HTTP:`,
+    `      ports: [80, 8080-8880]`,
+    `      override-destination: true`,
+    `    TLS:`,
+    `      ports: [443, 8443]`,
+    `    QUIC:`,
+    `      ports: [443, 8443]`,
     ``,
     `proxies:`,
     ...allNodes.map((n) => n.yamlBlock),
@@ -2072,7 +2108,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ``,
     `rules:`,
     ...adRuleLines,
-    `  # === 1. AI 专属洁净分流（最高优先级！排在进程分流之前，保证浏览器打开 Claude/ChatGPT/Gemini 绝不被误送进香港！） ===`,
+    `  # === 1. AI 专属洁净分流（最高优先级！成熟开源规则集 + 离线兜底，排在进程分流之前，保证绝不被误送进香港！） ===`,
+    `  - RULE-SET,ai_openai,${aiTarget}`,
+    `  - RULE-SET,ai_claude,${aiTarget}`,
+    `  - RULE-SET,ai_gemini,${aiTarget}`,
+    `  - RULE-SET,ai_copilot,${aiTarget}`,
     `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,oaistatic.com,${aiTarget}`,

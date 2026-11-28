@@ -157,7 +157,7 @@
     const PRESET_ORDERS = {
       asia_fast: ['HK', 'TW', 'SG', 'JP', 'KR', 'US', 'DE', 'GB'],
       streaming: ['SG', 'TW', 'JP', 'HK', 'US', 'KR', 'DE', 'GB'],
-      ai_first: ['US', 'SG', 'JP', 'DE', 'GB', 'TW', 'KR', 'HK'],
+      ai_first: ['US', 'JP', 'SG', 'DE', 'GB', 'KR', 'TW', 'HK'],
     };
 
     document.getElementById('aiIso').addEventListener('change', (e) => {
@@ -409,6 +409,30 @@
 
       const rp = [
         `rule-providers:`,
+        `  ai_openai:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
+        `    path: ./ruleset/ai_openai.yaml`,
+        `    interval: 86400`,
+        `  ai_claude:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
+        `    path: ./ruleset/ai_claude.yaml`,
+        `    interval: 86400`,
+        `  ai_gemini:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
+        `    path: ./ruleset/ai_gemini.yaml`,
+        `    interval: 86400`,
+        `  ai_copilot:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
+        `    path: ./ruleset/ai_copilot.yaml`,
+        `    interval: 86400`,
         `  cn_private:`,
         `    type: http`,
         `    behavior: domain`,
@@ -457,6 +481,10 @@
       ].join('\n') + '\n';
       const rules = [
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
+        `  - RULE-SET,ai_openai,${aiGroupName}`,
+        `  - RULE-SET,ai_claude,${aiGroupName}`,
+        `  - RULE-SET,ai_gemini,${aiGroupName}`,
+        `  - RULE-SET,ai_copilot,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
@@ -543,7 +571,7 @@
 
       return {
         nodeCount: valid.length,
-        yaml: `mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
+        yaml: `mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
 
