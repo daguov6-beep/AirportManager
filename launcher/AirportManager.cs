@@ -20,6 +20,11 @@ namespace AirportManagerLauncher
         private static Process _nodeProcess;
         private static NotifyIcon _trayIcon;
         private static ToolStripMenuItem _autoStartItem;
+        private static System.Threading.Timer _autoUpdateTimer;
+        private static string _lastNotifiedVer = "";
+        private static string _nodeExePath = "";
+        private static string _serverScriptPath = "";
+        private static string _appDirPath = "";
 
         [STAThread]
         private static void Main(string[] args)
@@ -47,7 +52,7 @@ namespace AirportManagerLauncher
                 {
                     if (!silentStart)
                     {
-                        OpenDashboard();
+                        OpenStandaloneWindow();
                     }
                     return;
                 }
@@ -58,18 +63,18 @@ namespace AirportManagerLauncher
                 string exePath = Application.ExecutablePath;
                 string exeDir = Path.GetDirectoryName(exePath);
 
-                string appDir = Path.Combine(exeDir, "app");
-                string serverScript = Path.Combine(appDir, "server.mjs");
-                if (!File.Exists(serverScript))
+                _appDirPath = Path.Combine(exeDir, "app");
+                _serverScriptPath = Path.Combine(_appDirPath, "server.mjs");
+                if (!File.Exists(_serverScriptPath))
                 {
-                    appDir = exeDir;
-                    serverScript = Path.Combine(appDir, "server.mjs");
+                    _appDirPath = exeDir;
+                    _serverScriptPath = Path.Combine(_appDirPath, "server.mjs");
                 }
 
-                if (!File.Exists(serverScript))
+                if (!File.Exists(_serverScriptPath))
                 {
                     MessageBox.Show(
-                        "未找到核心文件 server.mjs，请重新解压完整压缩包或重新安装 AirportManager。",
+                        "未找到核心文件 server.mjs，请重新安装 AirportManager。",
                         "AirportManager 启动失败",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
@@ -77,8 +82,8 @@ namespace AirportManagerLauncher
                     return;
                 }
 
-                string nodeExe = ResolveNodeExe(exeDir, appDir);
-                if (string.IsNullOrEmpty(nodeExe))
+                _nodeExePath = ResolveNodeExe(exeDir, _appDirPath);
+                if (string.IsNullOrEmpty(_nodeExePath))
                 {
                     MessageBox.Show(
                         "未找到内置运行环境 (runtime\\node.exe)，请下载完整的 Windows 安装版或便携免装版。",
@@ -89,21 +94,24 @@ namespace AirportManagerLauncher
                     return;
                 }
 
-                if (!IsPortListening(_port))
-                {
-                    StartNodeServer(nodeExe, serverScript, appDir);
-                    WaitForPort(_port, 7000);
-                }
-
+                EnsureBackendRunning();
                 InitTrayIcon();
+
+                // 启动 12 秒后自动静默检测一次更新，之后每 6 小时自动检测一次
+                _autoUpdateTimer = new System.Threading.Timer(
+                    _ => CheckForUpdatesFromTray(true),
+                    null,
+                    12000,
+                    6 * 60 * 60 * 1000
+                );
 
                 if (!silentStart)
                 {
-                    OpenDashboard();
+                    OpenStandaloneWindow();
                     _trayIcon.ShowBalloonTip(
-                        2500,
-                        "AirportManager 已启动",
-                        "软件已在右下角托盘静默运行，双击托盘图标可随时打开管理面板。",
+                        2600,
+                        "AirportManager 已在后台运行",
+                        "关闭独立窗口不会退出软件！软件会持续驻留右下角托盘守护订阅，双击托盘图标可随时重新打开。",
                         ToolTipIcon.Info
                     );
                 }
@@ -128,20 +136,22 @@ namespace AirportManagerLauncher
             return "node.exe";
         }
 
-        private static void StartNodeServer(string nodeExe, string serverScript, string workingDir)
+        private static void EnsureBackendRunning()
         {
+            if (IsPortListening(_port)) return;
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
-                    FileName = nodeExe,
-                    Arguments = "\"" + serverScript + "\"",
-                    WorkingDirectory = workingDir,
+                    FileName = _nodeExePath,
+                    Arguments = "\"" + _serverScriptPath + "\"",
+                    WorkingDirectory = _appDirPath,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
                 };
                 _nodeProcess = Process.Start(psi);
+                WaitForPort(_port, 7000);
             }
             catch (Exception ex)
             {
@@ -183,13 +193,76 @@ namespace AirportManagerLauncher
             }
         }
 
+        private static string FindChromiumAppBrowser()
+        {
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string[] candidates = new[]
+            {
+                Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
+                Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe"),
+                Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"),
+                Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"),
+                Path.Combine(localApp, @"Google\Chrome\Application\chrome.exe")
+            };
+            foreach (string c in candidates)
+            {
+                if (!string.IsNullOrEmpty(c) && File.Exists(c)) return c;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 以独立桌面软件窗口形态打开管理面板（无浏览器地址栏和标签页，关窗口只隐藏不退出后台守护！）
+        /// </summary>
+        private static void OpenStandaloneWindow()
+        {
+            EnsureBackendRunning();
+            string url = "http://127.0.0.1:" + _port;
+            try
+            {
+                string browser = FindChromiumAppBrowser();
+                if (!string.IsNullOrEmpty(browser))
+                {
+                    string profileDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "AirportManager",
+                        "AppWindowProfile"
+                    );
+                    Directory.CreateDirectory(profileDir);
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = browser,
+                        Arguments = "--app=\"" + url + "\" --window-size=1260,840 --user-data-dir=\"" + profileDir + "\"",
+                        UseShellExecute = false
+                    });
+                    return;
+                }
+            }
+            catch { }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            }
+            catch { }
+        }
+
         private static void InitTrayIcon()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openItem = new ToolStripMenuItem("🌐 打开管理面板");
+            ToolStripMenuItem openItem = new ToolStripMenuItem("🖥️ 打开独立管理窗口");
             openItem.Font = new Font(openItem.Font, FontStyle.Bold);
-            openItem.Click += (s, e) => OpenDashboard();
+            openItem.Click += (s, e) => OpenStandaloneWindow();
+
+            ToolStripMenuItem openBrowserItem = new ToolStripMenuItem("🌐 用默认浏览器打开");
+            openBrowserItem.Click += (s, e) =>
+            {
+                EnsureBackendRunning();
+                try { Process.Start(new ProcessStartInfo { FileName = "http://127.0.0.1:" + _port, UseShellExecute = true }); } catch { }
+            };
 
             ToolStripMenuItem copySubItem = new ToolStripMenuItem("📋 复制永久订阅链接");
             copySubItem.Click += (s, e) =>
@@ -204,15 +277,15 @@ namespace AirportManagerLauncher
                 );
             };
 
+            ToolStripMenuItem checkUpdateItem = new ToolStripMenuItem("🔄 立即检查软件更新");
+            checkUpdateItem.Click += (s, e) => CheckForUpdatesFromTray(false);
+
             _autoStartItem = new ToolStripMenuItem("🚀 开机自动启动");
             _autoStartItem.CheckOnClick = true;
             _autoStartItem.Checked = IsAutoStartEnabled();
             _autoStartItem.Click += (s, e) => SetAutoStart(_autoStartItem.Checked);
 
-            ToolStripMenuItem checkUpdateItem = new ToolStripMenuItem("🔄 检查软件更新");
-            checkUpdateItem.Click += (s, e) => CheckForUpdatesFromTray();
-
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("🛑 退出 AirportManager");
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("🛑 彻底退出 AirportManager");
             exitItem.Click += (s, e) =>
             {
                 Cleanup();
@@ -220,7 +293,9 @@ namespace AirportManagerLauncher
             };
 
             menu.Items.Add(openItem);
+            menu.Items.Add(openBrowserItem);
             menu.Items.Add(copySubItem);
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(checkUpdateItem);
             menu.Items.Add(_autoStartItem);
             menu.Items.Add(new ToolStripSeparator());
@@ -230,24 +305,11 @@ namespace AirportManagerLauncher
             _trayIcon = new NotifyIcon
             {
                 Icon = icon,
-                Text = "AirportManager 机场聚合管家 (运行中)",
+                Text = "AirportManager 机场聚合管家 (后台守护中 · 双击打开)",
                 ContextMenuStrip = menu,
                 Visible = true
             };
-            _trayIcon.DoubleClick += (s, e) => OpenDashboard();
-        }
-
-        private static void OpenDashboard()
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "http://127.0.0.1:" + _port,
-                    UseShellExecute = true
-                });
-            }
-            catch { }
+            _trayIcon.DoubleClick += (s, e) => OpenStandaloneWindow();
         }
 
         private static string ExtractJsonStr(string json, string key)
@@ -256,9 +318,9 @@ namespace AirportManagerLauncher
             return m.Success ? m.Groups[1].Value : "";
         }
 
-        private static void CheckForUpdatesFromTray()
+        private static void CheckForUpdatesFromTray(bool isSilentAuto)
         {
-            if (_trayIcon != null)
+            if (!isSilentAuto && _trayIcon != null)
             {
                 _trayIcon.ShowBalloonTip(1800, "AirportManager", "正在连接 GitHub 检查是否有新版本...", ToolTipIcon.Info);
             }
@@ -266,6 +328,7 @@ namespace AirportManagerLauncher
             {
                 try
                 {
+                    if (!IsPortListening(_port)) return;
                     using (WebClient wc = new WebClient())
                     {
                         wc.Encoding = Encoding.UTF8;
@@ -277,7 +340,7 @@ namespace AirportManagerLauncher
 
                         if (!string.IsNullOrEmpty(err))
                         {
-                            if (_trayIcon != null)
+                            if (!isSilentAuto && _trayIcon != null)
                             {
                                 _trayIcon.ShowBalloonTip(3000, "检查更新失败", err, ToolTipIcon.Warning);
                             }
@@ -286,15 +349,18 @@ namespace AirportManagerLauncher
 
                         if (!hasUpdate)
                         {
-                            if (_trayIcon != null)
+                            if (!isSilentAuto && _trayIcon != null)
                             {
                                 _trayIcon.ShowBalloonTip(2500, "已是最新版本", "当前版本 v" + curVer + " 已是最新正式版！", ToolTipIcon.Info);
                             }
                             return;
                         }
 
+                        if (isSilentAuto && _lastNotifiedVer == latestVer) return;
+                        _lastNotifiedVer = latestVer;
+
                         DialogResult dr = MessageBox.Show(
-                            "发现新版本 v" + latestVer + "（当前版本 v" + curVer + "）！\n\n是否立即自动下载并安装更新？\n（升级会自动保留您本地加密保存的所有机场账号与配置）",
+                            "发现新版本 v" + latestVer + "（当前版本 v" + curVer + "）！\n\n是否立即自动下载并无损覆盖升级？\n（升级会自动保留您本地加密保存的所有机场账号与配置）",
                             "AirportManager 发现新版本",
                             MessageBoxButtons.YesNo,
                             MessageBoxIcon.Information
@@ -311,7 +377,7 @@ namespace AirportManagerLauncher
                 }
                 catch (Exception ex)
                 {
-                    if (_trayIcon != null)
+                    if (!isSilentAuto && _trayIcon != null)
                     {
                         _trayIcon.ShowBalloonTip(3000, "更新请求异常", ex.Message, ToolTipIcon.Warning);
                     }
@@ -356,6 +422,16 @@ namespace AirportManagerLauncher
 
         private static void Cleanup()
         {
+            try
+            {
+                if (_autoUpdateTimer != null)
+                {
+                    _autoUpdateTimer.Dispose();
+                    _autoUpdateTimer = null;
+                }
+            }
+            catch { }
+
             try
             {
                 if (_trayIcon != null)
