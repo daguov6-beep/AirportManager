@@ -204,6 +204,9 @@ function createDefaultState() {
         intervalMinutes: 30,
         syncOnClientStart: true,
       },
+      autoUpdate: {
+        autoInstallSilent: true,
+      },
       autoFailover: {
         enabled: true,
         // 防断流稳态档位：
@@ -2861,11 +2864,28 @@ export async function checkAppUpdate({ force = false, silent = false } = {}) {
 
       if (hasUpdate && notifiedUpdateVersion !== latestVer) {
         notifiedUpdateVersion = latestVer;
-        pushLog(`🎉 发现软件新版本 v${latestVer}（当前 v${APP_VERSION}）！可在面板顶部点击「一键自动更新」`);
-        sendWindowsNotification(
-          `AirportManager 发现新版本 v${latestVer}`,
-          `当前版本 v${APP_VERSION}，打开管理面板或右键托盘图标即可一键自动升级（加密数据完整保留）。`
-        );
+        const canAutoSilent =
+          process.platform === 'win32' &&
+          state.settings?.autoUpdate?.autoInstallSilent !== false &&
+          fs.existsSync(path.join(path.dirname(__dirname), 'unins000.exe')) &&
+          Boolean(setupExeUrl);
+
+        if (canAutoSilent && silent) {
+          pushLog(`🚀 发现新版本 v${latestVer}（当前 v${APP_VERSION}），已开启全自动静默升级，正在后台自动下载并升级...`);
+          sendWindowsNotification(
+            `🚀 AirportManager 正在自动升级至 v${latestVer}`,
+            `正在后台静默下载并无损升级，完成后会自动重启并同步最新规则（加密数据 100% 保留）。`
+          );
+          downloadAndInstallUpdate().catch((e) => {
+            pushLog(`⚠ 自动静默升级未完成 (${e.message})，可在面板顶部手动点一键更新`);
+          });
+        } else {
+          pushLog(`🎉 发现软件新版本 v${latestVer}（当前 v${APP_VERSION}）！可在面板顶部点击「一键自动更新」`);
+          sendWindowsNotification(
+            `AirportManager 发现新版本 v${latestVer}`,
+            `当前版本 v${APP_VERSION}，打开管理面板或右键托盘图标即可一键自动升级（加密数据完整保留）。`
+          );
+        }
       } else if (!silent) {
         pushLog(
           hasUpdate
@@ -3149,7 +3169,7 @@ function startServer() {
         const headers = {
           'Content-Type': 'text/yaml; charset=utf-8',
           'Content-Disposition': `attachment; filename="AirportManager-AI.yaml"`,
-          'profile-update-interval': '6',
+          'profile-update-interval': '1',
         };
         if (sumTotal > 0) {
           headers['subscription-userinfo'] = `upload=0; download=${sumUsed}; total=${sumTotal}; expire=0`;
@@ -3451,6 +3471,12 @@ function startServer() {
           state.settings.autoSync.syncOnFlClashStart = Boolean(body.autoSync.syncOnFlClashStart);
           state.settings.autoSync.intervalMinutes = Math.max(10, Number(body.autoSync.intervalMinutes || 30));
         }
+        if (body.autoUpdate) {
+          state.settings.autoUpdate = {
+            ...(state.settings.autoUpdate || {}),
+            autoInstallSilent: Boolean(body.autoUpdate.autoInstallSilent),
+          };
+        }
         if (body.alerts) {
           state.settings.alerts.enabled = Boolean(body.alerts.enabled);
           state.settings.alerts.expireWarnDays = Math.max(1, Number(body.alerts.expireWarnDays || 14));
@@ -3629,8 +3655,26 @@ function startServer() {
 
   server.listen(PORT, bindHost, () => {
     startBackgroundWatchers();
-    pushLog(`多机场账号保险箱与聚合管家已启动 (目录: ${__dirname})`);
+    pushLog(`多机场账号保险箱与聚合管家 v${APP_VERSION} 已启动 (目录: ${__dirname})`);
     pushLog(`管理面板(仅本机): http://127.0.0.1:${PORT} | 统一订阅: http://127.0.0.1:${PORT}/sub`);
+    // 检测是否刚刚完成了软件版本升级：自动用新版规则重编译订阅，并弹桌面通知提醒用户！
+    try {
+      const st = loadVault();
+      if (st.lastBootedVersion && st.lastBootedVersion !== APP_VERSION) {
+        const oldV = st.lastBootedVersion;
+        st.lastBootedVersion = APP_VERSION;
+        saveVault(st);
+        pushLog(`🎉 已从 v${oldV} 自动升级至 v${APP_VERSION}，正在用新版分流规则自动重编译订阅...`);
+        rebuildMasterAggregation(st, pushLog).catch(() => {});
+        sendWindowsNotification(
+          `✅ AirportManager 已升级至 v${APP_VERSION}`,
+          `已自动用新版分流规则重编译订阅！客户端每小时会自动同步，想立刻生效可在 FlClash/Verge 点一下「更新订阅」。`
+        );
+      } else if (!st.lastBootedVersion) {
+        st.lastBootedVersion = APP_VERSION;
+        saveVault(st);
+      }
+    } catch {}
   });
 }
 

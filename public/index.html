@@ -930,6 +930,10 @@
               <input type="checkbox" id="set-lanshare" />
               <span>开启局域网多设备订阅共享 (供同Wi-Fi手机Karing拉取)</span>
             </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-autoupdate" checked />
+              <span>🚀 发现新版本后自动静默升级并弹窗提醒（仅 .exe 安装版生效，数据 100% 保留）</span>
+            </label>
           </div>
           <div>
             <div class="field">
@@ -1323,6 +1327,7 @@
       $('set-follow-flclash').checked = Boolean(data.settings?.autoSync?.syncOnFlClashStart ?? data.settings?.autoSync?.syncOnClientStart ?? true);
       $('set-alerts').checked = Boolean(data.settings?.alerts?.enabled);
       $('set-lanshare').checked = Boolean(data.settings?.lanShare?.enabled);
+      $('set-autoupdate').checked = data.settings?.autoUpdate?.autoInstallSilent !== false;
       $('set-interval').value = data.settings?.autoSync?.intervalMinutes ?? 30;
       $('set-warndays').value = data.settings?.alerts?.expireWarnDays ?? 14;
       $('set-lowpct').value = data.settings?.alerts?.lowTrafficPercent ?? 10;
@@ -1737,6 +1742,9 @@
           },
           lanShare: {
             enabled: $('set-lanshare').checked,
+          },
+          autoUpdate: {
+            autoInstallSilent: $('set-autoupdate').checked,
           },
         }),
       });

@@ -779,7 +779,7 @@ export default {
         const headers = {
           'Content-Type': 'text/yaml; charset=utf-8',
           'Content-Disposition': 'attachment; filename="AirportManager.yaml"',
-          'Profile-Update-Interval': '6',
+          'Profile-Update-Interval': '1',
           'Cache-Control': 'no-store',
         };
         const firstInfo = okSources.find((s) => s.userInfo)?.userInfo;
