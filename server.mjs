@@ -2134,17 +2134,17 @@ async function probeAllCachedNodes(state, log = pushLog) {
     while (cursor < allNodes.length) {
       const idx = cursor++;
       const node = allNodes[idx];
-      const ep = extractServerPortFromYamlBlock(node.block);
+      const ep = extractServerPortFromYamlBlock(node.yamlBlock || node.block);
       if (!ep) {
         results[idx] = { name: node.name, tier: 'usable', rttMs: 250 };
         continue;
       }
       const probe = await tcpProbeHostPort(ep.host, ep.port, 2200);
       if (!probe.ok || probe.rttMs > maxLatencyMs) {
-        recordNodeDelaySample(node.name, 0);
+        recordNodeSample(node.name, false, null);
         results[idx] = { name: node.name, tier: 'dead', rttMs: probe.rttMs };
       } else {
-        recordNodeDelaySample(node.name, probe.rttMs);
+        recordNodeSample(node.name, true, probe.rttMs);
         const isPref = probe.rttMs <= 220 || (probe.rttMs <= 340 && HIGH_BANDWIDTH_REGEX.test(node.rawName));
         results[idx] = { name: node.name, tier: isPref ? 'preferred' : 'usable', rttMs: probe.rttMs };
       }
