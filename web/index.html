@@ -110,7 +110,11 @@
       </div>
 
       <div class="btns">
-        <button type="button" id="btnBuildLocal" class="btn btn-green">⚡ 立即生成并下载防断流 .yaml 文件（手机/电脑直接选「文件」导入）</button>
+        <button type="button" id="btnBuildDynamic" class="btn btn-green" title="基于 Clash/Mihomo 原生 proxy-providers + rule-providers：导入手机/电脑一次后，保持不断流且每小时自动更新原机场节点、每天自动更新规则，无需电脑也无需 Worker，彻底告别网页跨域报错！">🔄 生成「动态自更新 .yaml」（推荐 · 手机导入一次永久自动更新节点与规则 · 0跨域）</button>
+        <button type="button" id="btnBuildLocal" class="btn btn-blue" title="将当前节点直接打包进静态 YAML 文件，适合 Shadowrocket(小火箭) 或手动粘贴节点/上传 YAML 文件">📦 生成「静态兼容 .yaml」（小火箭 / 上传文件适用）</button>
+      </div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;line-height:1.5;">
+        💡 <b>动态自更新模式</b>（推荐 FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash）：采用 <code>proxy-providers</code> + <code>fallback</code> 粘性防断流，后台更新节点与规则时<b>保持当前连接不断开</b>，即使某家机场临时抽风也会继续使用本地缓存节点兜底！
       </div>
       <div id="statusMsg" style="font-size:0.83rem;margin-top:8px;color:#4ade80;"></div>
     </section>
@@ -409,6 +413,24 @@
 
       const rp = [
         `rule-providers:`,
+        `  am_ai_extra:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
+        `    path: ./ruleset/am_ai_extra.yaml`,
+        `    interval: 86400`,
+        `  am_media:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
+        `    path: ./ruleset/am_media.yaml`,
+        `    interval: 86400`,
+        `  am_download:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
+        `    path: ./ruleset/am_download.yaml`,
+        `    interval: 86400`,
         `  ai_openai:`,
         `    type: http`,
         `    behavior: classical`,
@@ -481,6 +503,7 @@
       ].join('\n') + '\n';
       const rules = [
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
+        `  - RULE-SET,am_ai_extra,${aiGroupName}`,
         `  - RULE-SET,ai_openai,${aiGroupName}`,
         `  - RULE-SET,ai_claude,${aiGroupName}`,
         `  - RULE-SET,ai_gemini,${aiGroupName}`,
@@ -509,6 +532,7 @@
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+        `  - RULE-SET,am_media,${mediaGroupName}`,
         `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,
         `  - DOMAIN-SUFFIX,youtube.com,${mediaGroupName}`,
         `  - DOMAIN-SUFFIX,youtu.be,${mediaGroupName}`,
@@ -521,6 +545,7 @@
         `  - DOMAIN-SUFFIX,tiktok.com,${mediaGroupName}`,
         `  - DOMAIN-SUFFIX,tiktokcdn.com,${mediaGroupName}`,
         ...(opts.dlSplit ? [
+          '  - RULE-SET,am_download,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
@@ -574,6 +599,319 @@
         yaml: `mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
+
+    function compileDynamicProviderYaml(entries, opts) {
+      const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
+      const junkExcludePattern = '剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉|过期|耗尽|流量不足';
+      const customExParts = String(opts.excludeStr || '')
+        .split(/[,，|]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const excludeFilter = [
+        ...(opts.filterAds ? [junkExcludePattern] : []),
+        ...customExParts,
+      ].join('|');
+
+      const aiBlockedParts = String(opts.aiBlockedStr || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU,中国,CN')
+        .split(/[,，|]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const aiExcludeFilter = aiBlockedParts.length
+        ? aiBlockedParts.join('|')
+        : '香港|港线|深港|沪港|广港|九龙|新界|澳门|HK|HKG|MO|Hong Kong|Macau|俄罗斯|RU|中国|CN';
+
+      const providers = entries.map((e, idx) => {
+        const key = `ap_${idx + 1}`;
+        const label = `机场${idx + 1}`;
+        const role = e.role || 'monthly_main';
+        const priority = idx + 1;
+        return { key, label, role, priority, url: e.url, groupName: `📦 [P${priority}·${roleIcons[role] || '📅'}] ${label}` };
+      });
+
+      const primaryKeys = providers.filter((p) => p.role !== 'backup_never_expire').map((p) => p.key);
+      const backupKeys = providers.filter((p) => p.role === 'backup_never_expire').map((p) => p.key);
+      const hasBackupSplit = primaryKeys.length > 0 && backupKeys.length > 0;
+      const activeKeys = hasBackupSplit ? primaryKeys : providers.map((p) => p.key);
+
+      const aiVipKeys = providers.filter((p) => p.role === 'ai_vip').map((p) => p.key);
+      const aiKeys = aiVipKeys.length ? aiVipKeys : activeKeys;
+      const dlRoleKeys = providers.filter((p) => p.role === 'bulk_download').map((p) => p.key);
+      const dlKeys = dlRoleKeys.length ? dlRoleKeys : activeKeys;
+      const mediaRoleKeys = providers.filter((p) => p.role === 'bulk_download' || p.role === 'monthly_main').map((p) => p.key);
+      const mediaKeys = mediaRoleKeys.length ? mediaRoleKeys : activeKeys;
+
+      const providerYaml = providers.map((p) => [
+        `  ${p.key}:`,
+        `    type: http`,
+        `    url: ${JSON.stringify(p.url)}`,
+        `    path: ./providers/${p.key}.yaml`,
+        `    interval: 3600`,
+        `    header:`,
+        `      User-Agent:`,
+        `        - "clash.meta/1.19.0"`,
+        `    health-check:`,
+        `      enable: true`,
+        `      url: "https://www.gstatic.com/generate_204"`,
+        `      interval: 300`,
+        `      lazy: true`,
+        `    override:`,
+        `      additional-prefix: ${JSON.stringify(`[${p.label}] `)}`,
+        ...(excludeFilter ? [`    exclude-filter: ${JSON.stringify(`(?i)${excludeFilter}`)}`] : []),
+      ].join('\n')).join('\n');
+
+      const fmt = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
+      const buildProviderGroup = (name, useKeys, { filter = '', exclude = '', lazy = true, interval = 300 } = {}) => {
+        const isBal = opts.stability === 'balanced';
+        return [
+          `  - name: ${JSON.stringify(name)}`,
+          `    type: ${isBal ? 'url-test' : 'fallback'}`,
+          `    url: "https://www.gstatic.com/generate_204"`,
+          `    interval: ${isBal ? 180 : interval}`,
+          ...(isBal ? [`    tolerance: 120`] : []),
+          `    lazy: ${lazy}`,
+          `    use:`,
+          fmt(useKeys),
+          ...(filter ? [`    filter: ${JSON.stringify(`(?i)${filter}`)}`] : []),
+          ...(exclude ? [`    exclude-filter: ${JSON.stringify(`(?i)${exclude}`)}`] : []),
+        ].join('\n');
+      };
+
+      const buildFallbackChain = (name, groupList, lazy = false, interval = 120) => [
+        `  - name: ${JSON.stringify(name)}`,
+        `    type: fallback`,
+        `    url: "https://www.gstatic.com/generate_204"`,
+        `    interval: ${interval}`,
+        `    lazy: ${lazy}`,
+        `    proxies:`,
+        fmt(groupList),
+      ].join('\n');
+
+      const regionFilters = {
+        HK: '香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\\bHK\\d*\\b|\\bHKG\\d*\\b|\\bMO\\d*\\b|Hong\\s*Kong|Macau',
+        TW: '台湾|台北|新北|彰化|台中|高雄|🇹🇼|\\bTW\\d*\\b|\\bTWN\\d*\\b|Taiwan|Taipei',
+        SG: '新加坡|狮城|坡县|🇸🇬|\\bSG\\d*\\b|\\bSGP\\d*\\b|Singapore',
+        JP: '日本|东京|大阪|埼玉|名古屋|🇯🇵|\\bJP\\d*\\b|\\bJPN\\d*\\b|Japan|Tokyo|Osaka',
+        KR: '韩国|首尔|春川|🇰🇷|\\bKR\\d*\\b|\\bKOR\\d*\\b|Korea|Seoul',
+        US: '美国|美西|美东|洛杉矶|硅谷|圣何塞|纽约|西雅图|芝加哥|达拉斯|🇺🇸|\\bUS\\d*\\b|\\bUSA\\d*\\b|United\\s*States|Los\\s*Angeles|San\\s*Jose|Seattle',
+        DE: '德国|法兰克福|慕尼黑|🇩🇪|\\bDE\\d*\\b|\\bDEU\\d*\\b|Germany|Frankfurt',
+        GB: '英国|伦敦|🇬🇧|\\bUK\\d*\\b|\\bGB\\d*\\b|United\\s*Kingdom|London',
+      };
+
+      const orderCodes = PRESET_ORDERS[opts.preset] || PRESET_ORDERS.asia_fast;
+      const rgs = orderCodes.filter((c) => REGION_MAP[c]).map((c) => ({
+        name: REGION_MAP[c].name,
+        filter: regionFilters[c],
+      }));
+
+      const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
+      const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
+      const aiPrimarySub = '🤖 AI主力池';
+      const mediaGroupName = '🎬 视频流媒体大带宽';
+      const BACKUP_GROUP = '🔋 不限时备用兜底池';
+      const BACKUP_AI_GROUP = '🔋 备用池·AI非港兜底';
+
+      const dailyChain = [...rgs.map((r) => r.name), ...(hasBackupSplit ? [BACKUP_GROUP] : [])];
+
+      const groupChunks = [
+        [
+          `  - name: "🚀 日常上网主选"`,
+          `    type: select`,
+          `    proxies:`,
+          `      - ${JSON.stringify(autoLabel)}`,
+          `      - ${JSON.stringify(mediaGroupName)}`,
+          ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
+          ...rgs.map((r) => `      - ${JSON.stringify(r.name)}`),
+          ...providers.map((p) => `      - ${JSON.stringify(p.groupName)}`),
+          `      - "DIRECT"`,
+        ].join('\n'),
+        buildFallbackChain(autoLabel, dailyChain, false, 120),
+        ...(hasBackupSplit
+          ? [
+              buildFallbackChain(aiGroupName, [aiPrimarySub, BACKUP_AI_GROUP], true, 120),
+              buildProviderGroup(aiPrimarySub, aiKeys, { exclude: opts.aiIsolation ? aiExcludeFilter : '', lazy: true, interval: 300 }),
+              buildProviderGroup(BACKUP_AI_GROUP, backupKeys, { exclude: opts.aiIsolation ? aiExcludeFilter : '', lazy: true, interval: 300 }),
+            ]
+          : [
+              buildProviderGroup(aiGroupName, aiKeys, { exclude: opts.aiIsolation ? aiExcludeFilter : '', lazy: true, interval: 300 }),
+            ]),
+        buildProviderGroup(mediaGroupName, mediaKeys, { lazy: true, interval: 300 }),
+        ...(opts.dlSplit ? [buildProviderGroup('⬇️ 大文件下载专用', dlKeys, { lazy: true, interval: 300 })] : []),
+        ...(hasBackupSplit ? [buildProviderGroup(BACKUP_GROUP, backupKeys, { lazy: true, interval: 300 })] : []),
+        ...rgs.map((r) => buildProviderGroup(r.name, activeKeys, { filter: r.filter, lazy: true, interval: 300 })),
+        ...providers.map((p) => buildProviderGroup(p.groupName, [p.key], { lazy: true, interval: 300 })),
+      ];
+
+      const rp = [
+        `rule-providers:`,
+        `  am_ai_extra:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
+        `    path: ./ruleset/am_ai_extra.yaml`,
+        `    interval: 86400`,
+        `  am_media:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
+        `    path: ./ruleset/am_media.yaml`,
+        `    interval: 86400`,
+        `  am_download:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
+        `    path: ./ruleset/am_download.yaml`,
+        `    interval: 86400`,
+        `  ai_openai:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
+        `    path: ./ruleset/ai_openai.yaml`,
+        `    interval: 86400`,
+        `  ai_claude:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
+        `    path: ./ruleset/ai_claude.yaml`,
+        `    interval: 86400`,
+        `  ai_gemini:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
+        `    path: ./ruleset/ai_gemini.yaml`,
+        `    interval: 86400`,
+        `  ai_copilot:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
+        `    path: ./ruleset/ai_copilot.yaml`,
+        `    interval: 86400`,
+        `  cn_private:`,
+        `    type: http`,
+        `    behavior: domain`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,
+        `    path: ./ruleset/cn_private.yaml`,
+        `    interval: 86400`,
+        `  cn_lancidr:`,
+        `    type: http`,
+        `    behavior: ipcidr`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"`,
+        `    path: ./ruleset/cn_lancidr.yaml`,
+        `    interval: 86400`,
+        `  cn_apple:`,
+        `    type: http`,
+        `    behavior: domain`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"`,
+        `    path: ./ruleset/cn_apple.yaml`,
+        `    interval: 86400`,
+        `  cn_icloud:`,
+        `    type: http`,
+        `    behavior: domain`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"`,
+        `    path: ./ruleset/cn_icloud.yaml`,
+        `    interval: 86400`,
+        `  cn_direct:`,
+        `    type: http`,
+        `    behavior: domain`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"`,
+        `    path: ./ruleset/cn_direct.yaml`,
+        `    interval: 86400`,
+        `  cn_cncidr:`,
+        `    type: http`,
+        `    behavior: ipcidr`,
+        `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"`,
+        `    path: ./ruleset/cn_cncidr.yaml`,
+        `    interval: 86400`,
+        ...(opts.adReject ? [
+          `  AWAvenue-Ads:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    format: yaml`,
+          `    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"`,
+          `    path: ./ruleset/AWAvenue-Ads.yaml`,
+          `    interval: 86400`,
+        ] : []),
+      ].join('\n');
+
+      const rules = [
+        ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
+        `  - RULE-SET,am_ai_extra,${aiGroupName}`,
+        `  - RULE-SET,ai_openai,${aiGroupName}`,
+        `  - RULE-SET,ai_claude,${aiGroupName}`,
+        `  - RULE-SET,ai_gemini,${aiGroupName}`,
+        `  - RULE-SET,ai_copilot,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,claude.ai,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,gemini.google.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,aistudio.google.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,antigravity.google,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
+        `  - RULE-SET,am_media,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,youtube.com,${mediaGroupName}`,
+        `  - DOMAIN-SUFFIX,netflix.com,${mediaGroupName}`,
+        ...(opts.dlSplit ? [
+          '  - RULE-SET,am_download,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
+          '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
+        ] : []),
+        '  - DOMAIN-SUFFIX,cn,DIRECT',
+        '  - DOMAIN-SUFFIX,qq.com,DIRECT',
+        '  - DOMAIN-SUFFIX,wechat.com,DIRECT',
+        '  - DOMAIN-SUFFIX,taobao.com,DIRECT',
+        '  - DOMAIN-SUFFIX,alipay.com,DIRECT',
+        '  - DOMAIN-SUFFIX,jd.com,DIRECT',
+        '  - DOMAIN-SUFFIX,douyin.com,DIRECT',
+        '  - DOMAIN-SUFFIX,bilibili.com,DIRECT',
+        '  - DOMAIN-SUFFIX,baidu.com,DIRECT',
+        '  - RULE-SET,cn_private,DIRECT',
+        '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
+        '  - RULE-SET,cn_apple,DIRECT',
+        '  - RULE-SET,cn_icloud,DIRECT',
+        '  - RULE-SET,cn_direct,DIRECT',
+        '  - RULE-SET,cn_cncidr,DIRECT,no-resolve',
+        '  - GEOIP,LAN,DIRECT,no-resolve',
+        '  - GEOIP,CN,DIRECT',
+        '  - MATCH,🚀 日常上网主选',
+      ].join('\n');
+
+      return `# AirportManager v2.1.0 动态自更新订阅 (proxy-providers + rule-providers)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+    }
+
+    document.getElementById('btnBuildDynamic').addEventListener('click', () => {
+      const statusEl = document.getElementById('statusMsg');
+      try {
+        const raw = document.getElementById('rawInput').value.trim();
+        const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const entries = lines.map(parseLineRoleTag).filter(Boolean);
+        if (!entries.length) {
+          throw new Error('动态自更新模式需要在上方输入框粘贴至少一条以 http:// 或 https:// 开头的原机场订阅链接（每行一条，支持加 #ai / #monthly / #dl / #backup）！如果你是上传本地 .yaml 文件，请点右侧「生成静态兼容 .yaml」。');
+        }
+        const yaml = compileDynamicProviderYaml(entries, {
+          stability: document.getElementById('stability').value,
+          preset: document.getElementById('preset').value,
+          aiIsolation: document.getElementById('aiIso').checked,
+          aiBlockedStr: document.getElementById('aiWords').value.trim(),
+          dlSplit: document.getElementById('dlSplit').checked,
+          filterAds: document.getElementById('filterAds').checked,
+          adReject: document.getElementById('adReject').checked,
+          excludeStr: document.getElementById('excludeWords').value.trim(),
+        });
+        const blob = new Blob([yaml], { type: 'text/yaml;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'AirportManager-动态自更新.yaml';
+        a.click();
+        statusEl.style.color = '#4ade80';
+        statusEl.textContent = `✅ 生成成功！已封装 ${entries.length} 家机场为动态自更新配置「AirportManager-动态自更新.yaml」（0跨域、不断流每小时自动更新节点 + 每天自动更新规则），直接用 FlClash / Karing / ClashBox / Verge 选「文件」导入即可！`;
+      } catch (err) {
+        statusEl.style.color = '#fb7185';
+        statusEl.textContent = '⚠️ ' + err.message;
+      }
+    });
 
     let uploadedSources = [];
     document.getElementById('fileInput').addEventListener('change', async (e) => {

@@ -2568,7 +2568,9 @@ async function rebuildMasterAggregation(state, log) {
     for (const old of files.slice(5)) fs.rmSync(path.join(BACKUP_DIR, old), { force: true });
   }
 
-  fs.writeFileSync(OUTPUT_YAML_PATH, agg.yaml, 'utf8');
+  const tmpYamlPath = `${OUTPUT_YAML_PATH}.tmp`;
+  fs.writeFileSync(tmpYamlPath, agg.yaml, 'utf8');
+  fs.renameSync(tmpYamlPath, OUTPUT_YAML_PATH);
   state.lastAggregation = {
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
     totalNodes: agg.totalNodes,
