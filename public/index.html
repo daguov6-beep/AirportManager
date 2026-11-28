@@ -582,6 +582,7 @@
         <p id="install-dir-label">独立目录运行 · AES-256 本地加密 · 多客户端通用 (Karing / Clash Verge / FlClash) · 到期与失效自动提醒</p>
       </div>
       <div class="btn-group">
+        <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
         <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
       </div>
@@ -990,11 +991,43 @@
     </form>
   </dialog>
 
+  <!-- 原生 Modal Dialog：新手 3 步使用说明书 -->
+  <dialog id="guide-dialog" closedby="any" aria-labelledby="guide-title" style="width:min(640px,calc(100vw - 28px));max-height:85vh;overflow-y:auto;">
+    <h1 id="guide-title">📖 3 步极速上手指南与常见问题</h1>
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.86rem;color:#cbd5e1;">
+      <div class="sub-panel">
+        <strong style="color:#7dd3fc;">第 1 步：添加机场到加密保险箱</strong>
+        <div>点右上角 <b>➕ 新增机场</b> 或卡片上的 <b>✏️ 账号/域名</b>：</div>
+        <div>• <b>🤖 官网自动登录模式</b>：填官网域名（可换行填多个备用域名与发布页）+ 邮箱密码，以后机场换链或重置订阅会<b>自动登录同步</b>，支持一键 <b>🧨 重置换链</b>。</div>
+        <div>• <b>🔗 仅导入订阅链接模式</b>：适合开启了 Cloudflare 人机验证的机场，直接粘贴订阅 URL 即可聚合；下方仍可加密保存账密（点 👁️ 查看），链接失效自动弹窗提醒。</div>
+      </div>
+
+      <div class="sub-panel">
+        <strong style="color:#4ade80;">第 2 步：客户端一次导入，永久不用改地址</strong>
+        <div>• 电脑端（<b>FlClash / Clash Verge / Karing</b>）：点顶部蓝色卡片里的 <b>一键导入按钮</b>，或复制 <code>http://127.0.0.1:25599/sub</code> 导入一次即可。</div>
+        <div>• 客户端里保持主选组为 <b>🚀 日常上网主选</b>，AI 隔离、GitHub 加速、大文件低倍率下载和指定软件分流都会自动生效。</div>
+        <div>• <b>手机/平板端共用</b>：展开底部设置勾选「开启局域网多设备订阅共享」，重启后同 Wi-Fi 下用带 Token 的局域网链接导入手机端 Karing / FlClash / Shadowrocket。</div>
+      </div>
+
+      <div class="sub-panel">
+        <strong style="color:#fde68a;">第 3 步：高频顺手功能说明</strong>
+        <div>• <b>🧊 防断流纯粘性模式（推荐默认）</b>：采用 <code>fallback</code> 锁定最稳大带宽节点，绝不因延迟小幅波动乱跳，彻底告别“网络已重新连接”。</div>
+        <div>• <b>☑ 参与聚合外置开关</b>：每张机场卡片右上角直接一键启停，实时重编译。</div>
+        <div>• <b>🧩 指定应用进程分流</b>：点「扫描本机运行中软件」把 <code>Cursor.exe</code> 放进 AI 通道、<code>WeChat.exe</code> 放进直连（游戏/终端请同时开启客户端 TUN 模式）。</div>
+        <div>• <b>💾 换电脑迁移</b>：底部点「导出完整备份」存好 JSON，新电脑点「导入备份恢复」1 秒还原全部机场与密码。</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+      <button type="button" id="btn-close-guide" class="btn btn-blue" autofocus>我知道了</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const dialog = $('airport-dialog');
+    const guideDialog = $('guide-dialog');
     let appState = null;
 
     // Fallback for browsers without native dialog closedBy support (per modern-web-guidance)
@@ -1003,11 +1036,16 @@
         const r = dlg.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
-      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+      for (const dlg of [dialog, guideDialog]) {
+        let pressedOutside = false;
+        dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dlg); });
+        dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+      }
     }
     dialog.addEventListener('close', () => { dialog.returnValue = ''; });
+    guideDialog.addEventListener('close', () => { guideDialog.returnValue = ''; });
+    $('btn-open-guide').addEventListener('click', () => guideDialog.showModal());
+    $('btn-close-guide').addEventListener('click', () => guideDialog.close());
 
     function showToast(msg) {
       const el = $('toast');

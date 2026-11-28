@@ -1,7 +1,7 @@
 # 🛡️ AirportManager — 多机场订阅聚合、自动换链与账号保险箱 (Clash / FlClash / Karing / Clash Verge / Mihomo)
 
 <p align="center">
-  <strong>简体中文</strong> · <a href="./README_EN.md">English</a>
+  <strong>简体中文</strong> · <a href="./README_EN.md">English</a> · <a href="./docs/USER_GUIDE.md">📖 完整使用说明书（小白 3 分钟上手）</a>
 </p>
 
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
