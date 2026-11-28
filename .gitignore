@@ -3,6 +3,9 @@ data/
 backups/
 runtime/
 dist/
+app/
+AirportManager.exe
+unins*
 *.zip
 *.key
 *.enc.json
