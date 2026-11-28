@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 790" width="1120" height="790" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="55%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#0b1120"/>
+    </linearGradient>
+    <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="progGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Browser Window Frame -->
+  <rect x="0" y="0" width="1120" height="790" rx="14" fill="url(#bgGrad)" stroke="#334155" stroke-width="1.5"/>
+  <rect x="0" y="0" width="1120" height="38" rx="14" fill="#0f172a"/>
+  <rect x="0" y="24" width="1120" height="14" fill="#0f172a"/>
+  <line x1="0" y1="38" x2="1120" y2="38" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="22" cy="19" r="5.5" fill="#f87171"/>
+  <circle cx="40" cy="19" r="5.5" fill="#fbbf24"/>
+  <circle cx="58" cy="19" r="5.5" fill="#4ade80"/>
+  <rect x="330" y="7" width="460" height="24" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="560" y="23" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="Consolas, monospace">🔒 http://127.0.0.1:25599 — AirportManager v1.1.0</text>
+
+  <!-- Header -->
+  <text x="36" y="78" fill="url(#titleGrad)" font-size="22" font-weight="800">🛡️ 多机场账号保险箱 &amp; 全自动聚合管家</text>
+  <text x="36" y="99" fill="#94a3b8" font-size="12">AES-256-GCM 本地加密 · 多端通用 (FlClash / Clash Verge / Karing) · 纯粘性防断流 · AI 双轨隔离</text>
+  <rect x="820" y="60" width="154" height="34" rx="9" fill="#22c55e"/>
+  <text x="897" y="82" text-anchor="middle" fill="#052e16" font-size="13" font-weight="700">🔄 一键全量同步</text>
+  <rect x="984" y="60" width="100" height="34" rx="9" fill="#38bdf8"/>
+  <text x="1034" y="82" text-anchor="middle" fill="#082f49" font-size="13" font-weight="700">➕ 新增机场</text>
+
+  <!-- Hero Card -->
+  <rect x="36" y="114" width="1048" height="176" rx="14" fill="url(#heroGrad)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/>
+
+  <!-- 3 KPI Boxes -->
+  <rect x="54" y="130" width="326" height="58" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="150" fill="#94a3b8" font-size="11.5">客户端内核状态 (Karing / Verge / FlClash)</text>
+  <text x="68" y="174" fill="#4ade80" font-size="14" font-weight="700">● 运行中 <tspan fill="#f1f5f9" font-weight="600">(FlClash · 端口 7890)</tspan></text>
+
+  <rect x="396" y="130" width="326" height="58" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="410" y="150" fill="#94a3b8" font-size="11.5">已聚合健康机场 / 纯净节点数</text>
+  <text x="410" y="174" fill="#f1f5f9" font-size="14" font-weight="700">4 家机场 · 151 净节点 <tspan fill="#7dd3fc" font-size="12">(AI可用 137 / 港澳隔离 14)</tspan></text>
+
+  <rect x="738" y="130" width="328" height="58" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="752" y="150" fill="#94a3b8" font-size="11.5">节点地区分布 (已自动清洗广告/流量假节点)</text>
+  <text x="752" y="174" fill="#f1f5f9" font-size="13.5" font-weight="700">US 48 · SG 33 · JP 31 · DE 6 · TW 7 · HK 14</text>
+
+  <!-- Sub Bar -->
+  <rect x="54" y="198" width="1012" height="44" rx="10" fill="#020617" fill-opacity="0.7" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1"/>
+  <text x="68" y="214" fill="#94a3b8" font-size="10.5">🔗 永久统一聚合订阅链接（客户端导入一次，升级重装永不丢）</text>
+  <text x="68" y="233" fill="#7dd3fc" font-size="14" font-weight="700" font-family="Consolas, monospace">http://127.0.0.1:25599/sub</text>
+  <rect x="816" y="206" width="124" height="28" rx="7" fill="#38bdf8"/>
+  <text x="878" y="224" text-anchor="middle" fill="#082f49" font-size="12" font-weight="700">📋 复制订阅链接</text>
+  <rect x="948" y="206" width="106" height="28" rx="7" fill="#334155"/>
+  <text x="1001" y="224" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">📥 导出 YAML</text>
+
+  <!-- Client Quick Import Row -->
+  <text x="56" y="271" fill="#94a3b8" font-size="12">一键唤起客户端导入：</text>
+  <rect x="184" y="253" width="106" height="26" rx="7" fill="#22c55e"/>
+  <text x="237" y="270" text-anchor="middle" fill="#052e16" font-size="12" font-weight="700">🦋 导入 Karing</text>
+  <rect x="298" y="253" width="132" height="26" rx="7" fill="#334155"/>
+  <text x="364" y="270" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">🔥 导入 Clash Verge</text>
+  <rect x="438" y="253" width="110" height="26" rx="7" fill="#334155"/>
+  <text x="493" y="270" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">⚡ 导入 FlClash</text>
+
+  <!-- Policy Center Card -->
+  <rect x="36" y="304" width="1048" height="280" rx="14" fill="#1e293b" fill-opacity="0.95" stroke="#334155" stroke-width="1"/>
+  <text x="54" y="330" fill="#f1f5f9" font-size="15.5" font-weight="700">🎛️ 智能分流、防断流稳态与去广告策略中心</text>
+  <rect x="914" y="313" width="152" height="26" rx="7" fill="#38bdf8"/>
+  <text x="990" y="330" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="700">💾 保存并重新编译订阅</text>
+
+  <!-- Row 1: Stability + ISP -->
+  <rect x="54" y="346" width="498" height="74" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="366" fill="#e2e8f0" font-size="12.5" font-weight="700">🧊 防断流稳态档位 &amp; 超时更换策略</text>
+  <rect x="68" y="378" width="154" height="26" rx="6" fill="#38bdf8"/>
+  <text x="145" y="395" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="700">🧊 纯粘性·仅断线换</text>
+  <rect x="228" y="378" width="90" height="26" rx="6" fill="#334155"/>
+  <text x="273" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">⚖️ 均衡防抖</text>
+  <rect x="324" y="378" width="102" height="26" rx="6" fill="#1d4ed8" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1"/>
+  <text x="375" y="395" text-anchor="middle" fill="#7dd3fc" font-size="11.5" font-weight="600">🌍 同地区优先</text>
+  <rect x="432" y="378" width="108" height="26" rx="6" fill="#334155"/>
+  <text x="486" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">🏢 同机场优先</text>
+
+  <rect x="566" y="346" width="500" height="74" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="580" y="366" fill="#e2e8f0" font-size="12.5" font-weight="700">📡 运营商线路筛选 (三网 / 单网精准过滤)</text>
+  <rect x="580" y="378" width="82" height="26" rx="6" fill="#334155"/>
+  <text x="621" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">🌐 全部</text>
+  <rect x="668" y="378" width="112" height="26" rx="6" fill="#38bdf8"/>
+  <text x="724" y="395" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="700">⚡ 仅三网/通用</text>
+  <rect x="786" y="378" width="86" height="26" rx="6" fill="#334155"/>
+  <text x="829" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">🔵 电信</text>
+  <rect x="878" y="378" width="86" height="26" rx="6" fill="#334155"/>
+  <text x="921" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">🟠 联通</text>
+  <rect x="970" y="378" width="84" height="26" rx="6" fill="#334155"/>
+  <text x="1012" y="395" text-anchor="middle" fill="#e2e8f0" font-size="11.5">🟢 移动</text>
+
+  <!-- Row 2: Full-width AdBlock & Clean Center -->
+  <rect x="54" y="430" width="1012" height="68" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="68" y="451" fill="#7dd3fc" font-size="13" font-weight="700">🛡️ 广告拦截与净网中心（双开关独立控制 · 标明开源来源 · 支持自定义导入）</text>
+  <rect x="68" y="460" width="474" height="28" rx="7" fill="#020617" stroke="#334155"/>
+  <text x="82" y="478" fill="#4ade80" font-size="12" font-weight="600">☑ 🧹 过滤订阅广告 / 流量提示假节点 <tspan fill="#94a3b8" font-weight="400">(防测速误选)</tspan></text>
+  <rect x="556" y="460" width="496" height="28" rx="7" fill="#020617" stroke="#334155"/>
+  <text x="570" y="478" fill="#4ade80" font-size="12" font-weight="600">☑ 🛡️ 代理层去广告 REJECT <tspan fill="#7dd3fc" font-weight="400">· AWAvenue 秋风规则 (TG-Twilight)</tspan></text>
+
+  <!-- Row 3: Visual Region Chips + AI / Download / App Summary -->
+  <rect x="54" y="508" width="498" height="64" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="528" fill="#e2e8f0" font-size="12.5" font-weight="700">🎯 地区顺延优先级（解析后可视化勾选 &amp; ◀▶ 排序）</text>
+  <rect x="68" y="538" width="96" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="116" y="554" text-anchor="middle" fill="#f1f5f9" font-size="11">☑ US 美国 (48) ▶</text>
+  <rect x="170" y="538" width="114" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="227" y="554" text-anchor="middle" fill="#f1f5f9" font-size="11">☑ SG 新加坡 (33) ◀▶</text>
+  <rect x="290" y="538" width="102" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="341" y="554" text-anchor="middle" fill="#f1f5f9" font-size="11">☑ JP 日本 (31) ◀▶</text>
+  <rect x="398" y="538" width="94" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="445" y="554" text-anchor="middle" fill="#f1f5f9" font-size="11">☑ DE 德国 (6) ◀</text>
+
+  <rect x="566" y="508" width="500" height="64" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="580" y="528" fill="#e2e8f0" font-size="12.5" font-weight="700">🤖 AI 隔离 · ⬇️ 低倍率下载通道 · 🧩 指定应用进程分流</text>
+  <text x="580" y="552" fill="#94a3b8" font-size="11.5">AI 隔离港澳(14) · 下载专走 0.1x/大流量 C · <tspan fill="#7dd3fc">Cursor.exe → AI</tspan> · <tspan fill="#4ade80">WeChat.exe → DIRECT</tspan></text>
+
+  <!-- Airport Vault Cards Preview -->
+  <text x="36" y="614" fill="#f1f5f9" font-size="15.5" font-weight="700">🔐 机场账号密码保险箱（AES-256 本地加密 · 演示数据）</text>
+
+  <!-- Card 1 -->
+  <rect x="36" y="626" width="514" height="142" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <rect x="52" y="640" width="28" height="20" rx="10" fill="#334155"/>
+  <text x="66" y="654" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">P1</text>
+  <text x="88" y="655" fill="#f1f5f9" font-size="15" font-weight="700">主力机场 A</text>
+  <rect x="302" y="640" width="76" height="22" rx="7" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="340" y="655" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">☑ 参与聚合</text>
+  <rect x="386" y="640" width="148" height="22" rx="11" fill="#14532d"/>
+  <text x="460" y="655" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="600">正常 (46节点 · 2028-02)</text>
+  <rect x="52" y="672" width="482" height="7" rx="3.5" fill="#0f172a"/>
+  <rect x="52" y="672" width="154" height="7" rx="3.5" fill="url(#progGrad)"/>
+  <text x="52" y="696" fill="#94a3b8" font-size="11.5">流量：96.0 GB / 300.0 GB (剩 204.0 GB) · 账号：de***1@example.com</text>
+  <rect x="52" y="714" width="90" height="28" rx="7" fill="#38bdf8"/>
+  <text x="97" y="732" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="700">✏️ 账号/域名</text>
+  <rect x="148" y="714" width="84" height="28" rx="7" fill="#22c55e"/>
+  <text x="190" y="732" text-anchor="middle" fill="#052e16" font-size="11.5" font-weight="700">🔄 同步节点</text>
+  <rect x="238" y="714" width="88" height="28" rx="7" fill="#334155"/>
+  <text x="282" y="732" text-anchor="middle" fill="#f1f5f9" font-size="11.5">🩺 域名诊断</text>
+  <rect x="332" y="714" width="92" height="28" rx="7" fill="#78350f" stroke="#fbbf24" stroke-opacity="0.5"/>
+  <text x="378" y="732" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="600">🧨 重置换链</text>
+  <rect x="430" y="714" width="96" height="28" rx="7" fill="#334155"/>
+  <text x="478" y="732" text-anchor="middle" fill="#f1f5f9" font-size="11.5">🔑 复制密码</text>
+
+  <!-- Card 2 (Expiring Soon Warning) -->
+  <rect x="570" y="626" width="514" height="142" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.65" stroke-width="1.2"/>
+  <rect x="586" y="640" width="28" height="20" rx="10" fill="#334155"/>
+  <text x="600" y="654" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">P2</text>
+  <text x="622" y="655" fill="#f1f5f9" font-size="15" font-weight="700">备用机场 B</text>
+  <rect x="836" y="640" width="76" height="22" rx="7" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="874" y="655" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">☑ 参与聚合</text>
+  <rect x="920" y="640" width="148" height="22" rx="11" fill="#78350f"/>
+  <text x="994" y="655" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="600">⏰ 剩 12 天到期提醒</text>
+  <rect x="586" y="672" width="482" height="7" rx="3.5" fill="#0f172a"/>
+  <rect x="586" y="672" width="88" height="7" rx="3.5" fill="#fbbf24"/>
+  <text x="586" y="696" fill="#94a3b8" font-size="11.5">流量：18.0 GB / 100.0 GB (剩 82.0 GB) · 仅订阅模式 (到期自动剔除)</text>
+  <rect x="586" y="714" width="90" height="28" rx="7" fill="#38bdf8"/>
+  <text x="631" y="732" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="700">✏️ 账号/域名</text>
+  <rect x="682" y="714" width="84" height="28" rx="7" fill="#22c55e"/>
+  <text x="724" y="732" text-anchor="middle" fill="#052e16" font-size="11.5" font-weight="700">🔄 同步节点</text>
+  <rect x="772" y="714" width="96" height="28" rx="7" fill="#334155"/>
+  <text x="820" y="732" text-anchor="middle" fill="#f1f5f9" font-size="11.5">🔑 复制密码</text>
+</svg>

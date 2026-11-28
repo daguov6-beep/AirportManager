@@ -17,6 +17,12 @@ It solves the biggest daily headaches for AI & power users: **rotating subscript
 
 > 💡 **If this project helps you, please consider giving it a ⭐ Star!**
 
+## 🖥️ Web Dashboard Preview
+
+<p align="center">
+  <img src="./docs/ui-preview.svg" alt="AirportManager Web Dashboard Preview" width="100%" />
+</p>
+
 ---
 
 ## 🏗️ Architecture

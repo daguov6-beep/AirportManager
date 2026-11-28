@@ -15,6 +15,12 @@
 
 > 💡 **如果这个项目帮到了你，欢迎点亮右上角 ⭐ Star 支持！**
 
+## 🖥️ 界面预览（脱敏演示）
+
+<p align="center">
+  <img src="./docs/ui-preview.svg" alt="AirportManager Web 控制面板预览" width="100%" />
+</p>
+
 ---
 
 ## 🔥 为什么选择 AirportManager？（对比传统方案）
