@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -213,12 +214,95 @@ namespace AirportManagerLauncher
             return null;
         }
 
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        private static bool FocusExistingAppWindow()
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows((hWnd, lParam) =>
+            {
+                if (!IsWindowVisible(hWnd)) return true;
+                StringBuilder sb = new StringBuilder(256);
+                GetWindowText(hWnd, sb, sb.Capacity);
+                string title = sb.ToString();
+                if (title.Contains("多机场账号保险箱"))
+                {
+                    found = hWnd;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+
+            if (found != IntPtr.Zero)
+            {
+                ShowWindow(found, 9); // SW_RESTORE
+                SetForegroundWindow(found);
+                return true;
+            }
+            return false;
+        }
+
+        private static Icon CreateNativeTrayIcon()
+        {
+            try
+            {
+                using (Bitmap bmp = new Bitmap(32, 32))
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.Clear(Color.Transparent);
+                    using (SolidBrush bg = new SolidBrush(Color.FromArgb(255, 14, 165, 233)))
+                    {
+                        g.FillEllipse(bg, 1, 1, 30, 30);
+                    }
+                    PointF[] shield = new[]
+                    {
+                        new PointF(16, 5), new PointF(25, 9), new PointF(24, 18),
+                        new PointF(16, 27), new PointF(8, 18), new PointF(7, 9)
+                    };
+                    using (SolidBrush white = new SolidBrush(Color.White))
+                    {
+                        g.FillPolygon(white, shield);
+                    }
+                    using (Pen greenPen = new Pen(Color.FromArgb(255, 22, 163, 74), 2.8f))
+                    {
+                        g.DrawLines(greenPen, new[] { new PointF(11, 16), new PointF(15, 20), new PointF(21, 12) });
+                    }
+                    IntPtr hIcon = bmp.GetHicon();
+                    return Icon.FromHandle(hIcon);
+                }
+            }
+            catch
+            {
+                return SystemIcons.Shield;
+            }
+        }
+
         /// <summary>
-        /// 以独立桌面软件窗口形态打开管理面板（无浏览器地址栏和标签页，关窗口只隐藏不退出后台守护！）
+        /// 以独立桌面软件窗口形态打开管理面板（防多开：已有窗口直接置顶激活；关窗口只隐藏不退出后台守护！）
         /// </summary>
         private static void OpenStandaloneWindow()
         {
             EnsureBackendRunning();
+            if (FocusExistingAppWindow())
+            {
+                return;
+            }
             string url = "http://127.0.0.1:" + _port;
             try
             {
@@ -295,7 +379,7 @@ namespace AirportManagerLauncher
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
 
-            Icon icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield;
+            Icon icon = CreateNativeTrayIcon();
             _trayIcon = new NotifyIcon
             {
                 Icon = icon,
