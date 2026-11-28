@@ -691,6 +691,24 @@
             <button type="button" class="btn btn-gray btn-sm" data-isp="cu" title="保留三网 + 联通(CU/9929)，过滤仅移动/仅电信节点">🟠 联通 (CU)</button>
             <button type="button" class="btn btn-gray btn-sm" data-isp="cm" title="保留三网 + 移动(CM/CMI)，过滤仅电信/仅联通节点">🟢 移动 (CM)</button>
           </div>
+          <div style="border-top:1px solid rgba(51,65,85,0.65);margin-top:6px;padding-top:8px;display:flex;flex-direction:column;gap:7px;">
+            <div class="policy-title" style="font-size:0.84rem;">
+              <span>🗂️ 客户端展示风格 & 🩺 实测剔除烂节点</span>
+              <span class="policy-hint">同地区归类 · 测速优选</span>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-blue btn-sm" data-viewmode="region_compact" title="打开 AI 或日常组时，只显示 美国 / 新加坡 / 日本 等干净国家卡片，自动隐藏杂乱单节点">🗂️ 极简地区视图 (只看国家·推荐)</button>
+              <button type="button" class="btn btn-gray btn-sm" data-viewmode="detailed" title="展开全部机场分组与所有具体节点列表，方便手动挑单条线路">📋 详细全节点视图</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <button type="button" id="btn-probe-nodes" class="btn btn-green btn-sm">🩺 一键实测优选并剔除烂节点</button>
+              <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                <input type="checkbox" id="chk-auto-prune" checked />
+                <span>自动剔除超时/不可用烂节点</span>
+              </label>
+            </div>
+            <div id="probe-report-label" style="font-size:0.76rem;color:#7dd3fc;">提示：点上方按钮可 2 秒并发实测全部节点，自动将优选线路置顶并剔除死节点。</div>
+          </div>
         </div>
 
         <!-- 序列 2（全宽放大突出）：广告拦截与净网中心 -->
@@ -1250,6 +1268,15 @@
       document.querySelectorAll('button[data-stability]').forEach((b) => {
         b.className = b.dataset.stability === curStability ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       });
+      const curViewMode = data.settings?.routing?.clientViewMode === 'detailed' ? 'detailed' : 'region_compact';
+      document.querySelectorAll('button[data-viewmode]').forEach((b) => {
+        b.className = b.dataset.viewmode === curViewMode ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
+      });
+      $('chk-auto-prune').checked = data.settings?.routing?.autoPruneDeadNodes !== false;
+      if (data.lastProbeReport && data.lastProbeReport.total > 0) {
+        const pr = data.lastProbeReport;
+        $('probe-report-label').innerHTML = `最近体检 (${escapeHtml(fmtTime(pr.probedAt))})：<strong style="color:#4ade80;">🏆 优选 ${pr.preferred}</strong> · <strong style="color:#38bdf8;">✅ 可用 ${pr.usable}</strong> · <strong style="color:#fb7185;">🗑️ 已剔除不可用/烂节点 ${pr.dead}</strong>`;
+      }
       const rOrder = data.settings?.routing?.regionOrder || ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
@@ -1854,6 +1881,8 @@
         useAiIsolation: $('chk-ai-isolation').checked,
         aiBlockedKeywords: $('inp-ai-blocked').value,
         aiPreferredAirports: [...document.querySelectorAll('.ai-ap-chk:checked')].map((el) => el.value),
+        clientViewMode: opts.clientViewMode || (appState?.settings?.routing?.clientViewMode || 'region_compact'),
+        autoPruneDeadNodes: $('chk-auto-prune').checked,
         filterJunkNodes: $('chk-filter-junk').checked,
         customFilterKeywords: $('inp-custom-filter').value,
         adBlock: {
@@ -1909,6 +1938,30 @@
     });
     $('chk-ai-isolation').addEventListener('change', () => saveRouting({}));
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
+    document.querySelectorAll('button[data-viewmode]').forEach((b) => {
+      b.addEventListener('click', () => saveRouting({ clientViewMode: b.dataset.viewmode }));
+    });
+    $('chk-auto-prune').addEventListener('change', () => saveRouting({}));
+    $('btn-probe-nodes').addEventListener('click', async () => {
+      const btn = $('btn-probe-nodes');
+      btn.disabled = true;
+      const orig = btn.textContent;
+      btn.textContent = '⏳ 正在并发实测全部节点...';
+      showToast('正在并发实测全部节点连通与延迟，自动剔除不可用烂节点...');
+      try {
+        const res = await (await fetch('/api/probe-nodes', { method: 'POST' })).json();
+        if (res.ok && res.report) {
+          const r = res.report;
+          showToast(`✅ 体检完成！🏆 优选 ${r.preferred} · ✅ 可用 ${r.usable} · 🗑️ 已剔除烂节点 ${r.dead}，已自动重编译订阅！`);
+        } else {
+          showToast(res.error || '测速体检失败');
+        }
+        await refreshState();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
     $('chk-filter-junk').addEventListener('change', () => saveRouting({}));
     $('chk-adblock').addEventListener('change', () => saveRouting({}));
     $('sel-adblock-source').addEventListener('change', () => {

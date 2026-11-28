@@ -166,6 +166,8 @@ function createDefaultState() {
         useAiIsolation: true,
         aiBlockedKeywords: '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU',
         aiPreferredAirports: [],
+        clientViewMode: 'region_compact',
+        autoPruneDeadNodes: true,
         // 开关 1：过滤订阅里的广告/流量提示假节点（默认开启）
         filterJunkNodes: true,
         customFilterKeywords: '',
@@ -1442,13 +1444,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   const ispFilter = routingCfg.ispFilter || 'all';
   const filterJunkNodes = routingCfg.filterJunkNodes !== false;
+  const clientViewMode = routingCfg.clientViewMode === 'detailed' ? 'detailed' : 'region_compact';
+  const autoPruneDeadNodes = routingCfg.autoPruneDeadNodes !== false;
+  const deadNodeSet = new Set(autoPruneDeadNodes && Array.isArray(routingCfg._deadNodeNames) ? routingCfg._deadNodeNames : []);
   const usedGlobalNames = new Set();
-  const allNodes = [];
+  let allNodes = [];
   const perAirport = [];
+  let prunedDeadCount = 0;
 
   for (const ap of airportInputs) {
     if (!ap.yamlContent) continue;
-    const nodes = extractAndPrefixProxyBlocks(
+    const rawNodes = extractAndPrefixProxyBlocks(
       ap.yamlContent,
       ap.name,
       usedGlobalNames,
@@ -1456,6 +1462,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       ispFilter,
       filterJunkNodes
     );
+    const aliveNodes = deadNodeSet.size > 0 ? rawNodes.filter((n) => !deadNodeSet.has(n.name)) : rawNodes;
+    prunedDeadCount += rawNodes.length - aliveNodes.length;
+    const nodes = aliveNodes.length > 0 ? aliveNodes : rawNodes;
     if (nodes.length > 0) {
       allNodes.push(...nodes);
       perAirport.push({
@@ -1580,10 +1589,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
-  // 2. 各机场独立测速小组（按用户设定的优先级排序，60s 高频测速秒切同机场最优节点）
+  // 2. 各机场独立测速小组（详细视图或同机场优先模式才输出，极简地区视图隐藏以保持客户端界面极度清爽）
   const airportAllGroupNames = [];
   const airportAiGroupNames = [];
+  const emitAirportGroups = clientViewMode === 'detailed' || mode === 'same_airport';
   for (const ap of perAirport) {
+    if (!emitAirportGroups) break;
     const gAll = `📦 [P${ap.priority}] ${ap.name}全节点 (${ap.allNodeNames.length})`;
     airportAllGroupNames.push(gAll);
     extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30));
@@ -1622,50 +1633,56 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ? routingCfg.aiPreferredAirports.filter(Boolean)
     : [];
   const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
-  if (aiSafeAll.length > 0) {
+  if (clientViewMode === 'detailed' && aiSafeAll.length > 0) {
     extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25));
   }
 
   if (aiPrefAirports.length > 0) {
     // 用户指定了 AI 专属优质机场（排除烂机场脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
-    let aiPreferredPool = allNodes
+    let aiPreferredObjs = allNodes
       .filter((n) => aiPrefAirports.includes(n.airportTag))
-      .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name))
-      .map((n) => n.name);
-    if (aiPreferredPool.length === 0) {
-      aiPreferredPool = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag)).map((n) => n.name);
+      .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+    if (aiPreferredObjs.length === 0) {
+      aiPreferredObjs = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag));
     }
-    if (aiPreferredPool.length === 0) {
-      aiPreferredPool = aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name);
+    if (clientViewMode === 'region_compact' && aiPreferredObjs.length > 0) {
+      // 极简地区视图：AI 组内也只按国家地区分组显示（美国 / 新加坡 / 日本...），不铺满几十个杂乱单节点！
+      const aiCompactGroups = [];
+      for (const code of normalizedOrder) {
+        if (useAiIsolation && code === 'HK_MO') continue;
+        const matched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
+        if (matched.length > 0) {
+          const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
+          aiCompactGroups.push(cleanLabel);
+          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 30));
+        }
+      }
+      aiMasterYaml =
+        aiCompactGroups.length > 0
+          ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, fastInterval)
+          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 30);
+    } else {
+      const aiPreferredPool = aiPreferredObjs.length > 0 ? aiPreferredObjs.map((n) => n.name) : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name));
+      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30);
     }
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30);
   } else if (!useAiIsolation) {
-    aiMasterYaml = makeUrlTest(
-      AI_MASTER_GROUP,
-      allNodes.map((n) => n.name),
-      fastInterval,
-      30
-    );
+    aiMasterYaml =
+      clientViewMode === 'region_compact' && activeRegionGroupNames.length > 0
+        ? makeFallback(AI_MASTER_GROUP, activeRegionGroupNames, fastInterval)
+        : makeUrlTest(AI_MASTER_GROUP, allNodes.map((n) => n.name), fastInterval, 30);
   } else if (mode === 'same_airport' && airportAiGroupNames.length > 0) {
-    // 第二类：同代理(同机场)优先 —— 在当前主力机场的 AI 解锁节点内自动换最低延迟，整家挂了切下一机场
     const chain = [...airportAiGroupNames];
     if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
-  } else if (mode === 'global_fastest' && aiSafeAll.length > 0) {
-    // 第三类：全池最低延迟优先 —— 在所有非港澳解锁节点中谁延迟低直接换谁
+  } else if (mode === 'global_fastest' && aiSafeAll.length > 0 && clientViewMode === 'detailed') {
     aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25);
   } else if (aiRegionChain.length > 0) {
-    // 第一类（默认）：同地区节点优先 —— 美国组内自动换最低延迟 -> 新加坡 -> 日本 -> 德国 -> 其他
+    // 极简地区视图 / 同地区优先：打开 AI 组干净清爽，只显示 美国 / 新加坡 / 日本 / 德国 等国家分组！
     const chain = [...aiRegionChain];
-    if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
+    if (buckets.HK_MO.length > 0 && clientViewMode === 'detailed') chain.push('🇭🇰 港澳极速组 (AI已隔离)');
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else {
-    aiMasterYaml = makeUrlTest(
-      AI_MASTER_GROUP,
-      allNodes.map((n) => n.name),
-      fastInterval,
-      30
-    );
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, allNodes.map((n) => n.name), fastInterval, 30);
   }
 
   // 5. GitHub 专属高速组（默认走日常极速优选含港澳，也可手动切美国/日本）
@@ -2045,6 +2062,114 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   return airport.status;
 }
 
+// ==================== 节点全量实测体检 & 自动剔除烂节点引擎 ====================
+
+function extractServerPortFromYamlBlock(block) {
+  const s = String(block || '');
+  const mHost = s.match(/(?:^|[,{\s])server\s*:\s*(?:"([^"]+)"|'([^']+)'|([^,\s}]+))/m);
+  const mPort = s.match(/(?:^|[,{\s])port\s*:\s*['"]?(\d{1,5})['"]?/m);
+  const host = (mHost?.[1] || mHost?.[2] || mHost?.[3] || '').trim();
+  const port = Number(mPort?.[1] || 0);
+  return host && port > 0 && port <= 65535 ? { host, port } : null;
+}
+
+function tcpProbeHostPort(host, port, timeoutMs = 2200) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok, rttMs: ok ? Math.max(1, Date.now() - start) : 0 });
+    };
+    try {
+      const sock = net.connect({ host, port });
+      sock.setTimeout(timeoutMs);
+      sock.on('connect', () => {
+        sock.destroy();
+        done(true);
+      });
+      sock.on('timeout', () => {
+        sock.destroy();
+        done(false);
+      });
+      sock.on('error', () => {
+        sock.destroy();
+        done(false);
+      });
+    } catch {
+      done(false);
+    }
+  });
+}
+
+async function probeAllCachedNodes(state, log = pushLog) {
+  const inputs = [];
+  for (const ap of state.airports) {
+    if (!ap.enabled) continue;
+    const cacheFile = path.join(CACHE_DIR, `${ap.id}.yaml`);
+    if (!fs.existsSync(cacheFile)) continue;
+    const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate);
+    if (q.isExpired || q.isExhausted) continue;
+    inputs.push({ name: ap.name, priority: ap.priority || 99, yamlContent: fs.readFileSync(cacheFile, 'utf8') });
+  }
+  const used = new Set();
+  const allNodes = [];
+  const ispFilter = state.settings.routing?.ispFilter || 'all';
+  const filterJunk = state.settings.routing?.filterJunkNodes !== false;
+  for (const ap of inputs) {
+    const nodes = extractAndPrefixProxyBlocks(ap.yamlContent, ap.name, used, null, ispFilter, filterJunk);
+    allNodes.push(...nodes);
+  }
+  if (allNodes.length === 0) {
+    return { probedAt: new Date().toISOString(), total: 0, preferred: 0, usable: 0, dead: 0, deadNodes: [] };
+  }
+
+  const maxLatencyMs = Number(state.settings.autoFailover?.maxLatencyMs || 1200);
+  log(`🩺 开始对 ${allNodes.length} 个候选节点执行并发连通与延迟实测体检...`);
+
+  const results = new Array(allNodes.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < allNodes.length) {
+      const idx = cursor++;
+      const node = allNodes[idx];
+      const ep = extractServerPortFromYamlBlock(node.block);
+      if (!ep) {
+        results[idx] = { name: node.name, tier: 'usable', rttMs: 250 };
+        continue;
+      }
+      const probe = await tcpProbeHostPort(ep.host, ep.port, 2200);
+      if (!probe.ok || probe.rttMs > maxLatencyMs) {
+        recordNodeDelaySample(node.name, 0);
+        results[idx] = { name: node.name, tier: 'dead', rttMs: probe.rttMs };
+      } else {
+        recordNodeDelaySample(node.name, probe.rttMs);
+        const isPref = probe.rttMs <= 220 || (probe.rttMs <= 340 && HIGH_BANDWIDTH_REGEX.test(node.rawName));
+        results[idx] = { name: node.name, tier: isPref ? 'preferred' : 'usable', rttMs: probe.rttMs };
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(25, allNodes.length) }, () => worker()));
+
+  const deadNodes = results.filter((r) => r.tier === 'dead').map((r) => r.name);
+  const preferred = results.filter((r) => r.tier === 'preferred').length;
+  const usable = results.filter((r) => r.tier === 'usable').length;
+  const report = {
+    probedAt: new Date().toISOString(),
+    total: results.length,
+    preferred,
+    usable,
+    dead: deadNodes.length,
+    deadNodes,
+  };
+  state.lastProbeReport = report;
+  saveVault(state);
+  log(`✅ 节点实测体检完成：🏆 优选 ${preferred} 个 · ✅ 可用 ${usable} 个 · 🗑️ 已识别不可用/超时烂节点 ${deadNodes.length} 个`);
+  return report;
+}
+
 async function rebuildMasterAggregation(state, log) {
   const warnDays = Number(state.settings.alerts?.expireWarnDays || 14);
   const lowPct = Number(state.settings.alerts?.lowTrafficPercent || 10);
@@ -2079,7 +2204,11 @@ async function rebuildMasterAggregation(state, log) {
     return null;
   }
 
-  const agg = buildAggregatedClashYaml(validInputs, state.settings.routing, state.settings.autoFailover);
+  const agg = buildAggregatedClashYaml(
+    validInputs,
+    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [] },
+    state.settings.autoFailover
+  );
 
   if (fs.existsSync(OUTPUT_YAML_PATH)) {
     const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -2913,6 +3042,7 @@ function startServer() {
           settings: state.settings,
           airports: state.airports.map((a) => serializeAirportForUi(a, state.settings.alerts)),
           lastAggregation: state.lastAggregation,
+          lastProbeReport: state.lastProbeReport || null,
           logs: runtimeLogs.slice(-70),
         });
         return;
@@ -2947,6 +3077,12 @@ function startServer() {
         if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
         if (Array.isArray(body.aiPreferredAirports)) {
           state.settings.routing.aiPreferredAirports = body.aiPreferredAirports.map((s) => String(s).trim()).filter(Boolean);
+        }
+        if (body.clientViewMode && ['region_compact', 'detailed'].includes(body.clientViewMode)) {
+          state.settings.routing.clientViewMode = body.clientViewMode;
+        }
+        if (body.autoPruneDeadNodes !== undefined) {
+          state.settings.routing.autoPruneDeadNodes = Boolean(body.autoPruneDeadNodes);
         }
         if (body.filterJunkNodes !== undefined) {
           state.settings.routing.filterJunkNodes = Boolean(body.filterJunkNodes);
@@ -3313,6 +3449,14 @@ function startServer() {
       if (req.method === 'POST' && url.pathname === '/api/update/install') {
         const result = await downloadAndInstallUpdate();
         sendJson(res, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/probe-nodes') {
+        const state = loadVault();
+        const report = await probeAllCachedNodes(state, pushLog);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, report });
         return;
       }
 
