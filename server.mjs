@@ -1386,10 +1386,12 @@ export function recordNodeSample(nodeName, ok, delayMs = null) {
 export function computeNodeStabilityScore(nodeName, customSamples = null) {
   const samples = customSamples || nodeHealthWindow.get(nodeName)?.samples || [];
   const bwBonus = HIGH_BANDWIDTH_REGEX.test(nodeName) ? 6 : 0;
+  // 0.1x~0.8x 低倍率节点通常是廉价下载专用/送中脏 IP，在 AI 与主力测速组中自动降权（仍保留在「⬇️ 大文件下载专用」置顶！）
+  const lowRatePenalty = LOW_RATE_REGEX.test(nodeName) ? -25 : 0;
 
-  // 尚无历史实测样本时，按高带宽线路特征给初始静态分（高带宽专线优先排在 fallback 前面）
+  // 尚无历史实测样本时，按高带宽线路特征给初始静态分（高带宽专线优先排前，低倍率廉价下载节点自动靠后）
   if (samples.length === 0) {
-    return 70 + bwBonus;
+    return 70 + bwBonus + lowRatePenalty;
   }
 
   const total = samples.length;
@@ -1411,7 +1413,7 @@ export function computeNodeStabilityScore(nodeName, customSamples = null) {
   let latencyScore = avgDelay <= 150 ? 15 : Math.max(0, 15 * (1 - (avgDelay - 150) / 850));
   if (avgDelay > 1200) latencyScore -= 20;
 
-  return Math.round((successScore + jitterScore + latencyScore + bwBonus) * 10) / 10;
+  return Math.round((successScore + jitterScore + latencyScore + bwBonus + lowRatePenalty) * 10) / 10;
 }
 
 export function sortNodesByStability(nodeNames) {

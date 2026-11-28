@@ -313,7 +313,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
       }
       usedNames.add(uniq);
       srcNodeNames.push(uniq);
-      const score = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - sIdx * 5;
+      const score = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0) - sIdx * 5;
       validNodes.push({ ...p, uniqName: uniq, score });
     }
     if (srcNodeNames.length > 0) {

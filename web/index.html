@@ -317,7 +317,7 @@
           while (used.has(uniq)) uniq = `${p.finalName} #${n++}`;
           used.add(uniq);
           srcNames.push(uniq);
-          valid.push({ ...p, uniqName: uniq, score: (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - sIdx * 5 });
+          valid.push({ ...p, uniqName: uniq, score: (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0) - sIdx * 5 });
         }
         if (srcNames.length) perSource.push({ name: `📦 ${label} (${srcNames.length}节点)`, proxies: srcNames });
       });
