@@ -1,4 +1,4 @@
-# AirportManager Official AI Extra Ruleset (Antigravity / NotebookLM / Google Labs / Cursor / Grok / Perplexity)
+# AirportManager Official AI Extra & Clean-IP Academic Ruleset
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
   - DOMAIN-SUFFIX,antigravity.google
@@ -23,3 +23,6 @@ payload:
   - DOMAIN-SUFFIX,poe.com
   - DOMAIN-SUFFIX,mistral.ai
   - DOMAIN-SUFFIX,cohere.ai
+  # Clean-IP Academic (prevents infinite Google CAPTCHA on dirty low-rate IPs)
+  - DOMAIN-SUFFIX,scholar.google.com
+  - DOMAIN-SUFFIX,scholar.google.com.hk

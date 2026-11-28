@@ -435,10 +435,22 @@ export function compileAggregatedYaml(sources, opts = {}) {
   const autoLabel = stabilityMode === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
   const aiGroupName = aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
   const mediaGroupName = '🎬 视频流媒体大带宽';
+  const usMediaGroupName = '🇺🇸 美区电视/流媒体';
   const mediaSortedNames = [...activePool]
     .sort((a, b) => {
       const sa = workerRoleSceneBonus(a.role, a.priority, 'media') + (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
       const sb = workerRoleSceneBonus(b.role, b.priority, 'media') + (ASIA_MEDIA_REGEX.test(b.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+      return sb - sa || a.orderIdx - b.orderIdx;
+    })
+    .map((n) => n.uniqName);
+  let usPool = activePool.filter((n) => REGION_MAP.US.regex.test(n.rawName));
+  if (!usPool.length) usPool = validNodes.filter((n) => REGION_MAP.US.regex.test(n.rawName));
+  if (!usPool.length) usPool = activePool.filter((n) => !aiBlockedRegex.test(n.rawName));
+  if (!usPool.length) usPool = activePool;
+  const usMediaSortedNames = [...usPool]
+    .sort((a, b) => {
+      const sa = workerRoleSceneBonus(a.role, a.priority, 'media') + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+      const sb = workerRoleSceneBonus(b.role, b.priority, 'media') + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
       return sb - sa || a.orderIdx - b.orderIdx;
     })
     .map((n) => n.uniqName);
@@ -450,6 +462,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
       `    proxies:`,
       `      - ${JSON.stringify(autoLabel)}`,
       `      - ${JSON.stringify(mediaGroupName)}`,
+      `      - ${JSON.stringify(usMediaGroupName)}`,
       ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
       ...dailyRegionOrder.filter((g) => g !== BACKUP_GROUP).map((g) => `      - ${JSON.stringify(g)}`),
       ...perSourceGroups.map((sg) => `      - ${JSON.stringify(sg.name)}`),
@@ -458,6 +471,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     buildAutoGroup(autoLabel, dailyRegionOrder.length ? dailyRegionOrder : allNames, false, 60),
     buildAutoGroup(aiGroupName, (aiIsolation || aiVipNodes.length > 0) ? effectiveAiNames : (aiRegionOrder.length ? aiRegionOrder : allNames), true, 60),
     buildAutoGroup(mediaGroupName, mediaSortedNames, true, 60),
+    buildAutoGroup(usMediaGroupName, usMediaSortedNames, true, 60),
   ];
 
   if (dlSplit) {
@@ -475,6 +489,12 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   const ruleProvidersYaml = [
     `rule-providers:`,
+    `  am_us_streaming:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
+    `    path: ./ruleset/am_us_streaming.yaml`,
+    `    interval: 86400`,
     `  ai_openai:`,
     `    type: http`,
     `    behavior: classical`,
@@ -549,11 +569,22 @@ export function compileAggregatedYaml(sources, opts = {}) {
   ].join('\n') + '\n';
 
   const rules = [
+    `  - RULE-SET,am_us_streaming,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,samsungcloud.tv,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,internetat.tv,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,roku.com,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,sling.com,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,xumo.com,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,pluto.tv,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,tubitv.com,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,tiktok.com,${usMediaGroupName}`,
+    `  - DOMAIN-SUFFIX,tiktokcdn.com,${usMediaGroupName}`,
     ...(adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
     `  - RULE-SET,ai_openai,${aiGroupName}`,
     `  - RULE-SET,ai_claude,${aiGroupName}`,
     `  - RULE-SET,ai_gemini,${aiGroupName}`,
     `  - RULE-SET,ai_copilot,${aiGroupName}`,
+    `  - DOMAIN-SUFFIX,scholar.google.com,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,oaistatic.com,${aiGroupName}`,

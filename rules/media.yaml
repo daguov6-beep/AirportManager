@@ -1,4 +1,4 @@
-# AirportManager Official High-Bandwidth Video Streaming Ruleset
+# AirportManager Official High-Bandwidth Video Streaming Ruleset (Asia-Optimized: YouTube / Netflix / Disney+ / Twitch)
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
   - DOMAIN-SUFFIX,googlevideo.com
@@ -12,9 +12,4 @@ payload:
   - DOMAIN-SUFFIX,dssott.com
   - DOMAIN-SUFFIX,twitch.tv
   - DOMAIN-SUFFIX,ttvnw.net
-  - DOMAIN-SUFFIX,tiktok.com
-  - DOMAIN-SUFFIX,tiktokcdn.com
   - DOMAIN-SUFFIX,vimeo.com
-  - DOMAIN-SUFFIX,hulu.com
-  - DOMAIN-SUFFIX,hbomax.com
-  - DOMAIN-SUFFIX,max.com

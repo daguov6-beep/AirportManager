@@ -35,6 +35,7 @@ const MAIN_SELECT_GROUP = '🚀 日常上网主选';
 const DAILY_FAST_GROUP = '⚡ 日常极速优选 (含港澳全节点)';
 const AI_MASTER_GROUP = '🤖 AI专属解锁 (隔离港澳锁区)';
 const MEDIA_GROUP = '🎬 视频流媒体大带宽';
+const US_MEDIA_GROUP = '🇺🇸 美区电视/流媒体';
 const GITHUB_GROUP = '🐙 GitHub高速直通';
 const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
@@ -1850,6 +1851,22 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const mediaGroupYaml = makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval);
 
+  // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
+  const scoreUsMediaNode = (nodeObj) => {
+    let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeObj.name ? nodeMetaMap.get(nodeObj.name) : null, 'media');
+    if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
+    if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
+    return s;
+  };
+  let usMediaPool = activePoolNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
+  if (usMediaPool.length === 0) usMediaPool = allNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
+  if (usMediaPool.length === 0) usMediaPool = activePoolNodes.filter((n) => !aiIsolatedNodes.includes(n.name));
+  if (usMediaPool.length === 0) usMediaPool = activePoolNodes;
+  const usMediaSortedNames = [...usMediaPool]
+    .sort((a, b) => scoreUsMediaNode(b) - scoreUsMediaNode(a))
+    .map((n) => n.name);
+  const usMediaGroupYaml = makeFallback(US_MEDIA_GROUP, usMediaSortedNames, fastInterval);
+
   // 5.5 大文件下载专用高速通道（优先 ⬇️便宜大碗 / 低倍率 0.1x~0.5x / 📅月付主力，保护 💎AI专享与 🔋不限时备用！）
   const dlCfg = routingCfg.download || { enabled: true, preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
   let downloadGroupYaml = '';
@@ -1911,6 +1928,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,drive.usercontent.google.com,${DOWNLOAD_GROUP}`,
       `  - DOMAIN-SUFFIX,mega.nz,${DOWNLOAD_GROUP}`,
       `  - DOMAIN-SUFFIX,steamcontent.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,epicgames.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,dl.playstation.net,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,assets1.xboxlive.com,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,nintendo.net,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,conda.anaconda.org,${DOWNLOAD_GROUP}`,
+      `  - DOMAIN-SUFFIX,formulae.brew.sh,${DOWNLOAD_GROUP}`,
       ...extraDlDomains,
     ];
   }
@@ -1920,6 +1943,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     DAILY_FAST_GROUP,
     AI_MASTER_GROUP,
     MEDIA_GROUP,
+    US_MEDIA_GROUP,
     ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
     ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
     ...(clientViewMode === 'detailed' && aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
@@ -1969,6 +1993,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
     `    path: ./ruleset/ai_copilot.yaml`,
+    `    interval: 86400`,
+    `  am_us_streaming:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
+    `    path: ./ruleset/am_us_streaming.yaml`,
     `    interval: 86400`,
     `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
     `  cn_private:`,
@@ -2101,12 +2131,36 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     dailyFastYaml,
     aiMasterYaml,
     mediaGroupYaml,
+    usMediaGroupYaml,
     githubGroupYaml,
     ...(downloadGroupYaml ? [downloadGroupYaml] : []),
     ...extraGroupsYaml,
     ...adProviderBlock,
     ``,
     `rules:`,
+    `  # === 0. 美区专属电视/流媒体 & TikTok 避港（排在去广告之前，防止 samsungads 等频道加载域被去广告误杀！） ===`,
+    `  - RULE-SET,am_us_streaming,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,samsungcloud.tv,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,internetat.tv,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-KEYWORD,samsungtvplus,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,roku.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,rokucdn.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,sling.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,slingtv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,xumo.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,pluto.tv,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tubitv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,hulu.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,peacocktv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,paramountplus.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,max.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,espn.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,discoveryplus.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,crunchyroll.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,voice.google.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tiktok.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tiktokcdn.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tiktokv.com,${US_MEDIA_GROUP}`,
     ...adRuleLines,
     `  # === 1. AI 专属洁净分流（最高优先级！成熟开源规则集 + 离线兜底，排在进程分流之前，保证绝不被误送进香港！） ===`,
     `  - RULE-SET,ai_openai,${aiTarget}`,
@@ -2147,7 +2201,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
-    `  # === 2. 视频流媒体大带宽分流（YouTube / Netflix / Disney+ / Twitch / TikTok 自动优选专线/BGP/高带宽节点） ===`,
+    `  - DOMAIN-SUFFIX,scholar.google.com,${aiTarget}`,
+    `  # === 2. 视频流媒体大带宽分流（YouTube / Netflix / Disney+ / Twitch 自动优选亚太专线/BGP/高带宽节点） ===`,
     `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
@@ -2157,8 +2212,6 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,disneyplus.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,twitch.tv,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,ttvnw.net,${MEDIA_GROUP}`,
-    `  - DOMAIN-SUFFIX,tiktok.com,${MEDIA_GROUP}`,
-    `  - DOMAIN-SUFFIX,tiktokcdn.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,vimeo.com,${MEDIA_GROUP}`,
     ...downloadRuleLines,
     ...appRuleLines,
@@ -2178,6 +2231,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`,
     `  - DOMAIN-SUFFIX,local,DIRECT`,
     `  - DOMAIN-SUFFIX,cn,DIRECT`,
+    `  # 国内网盘强制直连（防下载大文件误烧机场流量）`,
+    `  - DOMAIN-SUFFIX,pan.baidu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,baidupcs.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,quark.cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,aliyundrive.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alipan.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,115.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,xunlei.com,DIRECT`,
     `  - DOMAIN-SUFFIX,baidu.com,DIRECT`,
     `  - DOMAIN-SUFFIX,bdstatic.com,DIRECT`,
     `  - DOMAIN-SUFFIX,bcebos.com,DIRECT`,

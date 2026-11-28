@@ -1,0 +1,61 @@
+# AirportManager Official US-Only TV & Streaming Ruleset
+# Strictly routed to US nodes (Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / Discovery+ / Crunchyroll / Google Voice / TikTok)
+payload:
+  # Samsung TV Plus (US FAST TV)
+  - DOMAIN-SUFFIX,samsungcloud.tv
+  - DOMAIN-SUFFIX,samsungnewsapi.picks.my
+  - DOMAIN-SUFFIX,internetat.tv
+  - DOMAIN-SUFFIX,samsungcloudsolution.com
+  - DOMAIN-SUFFIX,samsungcloudsolution.net
+  - DOMAIN-SUFFIX,samsungqbe.com
+  - DOMAIN-SUFFIX,samsungads.com
+  - DOMAIN-KEYWORD,samsungtvplus
+  # Roku / The Roku Channel
+  - DOMAIN-SUFFIX,roku.com
+  - DOMAIN-SUFFIX,rokucdn.com
+  - DOMAIN-KEYWORD,therokuchannel
+  # Sling TV
+  - DOMAIN-SUFFIX,sling.com
+  - DOMAIN-SUFFIX,slingtv.com
+  - DOMAIN-KEYWORD,slingtv
+  # Xumo / Xumo Play
+  - DOMAIN-SUFFIX,xumo.com
+  - DOMAIN-SUFFIX,xumotv.com
+  # Pluto TV & Tubi
+  - DOMAIN-SUFFIX,pluto.tv
+  - DOMAIN-SUFFIX,tubitv.com
+  - DOMAIN-SUFFIX,tubi.io
+  # US Live TV & Major US Streaming
+  - DOMAIN-SUFFIX,tv.youtube.com
+  - DOMAIN-SUFFIX,fubo.tv
+  - DOMAIN-SUFFIX,philo.com
+  - DOMAIN-SUFFIX,hulu.com
+  - DOMAIN-SUFFIX,huluim.com
+  - DOMAIN-SUFFIX,hulustream.com
+  - DOMAIN-SUFFIX,peacocktv.com
+  - DOMAIN-SUFFIX,paramountplus.com
+  - DOMAIN-SUFFIX,cbs.com
+  - DOMAIN-SUFFIX,cbsi.com
+  - DOMAIN-SUFFIX,cbsivideo.com
+  - DOMAIN-SUFFIX,hbo.com
+  - DOMAIN-SUFFIX,hbomax.com
+  - DOMAIN-SUFFIX,max.com
+  - DOMAIN-SUFFIX,espn.com
+  - DOMAIN-SUFFIX,espn.net
+  - DOMAIN-SUFFIX,espncdn.com
+  - DOMAIN-SUFFIX,discoveryplus.com
+  - DOMAIN-SUFFIX,cwtv.com
+  - DOMAIN-SUFFIX,pbs.org
+  - DOMAIN-SUFFIX,nbc.com
+  - DOMAIN-SUFFIX,nbcuni.com
+  - DOMAIN-SUFFIX,fox.com
+  - DOMAIN-SUFFIX,crunchyroll.com
+  - DOMAIN-SUFFIX,vrv.co
+  - DOMAIN-SUFFIX,pandora.com
+  - DOMAIN-SUFFIX,siriusxm.com
+  - DOMAIN-SUFFIX,voice.google.com
+  # TikTok (blocked in HK, routed via US to prevent black screen & protect AI VIP quota)
+  - DOMAIN-SUFFIX,tiktok.com
+  - DOMAIN-SUFFIX,tiktokcdn.com
+  - DOMAIN-SUFFIX,tiktokv.com
+  - DOMAIN-SUFFIX,musical.ly

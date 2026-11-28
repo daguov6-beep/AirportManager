@@ -1,4 +1,4 @@
-# AirportManager Official High-Traffic Download Ruleset
+# AirportManager Official High-Traffic Download Ruleset (Models / Dev Packages / Game Platforms)
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
   - DOMAIN-SUFFIX,objects.githubusercontent.com
@@ -11,8 +11,20 @@ payload:
   - DOMAIN-SUFFIX,civitai.com
   - DOMAIN-SUFFIX,registry-1.docker.io
   - DOMAIN-SUFFIX,production.cloudflare.docker.com
+  - DOMAIN-SUFFIX,ghcr.io
   - DOMAIN-SUFFIX,files.pythonhosted.org
   - DOMAIN-SUFFIX,registry.npmjs.org
+  - DOMAIN-SUFFIX,conda.anaconda.org
+  - DOMAIN-SUFFIX,repo.anaconda.com
+  - DOMAIN-SUFFIX,formulae.brew.sh
   - DOMAIN-SUFFIX,drive.usercontent.google.com
   - DOMAIN-SUFFIX,mega.nz
+  # Game Downloads (protect VIP/AI airport quota)
   - DOMAIN-SUFFIX,steamcontent.com
+  - DOMAIN-SUFFIX,epicgames.com
+  - DOMAIN-SUFFIX,unrealengine.com
+  - DOMAIN-SUFFIX,dl.playstation.net
+  - DOMAIN-SUFFIX,playstation.net
+  - DOMAIN-SUFFIX,assets1.xboxlive.com
+  - DOMAIN-SUFFIX,xboxlive.com
+  - DOMAIN-SUFFIX,nintendo.net

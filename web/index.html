@@ -113,8 +113,9 @@
         <button type="button" id="btnBuildDynamic" class="btn btn-green" title="基于 Clash/Mihomo 原生 proxy-providers + rule-providers：导入手机/电脑一次后，保持不断流且每小时自动更新原机场节点、每天自动更新规则，无需电脑也无需 Worker，彻底告别网页跨域报错！">🔄 生成「动态自更新 .yaml」（推荐 · 手机导入一次永久自动更新节点与规则 · 0跨域）</button>
         <button type="button" id="btnBuildLocal" class="btn btn-blue" title="将当前节点直接打包进静态 YAML 文件，适合 Shadowrocket(小火箭) 或手动粘贴节点/上传 YAML 文件">📦 生成「静态兼容 .yaml」（小火箭 / 上传文件适用）</button>
       </div>
-      <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;line-height:1.5;">
-        💡 <b>动态自更新模式</b>（推荐 FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash）：采用 <code>proxy-providers</code> + <code>fallback</code> 粘性防断流，后台更新节点与规则时<b>保持当前连接不断开</b>，即使某家机场临时抽风也会继续使用本地缓存节点兜底！
+      <div style="font-size:0.78rem;color:#cbd5e1;margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
+        <div><b>🔄 不断流自动更新说明</b>：选 <b>「动态自更新 .yaml」</b>（推荐 FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash），导入一次后手机/电脑会通过原生 <code>proxy-providers</code> + <code>rule-providers</code> <b>保持当前连接不断开</b>，每小时后台自动同步原机场最新节点、每天自动同步最新分流规则（机场临时抽风也会自动用本地缓存节点兜底）；<b>小火箭 (Shadowrocket)</b> 请选右侧「静态兼容 .yaml」或下方 Worker 在线链接。</div>
+        <div style="margin-top:4px;color:#94a3b8;">🇺🇸 内置 <b>美区电视/流媒体专线</b>（自动锁美区节点：Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / TikTok 避港防黑屏）、<b>谷歌学术洁净池</b>、<b>国内网盘防烧流量直连</b> 与 <b>4 大机场角色分层</b>。</div>
       </div>
       <div id="statusMsg" style="font-size:0.83rem;margin-top:8px;color:#4ade80;"></div>
     </section>
@@ -388,6 +389,7 @@
       const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
       const mediaGroupName = '🎬 视频流媒体大带宽';
+      const usMediaGroupName = '🇺🇸 美区电视/流媒体';
       const mediaSortedNames = [...activePool]
         .sort((a, b) => {
           const sa = roleSceneBonus(a.role, a.priority, 'media') + (ASIA_MEDIA_REGEX.test(a.rawName) ? 18 : 0) + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
@@ -395,9 +397,20 @@
           return sb - sa || a.orderIdx - b.orderIdx;
         })
         .map((n) => n.uniqName);
+      let usPool = activePool.filter((n) => REGION_MAP.US.regex.test(n.rawName));
+      if (!usPool.length) usPool = valid.filter((n) => REGION_MAP.US.regex.test(n.rawName));
+      if (!usPool.length) usPool = activePool.filter((n) => !aiBlockedRegex.test(n.rawName));
+      if (!usPool.length) usPool = activePool;
+      const usMediaSortedNames = [...usPool]
+        .sort((a, b) => {
+          const sa = roleSceneBonus(a.role, a.priority, 'media') + (MEDIA_HIGH_BW_REGEX.test(a.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(a.rawName) ? 22 : 0);
+          const sb = roleSceneBonus(b.role, b.priority, 'media') + (MEDIA_HIGH_BW_REGEX.test(b.rawName) ? 26 : 0) - (MEDIA_SLOW_PENALTY_REGEX.test(b.rawName) ? 22 : 0);
+          return sb - sa || a.orderIdx - b.orderIdx;
+        })
+        .map((n) => n.uniqName);
 
       const groups = [
-        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}\n      - ${JSON.stringify(mediaGroupName)}`,
+        `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}\n      - ${JSON.stringify(mediaGroupName)}\n      - ${JSON.stringify(usMediaGroupName)}`,
         ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
         ...dailyOrder.filter((g) => g !== BACKUP_GROUP).map((g) => `      - ${JSON.stringify(g)}`),
         ...perSource.map((sg) => `      - ${JSON.stringify(sg.name)}`),
@@ -405,6 +418,7 @@
         buildAuto(autoLabel, dailyOrder.length ? dailyOrder : allNames, false, 60),
         buildAuto(aiGroupName, (opts.aiIsolation || aiVipNodes.length) ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
         buildAuto(mediaGroupName, mediaSortedNames, true, 60),
+        buildAuto(usMediaGroupName, usMediaSortedNames, true, 60),
         ...(opts.dlSplit ? [buildAuto('⬇️ 大文件下载专用', effDl, true, 90)] : []),
         ...(hasBackupSplit ? [buildAuto(BACKUP_GROUP, backupNodes.map((n) => n.uniqName), true, 90)] : []),
         ...rgs.map((rg) => buildAuto(rg.name, rg.proxies, true, 60)),
@@ -413,6 +427,12 @@
 
       const rp = [
         `rule-providers:`,
+        `  am_us_streaming:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
+        `    path: ./ruleset/am_us_streaming.yaml`,
+        `    interval: 86400`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
@@ -502,12 +522,23 @@
         ] : []),
       ].join('\n') + '\n';
       const rules = [
+        `  - RULE-SET,am_us_streaming,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,samsungcloud.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,internetat.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,roku.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,sling.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,xumo.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,pluto.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tubitv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktok.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktokcdn.com,${usMediaGroupName}`,
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
         `  - RULE-SET,ai_openai,${aiGroupName}`,
         `  - RULE-SET,ai_claude,${aiGroupName}`,
         `  - RULE-SET,ai_gemini,${aiGroupName}`,
         `  - RULE-SET,ai_copilot,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,scholar.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
@@ -709,6 +740,7 @@
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
       const aiPrimarySub = '🤖 AI主力池';
       const mediaGroupName = '🎬 视频流媒体大带宽';
+      const usMediaGroupName = '🇺🇸 美区电视/流媒体';
       const BACKUP_GROUP = '🔋 不限时备用兜底池';
       const BACKUP_AI_GROUP = '🔋 备用池·AI非港兜底';
 
@@ -721,6 +753,7 @@
           `    proxies:`,
           `      - ${JSON.stringify(autoLabel)}`,
           `      - ${JSON.stringify(mediaGroupName)}`,
+          `      - ${JSON.stringify(usMediaGroupName)}`,
           ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
           ...rgs.map((r) => `      - ${JSON.stringify(r.name)}`),
           ...providers.map((p) => `      - ${JSON.stringify(p.groupName)}`),
@@ -737,6 +770,7 @@
               buildProviderGroup(aiGroupName, aiKeys, { exclude: opts.aiIsolation ? aiExcludeFilter : '', lazy: true, interval: 300 }),
             ]),
         buildProviderGroup(mediaGroupName, mediaKeys, { lazy: true, interval: 300 }),
+        buildProviderGroup(usMediaGroupName, mediaKeys, { filter: regionFilters.US, lazy: true, interval: 300 }),
         ...(opts.dlSplit ? [buildProviderGroup('⬇️ 大文件下载专用', dlKeys, { lazy: true, interval: 300 })] : []),
         ...(hasBackupSplit ? [buildProviderGroup(BACKUP_GROUP, backupKeys, { lazy: true, interval: 300 })] : []),
         ...rgs.map((r) => buildProviderGroup(r.name, activeKeys, { filter: r.filter, lazy: true, interval: 300 })),
@@ -745,6 +779,12 @@
 
       const rp = [
         `rule-providers:`,
+        `  am_us_streaming:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
+        `    path: ./ruleset/am_us_streaming.yaml`,
+        `    interval: 86400`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
@@ -835,12 +875,23 @@
       ].join('\n');
 
       const rules = [
+        `  - RULE-SET,am_us_streaming,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,samsungcloud.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,internetat.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,roku.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,sling.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,xumo.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,pluto.tv,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tubitv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktok.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,tiktokcdn.com,${usMediaGroupName}`,
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
         `  - RULE-SET,ai_openai,${aiGroupName}`,
         `  - RULE-SET,ai_claude,${aiGroupName}`,
         `  - RULE-SET,ai_gemini,${aiGroupName}`,
         `  - RULE-SET,ai_copilot,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,scholar.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,openai.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,chatgpt.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,anthropic.com,${aiGroupName}`,
