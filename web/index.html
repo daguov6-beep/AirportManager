@@ -28,96 +28,91 @@
     .cmp { width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:8px; }
     .cmp th, .cmp td { border:1px solid var(--border); padding:7px 10px; text-align:left; }
     .cmp th { background:#0f172a; color:#7dd3fc; }
+    .sell-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:10px; margin-top:12px; }
+    .sell-item { background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); border-radius:11px; padding:10px 12px; font-size:0.8rem; color:#cbd5e1; }
+    .sell-item strong { display:block; color:#7dd3fc; font-size:0.86rem; margin-bottom:3px; }
+    .sub-rows { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+    .sub-row { display:grid; grid-template-columns:auto 110px 1fr 165px auto; gap:8px; align-items:center; background:rgba(15,23,42,0.78); border:1px solid rgba(56,189,248,0.35); border-radius:11px; padding:10px; }
+    @media (max-width:720px) { .sub-row { grid-template-columns:auto 1fr auto; } .sub-row .col-url { grid-column:1 / -1; } .sub-row .col-role { grid-column:1 / -1; } }
+    .prio-tag { background:rgba(56,189,248,0.18); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); border-radius:7px; padding:4px 8px; font-weight:800; font-size:0.78rem; white-space:nowrap; }
+    .row-acts { display:flex; gap:4px; }
+    .icon-btn { background:#334155; color:var(--text); border:none; border-radius:7px; padding:6px 8px; font-size:0.8rem; cursor:pointer; font-weight:700; }
+    .icon-btn:hover { background:#475569; }
+    .icon-btn.del { background:rgba(244,63,94,0.22); color:#fda4af; }
+    dialog { width:min(580px, calc(100vw - 24px)); max-height:88vh; overflow-y:auto; background:#0f172a; color:var(--text); border:1px solid rgba(56,189,248,0.45); border-radius:16px; padding:18px 20px; box-shadow:0 24px 60px rgba(0,0,0,0.65); }
+    dialog::backdrop { background:rgba(2,6,23,0.76); backdrop-filter:blur(4px); }
+    .dlg-title { margin:0 0 10px; font-size:1.12rem; color:var(--blue); }
+    .opt-list { display:flex; flex-direction:column; gap:9px; margin:10px 0 12px; }
+    .opt-card { background:rgba(30,41,59,0.75); border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
+    .step-box { background:rgba(30,41,59,0.8); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.84rem; color:#cbd5e1; margin-top:8px; }
+    .step-box strong { color:#4ade80; }
   </style>
 </head>
 <body>
   <main class="wrap">
+    <!-- 顶部核心卖点区 -->
     <section class="card">
       <h1>🛡️ AirportManager 在线网页版 <span class="badge">纯浏览器本地运算 · 零服务器后门</span></h1>
-      <div style="font-size:0.85rem;color:#cbd5e1;">
-        手机（苹果/安卓）和电脑免安装即用！<b>默认保留并优先使用香港等亚太极速节点</b>，内置 <b>🎬 视频流媒体大带宽通道（YouTube/Netflix/TikTok 自动优选专线/BGP 大带宽）</b>、防断流模式、三网筛选与可选 AI 洁净池分流。
+      <div style="font-size:0.86rem;color:#cbd5e1;">
+        把多家机场合成一份<b>不断流、不锁区、省流量</b>的通用配置！手机（苹果/安卓）与电脑免安装即用，所有链接仅在你的浏览器本地处理，绝不上传。
       </div>
-      <table class="cmp">
-        <thead>
-          <tr><th>功能对比</th><th>🌐 在线网页版（当前页面）</th><th>💿 Windows .exe 软件版</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><b>节点卡死断网 → 自动换稳节点</b></td><td style="color:#4ade80;"><b>✅ 支持</b>（写入客户端底层 fallback 引擎，60s 自动防断流）</td><td style="color:#4ade80;"><b>✅ 支持 + 本地实时测速看门狗</b></td></tr>
-          <tr><td><b>地区优先级 / 三网筛选 / 去假节点 / AI 可选隔离</b></td><td style="color:#4ade80;"><b>✅ 全部自由可选</b></td><td style="color:#4ade80;"><b>✅ 全部支持 + 指定软件进程分流</b></td></tr>
-          <tr><td><b>存机场账密 → 官网换域名/重置时自动重登换链</b></td><td style="color:var(--amber);">⚠️ 为保证零后门不存账密，仅转换订阅/节点</td><td style="color:#4ade80;"><b>✅ 本地 AES-256 保险箱全自动登录换链</b></td></tr>
-        </tbody>
-      </table>
-      <div class="btns" style="margin-top:10px;">
-        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载 Windows .exe 完整软件版</a>
+      <div class="sell-grid">
+        <div class="sell-item">
+          <strong>🔄 导入一次 · 不断流自动更新</strong>
+          动态模式下保持当前连接不断开，每小时后台自动同步原机场最新节点、每天同步最新规则，0 跨域报错。
+        </div>
+        <div class="sell-item">
+          <strong>🤖 AI 洁净池 · 专治 Retry</strong>
+          ChatGPT / Claude / Gemini / Antigravity / 谷歌学术自动避开香港锁区与脏 IP，日常网页照跑香港极速。
+        </div>
+        <div class="sell-item">
+          <strong>🇺🇸 美区电视 & TikTok 避港</strong>
+          内置美区专线（Samsung TV Plus / Roku / Sling / Xumo / Hulu / TikTok 防黑屏）与亚太 4K 视频大带宽。
+        </div>
+        <div class="sell-item">
+          <strong>🔋 4 大角色 · 不限时 0 消耗</strong>
+          一键给机场分角色：不限时备用平时 0 消耗兜底，大文件/游戏走低倍率，国内 App 与网盘强制直连。
+        </div>
+      </div>
+      <div class="btns" style="margin-top:12px;">
+        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载 Windows .exe 完整桌面版（支持自动重登换链）</a>
         <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub 开源主页</a>
       </div>
     </section>
 
-    <section class="card">
-      <h2>第 1 步：导入你原来的节点或订阅（手机/电脑本地处理，绝不上传）</h2>
-      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
-        支持直接粘贴：① <b>机场订阅链接 (https://...)</b>、② <b>节点分享链接</b>（<code>hy2://</code> <code>vless://</code> <code>trojan://</code> <code>vmess://</code> <code>ss://</code> 或 Base64 串）、③ <b>Clash YAML 文本</b>，或直接点下方按钮上传原 <code>.yaml</code> 配置文件（可多选合并）：
+    <!-- 主操作区：一行一行醒目导入订阅链接 -->
+    <section class="card" style="border-color:rgba(56,189,248,0.45);">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <h2 style="margin:0;color:#7dd3fc;">📥 第 1 步：导入机场订阅链接（一行一个，顺序即 P1→P4 优先级）</h2>
+        <button type="button" id="btnAddRow" class="btn btn-blue" style="padding:7px 12px;font-size:0.82rem;">➕ 再加一条机场订阅</button>
       </div>
-      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <label class="btn btn-gray" style="padding:7px 12px;font-size:0.82rem;">
-          📂 上传原机场 .yaml / .txt 文件（可多选）
-          <input type="file" id="fileInput" multiple accept=".yaml,.yml,.txt,.conf" hidden />
-        </label>
-        <span id="fileHint" style="font-size:0.8rem;color:#4ade80;"></span>
-      </div>
-      <textarea id="rawInput" rows="5" placeholder="在此粘贴机场订阅链接（每行一条，顺序即 P1→P4 优先级），或直接粘贴节点链接 / Base64 / Clash YAML 内容...&#10;💡 进阶：链接后可加空格与角色标签，如：https://... #ai（💎AI专享）、#monthly（📅月付主力）、#dl（⬇️便宜大碗）、#backup（🔋不限时备用0消耗）"></textarea>
-
-      <h2 style="margin-top:14px;">第 2 步：按需选择你的策略（默认不隔离香港，港澳台极速优先！）</h2>
-      <div class="row3">
-        <div>
-          <label for="stability" style="font-size:0.8rem;color:var(--muted);">自动换节点模式：</label>
-          <select id="stability">
-            <option value="sticky">🧊 纯粘性·仅断线才换 (推荐·不重连)</option>
-            <option value="balanced">⚖️ 均衡测速·自动选低延迟</option>
-          </select>
-        </div>
-        <div>
-          <label for="preset" style="font-size:0.8rem;color:var(--muted);">主力地区优先顺序：</label>
-          <select id="preset">
-            <option value="asia_fast">⚡ 港澳台新日极速优先 (默认推荐)</option>
-            <option value="streaming">🎬 新台日港流媒体优先</option>
-            <option value="ai_first">🤖 美新日欧美优先</option>
-          </select>
-        </div>
-        <div>
-          <label for="isp" style="font-size:0.8rem;color:var(--muted);">运营商线路筛选：</label>
-          <select id="isp">
-            <option value="all">🌐 全部线路</option>
-            <option value="tri_net">⚡ 仅三网通用 (剔除单网绕路)</option>
-            <option value="ct">🔵 中国电信 (CT)</option>
-            <option value="cu">🟠 中国联通 (CU)</option>
-            <option value="cm">🟢 中国移动 (CM)</option>
-          </select>
-        </div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+        把你的机场订阅链接一条条贴进下方输入框（支持一次粘贴多行，会自动拆成多行）；右侧可顺手选每家机场的用途角色：
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-        <label class="chk"><input type="checkbox" id="filterAds" checked /> 🧹 自动过滤「剩余流量 / 套餐到期 / 官网网址」等假节点</label>
-        <label class="chk"><input type="checkbox" id="dlSplit" checked /> ⬇️ 开启大文件下载专用通道（HuggingFace / Steam 自动优选 0.1x~0.5x 低倍率节点）</label>
-        <label class="chk"><input type="checkbox" id="aiIso" /> 🤖 仅访问 ChatGPT / Claude / Gemini 时避开香港等锁区（<b>默认不勾选</b>；勾选后日常网页依然照跑香港高速节点！）</label>
-        <div id="aiWordsWrap" hidden style="padding-left:24px;">
-          <input type="text" id="aiWords" value="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" placeholder="AI 需避开的地区词（逗号分隔，可自由增删）" />
-        </div>
-        <label class="chk"><input type="checkbox" id="adReject" /> 🛡️ 开启代理层去广告（接入开源 AWAvenue 秋风广告规则）</label>
-        <div>
-          <input type="text" id="excludeWords" placeholder="可选：自定义全局屏蔽节点词（例如：高倍率,实验,游戏专用 —— 不需要留空即可）" />
-        </div>
-      </div>
+      <div id="subRows" class="sub-rows"></div>
 
+      <details style="margin-top:12px;background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+        <summary style="cursor:pointer;font-size:0.84rem;color:#94a3b8;font-weight:600;">📂 或者：上传本地原机场 .yaml 文件 / 粘贴节点文本（可选进阶） ▾</summary>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <label class="btn btn-gray" style="padding:7px 12px;font-size:0.82rem;">
+            📂 选择本地 .yaml / .txt 文件（可多选）
+            <input type="file" id="fileInput" multiple accept=".yaml,.yml,.txt,.conf" hidden />
+          </label>
+          <span id="fileHint" style="font-size:0.8rem;color:#4ade80;"></span>
+        </div>
+        <textarea id="rawInput" rows="3" style="margin-top:8px;" placeholder="如需手动粘贴节点链接（hy2:// vless:// trojan:// vmess:// ss:// / Base64 / Clash YAML），可贴在这里..."></textarea>
+      </details>
+
+      <h2 style="margin-top:16px;">🚀 第 2 步：点击下方按钮，确认分流选项并导出配置</h2>
       <div class="btns">
-        <button type="button" id="btnBuildDynamic" class="btn btn-green" title="基于 Clash/Mihomo 原生 proxy-providers + rule-providers：导入手机/电脑一次后，保持不断流且每小时自动更新原机场节点、每天自动更新规则，无需电脑也无需 Worker，彻底告别网页跨域报错！">🔄 生成「动态自更新 .yaml」（推荐 · 手机导入一次永久自动更新节点与规则 · 0跨域）</button>
-        <button type="button" id="btnBuildLocal" class="btn btn-blue" title="将当前节点直接打包进静态 YAML 文件，适合 Shadowrocket(小火箭) 或手动粘贴节点/上传 YAML 文件">📦 生成「静态兼容 .yaml」（小火箭 / 上传文件适用）</button>
+        <button type="button" id="btnBuildDynamic" class="btn btn-green" style="flex:1;min-width:240px;padding:12px 16px;font-size:0.94rem;">🔄 导出「动态自更新 .yaml」（推荐 · 不断流自动更新）</button>
+        <button type="button" id="btnBuildLocal" class="btn btn-blue" style="padding:12px 16px;">📦 导出「静态兼容 .yaml」（小火箭 / 本地文件用）</button>
       </div>
-      <div style="font-size:0.78rem;color:#cbd5e1;margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
-        <div><b>🔄 不断流自动更新说明</b>：选 <b>「动态自更新 .yaml」</b>（推荐 FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash），导入一次后手机/电脑会通过原生 <code>proxy-providers</code> + <code>rule-providers</code> <b>保持当前连接不断开</b>，每小时后台自动同步原机场最新节点、每天自动同步最新分流规则（机场临时抽风也会自动用本地缓存节点兜底）；<b>小火箭 (Shadowrocket)</b> 请选右侧「静态兼容 .yaml」或下方 Worker 在线链接。</div>
-        <div style="margin-top:4px;color:#94a3b8;">🇺🇸 内置 <b>美区电视/流媒体专线</b>（自动锁美区节点：Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / TikTok 避港防黑屏）、<b>谷歌学术洁净池</b>、<b>国内网盘防烧流量直连</b> 与 <b>4 大机场角色分层</b>。</div>
+      <div style="font-size:0.78rem;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
+        <div><b>💡 选哪个？</b> <b>FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash</b> 强烈建议选绿色 <b>「动态自更新 .yaml」</b>（0 跨域、导入一次后不断流自动更新节点与规则）；<b>Shadowrocket（小火箭）</b> 或上传本地文件请选蓝色 <b>「静态兼容 .yaml」</b>。</div>
       </div>
-      <div id="statusMsg" style="font-size:0.83rem;margin-top:8px;color:#4ade80;"></div>
+      <div id="statusMsg" style="font-size:0.84rem;margin-top:8px;color:#4ade80;"></div>
     </section>
 
     <section class="card">
@@ -140,6 +135,97 @@
       </div>
     </section>
   </main>
+
+  <!-- 弹窗 1：导出前确认分流与过滤选项 -->
+  <dialog id="exportConfirmDialog" aria-labelledby="confirmDlgTitle">
+    <h2 id="confirmDlgTitle" class="dlg-title">⚙️ 导出前确认分流与过滤选项</h2>
+    <div id="confirmDlgSub" style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">确认无误后点击底部绿色按钮即可生成并下载配置文件（默认已是最佳推荐组合）：</div>
+
+    <div class="opt-list">
+      <div class="opt-card">
+        <label class="chk"><input type="checkbox" id="filterAds" checked /> <b>🧹 自动过滤广告 / 剩余流量 / 官网网址假节点</b>（防假节点骗过测速）</label>
+      </div>
+      <div class="opt-card">
+        <label class="chk"><input type="checkbox" id="aiIso" checked /> <b>🤖 开启 AI 洁净池 & 港澳隔离</b>（ChatGPT / Claude / Gemini / Antigravity / 谷歌学术避开香港，日常网页照跑香港高速）</label>
+        <div id="aiWordsWrap" style="padding-left:24px;margin-top:6px;">
+          <input type="text" id="aiWords" value="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" placeholder="AI 需避开的地区词（逗号分隔）" />
+        </div>
+      </div>
+      <div class="opt-card">
+        <label class="chk"><input type="checkbox" id="dlSplit" checked /> <b>⬇️ 开启大文件 & 游戏下载省流通道</b>（HuggingFace / Steam / Epic / Docker 优先低倍率；国内网盘强制直连）</label>
+      </div>
+      <div class="opt-card">
+        <label class="chk"><input type="checkbox" id="adReject" /> <b>🛡️ 开启代理层网页去广告（AWAvenue 秋风规则）</b>（默认关，防极少数网站误杀，美区电视已放行）</label>
+      </div>
+    </div>
+
+    <div class="row3">
+      <div>
+        <label for="stability" style="font-size:0.78rem;color:var(--muted);">自动换节点模式：</label>
+        <select id="stability">
+          <option value="sticky">🧊 纯粘性·仅断线才换 (不断流推荐)</option>
+          <option value="balanced">⚖️ 均衡测速·自动选低延迟</option>
+        </select>
+      </div>
+      <div>
+        <label for="preset" style="font-size:0.78rem;color:var(--muted);">日常地区优先顺序：</label>
+        <select id="preset">
+          <option value="asia_fast">⚡ 港澳台新日极速优先 (推荐)</option>
+          <option value="streaming">🎬 新台日港流媒体优先</option>
+          <option value="ai_first">🤖 美日新欧美优先</option>
+        </select>
+      </div>
+      <div>
+        <label for="isp" style="font-size:0.78rem;color:var(--muted);">运营商线路筛选：</label>
+        <select id="isp">
+          <option value="all">🌐 全部线路</option>
+          <option value="tri_net">⚡ 仅三网通用</option>
+          <option value="ct">🔵 中国电信 (CT)</option>
+          <option value="cu">🟠 中国联通 (CU)</option>
+          <option value="cm">🟢 中国移动 (CM)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <input type="text" id="excludeWords" placeholder="可选：自定义全局屏蔽节点词（如：高倍率,实验 —— 不需要留空即可）" />
+    </div>
+
+    <div class="btns" style="justify-content:flex-end;margin-top:16px;">
+      <button type="button" id="btnCancelExport" class="btn btn-gray">取消</button>
+      <button type="button" id="btnConfirmExport" class="btn btn-green">✅ 确认选项并立即下载 .yaml</button>
+    </div>
+  </dialog>
+
+  <!-- 弹窗 2：下载成功 & 手机/电脑导入指引 -->
+  <dialog id="importGuideDialog" aria-labelledby="guideDlgTitle">
+    <h2 id="guideDlgTitle" class="dlg-title" style="color:#4ade80;">🎉 配置文件已开始下载！接下来怎么导入？</h2>
+    <div id="guideFileSummary" style="font-size:0.86rem;color:#e2e8f0;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);border-radius:10px;padding:10px 12px;"></div>
+
+    <div class="step-box">
+      <div><strong>📱 手机端导入（FlClash / Karing / ClashBox / Bettbox / ClashMi / Stash）</strong></div>
+      <div style="margin-top:4px;">1. 打开你的代理软件，进入 <b>「配置 / Profiles」</b> 页面；</div>
+      <div>2. 点右上角 <b>「➕ 添加」</b> → 选择 <b>「📁 从本地文件导入 / File」</b>；</div>
+      <div>3. 在手机「下载 / Download」文件夹里选中刚下载的 <code>.yaml</code> 文件，点选启用即可！</div>
+    </div>
+
+    <div class="step-box">
+      <div><strong>💻 电脑端导入（FlClash / Clash Verge Rev / Mihomo Party）</strong></div>
+      <div style="margin-top:4px;">直接把下载好的 <code>.yaml</code> 文件<b>拖进代理软件窗口</b>（或点「配置 → 导入本地文件」），选中启用即可！</div>
+    </div>
+
+    <div class="step-box">
+      <div><strong>🚀 Shadowrocket（小火箭）用户</strong></div>
+      <div style="margin-top:4px;">在 iPhone「文件」App 找到刚下载的静态 <code>.yaml</code> → 点左下角分享 → 选 <b>「用 Shadowrocket 打开」</b>（或在页面底部用免费 Worker 生成在线链接一键导入）。</div>
+    </div>
+
+    <div id="guideDynamicNote" style="font-size:0.8rem;color:#7dd3fc;margin-top:10px;"></div>
+
+    <div class="btns" style="justify-content:space-between;margin-top:14px;">
+      <button type="button" id="btnRedownload" class="btn btn-blue">⬇️ 没弹出下载？点此再下一次</button>
+      <button type="button" id="btnCloseGuide" class="btn btn-green">我知道了</button>
+    </div>
+  </dialog>
 
   <script type="module">
     const INFO_NODE_REGEX = /剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉\s*\d+\s*条|过期|耗尽|流量不足|\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|xyz|top|icu|cc|me|io|vip|shop|club|online|site|cyou|work|lat|sbs)\b/i;
@@ -655,7 +741,7 @@
 
       const providers = entries.map((e, idx) => {
         const key = `ap_${idx + 1}`;
-        const label = `机场${idx + 1}`;
+        const label = (e.label || '').trim() || `机场${idx + 1}`;
         const role = e.role || 'monthly_main';
         const priority = idx + 1;
         return { key, label, role, priority, url: e.url, groupName: `📦 [P${priority}·${roleIcons[role] || '📅'}] ${label}` };
@@ -932,37 +1018,112 @@
       return `# AirportManager v2.1.0 动态自更新订阅 (proxy-providers + rule-providers)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
-    document.getElementById('btnBuildDynamic').addEventListener('click', () => {
-      const statusEl = document.getElementById('statusMsg');
-      try {
-        const raw = document.getElementById('rawInput').value.trim();
-        const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-        const entries = lines.map(parseLineRoleTag).filter(Boolean);
-        if (!entries.length) {
-          throw new Error('动态自更新模式需要在上方输入框粘贴至少一条以 http:// 或 https:// 开头的原机场订阅链接（每行一条，支持加 #ai / #monthly / #dl / #backup）！如果你是上传本地 .yaml 文件，请点右侧「生成静态兼容 .yaml」。');
-        }
-        const yaml = compileDynamicProviderYaml(entries, {
-          stability: document.getElementById('stability').value,
-          preset: document.getElementById('preset').value,
-          aiIsolation: document.getElementById('aiIso').checked,
-          aiBlockedStr: document.getElementById('aiWords').value.trim(),
-          dlSplit: document.getElementById('dlSplit').checked,
-          filterAds: document.getElementById('filterAds').checked,
-          adReject: document.getElementById('adReject').checked,
-          excludeStr: document.getElementById('excludeWords').value.trim(),
+    // ==================== 一行一行机场导入列表管理 ====================
+    const subRowsEl = document.getElementById('subRows');
+    let subRowsData = [{ label: '机场1', url: '', role: 'monthly_main' }];
+
+    function renderSubRows() {
+      subRowsEl.innerHTML = '';
+      subRowsData.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sub-row';
+        row.innerHTML = `
+          <span class="prio-tag" title="第 ${idx + 1} 优先级">P${idx + 1}</span>
+          <input type="text" class="col-name" data-k="label" value="${item.label.replace(/"/g, '&quot;')}" placeholder="名称(如机场${idx + 1})" />
+          <input type="url" class="col-url" data-k="url" value="${item.url.replace(/"/g, '&quot;')}" placeholder="🔗 粘贴导入链接 (https://...)，支持一次贴多行自动拆分" />
+          <select class="col-role" data-k="role" title="该机场的流量分配角色">
+            <option value="monthly_main" ${item.role === 'monthly_main' ? 'selected' : ''}>📅 月付主力·优先耗</option>
+            <option value="ai_vip" ${item.role === 'ai_vip' ? 'selected' : ''}>💎 AI专享·精品省用</option>
+            <option value="bulk_download" ${item.role === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗·下载/视频</option>
+            <option value="backup_never_expire" ${item.role === 'backup_never_expire' ? 'selected' : ''}>🔋 不限时备用·0消耗</option>
+          </select>
+          <div class="row-acts">
+            <button type="button" class="icon-btn" data-act="up" title="上移优先级">↑</button>
+            <button type="button" class="icon-btn" data-act="down" title="下移优先级">↓</button>
+            <button type="button" class="icon-btn del" data-act="del" title="删除此行">✕</button>
+          </div>
+        `;
+        row.querySelector('[data-k="label"]').addEventListener('input', (e) => { subRowsData[idx].label = e.target.value; });
+        const urlInput = row.querySelector('[data-k="url"]');
+        urlInput.addEventListener('input', (e) => { subRowsData[idx].url = e.target.value.trim(); });
+        urlInput.addEventListener('paste', (e) => {
+          const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+          const lines = text.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
+          if (lines.length > 1) {
+            e.preventDefault();
+            const parsed = lines.map((l, i) => {
+              const p = parseLineRoleTag(l);
+              return { label: `机场${idx + i + 1}`, url: p ? p.url : l, role: p ? p.role : 'monthly_main' };
+            });
+            subRowsData.splice(idx, 1, ...parsed);
+            renderSubRows();
+          }
         });
-        const blob = new Blob([yaml], { type: 'text/yaml;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'AirportManager-动态自更新.yaml';
-        a.click();
-        statusEl.style.color = '#4ade80';
-        statusEl.textContent = `✅ 生成成功！已封装 ${entries.length} 家机场为动态自更新配置「AirportManager-动态自更新.yaml」（0跨域、不断流每小时自动更新节点 + 每天自动更新规则），直接用 FlClash / Karing / ClashBox / Verge 选「文件」导入即可！`;
-      } catch (err) {
-        statusEl.style.color = '#fb7185';
-        statusEl.textContent = '⚠️ ' + err.message;
-      }
+        row.querySelector('[data-k="role"]').addEventListener('change', (e) => { subRowsData[idx].role = e.target.value; });
+        row.querySelector('[data-act="up"]').addEventListener('click', () => {
+          if (idx > 0) { [subRowsData[idx - 1], subRowsData[idx]] = [subRowsData[idx], subRowsData[idx - 1]]; renderSubRows(); }
+        });
+        row.querySelector('[data-act="down"]').addEventListener('click', () => {
+          if (idx < subRowsData.length - 1) { [subRowsData[idx + 1], subRowsData[idx]] = [subRowsData[idx], subRowsData[idx + 1]]; renderSubRows(); }
+        });
+        row.querySelector('[data-act="del"]').addEventListener('click', () => {
+          if (subRowsData.length <= 1) { subRowsData[0] = { label: '机场1', url: '', role: 'monthly_main' }; }
+          else { subRowsData.splice(idx, 1); }
+          renderSubRows();
+        });
+        subRowsEl.appendChild(row);
+      });
+    }
+    renderSubRows();
+
+    document.getElementById('btnAddRow').addEventListener('click', () => {
+      subRowsData.push({ label: `机场${subRowsData.length + 1}`, url: '', role: 'monthly_main' });
+      renderSubRows();
     });
+
+    function getValidRowEntries() {
+      const entries = [];
+      subRowsData.forEach((r, idx) => {
+        const parsed = parseLineRoleTag(r.url);
+        if (parsed) {
+          entries.push({
+            label: (r.label || '').trim() || `机场${idx + 1}`,
+            url: parsed.url,
+            role: r.role || parsed.role || 'monthly_main',
+          });
+        }
+      });
+      return entries;
+    }
+
+    // ==================== 导出前确认弹窗 + 下载后导入指引弹窗 ====================
+    const confirmDialog = document.getElementById('exportConfirmDialog');
+    const guideDialog = document.getElementById('importGuideDialog');
+    let pendingExportMode = 'dynamic';
+    let lastDownload = { filename: '', yaml: '' };
+
+    function triggerYamlDownload(filename, yamlText) {
+      lastDownload = { filename, yaml: yamlText };
+      const blob = new Blob([yamlText], { type: 'text/yaml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function openImportGuide(filename, summaryText, isDynamic) {
+      document.getElementById('guideFileSummary').innerHTML = `✅ 已下载文件：<code>${filename}</code><br/>${summaryText}`;
+      document.getElementById('guideDynamicNote').textContent = isDynamic
+        ? '🔄 提示：这是「动态自更新配置」，导入手机/电脑一次后就会在后台不断流每小时同步最新节点、每天同步最新规则，以后不用再回来重新下载！'
+        : '📦 提示：这是「静态兼容配置」，适合小火箭或本地离线文件，内置的开源规则集仍会每 24 小时自动更新。';
+      guideDialog.showModal();
+    }
+
+    document.getElementById('btnRedownload').addEventListener('click', () => {
+      if (lastDownload.yaml) triggerYamlDownload(lastDownload.filename, lastDownload.yaml);
+    });
+    document.getElementById('btnCloseGuide').addEventListener('click', () => guideDialog.close());
+    document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
 
     let uploadedSources = [];
     document.getElementById('fileInput').addEventListener('change', async (e) => {
@@ -971,49 +1132,87 @@
       document.getElementById('fileHint').textContent = uploadedSources.length ? `已载入 ${uploadedSources.length} 个本地配置文件` : '';
     });
 
-    document.getElementById('btnBuildLocal').addEventListener('click', async () => {
+    document.getElementById('btnBuildDynamic').addEventListener('click', () => {
       const statusEl = document.getElementById('statusMsg');
+      const entries = getValidRowEntries();
+      if (!entries.length) {
+        statusEl.style.color = '#fb7185';
+        statusEl.textContent = '⚠️ 请先在上方「导入链接」输入框中粘贴至少一条以 http:// 或 https:// 开头的机场订阅链接！';
+        return;
+      }
+      pendingExportMode = 'dynamic';
+      document.getElementById('confirmDlgTitle').textContent = `⚙️ 导出前确认（动态自更新 · 共 ${entries.length} 家机场）`;
+      confirmDialog.showModal();
+    });
+
+    document.getElementById('btnBuildLocal').addEventListener('click', () => {
+      const statusEl = document.getElementById('statusMsg');
+      const entries = getValidRowEntries();
+      const raw = document.getElementById('rawInput').value.trim();
+      if (!entries.length && !uploadedSources.length && !raw) {
+        statusEl.style.color = '#fb7185';
+        statusEl.textContent = '⚠️ 请先在上方粘贴订阅链接，或在下方折叠区上传本地 .yaml / 粘贴节点内容！';
+        return;
+      }
+      pendingExportMode = 'static';
+      document.getElementById('confirmDlgTitle').textContent = '⚙️ 导出前确认（静态兼容 .yaml）';
+      confirmDialog.showModal();
+    });
+
+    document.getElementById('btnConfirmExport').addEventListener('click', async () => {
+      confirmDialog.close();
+      const statusEl = document.getElementById('statusMsg');
+      const opts = {
+        stability: document.getElementById('stability').value,
+        preset: document.getElementById('preset').value,
+        isp: document.getElementById('isp').value,
+        aiIsolation: document.getElementById('aiIso').checked,
+        aiBlockedStr: document.getElementById('aiWords').value.trim(),
+        dlSplit: document.getElementById('dlSplit').checked,
+        filterAds: document.getElementById('filterAds').checked,
+        adReject: document.getElementById('adReject').checked,
+        excludeStr: document.getElementById('excludeWords').value.trim(),
+      };
+
+      if (pendingExportMode === 'dynamic') {
+        try {
+          const entries = getValidRowEntries();
+          const yaml = compileDynamicProviderYaml(entries, opts);
+          const fname = 'AirportManager-动态自更新.yaml';
+          triggerYamlDownload(fname, yaml);
+          statusEl.style.color = '#4ade80';
+          statusEl.textContent = `✅ 已生成并下载「${fname}」（封装 ${entries.length} 家机场，不断流自动更新）。`;
+          openImportGuide(fname, `已封装 <b>${entries.length} 家机场</b>，开启了防断流、AI 洁净池与美区电视专线。`, true);
+        } catch (err) {
+          statusEl.style.color = '#fb7185';
+          statusEl.textContent = '⚠️ ' + err.message;
+        }
+        return;
+      }
+
       statusEl.style.color = '#38bdf8';
-      statusEl.textContent = '正在本地解析并编排防断流配置...';
+      statusEl.textContent = '正在本地解析并编排静态防断流配置...';
       try {
         const sources = [...uploadedSources];
-        const raw = document.getElementById('rawInput').value.trim();
-        if (raw) {
-          const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-          const parsedLines = lines.map(parseLineRoleTag);
-          const allHttp = parsedLines.length > 0 && parsedLines.every(Boolean);
-          if (allHttp) {
-            for (let i = 0; i < parsedLines.length; i++) {
-              const resp = await fetch(parsedLines[i].url);
-              if (!resp.ok) throw new Error(`拉取第 ${i + 1} 条链接返回 HTTP ${resp.status}`);
-              sources.push({ label: `机场${i + 1}`, role: parsedLines[i].role, content: await resp.text() });
-            }
-          } else {
-            sources.push({ label: '手动粘贴', content: raw });
-          }
+        const entries = getValidRowEntries();
+        for (let i = 0; i < entries.length; i++) {
+          const resp = await fetch(entries[i].url);
+          if (!resp.ok) throw new Error(`拉取「${entries[i].label}」返回 HTTP ${resp.status}`);
+          sources.push({ label: entries[i].label, role: entries[i].role, content: await resp.text() });
         }
-        if (!sources.length) throw new Error('请先粘贴订阅/节点内容，或点击上传原机场 .yaml 文件！');
-        const res = compileAggregatedYaml(sources, {
-          stability: document.getElementById('stability').value,
-          preset: document.getElementById('preset').value,
-          isp: document.getElementById('isp').value,
-          aiIsolation: document.getElementById('aiIso').checked,
-          aiBlockedStr: document.getElementById('aiWords').value.trim(),
-          dlSplit: document.getElementById('dlSplit').checked,
-          filterAds: document.getElementById('filterAds').checked,
-          adReject: document.getElementById('adReject').checked,
-          excludeStr: document.getElementById('excludeWords').value.trim(),
-        });
-        const blob = new Blob([res.yaml], { type: 'text/yaml;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'AirportManager-防断流聚合.yaml';
-        a.click();
+        const raw = document.getElementById('rawInput').value.trim();
+        if (raw) sources.push({ label: '手动粘贴', content: raw });
+        const res = compileAggregatedYaml(sources, opts);
+        const fname = 'AirportManager-防断流聚合.yaml';
+        triggerYamlDownload(fname, res.yaml);
         statusEl.style.color = '#4ade80';
-        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个纯净节点，已下载「AirportManager-防断流聚合.yaml」，打开手机/电脑代理软件选「文件」导入即可！`;
+        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个纯净节点，已下载「${fname}」。`;
+        openImportGuide(fname, `共聚合 <b>${res.nodeCount} 个纯净节点</b>，已应用你勾选的分流与过滤选项。`, false);
       } catch (err) {
         statusEl.style.color = '#fb7185';
-        statusEl.textContent = '⚠️ ' + (err.message.includes('Failed to fetch') ? '该机场订阅链接未开放网页跨域读取，请先在浏览器打开该链接全选复制内容贴进框里（或另存后点上传文件），或配合下方 Worker 地址使用！' : err.message);
+        statusEl.textContent = '⚠️ ' + (err.message.includes('Failed to fetch')
+          ? '该机场订阅链接未开放网页跨域读取！建议直接点绿色「导出动态自更新 .yaml」（0 跨域），或将原机场订阅保存为 .yaml 后在上方折叠区上传！'
+          : err.message);
       }
     });
 
@@ -1024,10 +1223,12 @@
       const origin = document.getElementById('workerOrigin').value.trim().replace(/\/+$/, '');
       if (!/^https?:\/\//i.test(origin)) { alert('请先填写你的 Cloudflare Worker 网址（如 https://xxx.workers.dev）'); return; }
       localStorage.setItem('am_worker_origin', origin);
-      const urls = document.getElementById('rawInput').value.split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
-      if (!urls.length) { alert('请在上方输入框粘贴至少一条以 http:// 或 https:// 开头的机场订阅链接！'); return; }
+      const roleShort = { ai_vip: '#ai', monthly_main: '#monthly', bulk_download: '#dl', backup_never_expire: '#backup' };
+      const entries = getValidRowEntries();
+      if (!entries.length) { alert('请在上方「导入链接」中粘贴至少一条以 http:// 或 https:// 开头的机场订阅链接！'); return; }
+      const lines = entries.map((e) => `${e.url} ${roleShort[e.role] || ''}`.trim());
       const p = new URLSearchParams({
-        u: b64UrlEncode(urls.join('\n')),
+        u: b64UrlEncode(lines.join('\n')),
         st: document.getElementById('stability').value,
         pr: document.getElementById('preset').value,
         isp: document.getElementById('isp').value,
