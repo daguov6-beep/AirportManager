@@ -696,6 +696,8 @@ async function smartFetch(targetUrl, options = {}, proxyPorts = [], log = () => 
   const headers = options.headers || {};
   const body = options.body;
   const timeoutMs = options.timeoutMs || 16000;
+  let directRes = null;
+  let directErr = null;
 
   try {
     const ctrl = new AbortController();
@@ -714,11 +716,22 @@ async function smartFetch(targetUrl, options = {}, proxyPorts = [], log = () => 
       hdrs[k.toLowerCase()] = v;
     });
     const rawSetCookie = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
-    return { status: res.status, headers: hdrs, rawSetCookie, body: text, via: 'direct' };
-  } catch (directErr) {
-    const proxyPort = await detectActiveProxyPort(proxyPorts);
-    if (!proxyPort) throw new Error(`直连失败 (${directErr.message})，且无可用本地代理`);
-    log(`直连受阻，自动走本机代理 127.0.0.1:${proxyPort} 重试...`);
+    directRes = { status: res.status, headers: hdrs, rawSetCookie, body: text, via: 'direct' };
+    // 直连正常（非 403/429/5xx 拦截）直接返回；若被地区防火墙/CF WAF 拦截 (403/429/5xx) 自动回退代理重试
+    if (res.status !== 403 && res.status !== 429 && res.status < 500) {
+      return directRes;
+    }
+  } catch (err) {
+    directErr = err;
+  }
+
+  const proxyPort = await detectActiveProxyPort(proxyPorts);
+  if (!proxyPort) {
+    if (directRes) return directRes;
+    throw new Error(`直连失败 (${directErr?.message || '未知错误'})，且无可用本地代理`);
+  }
+  log(directRes ? `直连返回 HTTP ${directRes.status}，自动走本机代理 127.0.0.1:${proxyPort} 重试...` : `直连受阻，自动走本机代理 127.0.0.1:${proxyPort} 重试...`);
+  try {
     let currentUrl = targetUrl;
     for (let hop = 0; hop < 5; hop++) {
       const res = await requestViaProxy(
@@ -733,6 +746,9 @@ async function smartFetch(targetUrl, options = {}, proxyPorts = [], log = () => 
       return { ...res, via: `proxy:${proxyPort}` };
     }
     throw new Error('代理重定向次数过多');
+  } catch (proxyErr) {
+    if (directRes) return directRes;
+    throw proxyErr;
   }
 }
 
@@ -1886,10 +1902,7 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   const isSubOnlyMode = airport.syncMode === 'sub_only';
 
   const hasLogin =
-    !isSubOnlyMode &&
-    airport.email &&
-    airport.password &&
-    ((airport.panelUrls && airport.panelUrls.length > 0) || airport.publishPageUrl);
+    Boolean(airport.email && airport.password && ((airport.panelUrls && airport.panelUrls.length > 0) || airport.publishPageUrl));
 
   if (resetSubToken) {
     if (!airport.email || !airport.password || !(airport.panelUrls?.length > 0 || airport.publishPageUrl)) {
@@ -1917,19 +1930,30 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   log(`[${airport.name}] 正在拉取订阅节点...`);
   let res = null;
   let fetchErr = null;
-  try {
-    res = await smartFetch(
-      subUrl,
-      {
-        method: 'GET',
-        headers: { 'User-Agent': state.settings.userAgent || 'clash.meta' },
-        timeoutMs: 25000,
-      },
-      state.settings.localProxyPorts,
-      log
-    );
-  } catch (err) {
-    fetchErr = err;
+  const uaCandidates = [...new Set([state.settings.userAgent || 'clash-verge/v2.2.3', 'clash-verge/v2.2.3', 'FlClash/v0.8.80', 'clash.meta'])];
+  for (const ua of uaCandidates) {
+    fetchErr = null;
+    try {
+      res = await smartFetch(
+        subUrl,
+        {
+          method: 'GET',
+          headers: { 'User-Agent': ua, Accept: '*/*' },
+          timeoutMs: 25000,
+        },
+        state.settings.localProxyPorts,
+        log
+      );
+      if (res.status >= 200 && res.status < 300 && /^(proxies|proxy-providers)\s*:/m.test(res.body)) {
+        break;
+      }
+      if (res.status !== 403 && res.status !== 406 && res.status !== 400) {
+        break;
+      }
+    } catch (err) {
+      fetchErr = err;
+      break;
+    }
   }
 
   // 当已存订阅链接失效（重置导致 401/403/404、返回非 YAML、5xx，或旧订阅域名彻底失效/超时）且存了账号密码时，自动登录面板换取最新链接！
