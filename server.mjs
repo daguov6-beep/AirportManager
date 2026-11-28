@@ -80,13 +80,13 @@ const REGION_DEFS = [
   {
     code: 'HK_MO',
     groupName: '🇭🇰 港澳极速组 (AI已隔离)',
-    regex: /香港|港线|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|\bMAC\b|Hong\s*Kong|HongKong|Macau|Macao/i,
+    regex: /香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bHKG\d*\b|\bMO\d*\b|\bMAC\d*\b|Hong\s*Kong|HongKong|Macau|Macao/i,
   },
 ];
 
-// 默认对 AI 隔离不可用的地区（香港、澳门、俄罗斯、白俄罗斯、中国大陆等锁区节点）
+// 默认对 AI 隔离不可用的地区（香港、深港/沪港/广港、HK01、澳门、俄罗斯、白俄罗斯、中国大陆等锁区节点）
 const DEFAULT_AI_BLOCKED_REGEX_STR =
-  '香港|港线|澳门|🇭🇰|🇲🇴|\\bHK\\b|\\bHKG\\b|\\bMO\\b|Hong\\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\\bRU\\b|Russia|白俄罗斯|中国|回国|\\bCN\\b';
+  '香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\\bHK\\d*\\b|\\bHKG\\d*\\b|\\bMO\\d*\\b|Hong\\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\\bRU\\d*\\b|Russia|白俄罗斯|中国|回国|\\bCN\\d*\\b';
 
 // 全面拦截机场混入节点列表的“剩余流量/到期时间/发布页网址/价格广告/过滤提示”等假节点
 const INFO_NODE_REGEX =
@@ -1711,8 +1711,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   }
 
   // 若存在不限时备用机场，单独生成「🔋 不限时备用兜底池」，平时 0 消耗，仅主力全挂时自动接管
+  // 同时单独抽离出「🔋 备用池·AI非港兜底」，确保 AI 通道即使触发备用兜底也绝不掉进香港/锁区节点！
+  const BACKUP_AI_POOL_GROUP = '🔋 备用池·AI非港兜底';
+  const backupAiSafeNodes = hasBackupSplit
+    ? backupNodes.filter((n) => !aiIsolatedNodes.includes(n.name))
+    : [];
   if (hasBackupSplit) {
     extraGroupsYaml.push(makeUrlTest(BACKUP_POOL_GROUP, backupNodes.map((n) => n.name), fastInterval, 40, 'daily'));
+    if (backupAiSafeNodes.length > 0) {
+      extraGroupsYaml.push(makeUrlTest(BACKUP_AI_POOL_GROUP, backupAiSafeNodes.map((n) => n.name), fastInterval, 40, 'ai'));
+    }
   }
 
   // 3. 按三类自动更换策略构建「⚡ 日常极速优选」与「🤖 AI专属解锁」
@@ -1761,9 +1769,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   if (aiPrefAirports.length > 0) {
     // 用户指定了 AI 专属优质机场（或标记为 💎 AI专享角色，自动踢出脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
+    // 严格隔离锁区：若指定机场里只有香港等锁区节点（过滤后为空），绝不把香港节点塞回 AI 池，而是自动回退到其他机场的非港 AI 可用节点！
     let aiPreferredObjs = allNodes
       .filter((n) => aiPrefAirports.includes(n.airportTag))
       .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+    if (aiPreferredObjs.length === 0 && useAiIsolation) {
+      aiPreferredObjs = activePoolNodes.filter((n) => !aiIsolatedNodes.includes(n.name));
+      if (aiPreferredObjs.length === 0) {
+        aiPreferredObjs = allNodes.filter((n) => !aiIsolatedNodes.includes(n.name));
+      }
+    }
     if (aiPreferredObjs.length === 0) {
       aiPreferredObjs = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag));
     }
@@ -1779,7 +1794,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
           extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 30, 'ai'));
         }
       }
-      if (hasBackupSplit) aiCompactGroups.push(BACKUP_POOL_GROUP);
+      if (backupAiSafeNodes.length > 0) aiCompactGroups.push(BACKUP_AI_POOL_GROUP);
       aiMasterYaml =
         aiCompactGroups.length > 0
           ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, fastInterval)
@@ -1796,19 +1811,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         : makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 30, 'ai');
   } else if (mode === 'same_airport' && airportAiGroupNames.length > 0) {
     const chain = [...airportAiGroupNames];
-    if (buckets.HK_MO.length > 0) chain.push('🇭🇰 港澳极速组 (AI已隔离)');
-    if (hasBackupSplit) chain.push(BACKUP_POOL_GROUP);
+    if (backupAiSafeNodes.length > 0) chain.push(BACKUP_AI_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else if (mode === 'global_fastest' && aiSafeAll.length > 0 && clientViewMode === 'detailed') {
     aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25, 'ai');
   } else if (aiRegionChain.length > 0) {
-    // 极简地区视图 / 同地区优先：打开 AI 组干净清爽，只显示 美国 / 新加坡 / 日本 / 德国 等国家分组！
+    // 极简地区视图 / 同地区优先：打开 AI 组干净清爽，只显示 美国 / 新加坡 / 日本 / 德国 等国家分组（严格不含香港）！
     const chain = [...aiRegionChain];
-    if (buckets.HK_MO.length > 0 && clientViewMode === 'detailed') chain.push('🇭🇰 港澳极速组 (AI已隔离)');
-    if (hasBackupSplit) chain.push(BACKUP_POOL_GROUP);
+    if (backupAiSafeNodes.length > 0) chain.push(BACKUP_AI_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else {
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 30, 'ai');
+    const safeFallback = aiSafeAll.length > 0 ? aiSafeAll : activePoolNodes.map((n) => n.name);
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 30, 'ai');
   }
 
   // 5. GitHub 专属高速组（默认走日常极速优选含港澳，也可手动切美国/日本）

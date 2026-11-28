@@ -143,7 +143,7 @@
     const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
     const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
     const ASIA_MEDIA_REGEX = /香港|澳门|台湾|新加坡|日本|韩国|🇭🇰|🇲🇴|🇹🇼|🇸🇬|🇯🇵|🇰🇷|\b(?:HK|MO|TW|SG|JP|KR)\b/i;
-    const AI_BLOCKED_DEFAULT_REGEX = /香港|深港|沪港|广港|九龙|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau|俄罗斯|莫斯科|🇷🇺|\bRU\b|Russia/i;
+    const AI_BLOCKED_DEFAULT_REGEX = /香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bHKG\d*\b|\bMO\d*\b|Hong\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\bRU\d*\b|Russia|白俄罗斯|中国|回国|\bCN\d*\b/i;
     const REGION_MAP = {
       HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
       TW: { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
@@ -351,10 +351,12 @@
 
       const allNames = activePool.map((n) => n.uniqName);
       const aiVipNodes = valid.filter((n) => n.role === 'ai_vip');
-      const aiSourcePool = aiVipNodes.length ? aiVipNodes : activePool;
-      const aiSorted = [...aiSourcePool].sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'ai'))).map((n) => n.uniqName);
-      const aiNames = opts.aiIsolation ? aiSorted.filter((n) => !aiBlockedRegex.test(n)) : aiSorted;
-      const effAi = aiNames.length ? aiNames : aiSorted;
+      const aiVipSafe = opts.aiIsolation ? aiVipNodes.filter((n) => !aiBlockedRegex.test(n.rawName)) : aiVipNodes;
+      const aiSourcePool = aiVipSafe.length ? aiVipSafe : (opts.aiIsolation ? activePool.filter((n) => !aiBlockedRegex.test(n.rawName)) : activePool);
+      const aiFinalPool = aiSourcePool.length ? aiSourcePool : (opts.aiIsolation ? valid.filter((n) => !aiBlockedRegex.test(n.rawName)) : valid);
+      const effAi = [...(aiFinalPool.length ? aiFinalPool : valid)]
+        .sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'ai')))
+        .map((n) => n.uniqName);
 
       const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
       const dlPool = bulkNodes.length ? bulkNodes : activePool;

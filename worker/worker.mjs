@@ -42,7 +42,7 @@ function buildKeywordRegex(csvStr, fallbackRegex) {
   return new RegExp(parts.join('|'), 'i');
 }
 
-const AI_BLOCKED_DEFAULT_REGEX = /香港|深港|沪港|广港|九龙|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau|俄罗斯|莫斯科|🇷🇺|\bRU\b|Russia/i;
+const AI_BLOCKED_DEFAULT_REGEX = /香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bHKG\d*\b|\bMO\d*\b|Hong\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\bRU\d*\b|Russia|白俄罗斯|中国|回国|\bCN\d*\b/i;
 
 function matchIspFilter(nodeName, ispMode) {
   if (!ispMode || ispMode === 'all') return true;
@@ -372,12 +372,12 @@ export function compileAggregatedYaml(sources, opts = {}) {
   const proxyLines = validNodes.map((n) => serializeProxyEntry(n, n.uniqName)).filter(Boolean);
   const allNames = activePool.map((n) => n.uniqName);
   const aiVipNodes = validNodes.filter((n) => n.role === 'ai_vip');
-  const aiSourcePool = aiVipNodes.length > 0 ? aiVipNodes : activePool;
-  const aiSortedNames = [...aiSourcePool]
+  const aiVipSafe = aiIsolation ? aiVipNodes.filter((n) => !aiBlockedRegex.test(n.rawName)) : aiVipNodes;
+  const aiSourcePool = aiVipSafe.length > 0 ? aiVipSafe : (aiIsolation ? activePool.filter((n) => !aiBlockedRegex.test(n.rawName)) : activePool);
+  const aiFinalPool = aiSourcePool.length > 0 ? aiSourcePool : (aiIsolation ? validNodes.filter((n) => !aiBlockedRegex.test(n.rawName)) : validNodes);
+  const effectiveAiNames = [...(aiFinalPool.length > 0 ? aiFinalPool : validNodes)]
     .sort((a, b) => (b.baseScore + workerRoleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + workerRoleSceneBonus(a.role, a.priority, 'ai')))
     .map((n) => n.uniqName);
-  const aiNames = aiIsolation ? aiSortedNames.filter((n) => !aiBlockedRegex.test(n)) : aiSortedNames;
-  const effectiveAiNames = aiNames.length > 0 ? aiNames : aiSortedNames;
 
   const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
   const dlPool = bulkNodes.length > 0 ? bulkNodes : activePool;
