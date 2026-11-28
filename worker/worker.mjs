@@ -426,18 +426,56 @@ export function compileAggregatedYaml(sources, opts = {}) {
     groupChunks.push(buildAutoGroup(sg.name, sg.proxies, true, 60));
   }
 
-  const ruleProvidersYaml = adReject
-    ? [
-        `rule-providers:`,
-        `  AWAvenue-Ads:`,
-        `    type: http`,
-        `    behavior: domain`,
-        `    format: yaml`,
-        `    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"`,
-        `    path: ./ruleset/AWAvenue-Ads.yaml`,
-        `    interval: 86400`,
-      ].join('\n') + '\n'
-    : '';
+  const ruleProvidersYaml = [
+    `rule-providers:`,
+    `  cn_private:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,
+    `    path: ./ruleset/cn_private.yaml`,
+    `    interval: 86400`,
+    `  cn_lancidr:`,
+    `    type: http`,
+    `    behavior: ipcidr`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"`,
+    `    path: ./ruleset/cn_lancidr.yaml`,
+    `    interval: 86400`,
+    `  cn_apple:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"`,
+    `    path: ./ruleset/cn_apple.yaml`,
+    `    interval: 86400`,
+    `  cn_icloud:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"`,
+    `    path: ./ruleset/cn_icloud.yaml`,
+    `    interval: 86400`,
+    `  cn_direct:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"`,
+    `    path: ./ruleset/cn_direct.yaml`,
+    `    interval: 86400`,
+    `  cn_cncidr:`,
+    `    type: http`,
+    `    behavior: ipcidr`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"`,
+    `    path: ./ruleset/cn_cncidr.yaml`,
+    `    interval: 86400`,
+    ...(adReject
+      ? [
+          `  AWAvenue-Ads:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    format: yaml`,
+          `    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"`,
+          `    path: ./ruleset/AWAvenue-Ads.yaml`,
+          `    interval: 86400`,
+        ]
+      : []),
+  ].join('\n') + '\n';
 
   const rules = [
     ...(adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
@@ -519,6 +557,12 @@ export function compileAggregatedYaml(sources, opts = {}) {
     '  - DOMAIN-SUFFIX,huawei.com,DIRECT',
     '  - DOMAIN-SUFFIX,apple.com,DIRECT',
     '  - DOMAIN-SUFFIX,icloud.com,DIRECT',
+    '  - RULE-SET,cn_private,DIRECT',
+    '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
+    '  - RULE-SET,cn_apple,DIRECT',
+    '  - RULE-SET,cn_icloud,DIRECT',
+    '  - RULE-SET,cn_direct,DIRECT',
+    '  - RULE-SET,cn_cncidr,DIRECT,no-resolve',
     '  - GEOIP,LAN,DIRECT,no-resolve',
     '  - GEOIP,CN,DIRECT',
     '  - MATCH,🚀 日常上网主选',

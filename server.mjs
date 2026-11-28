@@ -1801,9 +1801,50 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         ? '全池最低延迟优先'
         : '同地区节点优先';
 
+  // 成熟开源基础分流规则集（Loyalsoldier/clash-rules，每日更新、覆盖数万条国内 App/网站/银行/Apple/私有网段直连，彻底解决手机国内软件断网！）
+  const baseRuleProviders = [
+    `  # 成熟开源规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
+    `  cn_private:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,
+    `    path: ./ruleset/cn_private.yaml`,
+    `    interval: 86400`,
+    `  cn_lancidr:`,
+    `    type: http`,
+    `    behavior: ipcidr`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"`,
+    `    path: ./ruleset/cn_lancidr.yaml`,
+    `    interval: 86400`,
+    `  cn_apple:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"`,
+    `    path: ./ruleset/cn_apple.yaml`,
+    `    interval: 86400`,
+    `  cn_icloud:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"`,
+    `    path: ./ruleset/cn_icloud.yaml`,
+    `    interval: 86400`,
+    `  cn_direct:`,
+    `    type: http`,
+    `    behavior: domain`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"`,
+    `    path: ./ruleset/cn_direct.yaml`,
+    `    interval: 86400`,
+    `  cn_cncidr:`,
+    `    type: http`,
+    `    behavior: ipcidr`,
+    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"`,
+    `    path: ./ruleset/cn_cncidr.yaml`,
+    `    interval: 86400`,
+  ];
+
   // 可选：代理层去广告 rule-providers（标明开源规则来源，支持用户自定义导入）
   const adCfg = routingCfg.adBlock || {};
-  let adProviderBlock = [];
+  let adProviderEntries = [];
   let adRuleLines = [];
   if (adCfg.enabled) {
     const srcKey = ADBLOCK_SOURCES[adCfg.source] ? adCfg.source : 'awavenue';
@@ -1812,9 +1853,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const adBehavior = srcKey === 'custom' ? (adCfg.customBehavior || 'classical') : srcDef.behavior;
     const adLabel = srcKey === 'custom' && adCfg.customName ? adCfg.customName.trim() : srcDef.name;
     if (/^https?:\/\//i.test(adUrl)) {
-      adProviderBlock = [
-        ``,
-        `rule-providers:`,
+      adProviderEntries = [
         `  # 去广告规则: ${adLabel} (来源: ${srcDef.repo})`,
         `  adblock_rules:`,
         `    type: http`,
@@ -1829,6 +1868,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       ];
     }
   }
+  const adProviderBlock = [``, `rule-providers:`, ...baseRuleProviders, ...adProviderEntries];
 
   // 5.8 指定应用进程分流 (PROCESS-NAME + find-process-mode: strict)
   const appCfg = routingCfg.appRouting || {};
@@ -2026,6 +2066,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,icloud.com,DIRECT`,
     `  - DOMAIN-SUFFIX,mzstatic.com,DIRECT`,
     `  - DOMAIN-SUFFIX,cdn-apple.com,DIRECT`,
+    `  # === 成熟开源中国大陆全量直连规则集 (Loyalsoldier/clash-rules · 覆盖数万国内App/银行/Apple/私有网段) ===`,
+    `  - RULE-SET,cn_private,DIRECT`,
+    `  - RULE-SET,cn_lancidr,DIRECT,no-resolve`,
+    `  - RULE-SET,cn_apple,DIRECT`,
+    `  - RULE-SET,cn_icloud,DIRECT`,
+    `  - RULE-SET,cn_direct,DIRECT`,
+    `  - RULE-SET,cn_cncidr,DIRECT,no-resolve`,
     `  - GEOIP,CN,DIRECT`,
     `  - MATCH,${MAIN_SELECT_GROUP}`,
     ``,
