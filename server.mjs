@@ -34,9 +34,12 @@ const STARTUP_REG_NAME = 'ClashSubFollowFlClash';
 const MAIN_SELECT_GROUP = '🚀 日常上网主选';
 const DAILY_FAST_GROUP = '⚡ 日常极速优选 (含港澳全节点)';
 const AI_MASTER_GROUP = '🤖 AI专属解锁 (隔离港澳锁区)';
+const MEDIA_GROUP = '🎬 视频流媒体大带宽';
 const GITHUB_GROUP = '🐙 GitHub高速直通';
 const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
+const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
+const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
 
 const REGION_DEFS = [
   {
@@ -1696,6 +1699,20 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `      - "DIRECT"`,
   ].join('\n');
 
+  // 5.2 🎬 视频流媒体大带宽专用通道（自动优选 专线/IEPL/BGP/流媒体/高速 亚太大带宽节点，降权限速/低倍率小水管，秒开 4K 不缓冲！）
+  const asiaMediaRegions = new Set(['HK_MO', 'TW', 'SG', 'JP', 'KR']);
+  const scoreMediaNode = (nodeObj) => {
+    let s = computeNodeStabilityScore(nodeObj.name);
+    if (asiaMediaRegions.has(classifyNodeRegion(nodeObj.rawName))) s += 18;
+    if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
+    if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
+    return s;
+  };
+  const mediaSortedNames = [...allNodes]
+    .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
+    .map((n) => n.name);
+  const mediaGroupYaml = makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval);
+
   // 5.5 大文件下载专用高速通道（优先低倍率 0.1x/0.5x + 指定大流量机场 + 指定高带宽地区）
   const dlCfg = routingCfg.download || { enabled: true, preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
   let downloadGroupYaml = '';
@@ -1758,6 +1775,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const mainSelectOptions = [
     DAILY_FAST_GROUP,
     AI_MASTER_GROUP,
+    MEDIA_GROUP,
     ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
     ...(clientViewMode === 'detailed' && aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
     ...airportAllGroupNames,
@@ -1861,6 +1879,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     mainSelectYaml,
     dailyFastYaml,
     aiMasterYaml,
+    mediaGroupYaml,
     githubGroupYaml,
     ...(downloadGroupYaml ? [downloadGroupYaml] : []),
     ...extraGroupsYaml,
@@ -1868,9 +1887,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ``,
     `rules:`,
     ...adRuleLines,
-    ...appRuleLines,
-    ...downloadRuleLines,
-    `  # === AI 专属隔离分流（自动避开香港/澳门等锁区节点，日常看视频不受影响照走港澳极速） ===`,
+    `  # === 1. AI 专属洁净分流（最高优先级！排在进程分流之前，保证浏览器打开 Claude/ChatGPT/Gemini 绝不被误送进香港！） ===`,
     `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,oaistatic.com,${aiTarget}`,
@@ -1894,6 +1911,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
+    `  # === 2. 视频流媒体大带宽分流（YouTube / Netflix / Disney+ / Twitch / TikTok 自动优选专线/BGP/高带宽节点） ===`,
+    `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,ytimg.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,netflix.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,nflxvideo.net,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,disneyplus.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,twitch.tv,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,ttvnw.net,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tiktok.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tiktokcdn.com,${MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,vimeo.com,${MEDIA_GROUP}`,
+    ...downloadRuleLines,
+    ...appRuleLines,
     `  # === GitHub 全家桶高速直通（网页浏览 & git clone/push/pull 走最低延迟含港澳极速） ===`,
     `  - DOMAIN-SUFFIX,github.com,${GITHUB_GROUP}`,
     `  - DOMAIN-SUFFIX,gist.github.com,${GITHUB_GROUP}`,

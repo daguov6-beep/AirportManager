@@ -1981,7 +1981,12 @@
       const box = $('running-apps-chips');
       box.textContent = '';
       panel.style.display = 'flex';
-      for (const exe of r.apps || []) {
+      const browserSet = new Set(['chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', '360chrome.exe', 'quark.exe']);
+      const tip = document.createElement('div');
+      tip.style.cssText = 'width:100%;font-size:0.75rem;color:#fbbf24;margin-bottom:4px;';
+      tip.textContent = '💡 浏览器（Chrome / Edge 等）已自动过滤：浏览器由智能域名规则按打开的网页自动分流（AI 走洁净池、视频走大带宽、国内直连），无需绑死单一进程通道！';
+      box.appendChild(tip);
+      for (const exe of (r.apps || []).filter((a) => !browserSet.has(String(a).toLowerCase()))) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn btn-gray btn-sm';
