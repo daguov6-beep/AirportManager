@@ -234,7 +234,7 @@ namespace AirportManagerLauncher
                     Process.Start(new ProcessStartInfo
                     {
                         FileName = browser,
-                        Arguments = "--app=\"" + url + "\" --window-size=1260,840 --user-data-dir=\"" + profileDir + "\"",
+                        Arguments = "--app=" + url + " --window-size=1260,840 --no-first-run --no-default-browser-check --no-proxy-server --user-data-dir=\"" + profileDir + "\"",
                         UseShellExecute = false
                     });
                     return;
