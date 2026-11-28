@@ -38,6 +38,14 @@
 
 > 第一次用看不懂其他按钮？**全部保持默认就已经是最佳配置了！** 详细图文教程见 [📖 完整使用说明书](./docs/USER_GUIDE.md)。
 
+### 📱 只有手机、没有电脑怎么办？（苹果 / 安卓全通吃，免费云端专属版）
+
+没有电脑也没关系！可以借一台免费云端小容器（跑在**你自己的账号**下，完全私密、不经任何第三方），手机浏览器就能直接打开管理：
+
+1. 手机浏览器点这里一键免费部署 👉 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/daguov6-beep/AirportManager)（用 GitHub 登录，也支持 **Zeabur / ClawCloud / Railway** 直接导入本仓库）。
+2. 部署时在 **`ADMIN_PASSWORD`** 里设一个你自己的管理密码（防止别人打开你的后台），等约 1 分钟拿到你的专属网址（如 `https://xxx.onrender.com`）。
+3. 手机浏览器打开你的专属网址，用户名填 `admin`、密码填刚才设的密码，贴入机场订阅，再复制顶部生成的加密订阅链接导进 **小火箭 (Shadowrocket) / Karing / FlClash / Stash** 即可！
+
 ---
 
 ## 🖥️ 界面预览（脱敏演示）

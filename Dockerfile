@@ -8,6 +8,7 @@ COPY public ./public
 
 RUN mkdir -p /app/data/cache /app/backups
 
+ENV PORT=25599
 ENV SUB_PANEL_PORT=25599
 ENV SUB_PANEL_HOST=0.0.0.0
 ENV ALLOW_LAN_ADMIN=1

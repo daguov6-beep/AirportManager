@@ -27,7 +27,12 @@ git clone https://github.com/daguov6-beep/AirportManager.git
 cd AirportManager
 docker compose up -d
 ```
-启动后访问 `http://<你的NAS或服务器IP>:25599`，所有加密数据自动持久化在 `./data` 目录。
+启动后访问 `http://<你的NAS或服务器IP>:25599`，所有加密数据自动持久化在 `./data` 目录。如需给公网或内网管理后台加访问密码，在 `docker-compose.yml` 环境变量中设置 `ADMIN_PASSWORD=你的密码` 即可。
+
+### 方式 D：纯手机用户（没有电脑，苹果 / 安卓通用免费云端版）
+1. 在手机浏览器点击一键免费部署：[**Deploy to Render**](https://render.com/deploy?repo=https://github.com/daguov6-beep/AirportManager)（或将本仓库导入 **Zeabur / ClawCloud / Railway** 等支持 Docker 的免费云平台）。
+2. 在环境变量 **`ADMIN_PASSWORD`** 中填写你自己的专属后台密码，点击部署等待约 1 分钟，平台会分配给你一个专属 HTTPS 网址。
+3. 手机浏览器打开专属网址，输入用户名 `admin` 与你的密码登录面板，粘贴你的机场订阅链接；顶部会自动生成带安全 Token 的专属 HTTPS 订阅链接（`https://你的网址/sub?token=xxxx`），直接复制到 **Shadowrocket / Karing / FlClash / Stash / Bettbox** 导入即可随时随地更新！
 
 ---
 

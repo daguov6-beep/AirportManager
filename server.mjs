@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.SUB_PANEL_PORT || 25599);
+const PORT = Number(process.env.PORT || process.env.SUB_PANEL_PORT || 25599);
 const DATA_DIR = path.join(__dirname, 'data');
 const CACHE_DIR = path.join(DATA_DIR, 'cache');
 const BACKUP_DIR = path.join(__dirname, 'backups');
@@ -2404,21 +2404,70 @@ function serializeAirportForUi(ap, alertsCfg) {
   };
 }
 
+function timingSafeEqualStr(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a || '')).digest();
+  const hb = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function verifyBasicAuth(req, expectedPassword) {
+  const auth = String(req.headers.authorization || '');
+  if (!auth.startsWith('Basic ')) return false;
+  let decoded = '';
+  try {
+    decoded = Buffer.from(auth.slice(6).trim(), 'base64').toString('utf8');
+  } catch {
+    return false;
+  }
+  const idx = decoded.indexOf(':');
+  if (idx < 0) return false;
+  const pwd = decoded.slice(idx + 1);
+  return timingSafeEqualStr(pwd, expectedPassword);
+}
+
 function startServer() {
   const initSt = loadVault();
-  const bindHost = process.env.SUB_PANEL_HOST || (initSt.settings.lanShare?.enabled ? '0.0.0.0' : '127.0.0.1');
-  const allowLanAdmin = process.env.ALLOW_LAN_ADMIN === '1';
+  const adminPassword = String(process.env.ADMIN_PASSWORD || '').trim();
+  const isCloudMode = Boolean(adminPassword);
+  if (isCloudMode && (!initSt.settings.lanShare?.enabled || !initSt.settings.lanShare?.subToken)) {
+    initSt.settings.lanShare = {
+      enabled: true,
+      subToken: initSt.settings.lanShare?.subToken || crypto.randomBytes(12).toString('hex'),
+    };
+    saveVault(initSt);
+  }
+  const bindHost = process.env.SUB_PANEL_HOST || (isCloudMode || initSt.settings.lanShare?.enabled ? '0.0.0.0' : '127.0.0.1');
+  const allowLanAdmin = process.env.ALLOW_LAN_ADMIN === '1' || isCloudMode;
 
   const server = http.createServer(async (req, res) => {
     const remoteIp = req.socket.remoteAddress || '';
     const isLoopback = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1';
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
-    // 安全防护：桌面运行默认仅限本机 127.0.0.1 访问管理面板（Docker/NAS 模式可通过 ALLOW_LAN_ADMIN=1 放行内网）
+    // 云端容器健康检查接口（无敏感信息）
+    if (req.method === 'GET' && url.pathname === '/healthz') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('ok');
+      return;
+    }
+
+    // 安全防护：桌面运行默认仅限本机 127.0.0.1 访问管理面板（Docker/NAS/云端模式可通过 ALLOW_LAN_ADMIN=1 或 ADMIN_PASSWORD 放行）
     if (!isLoopback && !allowLanAdmin && url.pathname !== '/sub') {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden: Admin Vault UI is restricted to localhost (127.0.0.1) only.');
       return;
+    }
+
+    // 云端安全防护：配置了 ADMIN_PASSWORD 时，管理面板与全部 /api 接口必须通过密码校验
+    if (isCloudMode && url.pathname !== '/sub') {
+      if (!verifyBasicAuth(req, adminPassword)) {
+        res.writeHead(401, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'WWW-Authenticate': 'Basic realm="AirportManager Admin (Username: admin)"',
+        });
+        res.end('Unauthorized: Please enter your ADMIN_PASSWORD (username can be admin).');
+        return;
+      }
     }
 
     try {
@@ -2431,11 +2480,12 @@ function startServer() {
 
       if (req.method === 'GET' && url.pathname === '/sub') {
         const state = loadVault();
-        if (!isLoopback) {
+        if (isCloudMode || !isLoopback) {
           const reqToken = url.searchParams.get('token') || '';
-          if (!state.settings.lanShare?.enabled || reqToken !== state.settings.lanShare?.subToken) {
+          const expectedToken = state.settings.lanShare?.subToken || '';
+          if (!state.settings.lanShare?.enabled || !expectedToken || !timingSafeEqualStr(reqToken, expectedToken)) {
             res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-            res.end('Forbidden: Invalid LAN subscription token.');
+            res.end('Forbidden: Invalid subscription token.');
             return;
           }
         }
@@ -2484,10 +2534,17 @@ function startServer() {
           checkAndTriggerAlerts(state),
         ]);
         const lanIp = getLanIpv4();
-        const localSubUrl = `http://127.0.0.1:${PORT}/sub`;
+        const reqProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+        const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+        const isPublicHost = Boolean(reqHost) && !/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(reqHost);
+        const subToken = state.settings.lanShare?.subToken || '';
+        const localSubUrl =
+          (isCloudMode || isPublicHost) && state.settings.lanShare?.enabled && subToken && reqHost
+            ? `${reqProto}://${reqHost}/sub?token=${subToken}`
+            : `http://127.0.0.1:${PORT}/sub`;
         const lanSubUrl =
-          state.settings.lanShare?.enabled && lanIp
-            ? `http://${lanIp}:${PORT}/sub?token=${state.settings.lanShare.subToken}`
+          !isCloudMode && state.settings.lanShare?.enabled && lanIp
+            ? `http://${lanIp}:${PORT}/sub?token=${subToken}`
             : '';
         sendJson(res, {
           installDir: __dirname,

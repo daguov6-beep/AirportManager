@@ -10,5 +10,6 @@ dist/
 *.yml
 !/.github/workflows/*.yml
 !/docker-compose.yml
+!/render.yaml
 *.log
 node_modules/
