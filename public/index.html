@@ -838,8 +838,17 @@
     <!-- 3. 多机场账号密码保险箱 -->
     <div class="section-head">
       <h2>🔐 机场账号密码保险箱（AES-256 本地加密）</h2>
-      <span style="font-size:0.82rem;color:var(--muted);">支持面板自动换链 / 仅订阅链接 / 一键复制密码 / ↑↓ 调整主力优先级</span>
+      <div class="btn-group">
+        <span style="font-size:0.8rem;color:var(--muted);">支持仅贴订阅 / 面板自动换链 / 一键复制密码 / ↑↓ 调优先级</span>
+        <button type="button" id="btn-add-airport-vault" class="btn btn-blue btn-sm">➕ 详细新增(含账号密码)</button>
+      </div>
     </div>
+    <form id="quick-sub-form" class="sub-bar" style="margin-top:-4px;border-color:rgba(56,189,248,0.35);background:rgba(15,23,42,0.85);">
+      <span style="font-size:0.85rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加订阅：</span>
+      <input id="quick-sub-name" type="text" placeholder="名称(可选，如 某某机场)" style="width:170px;padding:7px 10px;font-size:0.84rem;" />
+      <input id="quick-sub-url" type="url" required placeholder="直接粘贴你的机场订阅链接（https://...）点右侧即可加入聚合" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.84rem;" />
+      <button type="submit" id="btn-quick-add-sub" class="btn btn-green btn-sm">➕ 添加订阅并同步</button>
+    </form>
     <section id="airport-grid" class="airport-grid" aria-label="机场列表"></section>
 
     <!-- 实时日志与自动守护设置 -->
@@ -1288,7 +1297,67 @@
     }
 
     $('btn-add-airport').addEventListener('click', () => openEditDialog(null));
+    $('btn-add-airport-vault').addEventListener('click', () => openEditDialog(null));
     $('btn-cancel-dialog').addEventListener('click', () => dialog.close());
+
+    // 保险箱区域：极速粘贴订阅链接一键添加并同步
+    $('quick-sub-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const urlInput = $('quick-sub-url');
+      const nameInput = $('quick-sub-name');
+      const btn = $('btn-quick-add-sub');
+      const subUrl = urlInput.value.trim();
+      if (!/^https?:\/\//i.test(subUrl)) {
+        showToast('请粘贴以 http:// 或 https:// 开头的完整订阅链接！');
+        return;
+      }
+      let name = nameInput.value.trim();
+      if (!name) {
+        try {
+          name = new URL(subUrl).hostname.replace(/^www\./i, '');
+        } catch {
+          name = '新订阅机场';
+        }
+      }
+      btn.disabled = true;
+      showToast(`正在添加「${name}」并同步节点...`);
+      try {
+        const res = await (await fetch('/api/airport/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: '',
+            name,
+            enabled: true,
+            syncMode: 'sub_only',
+            panelUrls: '',
+            publishPageUrl: '',
+            email: '',
+            password: '',
+            manualSubUrl: subUrl,
+            customExpireDate: '',
+            notes: '快速添加的订阅链接',
+          }),
+        })).json();
+        if (!res.ok) {
+          showToast(res.error || '添加失败，请检查链接');
+          return;
+        }
+        if (res.id) {
+          await fetch('/api/airport/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: res.id }),
+          });
+        }
+        urlInput.value = '';
+        nameInput.value = '';
+        showToast(`✅ 已添加「${name}」并同步完成！`);
+        await refreshState();
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     // 小眼睛切换显示/隐藏密码（如果密码已加密保存且输入框为空，自动从本机解密填充显示）
     $('btn-toggle-pwd').addEventListener('click', async () => {
