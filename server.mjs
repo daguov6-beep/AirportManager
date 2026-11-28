@@ -2229,6 +2229,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve`,
     `  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve`,
     `  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`,
+    `  - DOMAIN-SUFFIX,ts.net,DIRECT`,
     `  - DOMAIN-SUFFIX,local,DIRECT`,
     `  - DOMAIN-SUFFIX,cn,DIRECT`,
     `  # 国内网盘强制直连（防下载大文件误烧机场流量）`,
@@ -2333,10 +2334,158 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
 // ==================== 同步与重新聚合 ====================
 
+const SHARE_URI_PREFIX_RE = /^(?:vless|vmess|trojan|ss|hy2|hysteria2):\/\//i;
+
+function parseShareUriToProxy(line) {
+  const s = String(line || '').trim();
+  if (!s) return null;
+  try {
+    if (/^(?:hy2|hysteria2):\/\//i.test(s)) {
+      const u = new URL(s.replace(/^hy2:\/\//i, 'hysteria2://'));
+      const p = u.searchParams;
+      const obj = {
+        name: decodeURIComponent(u.hash.slice(1) || u.hostname),
+        type: 'hysteria2',
+        server: u.hostname,
+        port: Number(u.port || 443),
+        password: decodeURIComponent(u.username),
+        'skip-cert-verify': p.get('insecure') === '1' || p.get('allowInsecure') === '1',
+      };
+      if (p.get('sni')) obj.sni = p.get('sni');
+      if (p.get('obfs')) {
+        obj.obfs = p.get('obfs');
+        if (p.get('obfs-password')) obj['obfs-password'] = p.get('obfs-password');
+      }
+      return obj;
+    }
+    if (/^trojan:\/\//i.test(s)) {
+      const u = new URL(s);
+      const p = u.searchParams;
+      const obj = {
+        name: decodeURIComponent(u.hash.slice(1) || u.hostname),
+        type: 'trojan',
+        server: u.hostname,
+        port: Number(u.port || 443),
+        password: decodeURIComponent(u.username),
+        udp: true,
+        'skip-cert-verify': p.get('allowInsecure') === '1' || p.get('insecure') === '1',
+      };
+      if (p.get('sni') || p.get('peer')) obj.sni = p.get('sni') || p.get('peer');
+      if (p.get('type') === 'ws') {
+        obj.network = 'ws';
+        obj['ws-opts'] = { path: p.get('path') || '/', headers: p.get('host') ? { Host: p.get('host') } : {} };
+      }
+      return obj;
+    }
+    if (/^vless:\/\//i.test(s)) {
+      const u = new URL(s);
+      const p = u.searchParams;
+      const obj = {
+        name: decodeURIComponent(u.hash.slice(1) || u.hostname),
+        type: 'vless',
+        server: u.hostname,
+        port: Number(u.port || 443),
+        uuid: decodeURIComponent(u.username),
+        udp: true,
+        tls: p.get('security') === 'tls' || p.get('security') === 'reality',
+        'skip-cert-verify': p.get('allowInsecure') === '1',
+      };
+      if (p.get('flow')) obj.flow = p.get('flow');
+      if (p.get('sni')) obj.servername = p.get('sni');
+      if (p.get('fp')) obj['client-fingerprint'] = p.get('fp');
+      if (p.get('security') === 'reality') {
+        obj['reality-opts'] = { 'public-key': p.get('pbk') || '', 'short-id': p.get('sid') || '' };
+      }
+      if (p.get('type') === 'ws') {
+        obj.network = 'ws';
+        obj['ws-opts'] = { path: p.get('path') || '/', headers: p.get('host') ? { Host: p.get('host') } : {} };
+      } else if (p.get('type') === 'grpc') {
+        obj.network = 'grpc';
+        obj['grpc-opts'] = { 'grpc-service-name': p.get('serviceName') || '' };
+      }
+      return obj;
+    }
+    if (/^vmess:\/\//i.test(s)) {
+      const raw = JSON.parse(Buffer.from(s.slice(8).trim(), 'base64').toString('utf8'));
+      const obj = {
+        name: raw.ps || raw.add,
+        type: 'vmess',
+        server: raw.add,
+        port: Number(raw.port || 443),
+        uuid: raw.id,
+        alterId: Number(raw.aid || 0),
+        cipher: raw.scy || 'auto',
+        udp: true,
+        tls: raw.tls === 'tls',
+      };
+      if (raw.sni || raw.host) obj.servername = raw.sni || raw.host;
+      if (raw.net === 'ws') {
+        obj.network = 'ws';
+        obj['ws-opts'] = { path: raw.path || '/', headers: raw.host ? { Host: raw.host } : {} };
+      }
+      return obj;
+    }
+    if (/^ss:\/\//i.test(s)) {
+      const hashIdx = s.indexOf('#');
+      const name = hashIdx >= 0 ? decodeURIComponent(s.slice(hashIdx + 1)) : 'SS-Node';
+      const mainPart = (hashIdx >= 0 ? s.slice(5, hashIdx) : s.slice(5)).split('?')[0];
+      let userPass = '';
+      let hostPort = '';
+      if (mainPart.includes('@')) {
+        const [left, right] = mainPart.split('@');
+        userPass = left.includes(':') ? decodeURIComponent(left) : Buffer.from(left, 'base64').toString('utf8');
+        hostPort = right;
+      } else {
+        const dec = Buffer.from(mainPart, 'base64').toString('utf8');
+        const at = dec.lastIndexOf('@');
+        userPass = dec.slice(0, at);
+        hostPort = dec.slice(at + 1);
+      }
+      const colon = userPass.indexOf(':');
+      const lastColon = hostPort.lastIndexOf(':');
+      if (colon > 0 && lastColon > 0) {
+        return {
+          name,
+          type: 'ss',
+          server: hostPort.slice(0, lastColon),
+          port: Number(hostPort.slice(lastColon + 1)),
+          cipher: userPass.slice(0, colon),
+          password: userPass.slice(colon + 1),
+          udp: true,
+        };
+      }
+    }
+  } catch {}
+  return null;
+}
+
 async function syncSingleAirport(state, airport, log, { resetSubToken = false } = {}) {
   let subUrl = (airport.manualSubUrl || '').trim();
   let panelUserInfo = '';
   const isSubOnlyMode = airport.syncMode === 'sub_only';
+
+  // 支持自有 VPS 单节点 / 多节点分享链接（vless:// hy2:// trojan:// vmess:// ss://）直接离线解析混编！
+  if (SHARE_URI_PREFIX_RE.test(subUrl)) {
+    const parsed = subUrl
+      .split(/[\r\n]+/)
+      .map(parseShareUriToProxy)
+      .filter(Boolean);
+    if (parsed.length === 0) {
+      throw new Error(`「${airport.name}」的自有节点链接格式无法识别，请检查 vless/hy2/trojan/vmess/ss 链接`);
+    }
+    const yamlBody = 'proxies:\n' + parsed.map((p) => `  - ${JSON.stringify(p)}`).join('\n') + '\n';
+    const cacheFile = path.join(CACHE_DIR, `${airport.id}.yaml`);
+    fs.writeFileSync(cacheFile, yamlBody, 'utf8');
+    airport.status = {
+      ok: true,
+      lastSyncTime: new Date().toLocaleString('zh-CN', { hour12: false }),
+      nodeCount: parsed.length,
+      userInfoHeader: '',
+      error: '',
+    };
+    log(`✓ [${airport.name}] 自有 VPS 节点解析成功：共 ${parsed.length} 个自建节点已加入聚合`);
+    return airport.status;
+  }
 
   const hasLogin =
     Boolean(airport.email && airport.password && ((airport.panelUrls && airport.panelUrls.length > 0) || airport.publishPageUrl));

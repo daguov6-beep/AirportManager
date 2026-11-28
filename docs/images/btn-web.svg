@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="50" viewBox="0 0 224 50">
+  <defs>
+    <linearGradient id="gWeb" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="222" height="48" rx="12" fill="url(#gWeb)" stroke="#4ade80" stroke-opacity="0.5" stroke-width="1.2"/>
+  <g transform="translate(20, 14)" fill="none" stroke="#ffffff" stroke-width="1.8">
+    <circle cx="10" cy="11" r="9.5"/>
+    <ellipse cx="10" cy="11" rx="4.5" ry="9.5"/>
+    <line x1="0.8" y1="11" x2="19.2" y2="11"/>
+  </g>
+  <text x="52" y="23" fill="#ffffff" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="14" font-weight="700">打开在线网页版</text>
+  <text x="52" y="38" fill="#dcfce7" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="10.5">手机 / 电脑免装 · 浏览器本地算</text>
+</svg>

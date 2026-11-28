@@ -886,10 +886,10 @@
       </div>
     </div>
     <form id="quick-sub-form" class="sub-bar" style="margin-top:-4px;border-color:rgba(56,189,248,0.35);background:rgba(15,23,42,0.85);">
-      <span style="font-size:0.85rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加订阅：</span>
-      <input id="quick-sub-name" type="text" placeholder="名称(可选，如 某某机场)" style="width:170px;padding:7px 10px;font-size:0.84rem;" />
-      <input id="quick-sub-url" type="url" required placeholder="直接粘贴你的机场订阅链接（https://...）点右侧即可加入聚合" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.84rem;" />
-      <button type="submit" id="btn-quick-add-sub" class="btn btn-green btn-sm">➕ 添加订阅并同步</button>
+      <span style="font-size:0.85rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加订阅/节点：</span>
+      <input id="quick-sub-name" type="text" placeholder="名称(可选，如 自建VPS)" style="width:170px;padding:7px 10px;font-size:0.84rem;" />
+      <input id="quick-sub-url" type="text" required placeholder="粘贴机场订阅链接 (https://...) 或自有 VPS 节点 (vless:// / hy2:// / trojan:// / ss://)" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.84rem;" />
+      <button type="submit" id="btn-quick-add-sub" class="btn btn-green btn-sm">➕ 添加并同步</button>
     </form>
     <section id="airport-grid" class="airport-grid" aria-label="机场列表"></section>
 
@@ -998,8 +998,8 @@
       </div>
 
       <div class="field">
-        <label for="ap-sub">当前订阅 URL（仅订阅模式必填；自动登录模式可留空自动获取）</label>
-        <input id="ap-sub" type="url" placeholder="https://sub.example.com/api/v1/client/subscribe?token=..." />
+        <label for="ap-sub">当前订阅 URL 或自有 VPS 节点链接（支持 https:// 或 vless/hy2/trojan/vmess/ss://）</label>
+        <input id="ap-sub" type="text" placeholder="https://sub.example.com/... 或 vless://... / hy2://..." />
       </div>
 
       <div class="field" style="margin-top:11px;">
@@ -1475,16 +1475,23 @@
       const nameInput = $('quick-sub-name');
       const btn = $('btn-quick-add-sub');
       const subUrl = urlInput.value.trim();
-      if (!/^https?:\/\//i.test(subUrl)) {
-        showToast('请粘贴以 http:// 或 https:// 开头的完整订阅链接！');
+      const isHttp = /^https?:\/\//i.test(subUrl);
+      const isShareUri = /^(?:vless|vmess|trojan|ss|hy2|hysteria2):\/\//i.test(subUrl);
+      if (!isHttp && !isShareUri) {
+        showToast('请粘贴 http(s):// 订阅链接，或 vless/hy2/trojan/vmess/ss:// 自有节点链接！');
         return;
       }
       let name = nameInput.value.trim();
       if (!name) {
-        try {
-          name = new URL(subUrl).hostname.replace(/^www\./i, '');
-        } catch {
-          name = '新订阅机场';
+        if (isShareUri) {
+          const hashIdx = subUrl.indexOf('#');
+          name = hashIdx >= 0 ? decodeURIComponent(subUrl.slice(hashIdx + 1)).slice(0, 18) : '自建VPS节点';
+        } else {
+          try {
+            name = new URL(subUrl).hostname.replace(/^www\./i, '');
+          } catch {
+            name = '新订阅机场';
+          }
         }
       }
       btn.disabled = true;

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="50" viewBox="0 0 224 50">
+  <defs>
+    <linearGradient id="gWin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="222" height="48" rx="12" fill="url(#gWin)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.2"/>
+  <g transform="translate(20, 14)" fill="#ffffff">
+    <rect x="0" y="0" width="9" height="9" rx="1.5"/>
+    <rect x="11" y="0" width="9" height="9" rx="1.5"/>
+    <rect x="0" y="11" width="9" height="9" rx="1.5"/>
+    <rect x="11" y="11" width="9" height="9" rx="1.5"/>
+  </g>
+  <text x="52" y="23" fill="#ffffff" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="14" font-weight="700">免费下载 Windows 版</text>
+  <text x="52" y="38" fill="#dbeafe" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="10.5">独立 .exe 安装包 · 托盘常驻</text>
+</svg>

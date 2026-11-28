@@ -630,6 +630,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
           '  - DOMAIN-SUFFIX,objects.githubusercontent.com,⬇️ 大文件下载专用',
         ]
       : []),
+    '  - DOMAIN-SUFFIX,ts.net,DIRECT',
     '  - DOMAIN-SUFFIX,cn,DIRECT',
     '  - DOMAIN-SUFFIX,qq.com,DIRECT',
     '  - DOMAIN-SUFFIX,wechat.com,DIRECT',
