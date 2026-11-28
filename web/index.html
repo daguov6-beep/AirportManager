@@ -304,9 +304,11 @@
     function compileAggregatedYaml(sources, opts) {
       const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
       const excludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
-      const used = new Set(), valid = [];
+      const used = new Set(), valid = [], perSource = [];
       sources.forEach((src, sIdx) => {
-        const prefix = sources.length > 1 ? src.label || `机场${sIdx + 1}` : '';
+        const label = src.label || `机场${sIdx + 1}`;
+        const prefix = sources.length > 1 ? label : '';
+        const srcNames = [];
         for (const p of extractProxiesFromContent(src.content, prefix)) {
           if (opts.filterAds && INFO_NODE_REGEX.test(p.rawName)) continue;
           if (excludeRegex && excludeRegex.test(p.rawName)) continue;
@@ -314,8 +316,10 @@
           let uniq = p.finalName, n = 2;
           while (used.has(uniq)) uniq = `${p.finalName} #${n++}`;
           used.add(uniq);
+          srcNames.push(uniq);
           valid.push({ ...p, uniqName: uniq, score: (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - sIdx * 5 });
         }
+        if (srcNames.length) perSource.push({ name: `📦 ${label} (${srcNames.length}节点)`, proxies: srcNames });
       });
       if (!valid.length) throw new Error('未解析出有效节点！若粘贴的是 http 订阅链接且该机场封了网页跨域读取，请先在浏览器打开该链接全选复制内容贴进来（或另存后点上传文件）！');
       valid.sort((a, b) => b.score - a.score || a.orderIdx - b.orderIdx);
@@ -357,12 +361,14 @@
       const groups = [
         `  - name: "🚀 日常上网主选"\n    type: select\n    proxies:\n      - ${JSON.stringify(autoLabel)}\n      - ${JSON.stringify(mediaGroupName)}`,
         ...dailyOrder.map((g) => `      - ${JSON.stringify(g)}`),
+        ...perSource.map((sg) => `      - ${JSON.stringify(sg.name)}`),
         `      - "DIRECT"`,
         buildAuto(autoLabel, dailyOrder.length ? dailyOrder : allNames, false, 60),
         buildAuto(aiGroupName, opts.aiIsolation ? effAi : (aiOrder.length ? aiOrder : allNames), true, 60),
         buildAuto(mediaGroupName, mediaSortedNames, true, 60),
         ...(opts.dlSplit ? [buildAuto('⬇️ 大文件下载专用', effDl, true, 90)] : []),
         ...rgs.map((rg) => buildAuto(rg.name, rg.proxies, true, 60)),
+        ...perSource.map((sg) => buildAuto(sg.name, sg.proxies, true, 60)),
       ].join('\n');
 
       const rp = opts.adReject ? `rule-providers:\n  AWAvenue-Ads:\n    type: http\n    behavior: domain\n    format: yaml\n    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"\n    path: ./ruleset/AWAvenue-Ads.yaml\n    interval: 86400\n` : '';

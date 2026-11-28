@@ -1473,6 +1473,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       perAirport.push({
         name: ap.name,
         priority: ap.priority || 99,
+        quotaBadge: ap.quotaBadge || '',
         allNodeNames: nodes.map((n) => n.name),
         aiSafeNodeNames: nodes.filter((n) => !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
       });
@@ -1592,17 +1593,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
-  // 2. 各机场独立测速小组（详细视图或同机场优先模式才输出，极简地区视图隐藏以保持客户端界面极度清爽）
+  // 2. 各原始机场独立分组（始终保留在国家地区组后面！标题直显剩余流量与到期状态，方便一眼区分按月/按量机场并随时切换单家机场）
   const airportAllGroupNames = [];
   const airportAiGroupNames = [];
-  const emitAirportGroups = clientViewMode === 'detailed' || mode === 'same_airport';
+  const emitAirportAiGroups = clientViewMode === 'detailed' || mode === 'same_airport';
   for (const ap of perAirport) {
-    if (!emitAirportGroups) break;
-    const gAll = `📦 [P${ap.priority}] ${ap.name}全节点 (${ap.allNodeNames.length})`;
+    const badge = ap.quotaBadge ? ap.quotaBadge : `${ap.allNodeNames.length}节点`;
+    const gAll = `📦 ${ap.name} (${badge})`;
     airportAllGroupNames.push(gAll);
     extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30));
 
-    if (ap.aiSafeNodeNames.length > 0) {
+    if (emitAirportAiGroups && ap.aiSafeNodeNames.length > 0) {
       const gAi = `🤖 [P${ap.priority}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
       airportAiGroupNames.push(gAi);
       extraGroupsYaml.push(makeUrlTest(gAi, ap.aiSafeNodeNames, fastInterval, 30));
@@ -2223,10 +2224,15 @@ async function rebuildMasterAggregation(state, log) {
       continue;
     }
 
+    const remStr = q.total > 0 ? `剩${formatBytes(q.remaining).replace(/\s+/g, '')}` : '';
+    const expStr = q.expireDateStr ? `至${q.expireDateStr.slice(0, 7)}` : q.total > 0 ? '不限时' : '';
+    const quotaBadge = [remStr, expStr].filter(Boolean).join('·');
+
     validInputs.push({
       id: ap.id,
       name: ap.name,
       priority: ap.priority || 99,
+      quotaBadge,
       yamlContent: fs.readFileSync(cacheFile, 'utf8'),
     });
   }

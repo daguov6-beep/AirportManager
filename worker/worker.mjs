@@ -295,10 +295,13 @@ export function compileAggregatedYaml(sources, opts = {}) {
 
   const usedNames = new Set();
   const validNodes = [];
+  const perSourceGroups = [];
 
   sources.forEach((src, sIdx) => {
-    const prefix = sources.length > 1 ? src.label || `机场${sIdx + 1}` : '';
+    const label = src.label || `机场${sIdx + 1}`;
+    const prefix = sources.length > 1 ? label : '';
     const parsed = extractProxiesFromContent(src.content, prefix);
+    const srcNodeNames = [];
     for (const p of parsed) {
       if (filterAds && INFO_NODE_REGEX.test(p.rawName)) continue;
       if (customExcludeRegex && customExcludeRegex.test(p.rawName)) continue;
@@ -309,8 +312,24 @@ export function compileAggregatedYaml(sources, opts = {}) {
         uniq = `${p.finalName} #${n++}`;
       }
       usedNames.add(uniq);
+      srcNodeNames.push(uniq);
       const score = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - sIdx * 5;
       validNodes.push({ ...p, uniqName: uniq, score });
+    }
+    if (srcNodeNames.length > 0) {
+      let badge = `${srcNodeNames.length}节点`;
+      if (src.userInfo) {
+        const up = Number((src.userInfo.match(/upload=(\d+)/i) || [])[1] || 0);
+        const dl = Number((src.userInfo.match(/download=(\d+)/i) || [])[1] || 0);
+        const tot = Number((src.userInfo.match(/total=(\d+)/i) || [])[1] || 0);
+        const exp = Number((src.userInfo.match(/expire=(\d+)/i) || [])[1] || 0);
+        if (tot > 0) {
+          const remGb = Math.max(0, (tot - up - dl) / 1073741824).toFixed(1);
+          const expTxt = exp > 0 ? `至${new Date(exp * 1000).toISOString().slice(0, 7)}` : '不限时';
+          badge = `剩${remGb}G·${expTxt}`;
+        }
+      }
+      perSourceGroups.push({ name: `📦 ${label} (${badge})`, proxies: srcNodeNames });
     }
   });
 
@@ -389,6 +408,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
       `      - ${JSON.stringify(autoLabel)}`,
       `      - ${JSON.stringify(mediaGroupName)}`,
       ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
+      ...perSourceGroups.map((sg) => `      - ${JSON.stringify(sg.name)}`),
       `      - "DIRECT"`,
     ].join('\n'),
     buildAutoGroup(autoLabel, dailyRegionOrder.length ? dailyRegionOrder : allNames, false, 60),
@@ -401,6 +421,9 @@ export function compileAggregatedYaml(sources, opts = {}) {
   }
   for (const rg of regionGroups) {
     groupChunks.push(buildAutoGroup(rg.name, rg.proxies, true, 60));
+  }
+  for (const sg of perSourceGroups) {
+    groupChunks.push(buildAutoGroup(sg.name, sg.proxies, true, 60));
   }
 
   const ruleProvidersYaml = adReject
