@@ -7,7 +7,13 @@ isRunning = WshShell.Run("cmd.exe /c netstat -ano | findstr /C"":25599 "" | find
 
 If isRunning <> 0 Then
     WshShell.CurrentDirectory = scriptDir
-    nodeExe = "D:\node.js\node.exe"
-    If Not fso.FileExists(nodeExe) Then nodeExe = "node.exe"
+    portableNode = scriptDir & "\runtime\node.exe"
+    If fso.FileExists(portableNode) Then
+        nodeExe = portableNode
+    ElseIf fso.FileExists("D:\node.js\node.exe") Then
+        nodeExe = "D:\node.js\node.exe"
+    Else
+        nodeExe = "node.exe"
+    End If
     WshShell.Run """" & nodeExe & """ """ & scriptDir & "\server.mjs""", 0, False
 End If

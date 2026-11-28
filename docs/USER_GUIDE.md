@@ -6,13 +6,12 @@
 
 ## 一、如何安装与启动
 
-### 方式 A：Windows 桌面版（最推荐，零命令行）
-1. 前往 [Releases 页面](https://github.com/daguov6-beep/AirportManager/releases) 下载最新版 `AirportManager-vX.X.X.zip` 并解压到固定目录（例如 `D:\AirportManager`，**不要放在代理客户端安装目录里面**，这样客户端随便更新重装都不受影响）。
-2. 确保电脑已安装 [Node.js (LTS 18+)](https://nodejs.org/)（安装时一路点下一步即可，**无需执行 `npm install`**）。
-3. 双击目录里的 **`打开机场管家面板.bat`**，会自动在后台无黑框静默启动，并自动用浏览器打开控制面板：
+### 方式 A：Windows 傻瓜免装版（最推荐，无需安装 Node.js，解压双击即用！）
+1. 前往 [Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest) 下载 **`AirportManager-vX.X.X-Windows-x64-Portable.zip`**，解压到固定目录（例如 `D:\AirportManager`，**不要放在代理客户端安装目录里面**，这样客户端随便更新重装都不受影响）。
+2. **无需安装 Node.js，无需敲任何命令！** 直接双击目录里的 **`双击启动机场管家.bat`**，会自动在后台无黑框静默启动，并自动用浏览器打开控制面板：
    - **管理面板地址**：`http://127.0.0.1:25599`
    - **永久统一聚合订阅**：`http://127.0.0.1:25599/sub`
-4. 建议在面板底部点一次 **🚀 开启开机静默守护** 和 **🖥️ 生成桌面图标**，以后开机自动后台守护，完全无感。
+3. 建议顺手双击一次 **`设置开机自启.bat`**，以后每次电脑开机自动后台守护，完全无感。需要停止服务或移动文件夹前，双击 **`停止机场管家.bat`** 即可。
 
 ### 方式 B：macOS / Linux 运行
 ```bash

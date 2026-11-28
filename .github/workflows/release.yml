@@ -10,20 +10,74 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    env:
+      NODE_PORTABLE_VERSION: '22.14.0'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Package clean release zip
+      - name: Download official signed Node.js win-x64 runtime
+        shell: pwsh
         run: |
-          mkdir -p dist/AirportManager
-          cp -r server.mjs public LICENSE README.md .gitignore *.vbs *.bat dist/AirportManager/
-          cd dist
-          zip -r "../AirportManager-${GITHUB_REF_NAME}.zip" AirportManager
+          $ver = $env:NODE_PORTABLE_VERSION
+          $url = "https://nodejs.org/dist/v$ver/node-v$ver-win-x64.zip"
+          Invoke-WebRequest -Uri $url -OutFile "node-portable.zip"
+          Expand-Archive -Path "node-portable.zip" -DestinationPath "node-extract" -Force
+          New-Item -ItemType Directory -Path "runtime" -Force | Out-Null
+          Copy-Item "node-extract/node-v$ver-win-x64/node.exe" "runtime/node.exe" -Force
+
+      - name: Package Windows Portable (Zero-Install) & Source ZIPs
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $srcDir = "dist/source/AirportManager"
+          $portDir = "dist/portable/AirportManager"
+          New-Item -ItemType Directory -Path $srcDir, $portDir, "$portDir/runtime" -Force | Out-Null
+
+          $commonItems = @(
+            "server.mjs",
+            "public",
+            "docs",
+            "LICENSE",
+            "README.md",
+            "README_EN.md",
+            ".gitignore",
+            "Dockerfile",
+            "docker-compose.yml",
+            ".dockerignore",
+            "silent-start.vbs",
+            "launch-flclash.vbs",
+            "打开机场管家面板.bat",
+            "双击启动机场管家.bat",
+            "停止机场管家.bat",
+            "设置开机自启.bat",
+            "使用说明-先看我.txt"
+          )
+
+          foreach ($item in $commonItems) {
+            if (Test-Path $item) {
+              Copy-Item $item -Destination $srcDir -Recurse -Force
+              Copy-Item $item -Destination $portDir -Recurse -Force
+            }
+          }
+
+          # Normalize .bat files to CRLF for Windows cmd.exe
+          Get-ChildItem -Path $srcDir, $portDir -Filter "*.bat" | ForEach-Object {
+            $txt = [System.IO.File]::ReadAllText($_.FullName) -replace "`r?`n", "`r`n"
+            [System.IO.File]::WriteAllText($_.FullName, $txt, (New-Object System.Text.UTF8Encoding($false)))
+          }
+
+          # Add bundled official signed node.exe ONLY to the Windows Portable zip
+          Copy-Item "runtime/node.exe" -Destination "$portDir/runtime/node.exe" -Force
+
+          Compress-Archive -Path $portDir -DestinationPath "AirportManager-$tag-Windows-x64-Portable.zip" -Force
+          Compress-Archive -Path $srcDir -DestinationPath "AirportManager-$tag-Source.zip" -Force
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: AirportManager-${{ github.ref_name }}.zip
+          files: |
+            AirportManager-${{ github.ref_name }}-Windows-x64-Portable.zip
+            AirportManager-${{ github.ref_name }}-Source.zip
           generate_release_notes: true

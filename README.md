@@ -15,6 +15,22 @@
 
 > 💡 **如果这个项目帮到了你，欢迎点亮右上角 ⭐ Star 支持！**
 
+---
+
+## ⚡ 小白 3 步傻瓜版（无需安装 Node.js，下载解压双击即用！）
+
+> **不需要懂代码、不需要装 Node.js、不用开命令行黑框！**
+
+1. **下载免装版**：点这里前往 👉 [**Releases 下载最新版 `AirportManager-vX.X.X-Windows-x64-Portable.zip`**](https://github.com/daguov6-beep/AirportManager/releases/latest)（内置官方签名运行环境，解压到任意固定目录如 `D:\AirportManager`）。
+2. **双击启动**：双击文件夹里的 **`双击启动机场管家.bat`**，会自动在后台静默启动并弹出网页管理面板（想开机自动运行就顺手双击一次 **`设置开机自启.bat`**）。
+3. **贴订阅 & 导入软件**：
+   - 在网页点右上角 **`+ 新增机场`**，把你原来机场的订阅链接贴进去保存；
+   - 点击顶部 **`📋 复制订阅链接`**（`http://127.0.0.1:25599/sub`），粘贴到你现在用的软件（**Bettbox、ClashBox、FlClash、Clash Verge、Karing、ClashMi、Mihomo Party、小火箭**全部直接通用）即可！
+
+> 第一次用看不懂其他按钮？**全部保持默认就已经是最佳配置了！** 详细图文教程见 [📖 完整使用说明书](./docs/USER_GUIDE.md)。
+
+---
+
 ## 🖥️ 界面预览（脱敏演示）
 
 <p align="center">
@@ -102,9 +118,13 @@ flowchart LR
 
 ## 🚀 快速启动
 
-### 方式一：本地 Node.js 直接运行（零依赖，无需 `npm install`）
+### 方式一：Windows 傻瓜免装版（推荐小白，无需安装 Node.js）
 
-确保本机已安装 **Node.js 18+**：
+1. 前往 [Releases 最新版](https://github.com/daguov6-beep/AirportManager/releases/latest) 下载 **`AirportManager-vX.X.X-Windows-x64-Portable.zip`** 并解压。
+2. 直接双击 **`双击启动机场管家.bat`**，浏览器自动打开 `http://127.0.0.1:25599`（无需安装任何环境）。
+3. 可选：双击 **`设置开机自启.bat`** 一键开启开机静默后台守护；需要退出时双击 **`停止机场管家.bat`**。
+
+### 方式二：源码直接运行（适合已有 Node.js 18+ 的 Win / macOS / Linux 用户）
 
 ```bash
 git clone https://github.com/daguov6-beep/AirportManager.git
@@ -112,9 +132,7 @@ cd AirportManager
 node server.mjs
 ```
 
-Windows 用户可直接双击 `打开机场管家面板.bat`，浏览器将自动打开 `http://127.0.0.1:25599`。
-
-### 方式二：Docker / NAS（群晖 / 威联通 / 飞牛OS / 软路由一键部署）
+### 方式三：Docker / NAS（群晖 / 威联通 / 飞牛OS / 软路由一键部署）
 
 ```bash
 git clone https://github.com/daguov6-beep/AirportManager.git

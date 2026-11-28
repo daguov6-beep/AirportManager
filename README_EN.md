@@ -80,16 +80,20 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-### Option 1: Local Node.js (Zero `npm install`)
-Requires **Node.js 18+**:
+### Option 1: Windows Portable Zero-Install Bundle (Recommended — No Node.js Required!)
+1. Download **`AirportManager-vX.X.X-Windows-x64-Portable.zip`** from the [Latest Release](https://github.com/daguov6-beep/AirportManager/releases/latest) and unzip it.
+2. Double-click **`双击启动机场管家.bat`** — it launches silently using the bundled official signed Node.js runtime and opens `http://127.0.0.1:25599` automatically.
+3. Optional: double-click **`设置开机自启.bat`** for silent Windows startup, or **`停止机场管家.bat`** to stop the background service.
+
+### Option 2: Run from Source (Node.js 18+, Zero `npm install`)
 ```bash
 git clone https://github.com/daguov6-beep/AirportManager.git
 cd AirportManager
 node server.mjs
 ```
-Open `http://127.0.0.1:25599` in your browser (Windows users can double-click `打开机场管家面板.bat`).
+Open `http://127.0.0.1:25599` in your browser.
 
-### Option 2: Docker / NAS (`docker compose`)
+### Option 3: Docker / NAS (`docker compose`)
 ```bash
 git clone https://github.com/daguov6-beep/AirportManager.git
 cd AirportManager
