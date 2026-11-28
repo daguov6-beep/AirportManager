@@ -2406,37 +2406,74 @@ let notifiedUpdateVersion = '';
 let updateCheckPromise = null;
 let updateDownloadLock = false;
 
-async function downloadBinarySmart(targetUrl, proxyPorts = [], timeoutMs = 120000) {
-  const headers = { 'User-Agent': `AirportManager/${APP_VERSION}` };
-  const proxyPort = await detectActiveProxyPort(proxyPorts);
-  // 优先走活跃本地代理高速拉取 GitHub Release 大文件，若无代理或代理失败再回退直连
-  if (proxyPort) {
-    try {
-      let currentUrl = targetUrl;
-      for (let hop = 0; hop < 6; hop++) {
-        const res = await requestViaProxy(currentUrl, { method: 'GET', headers, timeoutMs, binary: true }, proxyPort);
-        if (res.status >= 300 && res.status < 400 && res.headers.location) {
-          currentUrl = new URL(res.headers.location, currentUrl).toString();
-          continue;
-        }
-        if (res.status === 200 && res.rawBuffer?.length > 0) {
-          return res.rawBuffer;
-        }
-        break;
-      }
-    } catch {}
-  }
+function isValidSetupExeBuffer(buf) {
+  return Boolean(buf && buf.length > 5 * 1024 * 1024 && buf.subarray(0, 2).toString('ascii') === 'MZ');
+}
 
+async function fetchBinaryDirect(url, headers, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(targetUrl, { headers, redirect: 'follow', signal: ctrl.signal });
+    const res = await fetch(url, { headers, redirect: 'follow', signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ab = await res.arrayBuffer();
     return Buffer.from(ab);
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function downloadBinarySmart(targetUrl, proxyPorts = [], timeoutMs = 120000, log = pushLog) {
+  const headers = { 'User-Agent': `AirportManager/${APP_VERSION}` };
+  const proxyPort = await detectActiveProxyPort(proxyPorts);
+  const errors = [];
+
+  // 通道 1：优先走本机活跃代理下载（自动重试 2 次，防节点瞬断）
+  if (proxyPort) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        let currentUrl = targetUrl;
+        for (let hop = 0; hop < 6; hop++) {
+          const res = await requestViaProxy(currentUrl, { method: 'GET', headers, timeoutMs, binary: true }, proxyPort);
+          if (res.status >= 300 && res.status < 400 && res.headers.location) {
+            currentUrl = new URL(res.headers.location, currentUrl).toString();
+            continue;
+          }
+          if (res.status === 200 && isValidSetupExeBuffer(res.rawBuffer)) {
+            return res.rawBuffer;
+          }
+          throw new Error(`HTTP ${res.status} / 文件不完整 (${res.rawBuffer?.length || 0} bytes)`);
+        }
+      } catch (e) {
+        errors.push(`代理通道#${attempt}: ${e.message}`);
+        log(`⚠ [更新下载] 代理通道第 ${attempt} 次失败 (${e.message})，自动重试/切换高速通道...`);
+      }
+    }
+  }
+
+  // 通道 2：直连 GitHub 官方源
+  try {
+    const buf = await fetchBinaryDirect(targetUrl, headers, 90000);
+    if (isValidSetupExeBuffer(buf)) return buf;
+    throw new Error(`直连文件不完整 (${buf.length} bytes)`);
+  } catch (e) {
+    errors.push(`GitHub直连: ${e.message}`);
+  }
+
+  // 通道 3：国内高速开源 GitHub Release 加速镜像兜底（严格校验 PE MZ 头与体积 > 5MB，杜绝脏文件）
+  const mirrors = [`https://ghfast.top/${targetUrl}`, `https://gh-proxy.com/${targetUrl}`];
+  for (const mUrl of mirrors) {
+    try {
+      log(`⚡ [更新下载] 尝试国内加速镜像拉取安装包...`);
+      const buf = await fetchBinaryDirect(mUrl, headers, 90000);
+      if (isValidSetupExeBuffer(buf)) return buf;
+      throw new Error(`镜像文件校验未通过 (${buf.length} bytes)`);
+    } catch (e) {
+      errors.push(`镜像(${new URL(mUrl).hostname}): ${e.message}`);
+    }
+  }
+
+  throw new Error(`多通道下载均失败（${errors.slice(-2).join('；')}），请稍候重试或点击手动下载`);
 }
 
 export async function checkAppUpdate({ force = false, silent = false } = {}) {
