@@ -1759,7 +1759,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     DAILY_FAST_GROUP,
     AI_MASTER_GROUP,
     ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
-    ...(aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
+    ...(clientViewMode === 'detailed' && aiSafeAll.length > 0 ? [aiPureFastGroupName] : []),
     ...airportAllGroupNames,
     ...activeRegionGroupNames,
     'DIRECT',
