@@ -20,9 +20,13 @@ const APP_VERSION = (() => {
   } catch {}
   return '1.4.0';
 })();
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.AIRPORT_MANAGER_DATA_DIR
+  ? path.resolve(process.env.AIRPORT_MANAGER_DATA_DIR)
+  : path.join(__dirname, 'data');
 const CACHE_DIR = path.join(DATA_DIR, 'cache');
-const BACKUP_DIR = path.join(__dirname, 'backups');
+const BACKUP_DIR = process.env.AIRPORT_MANAGER_DATA_DIR
+  ? path.join(DATA_DIR, 'backups')
+  : path.join(__dirname, 'backups');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const KEY_PATH = path.join(DATA_DIR, '.vault.key');
 const VAULT_PATH = path.join(DATA_DIR, 'vault.enc.json');
@@ -466,6 +470,15 @@ export function evaluateAirportQuota(userInfoHeader, customExpireDate = '', warn
 
 function sendWindowsNotification(title, message) {
   return new Promise((resolve) => {
+    if (process.platform === 'darwin') {
+      const t = String(title).replace(/["\\]/g, ' ');
+      const m = String(message).replace(/["\\]/g, ' ');
+      execFile('osascript', ['-e', `display notification "${m}" with title "${t}"`], { timeout: 5000 }, () =>
+        resolve(true)
+      );
+      return;
+    }
+    if (process.platform !== 'win32') return resolve(false);
     const safeTitle = String(title).replace(/'/g, "''");
     const safeMsg = String(message).replace(/'/g, "''");
     const ps = `
@@ -565,6 +578,22 @@ async function detectActiveProxyPort(ports) {
 
 function detectClashProcess() {
   return new Promise((resolve) => {
+    if (process.platform === 'darwin' || process.platform === 'linux') {
+      execFile('ps', ['-eo', 'pid=,comm='], { timeout: 3000 }, (err, stdout) => {
+        if (err || !stdout) return resolve([]);
+        const results = [];
+        for (const line of stdout.split(/\r?\n/)) {
+          const m = line.trim().match(/^(\d+)\s+(.+)$/);
+          if (!m) continue;
+          const base = path.basename(m[2].trim());
+          if (/^(karing|clash-verge|FlClashCore|FlClash|mihomo-party|clash-party|clash-nyanpasu|mihomo|Stash|Surge|sing-box|clash)$/i.test(base)) {
+            results.push({ ProcessName: base, Id: Number(m[1]) });
+          }
+        }
+        resolve(results.slice(0, 5));
+      });
+      return;
+    }
     execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 }, (err, stdout) => {
       if (err || !stdout) return resolve([]);
       const results = [];
@@ -2865,8 +2894,16 @@ async function syncAllEnabledAirports(log = pushLog) {
 
 // ==================== 自启与快捷方式 ====================
 
+function getMacLaunchAgentPath() {
+  return path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.airportmanager.app.plist');
+}
+
 function getAutostartEnabled() {
   return new Promise((resolve) => {
+    if (process.platform === 'darwin') {
+      return resolve(fs.existsSync(getMacLaunchAgentPath()));
+    }
+    if (process.platform !== 'win32') return resolve(false);
     execFile('reg.exe', ['query', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME], { timeout: 3000 }, (err, stdout) => {
       if (err) return resolve(false);
       resolve(stdout.toLowerCase().includes(__dirname.toLowerCase()));
@@ -2876,6 +2913,27 @@ function getAutostartEnabled() {
 
 function setAutostartEnabled(enable) {
   return new Promise((resolve, reject) => {
+    if (process.platform === 'darwin') {
+      const plistPath = getMacLaunchAgentPath();
+      try {
+        if (enable) {
+          fs.mkdirSync(path.dirname(plistPath), { recursive: true });
+          const appBundleBin = '/Applications/AirportManager.app/Contents/MacOS/AirportManager';
+          const progArgs = fs.existsSync(appBundleBin)
+            ? `<string>${appBundleBin}</string>`
+            : `<string>${process.execPath}</string><string>${path.join(__dirname, 'server.mjs')}</string>`;
+          const plist = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n  <key>Label</key><string>com.airportmanager.app</string>\n  <key>ProgramArguments</key><array>${progArgs}</array>\n  <key>RunAtLoad</key><true/>\n</dict></plist>\n`;
+          fs.writeFileSync(plistPath, plist, 'utf8');
+          resolve(true);
+        } else {
+          if (fs.existsSync(plistPath)) fs.unlinkSync(plistPath);
+          resolve(false);
+        }
+      } catch (e) {
+        reject(e);
+      }
+      return;
+    }
     if (enable) {
       const vbsPath = path.join(__dirname, 'silent-start.vbs');
       const cmd = `wscript.exe //B "${vbsPath}"`;
@@ -3320,8 +3378,25 @@ export async function checkAppUpdate({ force = false, silent = false } = {}) {
 }
 
 async function downloadAndInstallUpdate() {
+  if (process.platform === 'darwin') {
+    const info = await checkAppUpdate({ force: true, silent: true });
+    if (!info.hasUpdate) return { ok: true, alreadyLatest: true, currentVersion: APP_VERSION };
+    const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
+    const dmgUrl = `https://github.com/${GITHUB_REPO}/releases/download/v${info.latestVersion}/AirportManager-v${info.latestVersion}-macOS-${archTag}.dmg`;
+    const state = loadVault();
+    pushLog(`⬇️ 正在下载 macOS 新版本镜像 (v${info.latestVersion}-${archTag})...`);
+    const buf = await downloadBinarySmart(dmgUrl, state.settings?.localProxyPorts || [7890, 7897, 3067], 180000);
+    if (!buf || buf.length < 1024 * 1024) {
+      throw new Error('下载 macOS .dmg 失败，请点击前往 GitHub 手动下载');
+    }
+    const destPath = path.join(os.tmpdir(), `AirportManager-v${info.latestVersion}-macOS-${archTag}.dmg`);
+    fs.writeFileSync(destPath, buf);
+    execFile('open', [destPath], () => {});
+    pushLog(`✅ macOS 新版本镜像已下载并挂载，请拖入「应用程序」覆盖升级（数据 100% 保留）！`);
+    return { ok: true, latestVersion: info.latestVersion, silentUpgrade: false, installerPath: destPath };
+  }
   if (process.platform !== 'win32') {
-    throw new Error('自动覆盖安装仅支持 Windows 桌面版，Docker/Linux 用户请拉取最新镜像或 git pull');
+    throw new Error('自动覆盖安装仅支持 Windows / macOS 桌面版，Docker/Linux 用户请拉取最新镜像或 git pull');
   }
   if (updateDownloadLock) {
     throw new Error('正在下载新版本安装包中，请稍候...');

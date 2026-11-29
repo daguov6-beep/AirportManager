@@ -6,11 +6,13 @@
 
 **多机场订阅，一处打理。**
 
-在 Windows 桌面、手机浏览器或自有云端集中管理机场订阅与自有 VPS 节点，按角色智能分流，不断流自动更新，一键导入常用客户端。
+在 Windows、macOS、手机浏览器或自有云端集中管理机场订阅与自有 VPS 节点，按角色智能分流，不断流自动更新，一键导入常用客户端。
 
-<a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="docs/images/btn-win.svg" width="224" height="50" alt="免费下载 Windows 版"></a>
-&nbsp;&nbsp;
-<a href="https://daguov6-beep.github.io/AirportManager/"><img src="docs/images/btn-web.svg" width="224" height="50" alt="打开在线网页版"></a>
+<a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="docs/images/btn-win.svg" width="210" height="47" alt="免费下载 Windows 版"></a>
+&nbsp;
+<a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="docs/images/btn-mac.svg" width="210" height="47" alt="免费下载 macOS 版"></a>
+&nbsp;
+<a href="https://daguov6-beep.github.io/AirportManager/"><img src="docs/images/btn-web.svg" width="210" height="47" alt="打开在线网页版"></a>
 
 <br>
 
@@ -75,9 +77,14 @@
 
 ## 下载与多端部署
 
-### 1. Windows 桌面版（推荐）
-- 前往 [Releases 下载最新版 `Setup.exe`](https://github.com/daguov6-beep/AirportManager/releases/latest)（也提供绿色便携 ZIP）。
-- 双击安装后自动常驻系统托盘，关闭窗口不退出，支持后台自动静默更新。
+### 1. Windows / macOS 桌面版（推荐）
+- **Windows**：前往 [Releases 下载最新版 `Setup.exe`](https://github.com/daguov6-beep/AirportManager/releases/latest)（也提供绿色便携 ZIP），安装后常驻右下角系统托盘，支持后台自动静默更新。
+- **macOS**：前往 [Releases 下载 `macOS-arm64.dmg`（M1~M4）或 `macOS-x64.dmg`（Intel）](https://github.com/daguov6-beep/AirportManager/releases/latest)，拖入「应用程序」即可，顶部菜单栏常驻守护，数据存放在 `~/Library/Application Support/AirportManager`。
+  > **macOS 首次打开提示「无法验证开发者」或「已损坏」？**  
+  > 本项目为免费开源软件未购买苹果商业公证签名，拖入「应用程序」后在 **「系统设置 → 隐私与安全性」点「仍要打开」**，或在终端执行一行即可永久放行：
+  > ```bash
+  > xattr -cr /Applications/AirportManager.app
+  > ```
 
 <details>
 <summary>查看电脑端 / 手机端 3 步图文上手指南 ▾</summary>

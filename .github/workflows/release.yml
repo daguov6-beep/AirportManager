@@ -96,3 +96,145 @@ jobs:
             AirportManager-${{ github.ref_name }}-Windows-x64-Portable.zip
             AirportManager-${{ github.ref_name }}-Source.zip
           generate_release_notes: true
+
+  release-macos:
+    needs: release
+    runs-on: macos-14
+    env:
+      NODE_PORTABLE_VERSION: '22.14.0'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stamp package.json version from Git tag
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='$VER';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+
+      - name: Build native macOS App bundles (arm64 & x64) + DMG installers
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          NVER="${NODE_PORTABLE_VERSION}"
+
+          # Build AppIcon.icns from docs/images/logo.svg if qlmanage/sips available
+          mkdir -p icon.iconset
+          if command -v qlmanage >/dev/null 2>&1; then
+            qlmanage -t -s 1024 -o . docs/images/logo.svg >/dev/null 2>&1 || true
+          fi
+          if [ -f "logo.svg.png" ]; then
+            for sz in 16 32 128 256 512; do
+              sips -z $sz $sz logo.svg.png --out icon.iconset/icon_${sz}x${sz}.png >/dev/null
+              sz2=$((sz * 2))
+              sips -z $sz2 $sz2 logo.svg.png --out icon.iconset/icon_${sz}x${sz}@2x.png >/dev/null
+            done
+            iconutil -c icns icon.iconset -o AppIcon.icns || true
+          fi
+
+          build_arch() {
+            local ARCH="$1"       # arm64 or x64
+            local SWIFT_ARCH="$2" # arm64 or x86_64
+            local WORK="dist-mac-${ARCH}"
+            local APP="${WORK}/AirportManager.app"
+            rm -rf "${WORK}"
+            mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources/app/runtime"
+
+            # 1. Compile native Swift menu-bar launcher
+            swiftc -O -framework Cocoa -target "${SWIFT_ARCH}-apple-macos12.0" \
+              launcher/macos/AirportManagerMac.swift \
+              -o "${APP}/Contents/MacOS/AirportManager"
+            chmod +x "${APP}/Contents/MacOS/AirportManager"
+
+            # 2. Download official Node.js darwin binary
+            curl -fsSL "https://nodejs.org/dist/v${NVER}/node-v${NVER}-darwin-${ARCH}.tar.gz" -o "node-${ARCH}.tar.gz"
+            tar -xzf "node-${ARCH}.tar.gz" "node-v${NVER}-darwin-${ARCH}/bin/node"
+            cp "node-v${NVER}-darwin-${ARCH}/bin/node" "${APP}/Contents/Resources/app/runtime/node"
+            chmod +x "${APP}/Contents/Resources/app/runtime/node"
+
+            # 3. Copy app files
+            cp package.json server.mjs LICENSE README.md "${APP}/Contents/Resources/app/"
+            cp -R public docs "${APP}/Contents/Resources/app/"
+            if [ -f "AppIcon.icns" ]; then
+              cp AppIcon.icns "${APP}/Contents/Resources/AppIcon.icns"
+            fi
+
+            # 4. Write Info.plist
+            cat > "${APP}/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>AirportManager</string>
+            <key>CFBundleDisplayName</key><string>AirportManager</string>
+            <key>CFBundleIdentifier</key><string>com.airportmanager.app</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleExecutable</key><string>AirportManager</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+            <key>LSUIElement</key><true/>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+
+            # 5. Ad-hoc sign bundle so Apple Silicon macOS allows local execution cleanly
+            codesign --force --deep --sign - "${APP}"
+
+            # 6. Create drag-to-Applications DMG
+            mkdir -p "${WORK}/dmg-stage"
+            cp -R "${APP}" "${WORK}/dmg-stage/"
+            ln -s /Applications "${WORK}/dmg-stage/Applications"
+            hdiutil create -volname "AirportManager ${TAG}" \
+              -srcfolder "${WORK}/dmg-stage" \
+              -ov -format UDZO \
+              "AirportManager-${TAG}-macOS-${ARCH}.dmg"
+          }
+
+          build_arch "arm64" "arm64"
+          build_arch "x64" "x86_64"
+
+      - name: macOS Smoke Test & Capture Real UI Screenshot
+        run: |
+          set -euo pipefail
+          export AIRPORT_MANAGER_DATA_DIR="/tmp/am-mac-smoke-data"
+          rm -rf "$AIRPORT_MANAGER_DATA_DIR"
+          APP_DIR="dist-mac-arm64/AirportManager.app/Contents/Resources/app"
+          "$APP_DIR/runtime/node" "$APP_DIR/server.mjs" &
+          NODE_PID=$!
+          trap "kill $NODE_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:25599/api/state >/tmp/mac-state.json 2>/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          cat /tmp/mac-state.json | head -c 300
+          echo ""
+          grep -q '"appVersion"' /tmp/mac-state.json
+
+          # Capture real rendered macOS UI screenshot using macOS Chrome headless
+          CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          if [ -x "$CHROME" ]; then
+            "$CHROME" --headless=new --disable-gpu --window-size=1280,900 \
+              --screenshot="macos-preview.png" "http://127.0.0.1:25599" || true
+          fi
+          ls -lh macos-preview.png || true
+
+      - name: Upload macOS Preview Screenshot Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-preview-screenshot
+          path: macos-preview.png
+          if-no-files-found: ignore
+
+      - name: Attach macOS DMGs to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            AirportManager-${{ github.ref_name }}-macOS-arm64.dmg
+            AirportManager-${{ github.ref_name }}-macOS-x64.dmg
