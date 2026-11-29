@@ -7,5 +7,6 @@
   "scripts": {
     "start": "node server.mjs"
   },
-  "license": "MIT"
+  "author": "daguov6-beep (https://github.com/daguov6-beep/AirportManager)",
+  "license": "AGPL-3.0-only"
 }

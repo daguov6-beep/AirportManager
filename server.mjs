@@ -2102,7 +2102,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         : '纯粘性防断流(fallback·仅超时断线才换)';
 
   const yamlLines = [
-    `# 多机场账号保险箱 & 全自动聚合管家 生成`,
+    `# AirportManager (https://github.com/daguov6-beep/AirportManager) | GNU AGPL-3.0`,
     `# 稳态档位: ${profileTitle} | 换节点策略: ${modeTitle} | AI锁区隔离: ${useAiIsolation ? '开启 (港澳自动隔离仅作日常加速)' : '关闭'}`,
     `mixed-port: 7890`,
     `allow-lan: false`,

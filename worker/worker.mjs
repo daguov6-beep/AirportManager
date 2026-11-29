@@ -682,7 +682,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
   ].join('\n');
 
   return [
-    `# AirportManager Stateless Web Aggregated Subscription`,
+    `# AirportManager Stateless Web Aggregated Subscription (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)`,
     `mixed-port: 7890`,
     `allow-lan: false`,
     `mode: rule`,

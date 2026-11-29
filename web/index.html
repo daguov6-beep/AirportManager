@@ -133,6 +133,9 @@
           <a id="wFlClash" class="btn btn-gray" href="#">⚡ 导入 FlClash</a>
         </div>
       </div>
+      <div style="text-align:center;font-size:0.76rem;color:var(--muted);padding:4px 0 10px;">
+        AirportManager © 2026 <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>（禁止闭源套壳，二次修改或部署须同步开源并保留署名）
+      </div>
     </section>
   </main>
 
@@ -1029,7 +1032,7 @@
         '  - MATCH,🚀 日常上网主选',
       ].join('\n');
 
-      return `# AirportManager v2.1.0 动态自更新订阅 (proxy-providers + rule-providers)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
     // ==================== 一行一行机场导入列表管理 ====================

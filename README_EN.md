@@ -9,7 +9,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=flat-square&logo=docker&logoColor=white)
 ![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-6366f1?style=flat-square)
 ![Clients](https://img.shields.io/badge/Clients-FlClash%20%7C%20Clash%20Verge%20%7C%20Karing%20%7C%20Mihomo-22c55e?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)
+![License](https://img.shields.io/badge/License-AGPL--3.0-f59e0b?style=flat-square)
 
 **AirportManager** is a **zero-dependency, locally AES-256-GCM encrypted** proxy subscription aggregator and multi-provider account manager built for **FlClash, Clash Verge Rev, Karing, Mihomo Party, Clash Meta, and Stash**.
 

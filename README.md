@@ -111,6 +111,7 @@ ADMIN_PASSWORD=your_strong_password docker compose up -d
 
 [完整使用说明书](./docs/USER_GUIDE.md) · [English README](./README_EN.md) · [Cloudflare Worker 源码](./worker/worker.mjs)
 
-源码采用 [MIT](./LICENSE) 许可 · 零外部 npm 依赖
+源码采用 [GNU AGPL-3.0](./LICENSE) 强开源协议 · 零外部 npm 依赖  
+<sub>Copyright © 2026 [daguov6-beep](https://github.com/daguov6-beep/AirportManager) · 严禁闭源套壳倒卖；任何二次修改、分发或网络部署（含网页版/Worker/云端）均须同步开源并保留原作者署名。</sub>
 
 </div>
