@@ -289,12 +289,12 @@ function parseSubLineWithRole(line) {
   return { url: m[1], role: m[2] ? map[m[2].toLowerCase()] : 'auto' };
 }
 
-function workerRoleSceneBonus(role, priority, scene) {
+function workerRoleSceneBonus(role, priority, scene, rescueBonus = 0) {
   const pBonus = priority <= 1 ? 15 : priority === 2 ? 8 : priority === 3 ? 2 : -4;
-  if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
-  if (scene === 'media') return role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
-  if (scene === 'download') return role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
-  return role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
+  if (scene === 'ai') return (role === 'ai_vip' ? 35 + rescueBonus : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6 + Math.round(rescueBonus * 0.5)) + pBonus;
+  if (scene === 'media') return role === 'bulk_download' ? 22 + rescueBonus + pBonus : role === 'monthly_main' ? 14 + rescueBonus + pBonus : role === 'ai_vip' ? -18 : -45;
+  if (scene === 'download') return role === 'bulk_download' ? 40 + rescueBonus + pBonus : role === 'monthly_main' ? 15 + rescueBonus + pBonus : role === 'ai_vip' ? -30 : -50;
+  return role === 'monthly_main' ? 12 + rescueBonus + pBonus : role === 'bulk_download' ? 4 + rescueBonus + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
 }
 
 export function compileAggregatedYaml(sources, opts = {}) {
@@ -318,16 +318,24 @@ export function compileAggregatedYaml(sources, opts = {}) {
     const priority = sIdx + 1;
     let role = src.role && src.role !== 'auto' ? src.role : 'monthly_main';
     let badge = '';
+    let rescueBonus = 0;
     if (src.userInfo) {
       const up = Number((src.userInfo.match(/upload=(\d+)/i) || [])[1] || 0);
       const dl = Number((src.userInfo.match(/download=(\d+)/i) || [])[1] || 0);
       const tot = Number((src.userInfo.match(/total=(\d+)/i) || [])[1] || 0);
       const exp = Number((src.userInfo.match(/expire=(\d+)/i) || [])[1] || 0);
       if (tot > 0) {
-        const remGb = Math.max(0, (tot - up - dl) / 1073741824).toFixed(1);
+        const remGbNum = Math.max(0, (tot - up - dl) / 1073741824);
+        const remGb = remGbNum.toFixed(1);
         const expTxt = exp > 0 ? `至${new Date(exp * 1000).toISOString().slice(0, 7)}` : '不限时';
         badge = `剩${remGb}G·${expTxt}`;
         if ((!src.role || src.role === 'auto') && exp === 0) role = 'backup_never_expire';
+        if (exp > 0 && role !== 'backup_never_expire') {
+          const daysLeft = Math.ceil((exp * 1000 - Date.now()) / 86400000);
+          const remainPct = (remGbNum / (tot / 1073741824)) * 100;
+          if (daysLeft > 0 && daysLeft <= 7 && (remGbNum >= 10 || remainPct >= 15)) rescueBonus = 30;
+          else if (daysLeft > 0 && daysLeft <= 14 && (remGbNum >= 20 || remainPct >= 25)) rescueBonus = 18;
+        }
       }
     }
     const prefix = sources.length > 1 ? label : '';
@@ -345,8 +353,8 @@ export function compileAggregatedYaml(sources, opts = {}) {
       usedNames.add(uniq);
       srcNodeNames.push(uniq);
       const baseScore = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0);
-      const score = baseScore + workerRoleSceneBonus(role, priority, 'daily');
-      validNodes.push({ ...p, uniqName: uniq, role, priority, baseScore, score });
+      const score = baseScore + workerRoleSceneBonus(role, priority, 'daily', rescueBonus);
+      validNodes.push({ ...p, uniqName: uniq, role, priority, rescueBonus, baseScore, score });
     }
     if (srcNodeNames.length > 0) {
       perSourceGroups.push({
@@ -495,6 +503,12 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
     `    path: ./ruleset/am_us_streaming.yaml`,
     `    interval: 86400`,
+    `  am_daily_fast:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
+    `    path: ./ruleset/am_daily_fast.yaml`,
+    `    interval: 86400`,
     `  ai_openai:`,
     `    type: http`,
     `    behavior: classical`,
@@ -584,6 +598,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `  - RULE-SET,ai_claude,${aiGroupName}`,
     `  - RULE-SET,ai_gemini,${aiGroupName}`,
     `  - RULE-SET,ai_copilot,${aiGroupName}`,
+    `  - RULE-SET,am_daily_fast,${autoLabel}`,
     `  - DOMAIN-SUFFIX,play.google.com,${autoLabel}`,
     `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${autoLabel}`,
     `  - DOMAIN-SUFFIX,play.googleapis.com,${autoLabel}`,

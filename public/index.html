@@ -1191,9 +1191,11 @@
         const curRole = ap.role || 'auto';
         const effRole = ap.effectiveRole || 'monthly_main';
         const effLabel = roleLabels[effRole] || '📅月付主力';
-        const monthEndBadge = ap.monthEndBonus > 0
-          ? `<span class="pill pill-warn" style="font-size:0.72rem;" title="临近月底还有较多剩余流量，已自动提高日常与视频权重防清零">🔥 月底优先消耗</span>`
-          : '';
+        const monthEndBadge = ap.rescueLevel === 'urgent'
+          ? `<span class="pill pill-err" style="font-size:0.72rem;" title="${escapeAttr(ap.rescueReason || '临期余量较多，已自动优先消耗且不污染AI池')}">🔴 临期紧急抢救中</span>`
+          : ap.monthEndBonus > 0
+            ? `<span class="pill pill-warn" style="font-size:0.72rem;" title="${escapeAttr(ap.rescueReason || '临近到期还有较多剩余流量，已自动优先消耗防清零')}">🔥 临期优先消耗</span>`
+            : '';
 
         card.innerHTML = `
           <div class="ap-top">

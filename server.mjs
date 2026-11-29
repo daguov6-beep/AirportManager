@@ -525,7 +525,11 @@ async function checkAndTriggerAlerts(state) {
       warnMsg = `「${ap.name}」订阅链接或同步不可用 (${ap.status.error})，请检查或更新订阅链接！`;
     } else if (q.isExpiringSoon) {
       level = 'warn';
-      warnMsg = `「${ap.name}」还有 ${q.daysLeft} 天到期 (${q.expireDateStr})，${q.trafficText}，请留意续费或消耗！`;
+      const effRole = resolveEffectiveAirportRole(ap, q, state.settings.routing?.aiPreferredAirports || []);
+      const rescue = evaluateExpiryRescue(effRole, q);
+      warnMsg = rescue.bonus > 0
+        ? `🔥 「${ap.name}」还有 ${q.daysLeft} 天到期且余量充足（${q.trafficText}），已自动开启【临期抢救模式】，在不影响 AI 与专享体验的前提下优先消耗其流量！`
+        : `「${ap.name}」还有 ${q.daysLeft} 天到期 (${q.expireDateStr})，${q.trafficText}，请留意续费或消耗！`;
     } else if (q.isLowTraffic) {
       level = 'warn';
       warnMsg = `「${ap.name}」剩余流量不足 (${q.trafficText})，请留意补充！`;
@@ -1470,12 +1474,33 @@ export function resolveEffectiveAirportRole(ap, quota, aiPreferredAirports = [])
   return 'monthly_main';
 }
 
-export function computeMonthEndBonus(role, quota) {
-  if (role !== 'monthly_main' || !quota || !quota.expireDateStr || quota.daysLeft == null) return 0;
+export function evaluateExpiryRescue(role, quota) {
+  if (role === 'backup_never_expire' || !quota || !quota.expireDateStr || quota.daysLeft == null || quota.isExpired || quota.isExhausted) {
+    return { level: 'none', bonus: 0, reason: '' };
+  }
+  const remBytes = quota.total > 0 ? Math.max(0, quota.total - (quota.used || 0)) : 0;
+  const remGb = remBytes / 1073741824;
   const remainPct = quota.total > 0 ? 100 - (quota.usedPercent || 0) : 50;
-  if (quota.daysLeft <= 7 && remainPct >= 15) return 14;
-  if (quota.daysLeft <= 14 && remainPct >= 30) return 7;
-  return 0;
+
+  if (quota.daysLeft <= 7 && (remGb >= 10 || remainPct >= 15)) {
+    return {
+      level: 'urgent',
+      bonus: 30,
+      reason: `剩 ${quota.daysLeft} 天到期且余量 ${remGb.toFixed(1)} GB，已开启紧急抢救优先消耗`,
+    };
+  }
+  if (quota.daysLeft <= 14 && (remGb >= 20 || remainPct >= 25)) {
+    return {
+      level: 'soon',
+      bonus: 18,
+      reason: `剩 ${quota.daysLeft} 天到期且余量 ${remGb.toFixed(1)} GB，已自动提高权重优先消耗`,
+    };
+  }
+  return { level: 'none', bonus: 0, reason: '' };
+}
+
+export function computeMonthEndBonus(role, quota) {
+  return evaluateExpiryRescue(role, quota).bonus;
 }
 
 function computePriorityBonus(priority) {
@@ -1492,26 +1517,27 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   const pBonus = computePriorityBonus(meta.priority);
   const mBonus = Number(meta.monthEndBonus || 0);
   if (scene === 'ai') {
-    if (role === 'ai_vip') return 35 + pBonus;
-    if (role === 'monthly_main') return 6 + pBonus;
+    // 严格遵守安全红线：只有 AI 专享或本身允许进 AI 池的机场，才享受临期抢救插队加权；廉价大碗机场绝不因临期而污染 AI 池！
+    if (role === 'ai_vip') return 35 + mBonus + pBonus;
+    if (role === 'monthly_main') return 6 + Math.round(mBonus * 0.5) + pBonus;
     if (role === 'backup_never_expire') return -12 + pBonus;
     return -35 + pBonus; // bulk_download
   }
   if (scene === 'media') {
-    if (role === 'bulk_download') return 22 + pBonus;
+    if (role === 'bulk_download') return 22 + mBonus + pBonus;
     if (role === 'monthly_main') return 14 + mBonus + pBonus;
     if (role === 'ai_vip') return -18;
     return -45; // backup_never_expire
   }
   if (scene === 'download') {
-    if (role === 'bulk_download') return 40 + pBonus;
+    if (role === 'bulk_download') return 40 + mBonus + pBonus;
     if (role === 'monthly_main') return 15 + mBonus + pBonus;
     if (role === 'ai_vip') return -30;
     return -50; // backup_never_expire
   }
   // daily
   if (role === 'monthly_main') return 12 + mBonus + pBonus;
-  if (role === 'bulk_download') return 4 + pBonus;
+  if (role === 'bulk_download') return 4 + mBonus + pBonus;
   if (role === 'ai_vip') return -6 + pBonus;
   return -40; // backup_never_expire
 }
@@ -2029,6 +2055,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
     `    path: ./ruleset/am_us_streaming.yaml`,
     `    interval: 86400`,
+    `  am_daily_fast:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
+    `    path: ./ruleset/am_daily_fast.yaml`,
+    `    interval: 86400`,
     `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
     `  cn_private:`,
     `    type: http`,
@@ -2191,6 +2223,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,tiktokcdn.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,tiktokv.com,${US_MEDIA_GROUP}`,
     `  # === 0.5 Google Play 商店全家桶统一走高速日常出口（排在 googleapis/cn_direct 之前，不耗 AI 专享流量、防美港分裂与 dl.google.com 卡死） ===`,
+    `  - RULE-SET,am_daily_fast,${DAILY_FAST_GROUP}`,
     `  - DOMAIN-SUFFIX,play.google.com,${DAILY_FAST_GROUP}`,
     `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${DAILY_FAST_GROUP}`,
     `  - DOMAIN-SUFFIX,play.googleapis.com,${DAILY_FAST_GROUP}`,
@@ -3534,7 +3567,7 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     alertsCfg?.lowTrafficPercent || 10
   );
   const effectiveRole = resolveEffectiveAirportRole(ap, q, aiPreferredAirports);
-  const monthEndBonus = computeMonthEndBonus(effectiveRole, q);
+  const rescue = evaluateExpiryRescue(effectiveRole, q);
   return {
     id: ap.id,
     name: ap.name,
@@ -3542,7 +3575,9 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     priority: Number(ap.priority || 1),
     role: VALID_AIRPORT_ROLES.includes(ap.role) ? ap.role : 'auto',
     effectiveRole,
-    monthEndBonus,
+    monthEndBonus: rescue.bonus,
+    rescueLevel: rescue.level,
+    rescueReason: rescue.reason,
     syncMode: ap.syncMode || 'auto',
     panelUrls: ap.panelUrls || [],
     publishPageUrl: ap.publishPageUrl || '',

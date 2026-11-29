@@ -1,6 +1,6 @@
 {
   "name": "airport-manager",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Zero-dependency AES-256-GCM encrypted multi-airport subscription aggregator & auto-renewal manager",
   "type": "module",
   "main": "server.mjs",
