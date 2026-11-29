@@ -99,7 +99,7 @@ jobs:
 
   release-macos:
     needs: release
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       NODE_PORTABLE_VERSION: '22.14.0'
     steps:
