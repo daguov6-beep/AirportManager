@@ -70,6 +70,10 @@
           内置美区专线（Samsung TV Plus / Roku / Sling / Xumo / Hulu / TikTok 防黑屏）与亚太 4K 视频大带宽。
         </div>
         <div class="sell-item">
+          <strong>🛡️ 防 DNS / IPv6 泄露护盾</strong>
+          内置 fake-ip + 加密 DoH 分流与防 IPv6 泄露，海外解析绝不走运营商 DNS，彻底防送中。
+        </div>
+        <div class="sell-item">
           <strong>🔋 4 大角色 · 不限时 0 消耗</strong>
           一键给机场分角色：不限时备用平时 0 消耗兜底，大文件/游戏走低倍率，国内 App 与网盘强制直连。
         </div>
@@ -738,7 +742,7 @@
 
       return {
         nodeCount: valid.length,
-        yaml: `mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
+        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.ts.net"\n    - "time.*.com"\n    - "ntp.*.com"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
 
@@ -1062,7 +1066,7 @@
         '  - MATCH,🚀 日常上网主选',
       ].join('\n');
 
-      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.ts.net"\n    - "time.*.com"\n    - "ntp.*.com"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
     // ==================== 一行一行机场导入列表管理 ====================
