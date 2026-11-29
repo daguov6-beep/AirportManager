@@ -28,13 +28,3 @@ payload:
   # Clean-IP Academic (prevents infinite Google CAPTCHA on dirty low-rate IPs)
   - DOMAIN-SUFFIX,scholar.google.com
   - DOMAIN-SUFFIX,scholar.google.com.hk
-  # Google Play Store unified proxy (bypasses cn_direct dl.google.com & prevents HK/US split)
-  - DOMAIN-SUFFIX,play.google.com
-  - DOMAIN-SUFFIX,android.clients.google.com
-  - DOMAIN-SUFFIX,dl.google.com
-  - DOMAIN-SUFFIX,dl.l.google.com
-  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com
-  - DOMAIN-SUFFIX,mtalk.google.com
-  - DOMAIN-SUFFIX,checkin.gstatic.com
-  - DOMAIN-SUFFIX,gvt1.com
-  - DOMAIN-SUFFIX,gvt2.com
