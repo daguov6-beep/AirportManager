@@ -70,6 +70,10 @@
           内置美区专线（Samsung TV Plus / Roku / Sling / Xumo / Hulu / TikTok 防黑屏）与亚太 4K 视频大带宽。
         </div>
         <div class="sell-item">
+          <strong>🧠 自学习分流 & 社区共建</strong>
+          不知名网站一键绑定低延迟地区；可一键反馈收录进社区规则库，全网老用户 24h 自动同步。
+        </div>
+        <div class="sell-item">
           <strong>🛡️ 防 DNS / IPv6 泄露护盾</strong>
           内置 fake-ip + 加密 DoH 分流与防 IPv6 泄露，海外解析绝不走运营商 DNS，彻底防送中。
         </div>
@@ -115,6 +119,18 @@
       </div>
       <div style="font-size:0.78rem;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
         <div><b>💡 选哪个？</b> <b>FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash</b> 强烈建议选绿色 <b>「动态自更新 .yaml」</b>（0 跨域、导入一次后不断流自动更新节点与规则）；<b>Shadowrocket（小火箭）</b> 或上传本地文件请选蓝色 <b>「静态兼容 .yaml」</b>。</div>
+      </div>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.32);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-size:0.82rem;color:#4ade80;font-weight:700;">🧠 遇到打不开的小众网站？反馈收录进社区规则库（24h 全网自动同步）：</span>
+        <input id="webFeedbackDomain" type="text" placeholder="输入域名 (如 abema.tv)" style="width:180px;padding:6px 9px;font-size:0.82rem;" />
+        <select id="webFeedbackTarget" style="width:125px;padding:6px 8px;font-size:0.82rem;">
+          <option value="US">🇺🇸 需走美国</option>
+          <option value="JP">🇯🇵 需走日本</option>
+          <option value="SG">🇸🇬 需走新加坡</option>
+          <option value="AI">🤖 需走 AI 池</option>
+          <option value="DIRECT">🟢 应国内直连</option>
+        </select>
+        <button type="button" id="btnWebFeedback" class="btn btn-green" style="padding:6px 12px;font-size:0.8rem;">📤 一键提交给作者收录</button>
       </div>
       <div id="statusMsg" style="font-size:0.84rem;margin-top:8px;color:#4ade80;"></div>
     </section>
@@ -532,6 +548,36 @@
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
         `    path: ./ruleset/am_daily_fast.yaml`,
         `    interval: 86400`,
+        `  community_us:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
+        `    path: ./ruleset/community_us.yaml`,
+        `    interval: 86400`,
+        `  community_jp:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
+        `    path: ./ruleset/community_jp.yaml`,
+        `    interval: 86400`,
+        `  community_sg:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
+        `    path: ./ruleset/community_sg.yaml`,
+        `    interval: 86400`,
+        `  community_ai:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
+        `    path: ./ruleset/community_ai.yaml`,
+        `    interval: 86400`,
+        `  community_direct:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
+        `    path: ./ruleset/community_direct.yaml`,
+        `    interval: 86400`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
@@ -621,6 +667,11 @@
         ] : []),
       ].join('\n') + '\n';
       const rules = [
+        `  - RULE-SET,community_direct,DIRECT`,
+        `  - RULE-SET,community_ai,${aiGroupName}`,
+        `  - RULE-SET,community_us,${usMediaGroupName}`,
+        `  - RULE-SET,community_jp,${rgs.some((x) => x.name === REGION_MAP.JP.name) ? REGION_MAP.JP.name : autoLabel}`,
+        `  - RULE-SET,community_sg,${rgs.some((x) => x.name === REGION_MAP.SG.name) ? REGION_MAP.SG.name : autoLabel}`,
         `  - RULE-SET,am_us_streaming,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,samsungcloud.tv,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,internetat.tv,${usMediaGroupName}`,
@@ -906,6 +957,36 @@
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
         `    path: ./ruleset/am_daily_fast.yaml`,
         `    interval: 86400`,
+        `  community_us:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
+        `    path: ./ruleset/community_us.yaml`,
+        `    interval: 86400`,
+        `  community_jp:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
+        `    path: ./ruleset/community_jp.yaml`,
+        `    interval: 86400`,
+        `  community_sg:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
+        `    path: ./ruleset/community_sg.yaml`,
+        `    interval: 86400`,
+        `  community_ai:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
+        `    path: ./ruleset/community_ai.yaml`,
+        `    interval: 86400`,
+        `  community_direct:`,
+        `    type: http`,
+        `    behavior: classical`,
+        `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
+        `    path: ./ruleset/community_direct.yaml`,
+        `    interval: 86400`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
@@ -996,6 +1077,11 @@
       ].join('\n');
 
       const rules = [
+        `  - RULE-SET,community_direct,DIRECT`,
+        `  - RULE-SET,community_ai,${aiGroupName}`,
+        `  - RULE-SET,community_us,${usMediaGroupName}`,
+        `  - RULE-SET,community_jp,${rgs.some((x) => x.name === REGION_MAP.JP.name) ? REGION_MAP.JP.name : autoLabel}`,
+        `  - RULE-SET,community_sg,${rgs.some((x) => x.name === REGION_MAP.SG.name) ? REGION_MAP.SG.name : autoLabel}`,
         `  - RULE-SET,am_us_streaming,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,samsungcloud.tv,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,internetat.tv,${usMediaGroupName}`,
@@ -1297,6 +1383,15 @@
       document.getElementById('wKaring').href = `karing://install-config?url=${enc}&name=AirportManager`;
       document.getElementById('wFlClash').href = `flclash://install-config?url=${enc}`;
       document.getElementById('workerOutWrap').hidden = false;
+    });
+
+    document.getElementById('btnWebFeedback').addEventListener('click', () => {
+      const dom = document.getElementById('webFeedbackDomain').value.trim().replace(/^https?:\/\//i, '').split(/[/?#:]/)[0].toLowerCase();
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(dom)) { alert('请输入有效域名（例如 abema.tv 或 xumo.com）'); return; }
+      const tgt = document.getElementById('webFeedbackTarget').value;
+      const title = `[Rule Submission] ${dom} -> ${tgt}`;
+      const body = `### 🌐 社区规则共建反馈（网页版一键提交 · 零隐私信息）\n\ndomain: ${dom}\ntarget: ${tgt}\n\n> 仓库作者审核后贴上 \`approved\` 标签，GitHub Actions 将自动收录到 \`rules/community_*.yaml\`，24 小时内同步给全网用户！`;
+      window.open(`https://github.com/daguov6-beep/AirportManager/issues/new?labels=rule-submission&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
     });
 
     document.getElementById('btnCopyWorkerUrl').addEventListener('click', async () => {

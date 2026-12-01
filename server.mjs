@@ -2061,6 +2061,37 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
     `    path: ./ruleset/am_daily_fast.yaml`,
     `    interval: 86400`,
+    `  # 众包社区共建规则库（用户反馈 -> 作者审核 approved -> 全网 24h 自动同步）`,
+    `  community_us:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
+    `    path: ./ruleset/community_us.yaml`,
+    `    interval: 86400`,
+    `  community_jp:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
+    `    path: ./ruleset/community_jp.yaml`,
+    `    interval: 86400`,
+    `  community_sg:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
+    `    path: ./ruleset/community_sg.yaml`,
+    `    interval: 86400`,
+    `  community_ai:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
+    `    path: ./ruleset/community_ai.yaml`,
+    `    interval: 86400`,
+    `  community_direct:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
+    `    path: ./ruleset/community_direct.yaml`,
+    `    interval: 86400`,
     `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
     `  cn_private:`,
     `    type: http`,
@@ -2155,6 +2186,30 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
+  // 5.9 自学习按域名分流规则（最高优先级）+ 社区共建规则库目标安全映射（绝不产生悬空引用）
+  const activeRegionSet = new Set(activeRegionGroupNames);
+  const resolveLearnedTarget = (code) => {
+    const c = String(code || '').toUpperCase();
+    if (c === 'DIRECT') return 'DIRECT';
+    if (c === 'AI') return aiTarget;
+    if (c === 'US_MEDIA') return US_MEDIA_GROUP;
+    const mapped = regionLabelMap[c === 'HK' ? 'HK_MO' : c];
+    if (mapped && activeRegionSet.has(mapped)) return mapped;
+    return DAILY_FAST_GROUP;
+  };
+  const learnedRules = Array.isArray(routingCfg.learnedRules) ? routingCfg.learnedRules : [];
+  const learnedRuleLines = learnedRules
+    .filter((r) => r && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(String(r.domain || '').trim()))
+    .map((r) => `  - DOMAIN-SUFFIX,${String(r.domain).trim().toLowerCase()},${resolveLearnedTarget(r.target)}`);
+  const communityRuleLines = [
+    `  # === 众包社区共建规则库（用户一键反馈 -> GitHub 审核收录 -> 全网 24h 自动同步） ===`,
+    `  - RULE-SET,community_direct,DIRECT`,
+    `  - RULE-SET,community_ai,${aiTarget}`,
+    `  - RULE-SET,community_us,${resolveLearnedTarget('US')}`,
+    `  - RULE-SET,community_jp,${resolveLearnedTarget('JP')}`,
+    `  - RULE-SET,community_sg,${resolveLearnedTarget('SG')}`,
+  ];
+
   const profileTitle =
     stabilityProfile === 'aggressive'
       ? '激进竞速(60s/30ms)'
@@ -2232,6 +2287,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...adProviderBlock,
     ``,
     `rules:`,
+    ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流（最高优先级 · 越用越聪明） ===`, ...learnedRuleLines] : []),
+    ...communityRuleLines,
     `  # === 0. 美区专属电视/流媒体 & TikTok 避港（排在去广告之前，防止 samsungads 等频道加载域被去广告误杀！） ===`,
     `  - RULE-SET,am_us_streaming,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,samsungcloud.tv,${US_MEDIA_GROUP}`,
@@ -3791,6 +3848,116 @@ function startServer() {
           lastProbeReport: state.lastProbeReport || null,
           logs: runtimeLogs.slice(-70),
         });
+        return;
+      }
+
+      // 🧠 自学习域名分流：并发诊断直连/代理状态 + 各地区真实延迟排序，推荐「能解锁 + 延迟最低」地区
+      if (req.method === 'POST' && url.pathname === '/api/learned-rules/probe') {
+        const body = await readJsonBody(req);
+        const rawInput = String(body.domain || '').trim();
+        let domain = rawInput.replace(/^https?:\/\//i, '').split(/[/?#:]/)[0].trim().toLowerCase();
+        if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain)) {
+          return sendJson(res, { ok: false, error: '请输入有效域名或网址（例如 example.com）' }, 400);
+        }
+        const state = loadVault();
+        const geoBlockRe = /not available in your|region not supported|unsupported country|geo-?block|access denied|sorry, you have been blocked|unavailable in your location|451/i;
+        const probeHttp = async (useProxy) => {
+          const t0 = Date.now();
+          try {
+            const r = useProxy
+              ? await smartFetch(`https://${domain}/`, { method: 'GET', timeoutMs: 7000, headers: { 'User-Agent': 'Mozilla/5.0' } }, state.settings.localProxyPorts, () => {})
+              : await rawRequest(`https://${domain}/`, { method: 'GET', timeoutMs: 6000, headers: { 'User-Agent': 'Mozilla/5.0' } });
+            const ms = Date.now() - t0;
+            const snippet = String(r.body || '').slice(0, 4000);
+            const blocked = r.status === 403 || r.status === 451 || geoBlockRe.test(snippet);
+            return { ok: r.status >= 200 && r.status < 400 && !blocked, status: r.status, ms, geoBlocked: blocked };
+          } catch (e) {
+            return { ok: false, status: 0, ms: Date.now() - t0, geoBlocked: false, error: e.message };
+          }
+        };
+
+        // 并发测本地直连 + 当前代理 + 各地区代表节点 TCP 延迟
+        const regionSamples = {};
+        const used = new Set();
+        for (const ap of state.airports) {
+          if (!ap.enabled) continue;
+          const cf = path.join(CACHE_DIR, `${ap.id}.yaml`);
+          if (!fs.existsSync(cf)) continue;
+          const nodes = extractAndPrefixProxyBlocks(fs.readFileSync(cf, 'utf8'), ap.name, used);
+          for (const n of nodes) {
+            const rc = classifyNodeRegion(n.rawName);
+            if (!regionSamples[rc]) regionSamples[rc] = [];
+            if (regionSamples[rc].length < 2) {
+              const ep = extractServerPortFromYamlBlock(n.yamlBlock);
+              if (ep) regionSamples[rc].push(ep);
+            }
+          }
+        }
+
+        const [directRes, proxyRes, regionLatencies] = await Promise.all([
+          probeHttp(false),
+          probeHttp(true),
+          Promise.all(
+            Object.entries(regionSamples).map(async ([code, eps]) => {
+              const rtts = (await Promise.all(eps.map((ep) => tcpProbeHostPort(ep.host, ep.port, 2000))))
+                .filter((x) => x.ok)
+                .map((x) => x.rttMs);
+              const bestMs = rtts.length > 0 ? Math.min(...rtts) : null;
+              return { code: code === 'HK_MO' ? 'HK' : code, ms: bestMs, ok: bestMs !== null };
+            })
+          ),
+        ]);
+
+        const rankedRegions = regionLatencies
+          .filter((r) => r.ok && r.code !== 'OTHER')
+          .sort((a, b) => a.ms - b.ms);
+        let recommended = 'US';
+        let advice = '';
+        if (directRes.ok && directRes.ms < 400) {
+          recommended = 'DIRECT';
+          advice = `本地直连极速可用 (${directRes.ms}ms)，推荐设为「直连 DIRECT」省流量！`;
+        } else if (proxyRes.geoBlocked) {
+          const nonHk = rankedRegions.find((r) => r.code !== 'HK');
+          recommended = nonHk ? nonHk.code : 'US';
+          advice = `当前默认节点返回 HTTP ${proxyRes.status || '拦截'}（疑似地区/IP限制），推荐优先切到最低延迟非港地区：${recommended}${nonHk ? ` (${nonHk.ms}ms)` : ''}；若仍受限可再试 US！`;
+        } else if (proxyRes.ok) {
+          const best = rankedRegions[0];
+          recommended = best ? best.code : 'HK';
+          advice = `当前代理可正常访问 (${proxyRes.ms}ms)，最低延迟地区为 ${recommended}${best ? ` (${best.ms}ms)` : ''}。`;
+        } else {
+          const nonHk = rankedRegions.find((r) => r.code !== 'HK');
+          recommended = nonHk ? nonHk.code : 'US';
+          advice = `直连与当前默认节点均超时/失败，推荐绑定到低延迟可用地区：${recommended}${nonHk ? ` (${nonHk.ms}ms)` : ''}。`;
+        }
+
+        sendJson(res, { ok: true, domain, direct: directRes, proxy: proxyRes, rankedRegions, recommended, advice });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/learned-rules/save') {
+        const body = await readJsonBody(req);
+        const state = loadVault();
+        state.settings.routing.learnedRules = Array.isArray(state.settings.routing.learnedRules)
+          ? state.settings.routing.learnedRules
+          : [];
+        const domain = String(body.domain || '').replace(/^https?:\/\//i, '').split(/[/?#:]/)[0].trim().toLowerCase();
+        if (body.action === 'delete') {
+          state.settings.routing.learnedRules = state.settings.routing.learnedRules.filter((r) => r.domain !== domain);
+          saveVault(state);
+          await rebuildMasterAggregation(state, pushLog);
+          return sendJson(res, { ok: true, learnedRules: state.settings.routing.learnedRules });
+        }
+        if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain)) {
+          return sendJson(res, { ok: false, error: '无效域名格式' }, 400);
+        }
+        const target = String(body.target || 'US').toUpperCase();
+        const list = state.settings.routing.learnedRules.filter((r) => r.domain !== domain);
+        list.unshift({ domain, target, note: String(body.note || '').trim(), addedAt: new Date().toISOString().slice(0, 10) });
+        state.settings.routing.learnedRules = list.slice(0, 100);
+        saveVault(state);
+        pushLog(`🧠 自学习分流已记住：${domain} → ${target}（已置顶生效）`);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, learnedRules: state.settings.routing.learnedRules });
         return;
       }
 

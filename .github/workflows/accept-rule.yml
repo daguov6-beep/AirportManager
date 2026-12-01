@@ -1,0 +1,71 @@
+name: Auto-Accept Community Rule Submission
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  accept-rule:
+    if: github.event.label.name == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse issue and append domain to community ruleset
+        id: parse
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const body = process.env.ISSUE_BODY || "";
+            const dm = body.match(/domain\s*[:：]\s*([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
+            const tm = body.match(/target\s*[:：]\s*(US|JP|SG|AI|DIRECT)/i);
+            if (!dm || !tm) {
+              console.log("Not a structured rule-submission issue, skipping.");
+              process.exit(0);
+            }
+            const domain = dm[1].toLowerCase().replace(/^www\./, "");
+            const target = tm[1].toUpperCase();
+            const map = {
+              US: "rules/community_us.yaml",
+              JP: "rules/community_jp.yaml",
+              SG: "rules/community_sg.yaml",
+              AI: "rules/community_ai.yaml",
+              DIRECT: "rules/community_direct.yaml",
+            };
+            const file = map[target];
+            const entry = `  - DOMAIN-SUFFIX,${domain}`;
+            const content = fs.readFileSync(file, "utf8");
+            if (content.includes(entry)) {
+              console.log("Already exists:", entry, "in", file);
+              process.exit(0);
+            }
+            fs.writeFileSync(file, content.trimEnd() + "\n" + entry + "\n", "utf8");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=1\ndomain=${domain}\ntarget=${target}\nfile=${file}\n`);
+            console.log("Added", entry, "to", file);
+          '
+
+      - name: Commit and push updated community ruleset
+        if: steps.parse.outputs.added == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${{ steps.parse.outputs.file }}"
+          git commit -m "chore(community-rules): add ${{ steps.parse.outputs.domain }} -> ${{ steps.parse.outputs.target }} (from #${{ github.event.issue.number }})"
+          git push
+
+      - name: Comment and close issue
+        if: steps.parse.outputs.added == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" --repo "${{ github.repository }}" \
+            --body "✅ 已审核并自动收录到 \`${{ steps.parse.outputs.file }}\`（\`${{ steps.parse.outputs.domain }}\` → \`${{ steps.parse.outputs.target }}\`）！全网所有 AirportManager 用户将在 24 小时内自动同步生效，感谢共建！"
+          gh issue close "${{ github.event.issue.number }}" --repo "${{ github.repository }}"

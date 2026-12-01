@@ -1,0 +1,5 @@
+# AirportManager Community Crowdsourced Ruleset — AI Clean Pool (Auto-updated every 24h)
+# Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
+payload:
+  - DOMAIN-SUFFIX,v0.dev
+  - DOMAIN-SUFFIX,bolt.new

@@ -39,6 +39,7 @@
 - **AI 洁净池与防断流**：接入开源 AI 规则库（OpenAI / Claude / Gemini / Copilot）与 Mihomo `sniffer` 域名嗅探，自动隔离港澳锁区与廉价脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry；谷歌学术同步走洁净池；平时粘性锁定最稳节点，仅超时断线才秒切。
 - **精细化流媒体与省流分流**：独立 **🇺🇸 美区电视/流媒体** 锁定美国节点（Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / TikTok 避港防黑屏）；YouTube / Netflix 走亚太高带宽；大文件与游戏（HuggingFace / Docker / Steam / Epic / PS / Xbox）走低倍率下载通道。
 - **不断流自动更新**：桌面版支持后台静默升级与客户端 1 小时自动同步；在线网页版支持 Clash / Mihomo 原生 `proxy-providers` 动态自更新 `.yaml`，手机导入一次即可在保持连接不断开的前提下每小时同步节点、每天同步规则。
+- **🧠 网站自学习分流 + 🌐 众包社区规则共建**：遇到不知名网站默认规则打不开？一键并发诊断直连/代理状态与各地区实时延迟，按**「能解锁 + 延迟最低」**自动绑定地区组（越用越聪明，绝不盲目锁高延迟节点）；点击 **「📤 反馈收录」** 一键提交至 GitHub，作者审核打上 `approved` 标签即由 Actions 自动合并进 `rules/community_*.yaml`，**全网所有用户 24 小时内自动收到新规则**！
 - **🛡️ 防 DNS / IPv6 泄露护盾**：内置 `fake-ip` + `respect-rules` + 国内外加密 DoH 分流与 `ipv6: false`，海外域名解析全程走代理加密 DNS，绝不经过国内运营商 DNS，彻底防送中与真实地区暴露（同时放行 `*.lan`、`*.ts.net`、QQ 快捷登录不误伤）。
 - **国内无感直连与内网穿透**：内置 `Loyalsoldier/clash-rules` 成熟开源直连库 + Google Play 全家桶高速直通 + 国内网盘（百度/夸克/阿里/115）防烧流直连；完整放行局域网与 **Tailscale（`100.64.0.0/10` / `ts.net`）**，开代理时照常访问家里电脑与 NAS。
 

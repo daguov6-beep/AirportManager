@@ -1,0 +1,5 @@
+# AirportManager Community Crowdsourced Ruleset — US Unlock (Auto-updated every 24h)
+# Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
+payload:
+  - DOMAIN-SUFFIX,tubitv.com
+  - DOMAIN-SUFFIX,xumo.com

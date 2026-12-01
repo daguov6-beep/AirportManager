@@ -874,6 +874,32 @@
             </div>
           </div>
         </div>
+
+        <!-- 序列 6 全宽独立一排：🧠 网站自学习分流 & 📤 众包社区规则共建 -->
+        <div class="policy-box" style="grid-column:1 / -1;padding:16px 18px;gap:10px;border-color:rgba(34,197,94,0.38);">
+          <div class="policy-title" style="font-size:0.96rem;color:#4ade80;">
+            <span>🧠 网站自学习分流 & 🌐 社区规则共建（遇到打不开的小众网站，测完永久记住 + 一键反馈共享）</span>
+            <span class="policy-hint">按低延迟优选地区 · 自动防高延迟</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input id="inp-learn-domain" type="text" placeholder="输入打不开的网站或域名（如 xumo.com / abema.tv）..." style="flex:1;min-width:220px;padding:8px 11px;font-size:0.85rem;" />
+            <select id="sel-learn-target" style="padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
+              <option value="US">🇺🇸 美国测速组</option>
+              <option value="JP">🇯🇵 日本测速组</option>
+              <option value="SG">🇸🇬 新加坡测速组</option>
+              <option value="TW">🇹🇼 台湾测速组</option>
+              <option value="HK">🇭🇰 港澳极速组</option>
+              <option value="DE">🇩🇪 德国测速组</option>
+              <option value="AI">🤖 AI 洁净池</option>
+              <option value="US_MEDIA">🇺🇸 美区电视/流媒体</option>
+              <option value="DIRECT">🟢 本地直连 DIRECT</option>
+            </select>
+            <button type="button" id="btn-probe-domain" class="btn btn-amber btn-sm">🩺 诊断解锁 & 测各区延迟</button>
+            <button type="button" id="btn-save-learned" class="btn btn-green btn-sm">💾 记住并置顶生效</button>
+          </div>
+          <div id="learn-probe-result" style="font-size:0.8rem;color:#7dd3fc;display:none;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:8px 11px;line-height:1.5;"></div>
+          <div id="learned-rules-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+        </div>
       </div>
     </section>
 
@@ -1357,6 +1383,7 @@
       }
 
       renderAirports(data.airports || []);
+      renderLearnedRules(data.settings?.routing?.learnedRules || []);
       renderLogs(data.logs || []);
 
       $('set-autosync').checked = Boolean(data.settings?.autoSync?.enabled);
@@ -1467,6 +1494,94 @@
     $('btn-dismiss-update').addEventListener('click', () => {
       dismissedUpdateVer = appState?.updateInfo?.latestVersion || '';
       $('update-banner').hidden = true;
+    });
+
+    function buildCommunityFeedbackUrl(domain, target) {
+      const normTarget = ['US', 'JP', 'SG', 'AI', 'DIRECT'].includes(target) ? target : (target === 'US_MEDIA' ? 'US' : 'US');
+      const title = `[Rule Submission] ${domain} -> ${normTarget}`;
+      const body = `### 🌐 社区规则共建反馈（零隐私信息）\n\ndomain: ${domain}\ntarget: ${normTarget}\n\n> 说明：在 AirportManager 自学习分流中实测有效。仓库作者审核后贴上 \`approved\` 标签，GitHub Actions 将自动收录并 24 小时内同步给全网用户！`;
+      return `https://github.com/daguov6-beep/AirportManager/issues/new?labels=rule-submission&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function renderLearnedRules(rules) {
+      const box = $('learned-rules-list');
+      if (!box) return;
+      box.textContent = '';
+      if (!rules.length) {
+        box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">暂无自学习规则。遇到打不开或锁区的小众网站，输入上方域名一键诊断并记住即可；也可以点「📤 反馈收录」共享给全网用户！</span>';
+        return;
+      }
+      const targetLabels = { US: '🇺🇸美国', JP: '🇯🇵日本', SG: '🇸🇬新加坡', TW: '🇹🇼台湾', HK: '🇭🇰港澳', DE: '🇩🇪德国', AI: '🤖AI洁净池', US_MEDIA: '🇺🇸美区电视', DIRECT: '🟢直连' };
+      for (const r of rules) {
+        const chip = document.createElement('div');
+        chip.className = 'chip-toggle';
+        chip.style.cssText = 'padding:5px 10px;font-size:0.8rem;gap:7px;';
+        const fbUrl = buildCommunityFeedbackUrl(r.domain, r.target);
+        chip.innerHTML = `
+          <span><b>${escapeHtml(r.domain)}</b> → <span style="color:#4ade80;">${escapeHtml(targetLabels[r.target] || r.target)}</span></span>
+          <a href="${escapeAttr(fbUrl)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-size:0.76rem;font-weight:700;" title="提交此域名给仓库作者审核收录，通过后全网用户24h自动同步">📤 反馈收录</a>
+          <button type="button" data-del-learned="${escapeAttr(r.domain)}" style="background:transparent;border:none;color:#fda4af;cursor:pointer;font-weight:700;padding:0 2px;" title="删除此规则">✕</button>
+        `;
+        box.appendChild(chip);
+      }
+    }
+
+    $('btn-probe-domain')?.addEventListener('click', async () => {
+      const domain = $('inp-learn-domain').value.trim();
+      if (!domain) { showToast('请先输入打不开的网站或域名！'); return; }
+      const btn = $('btn-probe-domain');
+      const out = $('learn-probe-result');
+      btn.disabled = true;
+      out.style.display = 'block';
+      out.textContent = `⏳ 正在并发诊断 ${domain}（直连 + 代理 + 各地区实时延迟）...`;
+      try {
+        const r = await (await fetch('/api/learned-rules/probe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domain }),
+        })).json();
+        if (!r.ok) { out.textContent = `⚠️ ${r.error || '诊断失败'}`; return; }
+        $('inp-learn-domain').value = r.domain;
+        if (r.recommended) $('sel-learn-target').value = r.recommended;
+        const regText = (r.rankedRegions || []).map((x) => `${x.code}:${x.ms}ms`).join(' · ') || '暂无地区延迟样本';
+        out.innerHTML = `
+          <div><b>🩺 诊断结论：</b>${escapeHtml(r.advice)}</div>
+          <div style="color:var(--muted);margin-top:3px;">直连：${r.direct.ok ? `✅ ${r.direct.status} (${r.direct.ms}ms)` : `❌ ${r.direct.status || '超时'}`} ｜ 当前代理：${r.proxy.ok ? `✅ ${r.proxy.status} (${r.proxy.ms}ms)` : `❌ ${r.proxy.geoBlocked ? '疑似地区拦截 ' + r.proxy.status : (r.proxy.status || '超时')}`}</div>
+          <div style="color:#4ade80;margin-top:3px;">⚡ 各区实时延迟排序（低延迟优先）：${escapeHtml(regText)}</div>
+        `;
+      } catch (e) {
+        out.textContent = `⚠️ 诊断出错：${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-save-learned')?.addEventListener('click', async () => {
+      const domain = $('inp-learn-domain').value.trim();
+      const target = $('sel-learn-target').value;
+      if (!domain) { showToast('请先输入域名！'); return; }
+      const r = await (await fetch('/api/learned-rules/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain, target }),
+      })).json();
+      if (!r.ok) { showToast(r.error || '保存失败'); return; }
+      $('inp-learn-domain').value = '';
+      showToast(`🧠 已记住 ${domain} → ${target} 并重编订阅！`);
+      await refreshState();
+    });
+
+    $('learned-rules-list')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-del-learned]');
+      if (!btn) return;
+      const domain = btn.dataset.delLearned;
+      await fetch('/api/learned-rules/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', domain }),
+      });
+      showToast(`已删除自学习规则：${domain}`);
+      await refreshState();
     });
 
     $('btn-add-airport').addEventListener('click', () => openEditDialog(null));

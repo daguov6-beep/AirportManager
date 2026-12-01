@@ -1,0 +1,7 @@
+# AirportManager Community Crowdsourced Ruleset — Japan Unlock (Auto-updated every 24h)
+# Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
+payload:
+  - DOMAIN-SUFFIX,abema.tv
+  - DOMAIN-SUFFIX,tver.jp
+  - DOMAIN-SUFFIX,nicovideo.jp
+  - DOMAIN-SUFFIX,dmm.co.jp
