@@ -4,12 +4,13 @@
   <a href="./README.md">简体中文</a> · <strong>English</strong>
 </p>
 
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
-![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0ea5e9?style=flat-square)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=flat-square&logo=docker&logoColor=white)
-![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-6366f1?style=flat-square)
-![Clients](https://img.shields.io/badge/Clients-FlClash%20%7C%20Clash%20Verge%20%7C%20Karing%20%7C%20Mihomo-22c55e?style=flat-square)
-![License](https://img.shields.io/badge/License-AGPL--3.0-f59e0b?style=flat-square)
+[![Release](https://img.shields.io/github/v/release/daguov6-beep/AirportManager?style=flat-square&color=0ea5e9&label=Release)](https://github.com/daguov6-beep/AirportManager/releases/latest)
+[![License](https://img.shields.io/github/license/daguov6-beep/AirportManager?style=flat-square&color=f59e0b&label=License)](https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE)
+[![Stars](https://img.shields.io/github/stars/daguov6-beep/AirportManager?style=flat-square&color=eab308&logo=github)](https://github.com/daguov6-beep/AirportManager/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/daguov6-beep/AirportManager/total?style=flat-square&color=22c55e&label=Downloads)](https://github.com/daguov6-beep/AirportManager/releases)
+![Platform](https://img.shields.io/badge/Platform-Win%20%7C%20macOS%20%7C%20Web%20%7C%20Docker-6366f1?style=flat-square)
+![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-14b8a6?style=flat-square)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-38bdf8?style=flat-square)
 
 **AirportManager** is a **zero-dependency, locally AES-256-GCM encrypted** proxy subscription aggregator and multi-provider account manager built for **FlClash, Clash Verge Rev, Karing, Mihomo Party, Clash Meta, and Stash**.
 

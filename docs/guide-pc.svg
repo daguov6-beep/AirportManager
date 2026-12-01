@@ -13,30 +13,31 @@
   </defs>
 
   <rect width="1120" height="430" rx="18" fill="url(#bg)"/>
-  <text x="36" y="44" fill="#f8fafc" font-size="22" font-weight="800">🖥️ 电脑端 3 步极速上手图解（双击 .exe 直接安装，像装微信一样简单）</text>
-  <text x="36" y="68" fill="#94a3b8" font-size="13">无需安装 Node.js、无杂乱文件！跟着红框和箭头点 3 下就搞定，其他高级按钮全保持默认即可</text>
+  <text x="36" y="44" fill="#f8fafc" font-size="22" font-weight="800">🖥️ 电脑端 3 步极速上手（Windows .exe / macOS .dmg 双原生支持）</text>
+  <text x="36" y="68" fill="#94a3b8" font-size="13">无需安装 Node.js！装完常驻系统托盘 / macOS 顶部菜单栏，支持后台静默升级与 1 小时不断流自动同步</text>
 
   <!-- Step 1 -->
   <rect x="36" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
   <circle cx="64" cy="122" r="15" fill="#38bdf8"/>
   <text x="64" y="128" text-anchor="middle" fill="#082f49" font-size="15" font-weight="800">1</text>
-  <text x="88" y="128" fill="#f8fafc" font-size="16" font-weight="700">下载 .exe 安装包直接安装</text>
+  <text x="88" y="128" fill="#f8fafc" font-size="16" font-weight="700">下载安装包直接安装</text>
 
-  <rect x="54" y="148" width="294" height="58" rx="9" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
-  <text x="68" y="170" fill="#94a3b8" font-size="11.5">Releases 页面直接下载这个安装软件：</text>
-  <text x="68" y="192" fill="#fef08a" font-size="12" font-weight="800">💿 AirportManager-vX.X.X-Setup.exe</text>
+  <rect x="54" y="148" width="294" height="66" rx="9" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+  <text x="68" y="168" fill="#94a3b8" font-size="11">Releases 页面按系统下载对应版本：</text>
+  <text x="68" y="188" fill="#fef08a" font-size="11.5" font-weight="800">🪟 Win：AirportManager-Setup.exe</text>
+  <text x="68" y="205" fill="#7dd3fc" font-size="11.5" font-weight="800">🍎 Mac：macOS-arm64.dmg / x64.dmg</text>
 
-  <line x1="201" y1="208" x2="201" y2="232" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#arrow-red)"/>
+  <line x1="201" y1="216" x2="201" y2="238" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#arrow-red)"/>
 
   <!-- Desktop icon mock -->
-  <rect x="54" y="236" width="294" height="106" rx="9" fill="#0f172a" stroke="#334155"/>
-  <rect x="64" y="246" width="274" height="32" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
-  <text x="76" y="267" fill="#4ade80" font-size="12.5" font-weight="700">🛡️ 一路点「下一步」装完自动启动！</text>
-  <text x="76" y="298" fill="#cbd5e1" font-size="11.5">• 自动在桌面建好 AirportManager 图标</text>
-  <text x="76" y="320" fill="#94a3b8" font-size="11.5">• 右下角托盘右键可开自启 / 复制链接 / 退出</text>
+  <rect x="54" y="242" width="294" height="100" rx="9" fill="#0f172a" stroke="#334155"/>
+  <rect x="64" y="252" width="274" height="30" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="76" y="272" fill="#4ade80" font-size="12" font-weight="700">🛡️ 装完自动启动并打开控制面板！</text>
+  <text x="76" y="300" fill="#cbd5e1" font-size="11.5">• Win 托盘 / Mac 菜单栏常驻，右键一键操作</text>
+  <text x="76" y="322" fill="#94a3b8" font-size="11.5">• 支持新版本后台静默更新，永不丢配置</text>
 
-  <text x="54" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动静默启动并弹出浏览器控制面板</text>
-  <text x="54" y="390" fill="#94a3b8" font-size="11">（绿色便携版解压后也只有 AirportManager.exe）</text>
+  <text x="54" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 内置签名 Node.js，零外部依赖</text>
+  <text x="54" y="390" fill="#94a3b8" font-size="11">（也提供绿色便携 ZIP，解压即用）</text>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="368" y1="245" x2="392" y2="245" stroke="#f43f5e" stroke-width="3" marker-end="url(#arrow-red)"/>
@@ -45,22 +46,23 @@
   <rect x="395" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
   <circle cx="423" cy="122" r="15" fill="#22c55e"/>
   <text x="423" y="128" text-anchor="middle" fill="#052e16" font-size="15" font-weight="800">2</text>
-  <text x="447" y="128" fill="#f8fafc" font-size="16" font-weight="700">粘贴你原来的机场订阅</text>
+  <text x="447" y="128" fill="#f8fafc" font-size="16" font-weight="700">贴入机场订阅并选角色</text>
 
-  <text x="413" y="160" fill="#cbd5e1" font-size="12">网页往下滑一点，找到「⚡ 快速添加订阅」条：</text>
+  <text x="413" y="158" fill="#cbd5e1" font-size="11.5">支持多家机场订阅 + 自有 VPS（vless/hy2）：</text>
 
   <!-- Quick add bar mock -->
-  <rect x="413" y="172" width="294" height="122" rx="10" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
-  <text x="427" y="194" fill="#38bdf8" font-size="12.5" font-weight="700">⚡ 快速添加订阅：</text>
-  <rect x="427" y="204" width="266" height="28" rx="6" fill="#020617" stroke="#475569"/>
-  <text x="437" y="222" fill="#94a3b8" font-size="11.5">粘贴原机场订阅链接 (https://...)</text>
-  <rect x="427" y="242" width="166" height="32" rx="7" fill="#22c55e"/>
-  <text x="510" y="263" text-anchor="middle" fill="#052e16" font-size="12.5" font-weight="800">➕ 添加订阅并同步</text>
-  <text x="602" y="263" fill="#fb7185" font-size="12" font-weight="700">← 点这里</text>
+  <rect x="413" y="170" width="294" height="126" rx="10" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+  <text x="427" y="191" fill="#38bdf8" font-size="12" font-weight="700">⚡ 快速添加订阅 / 自有 VPS：</text>
+  <rect x="427" y="200" width="266" height="26" rx="6" fill="#020617" stroke="#475569"/>
+  <text x="437" y="217" fill="#94a3b8" font-size="11">粘贴订阅链接或 vless:// / hy2://</text>
+  <text x="427" y="242" fill="#cbd5e1" font-size="10.5">角色：💎 AI专享 · 📅 主力 · ⬇️ 便宜 · 🔋 备用</text>
+  <rect x="427" y="252" width="166" height="30" rx="7" fill="#22c55e"/>
+  <text x="510" y="272" text-anchor="middle" fill="#052e16" font-size="12" font-weight="800">➕ 添加并智能同步</text>
+  <text x="602" y="272" fill="#fb7185" font-size="12" font-weight="700">← 点这里</text>
 
-  <text x="413" y="322" fill="#e2e8f0" font-size="12">• 有 2~3 家机场？重复粘贴添加就行！</text>
-  <text x="413" y="344" fill="#e2e8f0" font-size="12">• 想自动登录换链？点旁边「详细新增」填账密</text>
-  <text x="413" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动清洗广告假节点 + 锁死最稳线路</text>
+  <text x="413" y="322" fill="#e2e8f0" font-size="11.5">• 临期大流量自动抢救 · 备用池平时 0 消耗</text>
+  <text x="413" y="344" fill="#e2e8f0" font-size="11.5">• 遇到锁区网站？策略中心一键自学习分流</text>
+  <text x="413" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 自动清洗广告节点 + 防 DNS/IPv6 泄露</text>
   <text x="413" y="390" fill="#94a3b8" font-size="11">（数据 AES-256 仅存在你本地电脑，绝不上传）</text>
 
   <!-- Arrow 2 -> 3 -->
@@ -70,26 +72,26 @@
   <rect x="754" y="90" width="330" height="310" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
   <circle cx="782" cy="122" r="15" fill="#f59e0b"/>
   <text x="782" y="128" text-anchor="middle" fill="#451a03" font-size="15" font-weight="800">3</text>
-  <text x="806" y="128" fill="#f8fafc" font-size="16" font-weight="700">复制链接进你用的软件</text>
+  <text x="806" y="128" fill="#f8fafc" font-size="16" font-weight="700">一键导入常用客户端</text>
 
-  <text x="772" y="160" fill="#cbd5e1" font-size="12">回到网页最顶部，二选一导入你的客户端：</text>
+  <text x="772" y="158" fill="#cbd5e1" font-size="11.5">回到网页顶部，直接点按钮或复制永久链接：</text>
 
   <!-- Import bar mock -->
-  <rect x="772" y="172" width="294" height="122" rx="10" fill="#0f172a" stroke="#334155"/>
-  <text x="786" y="193" fill="#7dd3fc" font-size="11.5" font-family="Consolas, monospace">http://127.0.0.1:25599/sub</text>
-  <rect x="786" y="203" width="82" height="24" rx="5" fill="#22c55e"/>
-  <text x="827" y="219" text-anchor="middle" fill="#052e16" font-size="10.5" font-weight="700">🦋 Karing</text>
-  <rect x="874" y="203" width="90" height="24" rx="5" fill="#334155"/>
-  <text x="919" y="219" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">🔥 Verge</text>
-  <rect x="970" y="203" width="82" height="24" rx="5" fill="#334155"/>
-  <text x="1011" y="219" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">⚡ FlClash</text>
+  <rect x="772" y="170" width="294" height="126" rx="10" fill="#0f172a" stroke="#334155"/>
+  <text x="786" y="191" fill="#7dd3fc" font-size="11.5" font-family="Consolas, monospace">http://127.0.0.1:25599/sub</text>
+  <rect x="786" y="201" width="82" height="24" rx="5" fill="#22c55e"/>
+  <text x="827" y="217" text-anchor="middle" fill="#052e16" font-size="10.5" font-weight="700">🦋 Karing</text>
+  <rect x="874" y="201" width="90" height="24" rx="5" fill="#334155"/>
+  <text x="919" y="217" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">🔥 Verge</text>
+  <rect x="970" y="201" width="82" height="24" rx="5" fill="#334155"/>
+  <text x="1011" y="217" text-anchor="middle" fill="#f1f5f9" font-size="10.5" font-weight="600">⚡ FlClash</text>
 
-  <rect x="786" y="238" width="266" height="32" rx="7" fill="#38bdf8" stroke="#f43f5e" stroke-width="2"/>
-  <text x="919" y="258" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="800">📋 其他软件点此复制（全软件通用）</text>
-  <text x="786" y="286" fill="#fb7185" font-size="11" font-weight="700">↑ Bettbox / ClashBox / ClashMi 点这个复制再粘贴</text>
+  <rect x="786" y="236" width="266" height="32" rx="7" fill="#38bdf8" stroke="#f43f5e" stroke-width="2"/>
+  <text x="919" y="256" text-anchor="middle" fill="#082f49" font-size="11.5" font-weight="800">📋 复制永久订阅（全客户端通用）</text>
+  <text x="786" y="285" fill="#fb7185" font-size="10.5" font-weight="700">↑ Mihomo Party / ClashBox / Bettbox 点此粘贴</text>
 
-  <text x="772" y="322" fill="#e2e8f0" font-size="12">• 打开你的代理软件 → 添加远程订阅 → 粘贴</text>
-  <text x="772" y="344" fill="#e2e8f0" font-size="12">• 以后永远不用再手动换订阅链接！</text>
+  <text x="772" y="322" fill="#e2e8f0" font-size="11.5">• 客户端每小时自动静默同步，不断流不掉线</text>
+  <text x="772" y="344" fill="#e2e8f0" font-size="11.5">• 机场换域名或重置链接，自动重登无感换链</text>
   <text x="772" y="372" fill="#4ade80" font-size="12" font-weight="600">✅ 电脑端配置完成！</text>
-  <text x="772" y="390" fill="#94a3b8" font-size="11">（想给手机一起用？看下面「📱 手机端图解」）</text>
+  <text x="772" y="390" fill="#94a3b8" font-size="11">（手机端推荐直接用下方「在线网页版动态配置」）</text>
 </svg>
