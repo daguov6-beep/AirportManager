@@ -130,7 +130,11 @@
           <option value="AI">🤖 需走 AI 池</option>
           <option value="DIRECT">🟢 应国内直连</option>
         </select>
-        <button type="button" id="btnWebFeedback" class="btn btn-green" style="padding:6px 12px;font-size:0.8rem;">📤 一键提交给作者收录</button>
+        <button type="button" id="btnWebFeedback" class="btn btn-green" style="padding:6px 12px;font-size:0.8rem;">📤 一键提交收录</button>
+        <label class="chk" style="font-size:0.76rem;color:var(--muted);width:100%;margin-top:2px;">
+          <input type="checkbox" id="chkWebAutoShare" />
+          <span>🤝 我同意匿名共享我提交的域名与地区码（默认不勾选；达多人共识后自动收录并 24h 同步全网，绝不收集任何隐私）</span>
+        </label>
       </div>
       <div id="statusMsg" style="font-size:0.84rem;margin-top:8px;color:#4ade80;"></div>
     </section>
@@ -1386,6 +1390,10 @@
     });
 
     document.getElementById('btnWebFeedback').addEventListener('click', () => {
+      if (!document.getElementById('chkWebAutoShare').checked) {
+        alert('请先勾选下方「我同意匿名共享我提交的域名与地区码」再提交！');
+        return;
+      }
       const dom = document.getElementById('webFeedbackDomain').value.trim().replace(/^https?:\/\//i, '').split(/[/?#:]/)[0].toLowerCase();
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(dom)) { alert('请输入有效域名（例如 abema.tv 或 xumo.com）'); return; }
       const tgt = document.getElementById('webFeedbackTarget').value;

@@ -898,6 +898,13 @@
             <button type="button" id="btn-save-learned" class="btn btn-green btn-sm">💾 记住并置顶生效</button>
           </div>
           <div id="learn-probe-result" style="font-size:0.8rem;color:#7dd3fc;display:none;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:8px 11px;line-height:1.5;"></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(51,65,85,0.65);">
+            <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+              <input type="checkbox" id="chk-community-share" />
+              <span><strong>🤝 匿名自动共享我保存的新域名规则</strong> <span style="color:var(--muted);">（默认关；勾选后仅上报域名+地区码，达多人共识自动收录同步全网）</span></span>
+            </label>
+            <input id="inp-community-endpoint" type="url" placeholder="共识 Worker 地址（可选，如 https://am-rules.xxx.workers.dev）" style="width:280px;padding:5px 9px;font-size:0.78rem;" />
+          </div>
           <div id="learned-rules-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
         </div>
       </div>
@@ -1329,6 +1336,8 @@
       $('mode-same-airport').className = rMode === 'same_airport' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       $('mode-global-fastest').className = rMode === 'global_fastest' ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       $('chk-ai-isolation').checked = data.settings?.routing?.useAiIsolation !== false;
+      $('chk-community-share').checked = Boolean(data.settings?.routing?.communityAutoShare);
+      $('inp-community-endpoint').value = data.settings?.routing?.communityEndpoint || '';
       $('inp-ai-blocked').value = data.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU';
       $('inp-max-latency').value = data.settings?.autoFailover?.maxLatencyMs ?? 1200;
       const curStability = data.settings?.autoFailover?.stabilityProfile || 'sticky_fallback';
@@ -1583,6 +1592,20 @@
       showToast(`已删除自学习规则：${domain}`);
       await refreshState();
     });
+
+    const saveCommunitySharePrefs = async () => {
+      await fetch('/api/routing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          communityAutoShare: $('chk-community-share').checked,
+          communityEndpoint: $('inp-community-endpoint').value.trim(),
+        }),
+      });
+      showToast($('chk-community-share').checked ? '🤝 已开启匿名社区规则共享（仅传域名+地区）' : '已关闭匿名社区规则共享');
+    };
+    $('chk-community-share')?.addEventListener('change', saveCommunitySharePrefs);
+    $('inp-community-endpoint')?.addEventListener('change', saveCommunitySharePrefs);
 
     $('btn-add-airport').addEventListener('click', () => openEditDialog(null));
     $('btn-add-airport-vault').addEventListener('click', () => openEditDialog(null));

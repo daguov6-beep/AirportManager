@@ -3954,9 +3954,36 @@ function startServer() {
         const list = state.settings.routing.learnedRules.filter((r) => r.domain !== domain);
         list.unshift({ domain, target, note: String(body.note || '').trim(), addedAt: new Date().toISOString().slice(0, 10) });
         state.settings.routing.learnedRules = list.slice(0, 100);
+        if (!state.settings.routing.anonClientHash) {
+          state.settings.routing.anonClientHash = crypto.randomBytes(8).toString('hex');
+        }
         saveVault(state);
         pushLog(`🧠 自学习分流已记住：${domain} → ${target}（已置顶生效）`);
         await rebuildMasterAggregation(state, pushLog);
+
+        // 若用户自主勾选了「匿名共享新域名规则」，在后台静默上报至社区共识 Worker（仅含域名与地区码，零隐私）
+        const autoShare = Boolean(state.settings.routing.communityAutoShare);
+        const shareEndpoint = String(state.settings.routing.communityEndpoint || '').trim().replace(/\/+$/, '');
+        const normTarget = ['US', 'JP', 'SG', 'AI', 'DIRECT'].includes(target) ? target : (target === 'US_MEDIA' ? 'US' : '');
+        if (autoShare && /^https?:\/\//i.test(shareEndpoint) && normTarget) {
+          smartFetch(
+            `${shareEndpoint}/api/report`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ domain, target: normTarget, clientHash: state.settings.routing.anonClientHash }),
+              timeoutMs: 8000,
+            },
+            state.settings.localProxyPorts,
+            () => {}
+          )
+            .then((r) => {
+              if (r.status >= 200 && r.status < 300) {
+                pushLog(`🌐 已匿名共享规则 ${domain} → ${normTarget} 至社区共识池（达共识自动同步全网）`);
+              }
+            })
+            .catch(() => {});
+        }
         sendJson(res, { ok: true, learnedRules: state.settings.routing.learnedRules });
         return;
       }
@@ -3987,6 +4014,8 @@ function startServer() {
           state.settings.routing.ispFilter = body.ispFilter;
         }
         if (body.useAiIsolation !== undefined) state.settings.routing.useAiIsolation = Boolean(body.useAiIsolation);
+        if (body.communityAutoShare !== undefined) state.settings.routing.communityAutoShare = Boolean(body.communityAutoShare);
+        if (body.communityEndpoint !== undefined) state.settings.routing.communityEndpoint = String(body.communityEndpoint).trim();
         if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
         if (Array.isArray(body.aiPreferredAirports)) {
           state.settings.routing.aiPreferredAirports = body.aiPreferredAirports.map((s) => String(s).trim()).filter(Boolean);
