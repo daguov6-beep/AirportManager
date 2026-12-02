@@ -915,7 +915,7 @@
             <span class="policy-hint">支持全电脑通用一键同区 · 或按平台分设</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(244,114,182,0.12);border:1px solid rgba(244,114,182,0.45);border-radius:9px;padding:9px 11px;">
-            <span style="font-size:0.84rem;font-weight:700;color:#fbcfe8;">🌐 通用统一模式（不用分软件 · 全电脑国内网站一键同地区）：</span>
+            <span style="font-size:0.84rem;font-weight:700;color:#fbcfe8;">🌐 社交平台一键同区（仅改 15 大社交/社区 IP · 正常国内软件与下载仍直连）：</span>
             <select id="sel-social-global-target" style="flex:1;min-width:220px;padding:7px 10px;border-radius:8px;border:1px solid rgba(244,114,182,0.55);background:var(--input-bg);color:var(--text);font-size:0.83rem;font-weight:600;"></select>
           </div>
           <div id="social-global-hint" style="font-size:0.78rem;color:#f9a8d4;display:none;padding:0 4px;"></div>
@@ -1677,7 +1677,7 @@
         if (currentSocialIpCfg.globalDomesticTarget !== 'DIRECT') {
           const gm = REGION_META.find((m) => m.code === currentSocialIpCfg.globalDomesticTarget);
           globalHint.style.display = 'block';
-          globalHint.textContent = `✅ 通用统一模式已生效：全电脑所有国内网页/社交软件统一走 ${gm ? gm.label : currentSocialIpCfg.globalDomesticTarget}（局域网/Tailscale 仍保持直连；下方单独选过地区的平台优先按单独设置走）`;
+          globalHint.textContent = `✅ 社交平台一键同区已生效：抖音/小红书/小黑盒/微博/B站/知乎/贴吧/快手/豆瓣/虎扑/NGA/酷安/TapTap/头条/网易云 统一走 ${gm ? gm.label : currentSocialIpCfg.globalDomesticTarget}（QQ、网盘及正常国内软件下载仍保持直连满速；下方单独选过的平台优先按单独设置走）`;
         } else {
           globalHint.style.display = 'none';
         }

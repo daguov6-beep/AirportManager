@@ -123,7 +123,7 @@
       <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);">
         <div style="font-size:0.84rem;color:#f472b6;font-weight:700;margin-bottom:8px;">📍 国内网站 / 社交平台 IP 属地自定义（支持全设备通用一键同区 · 或按平台分设）</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:7px;">
-          <span style="font-size:0.8rem;color:#fbcfe8;font-weight:600;">🌐 通用统一模式（不用分软件）：</span>
+          <span style="font-size:0.8rem;color:#fbcfe8;font-weight:600;">🌐 社交平台一键同区（正常下载与 QQ 仍走国内直连）：</span>
           <select id="webSocialGlobal" style="flex:1;min-width:200px;padding:6px 8px;font-size:0.8rem;">
             <option value="DIRECT">🟢 关闭（默认国内直连 · 仅下方单独设定的平台走代理）</option>
             <option value="HK">🇭🇰 港澳高速组</option>
@@ -301,6 +301,18 @@
       zhihu: { api: ['zhihu.com'], cdn: ['zhimg.com'] },
     };
 
+    const WEB_EXTRA_SOCIAL_PLATFORMS = [
+      { api: ['tieba.baidu.com', 'tiebac.baidu.com'], cdn: ['tiebapic.baidu.com'] },
+      { api: ['kuaishou.com', 'gifshow.com'], cdn: ['kwimgs.com', 'yximgs.com'] },
+      { api: ['douban.com'], cdn: ['doubanio.com'] },
+      { api: ['hupu.com'], cdn: ['hoopchina.com.cn'] },
+      { api: ['nga.cn', 'ngabbs.com', '178.com'], cdn: [] },
+      { api: ['coolapk.com'], cdn: [] },
+      { api: ['taptap.cn', 'taptap.com'], cdn: [] },
+      { api: ['toutiao.com'], cdn: [] },
+      { api: ['music.163.com'], cdn: [] },
+    ];
+
     function buildWebSocialIpConfig(opts, rgs) {
       const cfg = opts.socialIp || {};
       const saveTraffic = cfg.saveTrafficMode !== false;
@@ -311,22 +323,28 @@
         if (rm && rgs.some((x) => x.name === rm.name)) return rm.name;
         return '⚡ 日常极速优选';
       };
-      const domesticTarget = resolveTarget(cfg.globalDomesticTarget || 'DIRECT');
-      const cloudTarget = saveTraffic ? 'DIRECT' : domesticTarget;
+      const globalCode = String(cfg.globalDomesticTarget || 'DIRECT').toUpperCase();
       const topLines = [];
-      const plats = cfg.platforms || {};
-      for (const [k, def] of Object.entries(WEB_SOCIAL_PLATFORMS)) {
-        const tgtCode = String(plats[k] || 'DIRECT').toUpperCase();
-        if (!tgtCode || tgtCode === 'DIRECT') continue;
-        const tgtGroup = resolveTarget(tgtCode);
+      const emitPlat = (def, code) => {
+        if (!code || code === 'DIRECT') return;
+        const tgtGroup = resolveTarget(code);
         if (saveTraffic) {
           def.cdn.forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},DIRECT`));
           def.api.forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},${tgtGroup}`));
         } else {
           [...def.api, ...def.cdn].forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},${tgtGroup}`));
         }
+      };
+      const plats = cfg.platforms || {};
+      for (const [k, def] of Object.entries(WEB_SOCIAL_PLATFORMS)) {
+        const pCode = String(plats[k] || 'DIRECT').toUpperCase();
+        emitPlat(def, pCode !== 'DIRECT' ? pCode : globalCode);
       }
-      return { domesticTarget, cloudTarget, topLines };
+      if (globalCode && globalCode !== 'DIRECT') {
+        WEB_EXTRA_SOCIAL_PLATFORMS.forEach((def) => emitPlat(def, globalCode));
+      }
+      // 正常国内软件、QQ、网盘、下载站始终走 DIRECT 直连满速！
+      return { domesticTarget: 'DIRECT', cloudTarget: 'DIRECT', topLines };
     }
 
     const REGION_MAP = {

@@ -2202,7 +2202,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .filter((r) => r && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(String(r.domain || '').trim()))
     .map((r) => `  - DOMAIN-SUFFIX,${String(r.domain).trim().toLowerCase()},${resolveLearnedTarget(r.target)}`);
 
-  // 5.95 国内网站 / 社交平台 IP 属地自定义（置顶在 cn_direct 之前，支持全电脑通用同区 + 按平台独立地区 + 省流模式）
+  // 5.95 国内社交/社区平台 IP 属地自定义（仅影响社交平台接口，绝不劫持 QQ/网盘/正常国内软件下载！）
   const SOCIAL_IP_PLATFORMS = {
     douyin: {
       label: '抖音',
@@ -2235,19 +2235,26 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       cdnDomains: ['zhimg.com'],
     },
   };
+  // 额外国内带 IP 属地的社区/内容平台（仅在开启「社交平台一键同区」时一起生效）
+  const EXTRA_SOCIAL_GLOBAL_PLATFORMS = [
+    { apiDomains: ['tieba.baidu.com', 'tiebac.baidu.com'], cdnDomains: ['tiebapic.baidu.com'] },
+    { apiDomains: ['kuaishou.com', 'gifshow.com'], cdnDomains: ['kwimgs.com', 'yximgs.com'] },
+    { apiDomains: ['douban.com'], cdnDomains: ['doubanio.com'] },
+    { apiDomains: ['hupu.com'], cdnDomains: ['hoopchina.com.cn'] },
+    { apiDomains: ['nga.cn', 'ngabbs.com', '178.com'], cdnDomains: [] },
+    { apiDomains: ['coolapk.com'], cdnDomains: [] },
+    { apiDomains: ['taptap.cn', 'taptap.com'], cdnDomains: [] },
+    { apiDomains: ['toutiao.com'], cdnDomains: [] },
+    { apiDomains: ['music.163.com'], cdnDomains: [] },
+  ];
   const socialIpCfg = routingCfg.socialIp && typeof routingCfg.socialIp === 'object' ? routingCfg.socialIp : {};
   const socialSaveTraffic = socialIpCfg.saveTrafficMode !== false;
   const socialGlobalCode = String(socialIpCfg.globalDomesticTarget || 'DIRECT').toUpperCase();
-  const domesticDefaultTarget = socialGlobalCode && socialGlobalCode !== 'DIRECT'
-    ? resolveLearnedTarget(socialGlobalCode)
-    : 'DIRECT';
-  const domesticCloudTarget = socialSaveTraffic ? 'DIRECT' : domesticDefaultTarget;
   const socialPlatformsMap = socialIpCfg.platforms && typeof socialIpCfg.platforms === 'object' ? socialIpCfg.platforms : {};
   const socialCustomRules = Array.isArray(socialIpCfg.customRules) ? socialIpCfg.customRules : [];
   const socialIpRuleLines = [];
-  for (const [key, def] of Object.entries(SOCIAL_IP_PLATFORMS)) {
-    const targetCode = String(socialPlatformsMap[key] || 'DIRECT').toUpperCase();
-    if (!targetCode || targetCode === 'DIRECT') continue;
+  const emitSocialPlatform = (def, targetCode) => {
+    if (!targetCode || targetCode === 'DIRECT') return;
     const targetGroup = resolveLearnedTarget(targetCode);
     if (socialSaveTraffic) {
       for (const cdn of def.cdnDomains) {
@@ -2260,6 +2267,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       for (const dom of [...def.apiDomains, ...def.cdnDomains]) {
         socialIpRuleLines.push(`  - DOMAIN-SUFFIX,${dom},${targetGroup}`);
       }
+    }
+  };
+  // 6 大核心平台：单独选过地区优先按单独地区走；未单独选时，若开启「社交平台一键同区」则跟随通用地区
+  for (const [key, def] of Object.entries(SOCIAL_IP_PLATFORMS)) {
+    const platCode = String(socialPlatformsMap[key] || 'DIRECT').toUpperCase();
+    const effectiveCode = platCode !== 'DIRECT' ? platCode : socialGlobalCode;
+    emitSocialPlatform(def, effectiveCode);
+  }
+  // 开启「社交平台一键同区」时，贴吧/快手/豆瓣/虎扑/NGA/酷安/TapTap/头条/网易云也统一走该地区
+  if (socialGlobalCode && socialGlobalCode !== 'DIRECT') {
+    for (const extraDef of EXTRA_SOCIAL_GLOBAL_PLATFORMS) {
+      emitSocialPlatform(extraDef, socialGlobalCode);
     }
   }
   for (const item of socialCustomRules) {
@@ -2471,93 +2490,93 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`,
     `  - DOMAIN-SUFFIX,ts.net,DIRECT`,
     `  - DOMAIN-SUFFIX,local,DIRECT`,
-    `  - DOMAIN-SUFFIX,cn,${domesticDefaultTarget}`,
-    `  # 国内网盘直连（省流模式下防下载大文件误烧机场流量）`,
-    `  - DOMAIN-SUFFIX,pan.baidu.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,baidupcs.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,quark.cn,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,aliyundrive.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,alipan.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,115.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,xunlei.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,baidu.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,bdstatic.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,bcebos.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,qq.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,weixin.qq.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,wechat.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,qpic.cn,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,gtimg.cn,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,tenpay.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,myqcloud.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,taobao.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,tmall.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,alicdn.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,aliyuncs.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,alipay.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,alipayobjects.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,amap.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,autonavi.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,dingtalk.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,ele.me,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,jd.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,360buyimg.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,pinduoduo.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,yangkeduo.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,pddpic.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,meituan.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,meituan.net,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,dianping.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,xiaohongshu.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,xhscdn.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,douyin.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,douyincdn.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,douyinpic.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,douyinvod.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,bytedance.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,byteimg.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,snssdk.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,toutiao.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,pstatp.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,amemv.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,bilibili.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,hdslb.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,biliapi.net,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,bilivideo.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,163.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,126.net,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,127.net,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,weibo.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,sinaimg.cn,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,zhihu.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,zhimg.com,${domesticCloudTarget}`,
-    `  - DOMAIN-SUFFIX,iqiyi.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,youku.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,mgtv.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,kugou.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,ximalaya.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,ctrip.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,cmbchina.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,unionpay.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,xiaomi.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,mi.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,miui.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,huawei.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,oppo.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,vivo.com,${domesticDefaultTarget}`,
-    `  - DOMAIN-SUFFIX,wps.com,${domesticDefaultTarget}`,
+    `  - DOMAIN-SUFFIX,cn,DIRECT`,
+    `  # 国内网盘强制直连（防下载大文件误烧机场流量）`,
+    `  - DOMAIN-SUFFIX,pan.baidu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,baidupcs.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,quark.cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,aliyundrive.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alipan.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,115.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,xunlei.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,baidu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,bdstatic.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,bcebos.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,qq.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,wechat.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,qpic.cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,gtimg.cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,tenpay.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,myqcloud.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,taobao.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,tmall.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alicdn.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,aliyuncs.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alipay.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,alipayobjects.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,amap.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,autonavi.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,dingtalk.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,ele.me,DIRECT`,
+    `  - DOMAIN-SUFFIX,jd.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,360buyimg.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,pinduoduo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,yangkeduo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,pddpic.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,meituan.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,meituan.net,DIRECT`,
+    `  - DOMAIN-SUFFIX,dianping.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,xiaohongshu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,xhscdn.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,douyin.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,douyincdn.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,douyinpic.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,douyinvod.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,bytedance.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,byteimg.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,snssdk.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,toutiao.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,pstatp.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,amemv.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,bilibili.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,hdslb.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,biliapi.net,DIRECT`,
+    `  - DOMAIN-SUFFIX,bilivideo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,163.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,126.net,DIRECT`,
+    `  - DOMAIN-SUFFIX,127.net,DIRECT`,
+    `  - DOMAIN-SUFFIX,weibo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,sinaimg.cn,DIRECT`,
+    `  - DOMAIN-SUFFIX,zhihu.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,zhimg.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,iqiyi.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,youku.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,mgtv.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,kugou.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,ximalaya.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,ctrip.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,cmbchina.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,unionpay.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,xiaomi.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,mi.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,miui.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,huawei.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,oppo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,vivo.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,wps.com,DIRECT`,
     `  - DOMAIN-SUFFIX,apple.com,DIRECT`,
     `  - DOMAIN-SUFFIX,icloud.com,DIRECT`,
     `  - DOMAIN-SUFFIX,mzstatic.com,DIRECT`,
     `  - DOMAIN-SUFFIX,cdn-apple.com,DIRECT`,
-    `  # === 成熟开源中国大陆全量规则集 (Loyalsoldier/clash-rules · 支持本机通用统一地区覆盖) ===`,
+    `  # === 成熟开源中国大陆全量直连规则集 (Loyalsoldier/clash-rules · 正常国内软件与下载始终走直连满速) ===`,
     `  - RULE-SET,cn_private,DIRECT`,
     `  - RULE-SET,cn_lancidr,DIRECT,no-resolve`,
     `  - RULE-SET,cn_apple,DIRECT`,
     `  - RULE-SET,cn_icloud,DIRECT`,
-    `  - RULE-SET,cn_direct,${domesticDefaultTarget}`,
-    `  - RULE-SET,cn_cncidr,${domesticDefaultTarget},no-resolve`,
-    `  - GEOIP,CN,${domesticDefaultTarget}`,
+    `  - RULE-SET,cn_direct,DIRECT`,
+    `  - RULE-SET,cn_cncidr,DIRECT,no-resolve`,
+    `  - GEOIP,CN,DIRECT`,
     `  - MATCH,${MAIN_SELECT_GROUP}`,
     ``,
   ];
