@@ -120,6 +120,36 @@
       <div style="font-size:0.78rem;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
         <div><b>💡 选哪个？</b> <b>FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash</b> 强烈建议选绿色 <b>「动态自更新 .yaml」</b>（0 跨域、导入一次后不断流自动更新节点与规则）；<b>Shadowrocket（小火箭）</b> 或上传本地文件请选蓝色 <b>「静态兼容 .yaml」</b>。</div>
       </div>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);">
+        <div style="font-size:0.84rem;color:#f472b6;font-weight:700;margin-bottom:8px;">📍 国内网站 / 社交平台 IP 属地自定义（支持全设备通用一键同区 · 或按平台分设）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:7px;">
+          <span style="font-size:0.8rem;color:#fbcfe8;font-weight:600;">🌐 通用统一模式（不用分软件）：</span>
+          <select id="webSocialGlobal" style="flex:1;min-width:200px;padding:6px 8px;font-size:0.8rem;">
+            <option value="DIRECT">🟢 关闭（默认国内直连 · 仅下方单独设定的平台走代理）</option>
+            <option value="HK">🇭🇰 港澳高速组</option>
+            <option value="JP">🇯🇵 日本稳态组</option>
+            <option value="SG">🇸🇬 新加坡稳态组</option>
+            <option value="US">🇺🇸 美国稳态组</option>
+            <option value="TW">🇹🇼 台湾稳态组</option>
+            <option value="DE">🇩🇪 德国稳态组</option>
+          </select>
+          <label class="chk" style="font-size:0.78rem;margin:0;">
+            <input type="checkbox" id="webSocialSaveTraffic" checked />
+            <span>🍃 省流模式（仅接口改 IP，视频/图片 CDN 仍直连）</span>
+          </label>
+        </div>
+        <details style="font-size:0.78rem;color:var(--muted);">
+          <summary style="cursor:pointer;color:#fbcfe8;font-weight:600;">展开按平台单独指定地区（抖音 / 小红书 / 小黑盒 / 微博 / B 站 / 知乎，优先级高于通用模式）</summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:8px;">
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>🎵 抖音</span><select class="web-social-plat" data-plat="douyin" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>📕 小红书</span><select class="web-social-plat" data-plat="xiaohongshu" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>🎮 小黑盒</span><select class="web-social-plat" data-plat="xiaoheihe" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>🔥 微博</span><select class="web-social-plat" data-plat="weibo" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>📺 B 站</span><select class="web-social-plat" data-plat="bilibili" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>💡 知乎</span><select class="web-social-plat" data-plat="zhihu" style="padding:5px;font-size:0.78rem;"></select></label>
+          </div>
+        </details>
+      </div>
       <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.32);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <span style="font-size:0.82rem;color:#4ade80;font-weight:700;">🧠 遇到打不开的小众网站？反馈收录进社区规则库（24h 全网自动同步）：</span>
         <input id="webFeedbackDomain" type="text" placeholder="输入域名 (如 abema.tv)" style="width:180px;padding:6px 9px;font-size:0.82rem;" />
@@ -262,6 +292,43 @@
     const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
     const ASIA_MEDIA_REGEX = /香港|澳门|台湾|新加坡|日本|韩国|🇭🇰|🇲🇴|🇹🇼|🇸🇬|🇯🇵|🇰🇷|\b(?:HK|MO|TW|SG|JP|KR)\b/i;
     const AI_BLOCKED_DEFAULT_REGEX = /香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bHKG\d*\b|\bMO\d*\b|Hong\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\bRU\d*\b|Russia|白俄罗斯|中国|回国|\bCN\d*\b/i;
+    const WEB_SOCIAL_PLATFORMS = {
+      douyin: { api: ['douyin.com', 'iesdouyin.com', 'amemv.com', 'snssdk.com'], cdn: ['douyinvod.com', 'douyinpic.com', 'douyincdn.com', 'byteimg.com', 'zjcdn.com', 'pstatp.com'] },
+      xiaohongshu: { api: ['xiaohongshu.com', 'xhslink.com'], cdn: ['xhscdn.com', 'xhscdn.net'] },
+      xiaoheihe: { api: ['xiaoheihe.cn', 'heybox.com', 'max-c.com'], cdn: ['cdn.max-c.com', 'imgheybox.max-c.com'] },
+      weibo: { api: ['weibo.com', 'weibo.cn', 'api.weibo.cn'], cdn: ['sinaimg.cn', 'weibocdn.com'] },
+      bilibili: { api: ['bilibili.com', 'b23.tv'], cdn: ['bilivideo.com', 'bilivideo.cn', 'hdslb.com'] },
+      zhihu: { api: ['zhihu.com'], cdn: ['zhimg.com'] },
+    };
+
+    function buildWebSocialIpConfig(opts, rgs) {
+      const cfg = opts.socialIp || {};
+      const saveTraffic = cfg.saveTrafficMode !== false;
+      const resolveTarget = (code) => {
+        const c = String(code || 'DIRECT').toUpperCase();
+        if (!c || c === 'DIRECT') return 'DIRECT';
+        const rm = REGION_MAP[c];
+        if (rm && rgs.some((x) => x.name === rm.name)) return rm.name;
+        return '⚡ 日常极速优选';
+      };
+      const domesticTarget = resolveTarget(cfg.globalDomesticTarget || 'DIRECT');
+      const cloudTarget = saveTraffic ? 'DIRECT' : domesticTarget;
+      const topLines = [];
+      const plats = cfg.platforms || {};
+      for (const [k, def] of Object.entries(WEB_SOCIAL_PLATFORMS)) {
+        const tgtCode = String(plats[k] || 'DIRECT').toUpperCase();
+        if (!tgtCode || tgtCode === 'DIRECT') continue;
+        const tgtGroup = resolveTarget(tgtCode);
+        if (saveTraffic) {
+          def.cdn.forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},DIRECT`));
+          def.api.forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},${tgtGroup}`));
+        } else {
+          [...def.api, ...def.cdn].forEach((d) => topLines.push(`  - DOMAIN-SUFFIX,${d},${tgtGroup}`));
+        }
+      }
+      return { domesticTarget, cloudTarget, topLines };
+    }
+
     const REGION_MAP = {
       HK: { code: 'HK', name: '🇭🇰 港澳高速组', regex: /香港|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\bHK\b|\bHKG\b|\bMO\b|Hong\s*Kong|Macau/i },
       TW: { code: 'TW', name: '🇹🇼 台湾稳态组', regex: /台湾|台北|新北|彰化|台中|高雄|🇹🇼|\bTW\b|\bTWN\b|Taiwan|Taipei/i },
@@ -670,7 +737,11 @@
           `    interval: 86400`,
         ] : []),
       ].join('\n') + '\n';
+      const webSocialStatic = buildWebSocialIpConfig(opts, rgs);
+      const sd = webSocialStatic.domesticTarget;
+      const sc = webSocialStatic.cloudTarget;
       const rules = [
+        ...webSocialStatic.topLines,
         `  - RULE-SET,community_direct,DIRECT`,
         `  - RULE-SET,community_ai,${aiGroupName}`,
         `  - RULE-SET,community_us,${usMediaGroupName}`,
@@ -752,46 +823,46 @@
         ] : []),
         '  - DOMAIN-SUFFIX,ts.net,DIRECT',
         '  - DOMAIN-SUFFIX,cn,DIRECT',
-        '  - DOMAIN-SUFFIX,qq.com,DIRECT',
-        '  - DOMAIN-SUFFIX,wechat.com,DIRECT',
-        '  - DOMAIN-SUFFIX,qpic.cn,DIRECT',
-        '  - DOMAIN-SUFFIX,gtimg.cn,DIRECT',
-        '  - DOMAIN-SUFFIX,taobao.com,DIRECT',
-        '  - DOMAIN-SUFFIX,tmall.com,DIRECT',
-        '  - DOMAIN-SUFFIX,alicdn.com,DIRECT',
-        '  - DOMAIN-SUFFIX,alipay.com,DIRECT',
-        '  - DOMAIN-SUFFIX,amap.com,DIRECT',
-        '  - DOMAIN-SUFFIX,jd.com,DIRECT',
-        '  - DOMAIN-SUFFIX,pinduoduo.com,DIRECT',
-        '  - DOMAIN-SUFFIX,yangkeduo.com,DIRECT',
-        '  - DOMAIN-SUFFIX,meituan.com,DIRECT',
-        '  - DOMAIN-SUFFIX,meituan.net,DIRECT',
-        '  - DOMAIN-SUFFIX,xiaohongshu.com,DIRECT',
-        '  - DOMAIN-SUFFIX,xhscdn.com,DIRECT',
-        '  - DOMAIN-SUFFIX,douyin.com,DIRECT',
-        '  - DOMAIN-SUFFIX,bytedance.com,DIRECT',
-        '  - DOMAIN-SUFFIX,byteimg.com,DIRECT',
-        '  - DOMAIN-SUFFIX,snssdk.com,DIRECT',
-        '  - DOMAIN-SUFFIX,bilibili.com,DIRECT',
-        '  - DOMAIN-SUFFIX,hdslb.com,DIRECT',
-        '  - DOMAIN-SUFFIX,baidu.com,DIRECT',
-        '  - DOMAIN-SUFFIX,163.com,DIRECT',
-        '  - DOMAIN-SUFFIX,126.net,DIRECT',
-        '  - DOMAIN-SUFFIX,weibo.com,DIRECT',
-        '  - DOMAIN-SUFFIX,zhihu.com,DIRECT',
-        '  - DOMAIN-SUFFIX,xiaomi.com,DIRECT',
-        '  - DOMAIN-SUFFIX,mi.com,DIRECT',
-        '  - DOMAIN-SUFFIX,huawei.com,DIRECT',
+        `  - DOMAIN-SUFFIX,qq.com,${sd}`,
+        `  - DOMAIN-SUFFIX,wechat.com,${sd}`,
+        `  - DOMAIN-SUFFIX,qpic.cn,${sd}`,
+        `  - DOMAIN-SUFFIX,gtimg.cn,${sd}`,
+        `  - DOMAIN-SUFFIX,taobao.com,${sd}`,
+        `  - DOMAIN-SUFFIX,tmall.com,${sd}`,
+        `  - DOMAIN-SUFFIX,alicdn.com,${sd}`,
+        `  - DOMAIN-SUFFIX,alipay.com,${sd}`,
+        `  - DOMAIN-SUFFIX,amap.com,${sd}`,
+        `  - DOMAIN-SUFFIX,jd.com,${sd}`,
+        `  - DOMAIN-SUFFIX,pinduoduo.com,${sd}`,
+        `  - DOMAIN-SUFFIX,yangkeduo.com,${sd}`,
+        `  - DOMAIN-SUFFIX,meituan.com,${sd}`,
+        `  - DOMAIN-SUFFIX,meituan.net,${sd}`,
+        `  - DOMAIN-SUFFIX,xiaohongshu.com,${sd}`,
+        `  - DOMAIN-SUFFIX,xhscdn.com,${sc}`,
+        `  - DOMAIN-SUFFIX,douyin.com,${sd}`,
+        `  - DOMAIN-SUFFIX,bytedance.com,${sd}`,
+        `  - DOMAIN-SUFFIX,byteimg.com,${sc}`,
+        `  - DOMAIN-SUFFIX,snssdk.com,${sd}`,
+        `  - DOMAIN-SUFFIX,bilibili.com,${sd}`,
+        `  - DOMAIN-SUFFIX,hdslb.com,${sc}`,
+        `  - DOMAIN-SUFFIX,baidu.com,${sd}`,
+        `  - DOMAIN-SUFFIX,163.com,${sd}`,
+        `  - DOMAIN-SUFFIX,126.net,${sd}`,
+        `  - DOMAIN-SUFFIX,weibo.com,${sd}`,
+        `  - DOMAIN-SUFFIX,zhihu.com,${sd}`,
+        `  - DOMAIN-SUFFIX,xiaomi.com,${sd}`,
+        `  - DOMAIN-SUFFIX,mi.com,${sd}`,
+        `  - DOMAIN-SUFFIX,huawei.com,${sd}`,
         '  - DOMAIN-SUFFIX,apple.com,DIRECT',
         '  - DOMAIN-SUFFIX,icloud.com,DIRECT',
         '  - RULE-SET,cn_private,DIRECT',
         '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
         '  - RULE-SET,cn_apple,DIRECT',
         '  - RULE-SET,cn_icloud,DIRECT',
-        '  - RULE-SET,cn_direct,DIRECT',
-        '  - RULE-SET,cn_cncidr,DIRECT,no-resolve',
+        `  - RULE-SET,cn_direct,${sd}`,
+        `  - RULE-SET,cn_cncidr,${sd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
-        '  - GEOIP,CN,DIRECT',
+        `  - GEOIP,CN,${sd}`,
         '  - MATCH,🚀 日常上网主选',
       ].join('\n');
 
@@ -1080,7 +1151,10 @@
         ] : []),
       ].join('\n');
 
+      const webSocialDyn = buildWebSocialIpConfig(opts, rgs);
+      const dd = webSocialDyn.domesticTarget;
       const rules = [
+        ...webSocialDyn.topLines,
         `  - RULE-SET,community_direct,DIRECT`,
         `  - RULE-SET,community_ai,${aiGroupName}`,
         `  - RULE-SET,community_us,${usMediaGroupName}`,
@@ -1136,23 +1210,23 @@
           '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
         ] : []),
         '  - DOMAIN-SUFFIX,ts.net,DIRECT',
-        '  - DOMAIN-SUFFIX,cn,DIRECT',
-        '  - DOMAIN-SUFFIX,qq.com,DIRECT',
-        '  - DOMAIN-SUFFIX,wechat.com,DIRECT',
-        '  - DOMAIN-SUFFIX,taobao.com,DIRECT',
-        '  - DOMAIN-SUFFIX,alipay.com,DIRECT',
-        '  - DOMAIN-SUFFIX,jd.com,DIRECT',
-        '  - DOMAIN-SUFFIX,douyin.com,DIRECT',
-        '  - DOMAIN-SUFFIX,bilibili.com,DIRECT',
-        '  - DOMAIN-SUFFIX,baidu.com,DIRECT',
+        `  - DOMAIN-SUFFIX,cn,${dd}`,
+        `  - DOMAIN-SUFFIX,qq.com,${dd}`,
+        `  - DOMAIN-SUFFIX,wechat.com,${dd}`,
+        `  - DOMAIN-SUFFIX,taobao.com,${dd}`,
+        `  - DOMAIN-SUFFIX,alipay.com,${dd}`,
+        `  - DOMAIN-SUFFIX,jd.com,${dd}`,
+        `  - DOMAIN-SUFFIX,douyin.com,${dd}`,
+        `  - DOMAIN-SUFFIX,bilibili.com,${dd}`,
+        `  - DOMAIN-SUFFIX,baidu.com,${dd}`,
         '  - RULE-SET,cn_private,DIRECT',
         '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
         '  - RULE-SET,cn_apple,DIRECT',
         '  - RULE-SET,cn_icloud,DIRECT',
-        '  - RULE-SET,cn_direct,DIRECT',
-        '  - RULE-SET,cn_cncidr,DIRECT,no-resolve',
+        `  - RULE-SET,cn_direct,${dd}`,
+        `  - RULE-SET,cn_cncidr,${dd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
-        '  - GEOIP,CN,DIRECT',
+        `  - GEOIP,CN,${dd}`,
         '  - MATCH,🚀 日常上网主选',
       ].join('\n');
 
@@ -1221,6 +1295,21 @@
       subRowsData.push({ label: `机场${subRowsData.length + 1}`, url: '', role: 'monthly_main' });
       renderSubRows();
     });
+
+    function refreshWebSocialPlatSelects() {
+      const globalVal = document.getElementById('webSocialGlobal')?.value || 'DIRECT';
+      const globalOpt = document.querySelector(`#webSocialGlobal option[value="${globalVal}"]`);
+      const defLabel = globalVal !== 'DIRECT'
+        ? `🔗 跟随通用 (${globalOpt ? globalOpt.textContent.replace(/组$/, '') : globalVal})`
+        : '🟢 默认国内直连';
+      document.querySelectorAll('.web-social-plat').forEach((sel) => {
+        const cur = sel.value || 'DIRECT';
+        sel.innerHTML = `<option value="DIRECT">${defLabel}</option><option value="HK">🇭🇰 港澳</option><option value="JP">🇯🇵 日本</option><option value="SG">🇸🇬 新加坡</option><option value="US">🇺🇸 美国</option><option value="TW">🇹🇼 台湾</option><option value="DE">🇩🇪 德国</option>`;
+        sel.value = cur;
+      });
+    }
+    refreshWebSocialPlatSelects();
+    document.getElementById('webSocialGlobal')?.addEventListener('change', refreshWebSocialPlatSelects);
 
     function getValidRowEntries() {
       const entries = [];
@@ -1303,6 +1392,8 @@
     document.getElementById('btnConfirmExport').addEventListener('click', async () => {
       confirmDialog.close();
       const statusEl = document.getElementById('statusMsg');
+      const socialPlats = {};
+      document.querySelectorAll('.web-social-plat').forEach((el) => { socialPlats[el.dataset.plat] = el.value || 'DIRECT'; });
       const opts = {
         stability: document.getElementById('stability').value,
         preset: document.getElementById('preset').value,
@@ -1313,6 +1404,11 @@
         filterAds: document.getElementById('filterAds').checked,
         adReject: document.getElementById('adReject').checked,
         excludeStr: document.getElementById('excludeWords').value.trim(),
+        socialIp: {
+          globalDomesticTarget: document.getElementById('webSocialGlobal')?.value || 'DIRECT',
+          saveTrafficMode: document.getElementById('webSocialSaveTraffic')?.checked !== false,
+          platforms: socialPlats,
+        },
       };
 
       if (pendingExportMode === 'dynamic') {
