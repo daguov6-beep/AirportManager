@@ -827,11 +827,11 @@
           </div>
         </div>
 
-        <!-- 序列 5 全宽独立一排：指定应用进程分流 (PROCESS-NAME) -->
+        <!-- 序列 5 全宽独立一排：指定应用进程分流 (PROCESS-NAME · 支持指定通道 / 任意机场 / 任意地区 / 跟随主选) -->
         <div class="policy-box" style="grid-column:1 / -1;padding:16px 18px;gap:12px;">
           <div class="policy-title" style="font-size:0.96rem;">
-            <span>🧩 指定应用进程分流（按软件 .exe 精准走代理 / AI / 下载 / 直连）</span>
-            <span class="policy-hint">普通软件开系统代理即生效 · 游戏/终端建议同时开启客户端 TUN 模式</span>
+            <span>🧩 指定应用进程分流（按软件精准走 指定机场 / 任意地区 / 跟随主选 / AI / 下载 / 直连）</span>
+            <span class="policy-hint">已置顶于域名规则之前 · 游戏/微信/终端建议开客户端 TUN 模式</span>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
@@ -839,40 +839,28 @@
               <input type="checkbox" id="chk-app-routing" checked />
               <span>🎯 启用按应用进程名精准分流 (PROCESS-NAME)</span>
             </label>
-            <button type="button" id="btn-scan-apps" class="btn btn-gray btn-sm">🔍 扫描本机运行中软件（点击快速添加）</button>
+            <button type="button" id="btn-scan-apps" class="btn btn-gray btn-sm">🔍 扫描本机运行中软件（中文识别·点一下添加）</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input id="inp-app-new-proc" type="text" placeholder="手动输入进程名（如 IDMan.exe / steam.exe / Telegram）..." style="flex:1;min-width:210px;padding:7px 10px;font-size:0.83rem;" />
+            <select id="sel-app-new-target" style="min-width:220px;padding:7px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;"></select>
+            <button type="button" id="btn-add-app-rule" class="btn btn-blue btn-sm">➕ 添加软件规则</button>
           </div>
 
           <div id="running-apps-panel" class="sub-panel" style="display:none;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:0.8rem;color:var(--blue);font-weight:600;">👇 先选要加入哪个通道，再点击下方检测到的本机程序即可自动填入：</span>
-              <select id="sel-app-target" style="padding:4px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
-                <option value="inp-app-proxy">⚡ 加入「日常极速代理」</option>
-                <option value="inp-app-ai">🤖 加入「AI 解锁通道 (防港澳)」</option>
-                <option value="inp-app-dl">⬇️ 加入「大文件下载通道」</option>
-                <option value="inp-app-direct">🟢 加入「强制国内直连 (不耗流量)」</option>
-              </select>
+              <span style="font-size:0.8rem;color:var(--blue);font-weight:600;">👇 点击下方检测到的本机程序，自动按右侧下拉目标添加（已自动过滤浏览器防误伤）：</span>
+              <select id="sel-app-target" style="padding:5px 9px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
             </div>
             <div id="running-apps-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">
-            <div class="sub-panel">
-              <label for="inp-app-ai" style="font-size:0.82rem;font-weight:600;color:#7dd3fc;">🤖 强制走 AI 解锁通道（隔离港澳）</label>
-              <input id="inp-app-ai" type="text" placeholder="Cursor.exe, Antigravity.exe, Claude.exe" style="padding:7px 10px;font-size:0.82rem;" />
-            </div>
-            <div class="sub-panel">
-              <label for="inp-app-proxy" style="font-size:0.82rem;font-weight:600;color:#4ade80;">⚡ 强制走日常极速节点</label>
-              <input id="inp-app-proxy" type="text" placeholder="Telegram.exe, Discord.exe" style="padding:7px 10px;font-size:0.82rem;" />
-            </div>
-            <div class="sub-panel">
-              <label for="inp-app-dl" style="font-size:0.82rem;font-weight:600;color:#fbbf24;">⬇️ 强制走大文件下载通道（低倍率）</label>
-              <input id="inp-app-dl" type="text" placeholder="steam.exe, IDMan.exe, qbittorrent.exe" style="padding:7px 10px;font-size:0.82rem;" />
-            </div>
-            <div class="sub-panel">
-              <label for="inp-app-direct" style="font-size:0.82rem;font-weight:600;color:#cbd5e1;">🟢 强制国内直连 DIRECT（防风控/省流量）</label>
-              <input id="inp-app-direct" type="text" placeholder="WeChat.exe, QQ.exe, baidunetdisk.exe" style="padding:7px 10px;font-size:0.82rem;" />
-            </div>
+          <div id="app-browser-warn" style="display:none;font-size:0.78rem;color:#fde047;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.45);border-radius:8px;padding:7px 10px;">
+            ⚠️ 检测到你添加了浏览器主进程：把浏览器整进程锁死到单一通道会绕过所有网页分流（AI 隔离 / 国内直连等），网页分流建议改用下方的「社交 IP」或「自学习域名」。
           </div>
+
+          <div id="app-rules-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:8px;"></div>
         </div>
 
         <!-- 序列 6 全宽独立一排：🧠 网站自学习分流 & 📤 众包社区规则共建 -->
@@ -923,13 +911,16 @@
             <input type="checkbox" id="chk-social-save-traffic" checked />
             <span><strong>🍃 省流模式（推荐）</strong>：<span style="color:var(--muted);">仅让接口/评论/主页走所选地区代理改 IP，视频与高清图 CDN 仍走国内直连（不卡顿、几乎不烧流量）</span></span>
           </label>
-          <div id="social-ip-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:8px;margin-top:2px;"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;">
-            <input id="inp-social-custom-domain" type="text" placeholder="添加其他国内网页/平台域名（如 tieba.baidu.com / nga.cn）..." style="flex:1;min-width:220px;padding:7px 10px;font-size:0.83rem;" />
-            <select id="sel-social-custom-target" style="padding:7px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.83rem;"></select>
-            <button type="button" id="btn-add-social-custom" class="btn btn-blue btn-sm">➕ 添加自定义平台</button>
-          </div>
-          <div id="social-custom-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+          <details id="social-platforms-details" style="margin-top:4px;background:rgba(15,23,42,0.45);border:1px solid rgba(51,65,85,0.6);border-radius:9px;padding:8px 11px;">
+            <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#fbcfe8;user-select:none;">📂 展开按平台单独指定地区 / 指定机场（抖音 · 小红书 · 小黑盒 · 微博 · B 站 · 知乎 · 微信公众号 · 自定义域名）</summary>
+            <div id="social-ip-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:8px;margin-top:10px;"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;">
+              <input id="inp-social-custom-domain" type="text" placeholder="添加其他国内网页/平台域名（如 tieba.baidu.com / nga.cn）..." style="flex:1;min-width:220px;padding:7px 10px;font-size:0.83rem;" />
+              <select id="sel-social-custom-target" style="padding:7px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.83rem;"></select>
+              <button type="button" id="btn-add-social-custom" class="btn btn-blue btn-sm">➕ 添加自定义平台</button>
+            </div>
+            <div id="social-custom-list" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;"></div>
+          </details>
         </div>
 
         <!-- 🩺 AI 防降智节点体检（实测 ChatGPT/Claude/Gemini 解锁 + 家宽洁净度 + Cloudflare 不分裂 · 排行榜 + 一键置顶） -->
@@ -1401,10 +1392,7 @@
       renderDownloadChips(data.settings?.routing?.download || {}, data.airports || [], rs);
       const ar = data.settings?.routing?.appRouting || {};
       $('chk-app-routing').checked = ar.enabled !== false;
-      $('inp-app-ai').value = ar.aiApps ?? 'Cursor.exe, Antigravity.exe, Windsurf.exe, Claude.exe, ChatGPT.exe';
-      $('inp-app-proxy').value = ar.proxyApps ?? 'Telegram.exe, Discord.exe';
-      $('inp-app-dl').value = ar.downloadApps ?? 'steam.exe, EpicGamesLauncher.exe, IDMan.exe, qbittorrent.exe, Motrix.exe';
-      $('inp-app-direct').value = ar.directApps ?? 'WeChat.exe, Weixin.exe, QQ.exe, DingTalk.exe, baidunetdisk.exe';
+      renderAppRoutingPanel(ar, data.airports || [], rs);
       const curPreset = data.settings?.routing?.preset || 'ai_dev';
       document.querySelectorAll('button[data-preset]').forEach((b) => {
         b.className = b.dataset.preset === curPreset ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
@@ -1435,7 +1423,7 @@
 
       renderAirports(data.airports || []);
       renderLearnedRules(data.settings?.routing?.learnedRules || []);
-      renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs);
+      renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs, data.airports || []);
       renderAiAuditPanel(data.lastAiAudit || null, data.settings?.routing?.pinnedAiNodes || []);
       renderLogs(data.logs || []);
 
@@ -1645,9 +1633,11 @@
       { key: 'weibo', label: '🔥 微博', desc: 'weibo.com / cn' },
       { key: 'bilibili', label: '📺 B 站', desc: 'bilibili / b23' },
       { key: 'zhihu', label: '💡 知乎', desc: 'zhihu.com' },
-      { key: 'wechat_mp', label: '💬 微信公众号', desc: 'mp.weixin.qq.com (不拖慢聊天)' },
+      { key: 'wechat_mp', label: '💬 微信公众号', desc: 'mp.weixin.qq.com' },
     ];
     let currentSocialIpCfg = { saveTrafficMode: true, platforms: {}, customRules: [] };
+    let latestAirportsForSelectors = [];
+    let latestRegionStatsForSelectors = {};
 
     function getAvailableSocialRegions(regionStats = {}) {
       const list = REGION_META.map((m) => ({
@@ -1658,28 +1648,62 @@
       return list.length > 0 ? list : REGION_META.map((m) => ({ code: m.code, label: m.label, count: 0 }));
     }
 
-    function buildSocialRegionOptionsHtml(selectedCode, availableRegions, includeDirect = true) {
-      const sel = String(selectedCode || 'DIRECT').toUpperCase();
+    function formatTargetDisplayName(code) {
+      const raw = String(code || 'DIRECT').trim();
+      if (/^AP:/i.test(raw)) return `📦 机场: ${raw.slice(3).trim()}`;
+      const c = raw.toUpperCase();
+      if (c === 'DIRECT') return '🟢 默认国内直连';
+      if (c === 'MAIN') return '🚀 跟随当前主选节点';
+      if (c === 'DAILY') return '⚡ 日常极速节点';
+      if (c === 'AI') return '🤖 AI 洁净池';
+      if (c === 'DOWNLOAD' || c === 'DL') return '⬇️ 大文件下载通道';
+      const meta = REGION_META.find((m) => m.code === c);
+      return meta ? meta.label : raw;
+    }
+
+    function buildSocialRegionOptionsHtml(selectedCode, availableRegions, includeDirect = true, airports = []) {
+      const rawSel = String(selectedCode || 'DIRECT').trim();
+      const sel = /^AP:/i.test(rawSel) ? `AP:${rawSel.slice(3).trim()}` : rawSel.toUpperCase();
       let html = includeDirect
         ? `<option value="DIRECT"${sel === 'DIRECT' ? ' selected' : ''}>🟢 默认国内直连 (本地IP)</option>`
         : '';
       const seen = new Set(['DIRECT']);
+      html += `<option value="MAIN"${sel === 'MAIN' ? ' selected' : ''}>🚀 跟随当前主选节点（客户端随切）</option>`;
+      seen.add('MAIN');
+      const enabledAps = (airports || []).filter((a) => a && a.enabled);
+      if (enabledAps.length > 0) {
+        html += '<optgroup label="📦 指定机场（适合千兆/无限流量主力）">';
+        for (const ap of enabledAps) {
+          const val = `AP:${ap.name}`;
+          seen.add(val);
+          const roleTag = ap.role === 'unlimited_main' ? '♾️ ' : ap.role === 'ai_vip' ? '💎 ' : '';
+          html += `<option value="${escapeAttr(val)}"${sel === val ? ' selected' : ''}>📦 ${roleTag}${escapeHtml(ap.name)}</option>`;
+        }
+        html += '</optgroup>';
+      }
+      html += '<optgroup label="🌍 按你当前已有地区选择">';
       for (const r of availableRegions) {
         seen.add(r.code);
         const cntTxt = r.count > 0 ? ` (${r.count} 节点)` : '';
         html += `<option value="${escapeAttr(r.code)}"${sel === r.code ? ' selected' : ''}>${escapeHtml(r.label)}${cntTxt}</option>`;
       }
+      html += '</optgroup>';
       if (sel && !seen.has(sel)) {
-        const meta = REGION_META.find((m) => m.code === sel);
-        html += `<option value="${escapeAttr(sel)}" selected>${escapeHtml(meta ? meta.label : sel)} (当前无节点)</option>`;
+        html += `<option value="${escapeAttr(sel)}" selected>${escapeHtml(formatTargetDisplayName(sel))}</option>`;
       }
       return html;
     }
 
-    function renderSocialIpPanel(cfg = {}, regionStats = {}) {
+    function renderSocialIpPanel(cfg = {}, regionStats = {}, airports = []) {
+      latestAirportsForSelectors = airports || [];
+      latestRegionStatsForSelectors = regionStats || {};
+      const normT = (v) => {
+        const s = String(v || 'DIRECT').trim();
+        return /^AP:/i.test(s) ? `AP:${s.slice(3).trim()}` : s.toUpperCase();
+      };
       currentSocialIpCfg = {
         saveTrafficMode: cfg.saveTrafficMode !== false,
-        globalDomesticTarget: String(cfg.globalDomesticTarget || 'DIRECT').toUpperCase(),
+        globalDomesticTarget: normT(cfg.globalDomesticTarget || 'DIRECT'),
         platforms: { ...(cfg.platforms || {}) },
         customRules: Array.isArray(cfg.customRules) ? cfg.customRules.map((r) => ({ ...r })) : [],
       };
@@ -1690,39 +1714,35 @@
       const globalSel = $('sel-social-global-target');
       const globalHint = $('social-global-hint');
       if (globalSel) {
-        globalSel.innerHTML = buildSocialRegionOptionsHtml(currentSocialIpCfg.globalDomesticTarget, avail, true)
+        globalSel.innerHTML = buildSocialRegionOptionsHtml(currentSocialIpCfg.globalDomesticTarget, avail, true, airports)
           .replace('🟢 默认国内直连 (本地IP)', '🟢 关闭通用模式（国内默认直连 · 仅下方单独设定的平台走代理）');
       }
       if (globalHint) {
         if (currentSocialIpCfg.globalDomesticTarget !== 'DIRECT') {
-          const gm = REGION_META.find((m) => m.code === currentSocialIpCfg.globalDomesticTarget);
           globalHint.style.display = 'block';
-          globalHint.textContent = `✅ 社交平台一键同区已生效：抖音/小红书/小黑盒/微博/B站/知乎/贴吧/快手/豆瓣/虎扑/NGA/酷安/TapTap/头条/网易云 统一走 ${gm ? gm.label : currentSocialIpCfg.globalDomesticTarget}（QQ、网盘及正常国内软件下载仍保持直连满速；下方单独选过的平台优先按单独设置走）`;
+          globalHint.textContent = `✅ 社交平台一键同区已生效：15 大社交/社区平台统一走 ${formatTargetDisplayName(currentSocialIpCfg.globalDomesticTarget)}（QQ、网盘及正常国内软件下载仍保持直连满速；展开下方可按平台单独覆盖）`;
         } else {
           globalHint.style.display = 'none';
         }
       }
       const grid = $('social-ip-grid');
       if (grid) {
-        const globalMeta = currentSocialIpCfg.globalDomesticTarget !== 'DIRECT'
-          ? REGION_META.find((m) => m.code === currentSocialIpCfg.globalDomesticTarget)
-          : null;
         const defaultPlatLabel = currentSocialIpCfg.globalDomesticTarget !== 'DIRECT'
-          ? `🔗 跟随通用模式 (${globalMeta ? globalMeta.label : currentSocialIpCfg.globalDomesticTarget})`
+          ? `🔗 跟随通用 (${formatTargetDisplayName(currentSocialIpCfg.globalDomesticTarget)})`
           : '🟢 默认国内直连 (本地IP)';
         grid.innerHTML = SOCIAL_PLATFORMS_UI.map((p) => {
-          const val = String(currentSocialIpCfg.platforms[p.key] || 'DIRECT').toUpperCase();
+          const val = normT(currentSocialIpCfg.platforms[p.key] || 'DIRECT');
           const activeStyle = val !== 'DIRECT'
             ? 'border-color:rgba(244,114,182,0.65);background:rgba(244,114,182,0.12);'
             : 'border-color:var(--card-border);background:rgba(15,23,42,0.55);';
           return `
             <div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:9px;border:1px solid;${activeStyle}">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:0.84rem;">${p.label}</strong>
-                <span style="font-size:0.72rem;color:var(--muted);">${p.desc}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:0.83rem;white-space:nowrap;">${p.label}</strong>
+                <span style="font-size:0.71rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.desc}</span>
               </div>
               <select class="social-platform-sel" data-social-key="${p.key}" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
-                ${buildSocialRegionOptionsHtml(val, avail, true).replace('🟢 默认国内直连 (本地IP)', escapeHtml(defaultPlatLabel))}
+                ${buildSocialRegionOptionsHtml(val, avail, true, airports).replace('🟢 默认国内直连 (本地IP)', escapeHtml(defaultPlatLabel))}
               </select>
             </div>
           `;
@@ -1732,19 +1752,17 @@
       const customSel = $('sel-social-custom-target');
       if (customSel) {
         const prevVal = customSel.value || (avail[0]?.code || 'JP');
-        customSel.innerHTML = buildSocialRegionOptionsHtml(prevVal, avail, false);
+        customSel.innerHTML = buildSocialRegionOptionsHtml(prevVal, avail, false, airports);
       }
 
       const customBox = $('social-custom-list');
       if (customBox) {
         if (currentSocialIpCfg.customRules.length === 0) {
-          customBox.innerHTML = '<span style="font-size:0.76rem;color:var(--muted);">暂无自定义国内平台域名（上方 6 大平台可直接下拉切换为你已有的任意地区）</span>';
+          customBox.innerHTML = '<span style="font-size:0.76rem;color:var(--muted);">暂无自定义国内平台域名</span>';
         } else {
           customBox.innerHTML = currentSocialIpCfg.customRules.map((r) => {
-            const meta = REGION_META.find((m) => m.code === r.target);
-            const tLabel = meta ? meta.label : r.target;
             return `<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:0.78rem;background:rgba(244,114,182,0.16);border:1px solid rgba(244,114,182,0.45);color:#fbcfe8;">
-              <strong>${escapeHtml(r.domain)}</strong> → <span>${escapeHtml(tLabel)}</span>
+              <strong>${escapeHtml(r.domain)}</strong> → <span>${escapeHtml(formatTargetDisplayName(r.target))}</span>
               <button type="button" data-del-social-custom="${escapeAttr(r.domain)}" style="background:transparent;border:none;color:#fda4af;cursor:pointer;font-size:0.8rem;padding:0 2px;">✕</button>
             </span>`;
           }).join('');
@@ -1769,12 +1787,11 @@
         ...currentSocialIpCfg,
         globalDomesticTarget: val,
       };
-      const gm = REGION_META.find((m) => m.code === val);
       await saveSocialIpConfig(
         next,
         val === 'DIRECT'
           ? '🟢 已关闭通用统一模式，恢复国内默认直连'
-          : `🌐 已开启通用统一模式：全电脑国内网站统一走 ${gm ? gm.label : val}！`
+          : `🌐 已开启社交平台一键同区：统一走 ${formatTargetDisplayName(val)}！`
       );
     });
 
@@ -2460,10 +2477,7 @@
         },
         appRouting: {
           enabled: $('chk-app-routing').checked,
-          aiApps: $('inp-app-ai').value,
-          proxyApps: $('inp-app-proxy').value,
-          downloadApps: $('inp-app-dl').value,
-          directApps: $('inp-app-direct').value,
+          rules: currentAppRules,
         },
         stabilityProfile: opts.stabilityProfile || (appState?.settings?.autoFailover?.stabilityProfile || 'sticky_fallback'),
         maxLatencyMs: Number($('inp-max-latency').value) || 1200,
@@ -2533,36 +2547,172 @@
     $('dl-airport-chips').addEventListener('change', () => saveRouting({}));
     $('dl-region-chips').addEventListener('change', () => saveRouting({}));
 
+    // === 🧩 指定应用进程分流（支持按通道 / 跟随主选 / 指定机场 / 任意地区） ===
+    const APP_CN_LABELS = {
+      'wechat.exe': '微信', 'weixin.exe': '微信', 'wechatappex.exe': '微信内嵌页',
+      'qq.exe': 'QQ', 'dingtalk.exe': '钉钉', 'feishu.exe': '飞书',
+      'baidunetdisk.exe': '百度网盘', 'alipan.exe': '阿里云盘', 'quarkclouddrive.exe': '夸克网盘',
+      'cursor.exe': 'Cursor', 'antigravity.exe': 'Antigravity', 'windsurf.exe': 'Windsurf',
+      'claude.exe': 'Claude', 'chatgpt.exe': 'ChatGPT', 'code.exe': 'VS Code',
+      'telegram.exe': 'Telegram', 'discord.exe': 'Discord',
+      'steam.exe': 'Steam', 'steamwebhelper.exe': 'Steam网页', 'epicgameslauncher.exe': 'Epic',
+      'idman.exe': 'IDM下载器', 'qbittorrent.exe': 'qBittorrent', 'motrix.exe': 'Motrix',
+      'douyin.exe': '抖音桌面版', 'bilibili.exe': 'B站客户端', 'cloudmusic.exe': '网易云音乐',
+    };
+    const APP_BROWSER_SET = new Set(['chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', '360chrome.exe', 'quark.exe', 'safari', 'google chrome']);
+    let currentAppRules = [];
+
+    function buildAppTargetOptionsHtml(selectedCode, availableRegions, airports) {
+      const rawSel = String(selectedCode || 'DIRECT').trim();
+      const sel = /^AP:/i.test(rawSel) ? `AP:${rawSel.slice(3).trim()}` : rawSel.toUpperCase();
+      const seen = new Set();
+      const addOpt = (v, lbl) => {
+        seen.add(v);
+        return `<option value="${escapeAttr(v)}"${sel === v ? ' selected' : ''}>${escapeHtml(lbl)}</option>`;
+      };
+      let html = '<optgroup label="🎯 常用策略通道">';
+      html += addOpt('DIRECT', '🟢 强制国内直连 (不耗流量)');
+      html += addOpt('MAIN', '🚀 跟随当前主选节点 (客户端随切)');
+      html += addOpt('AI', '🤖 AI 洁净池 (隔离港澳)');
+      html += addOpt('DOWNLOAD', '⬇️ 大文件下载通道');
+      html += addOpt('DAILY', '⚡ 日常极速节点');
+      html += '</optgroup>';
+      const enabledAps = (airports || []).filter((a) => a && a.enabled);
+      if (enabledAps.length > 0) {
+        html += '<optgroup label="📦 指定机场（推荐千兆/无限流量主力）">';
+        for (const ap of enabledAps) {
+          const val = `AP:${ap.name}`;
+          const icon = ap.role === 'unlimited_main' ? '♾️ ' : ap.role === 'ai_vip' ? '💎 ' : '';
+          html += addOpt(val, `📦 ${icon}${ap.name}`);
+        }
+        html += '</optgroup>';
+      }
+      html += '<optgroup label="🌍 按你当前已有地区选择">';
+      for (const r of availableRegions) {
+        const cntTxt = r.count > 0 ? ` (${r.count} 节点)` : '';
+        html += addOpt(r.code, `${r.label}${cntTxt}`);
+      }
+      html += '</optgroup>';
+      if (sel && !seen.has(sel)) {
+        html += `<option value="${escapeAttr(sel)}" selected>${escapeHtml(formatTargetDisplayName(sel))}</option>`;
+      }
+      return html;
+    }
+
+    function migrateLegacyAppRules(ar = {}) {
+      if (Array.isArray(ar.rules) && ar.rules.length > 0) {
+        return ar.rules.map((r) => ({ process: String(r.process || '').trim(), target: String(r.target || 'DIRECT').trim() })).filter((r) => r.process);
+      }
+      const out = [];
+      const seen = new Set();
+      const pushStr = (str, tgt) => {
+        String(str || '').split(/[,，\n]+/).map((s) => s.trim()).filter(Boolean).forEach((p) => {
+          const k = p.toLowerCase();
+          if (!seen.has(k)) { seen.add(k); out.push({ process: p, target: tgt }); }
+        });
+      };
+      pushStr(ar.aiApps ?? 'Cursor.exe, Antigravity.exe, Windsurf.exe, Claude.exe, ChatGPT.exe', 'AI');
+      pushStr(ar.proxyApps ?? 'Telegram.exe, Discord.exe', 'DAILY');
+      pushStr(ar.downloadApps ?? 'steam.exe, EpicGamesLauncher.exe, IDMan.exe, qbittorrent.exe, Motrix.exe', 'DOWNLOAD');
+      pushStr(ar.directApps ?? 'WeChat.exe, Weixin.exe, QQ.exe, DingTalk.exe, baidunetdisk.exe', 'DIRECT');
+      return out;
+    }
+
+    function renderAppRoutingPanel(ar = {}, airports = [], regionStats = {}) {
+      currentAppRules = migrateLegacyAppRules(ar);
+      const avail = getAvailableSocialRegions(regionStats);
+      const newSel = $('sel-app-new-target');
+      if (newSel) {
+        const prev = newSel.value || 'MAIN';
+        newSel.innerHTML = buildAppTargetOptionsHtml(prev, avail, airports);
+      }
+      const scanSel = $('sel-app-target');
+      if (scanSel) {
+        const prev = scanSel.value || 'MAIN';
+        scanSel.innerHTML = buildAppTargetOptionsHtml(prev, avail, airports);
+      }
+      const warnEl = $('app-browser-warn');
+      if (warnEl) {
+        warnEl.style.display = currentAppRules.some((r) => APP_BROWSER_SET.has(r.process.toLowerCase())) ? 'block' : 'none';
+      }
+      const grid = $('app-rules-grid');
+      if (!grid) return;
+      if (currentAppRules.length === 0) {
+        grid.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">暂无指定软件规则，可点上方「🔍 扫描本机运行中软件」一键添加。</div>';
+        return;
+      }
+      grid.innerHTML = currentAppRules.map((r, idx) => {
+        const cn = APP_CN_LABELS[r.process.toLowerCase()] || '';
+        const isDirect = String(r.target).toUpperCase() === 'DIRECT';
+        const borderCol = isDirect ? 'var(--card-border)' : 'rgba(56,189,248,0.48)';
+        return `
+          <div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:9px;border:1px solid ${borderCol};background:rgba(15,23,42,0.58);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <strong style="font-size:0.82rem;font-family:Consolas,monospace;">${escapeHtml(r.process)}</strong>
+                ${cn ? `<span style="font-size:0.72rem;color:#7dd3fc;margin-left:5px;">${escapeHtml(cn)}</span>` : ''}
+              </div>
+              <button type="button" data-del-app-idx="${idx}" title="移除" style="background:transparent;border:none;color:#fda4af;cursor:pointer;font-size:0.82rem;padding:0 3px;">✕</button>
+            </div>
+            <select class="app-rule-target-sel" data-app-idx="${idx}" style="width:100%;padding:5px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.78rem;">
+              ${buildAppTargetOptionsHtml(r.target, avail, airports)}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    $('btn-add-app-rule')?.addEventListener('click', () => {
+      const proc = ($('inp-app-new-proc')?.value || '').trim();
+      const target = ($('sel-app-new-target')?.value || 'MAIN').trim();
+      if (!/^[a-zA-Z0-9._\u4e00-\u9fa5 -]+$/.test(proc)) {
+        showToast('请输入有效进程名，例如 IDMan.exe 或 Telegram');
+        return;
+      }
+      const idx = currentAppRules.findIndex((r) => r.process.toLowerCase() === proc.toLowerCase());
+      if (idx >= 0) currentAppRules[idx].target = target;
+      else currentAppRules.unshift({ process: proc, target });
+      $('inp-app-new-proc').value = '';
+      saveRouting({});
+    });
+
+    $('app-rules-grid')?.addEventListener('change', (e) => {
+      const sel = e.target.closest('select.app-rule-target-sel');
+      if (!sel) return;
+      const idx = Number(sel.dataset.appIdx);
+      if (currentAppRules[idx]) {
+        currentAppRules[idx].target = sel.value;
+        saveRouting({});
+      }
+    });
+
+    $('app-rules-grid')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-del-app-idx]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.delAppIdx);
+      currentAppRules.splice(idx, 1);
+      saveRouting({});
+    });
+
     $('btn-scan-apps').addEventListener('click', async () => {
       const r = await (await fetch('/api/running-apps')).json();
       const panel = $('running-apps-panel');
       const box = $('running-apps-chips');
       box.textContent = '';
       panel.style.display = 'flex';
-      const browserSet = new Set(['chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', '360chrome.exe', 'quark.exe']);
-      const tip = document.createElement('div');
-      tip.style.cssText = 'width:100%;font-size:0.75rem;color:#fbbf24;margin-bottom:4px;';
-      tip.textContent = '💡 浏览器（Chrome / Edge 等）已自动过滤：浏览器由智能域名规则按打开的网页自动分流（AI 走洁净池、视频走大带宽、国内直连），无需绑死单一进程通道！';
-      box.appendChild(tip);
-      for (const exe of (r.apps || []).filter((a) => !browserSet.has(String(a).toLowerCase()))) {
+      for (const exe of (r.apps || []).filter((a) => !APP_BROWSER_SET.has(String(a).toLowerCase()))) {
+        const cn = APP_CN_LABELS[String(exe).toLowerCase()] || '';
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn btn-gray btn-sm';
         b.style.cssText = 'padding:4px 9px;font-size:0.76rem;font-family:monospace;';
-        b.textContent = `+ ${exe}`;
+        b.textContent = cn ? `+ ${exe} (${cn})` : `+ ${exe}`;
         b.addEventListener('click', () => {
-          const targetInput = $($('sel-app-target').value);
-          const existing = targetInput.value
-            .split(/[,，]+/)
-            .map((s) => s.trim())
-            .filter(Boolean);
-          if (!existing.some((x) => x.toLowerCase() === exe.toLowerCase())) {
-            existing.push(exe);
-            targetInput.value = existing.join(', ');
-            saveRouting({});
-          } else {
-            showToast(`${exe} 已在该通道中`);
-          }
+          const target = ($('sel-app-target')?.value || 'MAIN').trim();
+          const idx = currentAppRules.findIndex((x) => x.process.toLowerCase() === exe.toLowerCase());
+          if (idx >= 0) currentAppRules[idx].target = target;
+          else currentAppRules.unshift({ process: exe, target });
+          saveRouting({});
         });
         box.appendChild(b);
       }
