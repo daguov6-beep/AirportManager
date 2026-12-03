@@ -1786,9 +1786,37 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
+  // 2.5 解析「⚡ 通用主力出口 + 🎬 流媒体 / 美区电视指定」（支持指定机场 AP:xxx 或具体单节点 NODE:xxx，连不上自动顺延备用！）
+  const gpCfg = routingCfg.generalPrimary && typeof routingCfg.generalPrimary === 'object' ? routingCfg.generalPrimary : {};
+  const resolvePrimarySpec = (rawSpec) => {
+    const raw = String(rawSpec || '').trim();
+    if (!raw || raw === 'AUTO' || raw === 'FOLLOW') return null;
+    if (/^AP:/i.test(raw)) {
+      const apName = raw.slice(3).trim();
+      return apName && airportGroupByName.has(apName) ? airportGroupByName.get(apName) : null;
+    }
+    if (/^NODE:/i.test(raw)) {
+      const nodeName = raw.slice(5).trim();
+      return nodeName && allNodes.some((n) => n.name === nodeName) ? nodeName : null;
+    }
+    return null;
+  };
+  const resolvedGeneralPrimary = resolvePrimarySpec(gpCfg.target);
+  const gpIncludeAi = Boolean(gpCfg.includeAi);
+  const gpMediaRaw = String(gpCfg.mediaTarget || 'FOLLOW').trim();
+  const gpUsMediaRaw = String(gpCfg.usMediaTarget || 'FOLLOW').trim();
+
   // 3. 按三类自动更换策略构建「⚡ 日常极速优选」与「🤖 AI专属解锁」
   let dailyFastYaml = '';
-  if (mode === 'same_airport' && airportAllGroupNames.length > 1) {
+  if (resolvedGeneralPrimary) {
+    // 用户显式指定了通用主力（如千兆无限流量机场或某条具体单节点）：排第 1 位死锁主力，超时断线自动顺延其他主力机场 -> 🔋不限时备用！
+    const fallbackChain = [
+      resolvedGeneralPrimary,
+      ...primaryAirportAllGroupNames.filter((g) => g !== resolvedGeneralPrimary),
+      ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
+    ];
+    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, fallbackChain, fastInterval);
+  } else if (mode === 'same_airport' && airportAllGroupNames.length > 1) {
     // 同代理(同机场)优先：主力按 P1→P4 顺延，不限时备用自动排在最后兜底
     const chain = hasBackupSplit
       ? [...primaryAirportAllGroupNames, BACKUP_POOL_GROUP]
@@ -1888,12 +1916,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 30, 'ai');
   }
 
-  // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点，将其强制插入 AI 专属解锁组第 1 位（最高优先级）
+  // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点（或勾选了「连 AI 也优先用通用主力」），将其插入 AI 专属解锁组最前
   const pinnedAiNodes = Array.isArray(routingCfg.pinnedAiNodes)
     ? routingCfg.pinnedAiNodes.filter((name) => allNodes.some((n) => n.name === name))
     : [];
-  if (pinnedAiNodes.length > 0 && aiMasterYaml) {
-    const pinnedLines = pinnedAiNodes.map((n) => `      - ${JSON.stringify(n)}`);
+  const topAiEntries = [...pinnedAiNodes];
+  if (gpIncludeAi && resolvedGeneralPrimary && !topAiEntries.includes(resolvedGeneralPrimary)) {
+    topAiEntries.push(resolvedGeneralPrimary);
+  }
+  if (topAiEntries.length > 0 && aiMasterYaml) {
+    const pinnedLines = topAiEntries.map((n) => `      - ${JSON.stringify(n)}`);
     aiMasterYaml = aiMasterYaml.replace(
       '    proxies:\n',
       `    proxies:\n${pinnedLines.join('\n')}\n`
@@ -1937,10 +1969,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const mediaSortedNames = [...activePoolNodes]
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
-  // 若有「♾️ 无限流量主力」则用粘性 fallback 稳锁无限流量单出口防 Cloudflare 分裂；否则用 url-test 自动选最低延迟高带宽节点，解决国外视频/下载慢起步！
-  const mediaGroupYaml = unlimitedAirports.length > 0
-    ? makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval)
-    : makeUrlTest(MEDIA_GROUP, mediaSortedNames, fastInterval, 50, 'media');
+  const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
+  // 若指定了流媒体主力（或跟随通用主力），排第 1 位并自动顺延高速池兜底；否则优先无限流量或 url-test 最快大带宽节点！
+  const mediaGroupYaml = resolvedMediaPrimary
+    ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
+    : unlimitedAirports.length > 0
+      ? makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval)
+      : makeUrlTest(MEDIA_GROUP, mediaSortedNames, fastInterval, 50, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
@@ -1956,32 +1991,47 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const usMediaSortedNames = [...usMediaPool]
     .sort((a, b) => scoreUsMediaNode(b) - scoreUsMediaNode(a))
     .map((n) => n.name);
-  const usMediaGroupYaml = makeFallback(US_MEDIA_GROUP, usMediaSortedNames, fastInterval);
+  const resolvedUsMediaPrimary = gpUsMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpUsMediaRaw);
+  const usMediaGroupYaml = resolvedUsMediaPrimary
+    ? makeFallback(US_MEDIA_GROUP, [resolvedUsMediaPrimary, ...usMediaSortedNames.filter((n) => n !== resolvedUsMediaPrimary).slice(0, 20)], fastInterval)
+    : makeFallback(US_MEDIA_GROUP, usMediaSortedNames, fastInterval);
 
-  // 5.5 大文件下载专用高速通道（优先 ⬇️便宜大碗 / 低倍率 0.1x~0.5x / 📅月付主力，保护 💎AI专享与 🔋不限时备用！）
-  const dlCfg = routingCfg.download || { enabled: true, preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
+  // 5.5 大文件下载专用高速通道（支持 3 档智能策略：follow_primary 优先无限/通用主力 | smart_save 智能临期+低倍率省流 | direct 直连）
+  const dlCfg = routingCfg.download || { enabled: true, strategy: 'follow_primary', preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
+  const dlStrategy = ['follow_primary', 'smart_save', 'direct'].includes(dlCfg.strategy) ? dlCfg.strategy : 'follow_primary';
   let downloadGroupYaml = '';
   let downloadRuleLines = [];
   if (dlCfg.enabled !== false) {
     const prefAirports = Array.isArray(dlCfg.preferredAirports) ? dlCfg.preferredAirports.filter(Boolean) : [];
     const prefRegions = Array.isArray(dlCfg.preferredRegions) ? dlCfg.preferredRegions.filter(Boolean) : [];
-
-    // 若用户未手动勾选下载机场，优先顺序：♾️ 无限流量主力 > ⬇️ 便宜大碗 > 全量主力节点（且使用 url-test 最低延迟选线，保证国外下载秒拉满速）
     const bulkAirports = perAirport.filter((ap) => ap.role === 'bulk_download').map((ap) => ap.name);
-    const effectiveDlPool = prefAirports.length > 0
-      ? allNodes.filter((n) => prefAirports.includes(n.airportTag))
-      : unlimitedAirports.length > 0
+    const rescueAirports = perAirport.filter((ap) => ap.expiryRescue && ap.expiryRescue.level !== 'none').map((ap) => ap.name);
+
+    let effectiveDlPool = activePoolNodes;
+    if (prefAirports.length > 0) {
+      effectiveDlPool = allNodes.filter((n) => prefAirports.includes(n.airportTag));
+    } else if (dlStrategy === 'smart_save') {
+      // 智能省流自适应：有临期大流量先榨干临期 -> 否则用便宜大碗 -> 否则全主力低倍率
+      effectiveDlPool = rescueAirports.length > 0
+        ? activePoolNodes.filter((n) => rescueAirports.includes(n.airportTag))
+        : bulkAirports.length > 0
+          ? activePoolNodes.filter((n) => bulkAirports.includes(n.airportTag))
+          : activePoolNodes;
+    } else {
+      // follow_primary：优先无限流量主力 -> 其次便宜大碗 -> 全主力
+      effectiveDlPool = unlimitedAirports.length > 0
         ? activePoolNodes.filter((n) => unlimitedAirports.includes(n.airportTag))
         : bulkAirports.length > 0
           ? activePoolNodes.filter((n) => bulkAirports.includes(n.airportTag))
           : activePoolNodes;
+    }
 
     let dlCandidates = effectiveDlPool.filter((n) => {
       const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
       return matchRegion;
     });
 
-    if (dlCfg.preferLowRate !== false) {
+    if (dlStrategy === 'smart_save' && dlCfg.preferLowRate !== false) {
       const lowRatePool = dlCandidates.filter((n) => LOW_RATE_REGEX.test(n.rawName));
       if (lowRatePool.length > 0) dlCandidates = lowRatePool;
     }
@@ -1991,13 +2041,29 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
     if (dlCandidates.length === 0) dlCandidates = allNodes;
 
-    downloadGroupYaml = makeUrlTest(
-      DOWNLOAD_GROUP,
-      dlCandidates.map((n) => n.name),
-      fastInterval,
-      40,
-      'download'
-    );
+    if (dlStrategy === 'direct') {
+      downloadGroupYaml = [
+        `  - name: ${JSON.stringify(DOWNLOAD_GROUP)}`,
+        `    type: select`,
+        `    proxies:`,
+        `      - "DIRECT"`,
+        `      - ${JSON.stringify(DAILY_FAST_GROUP)}`,
+      ].join('\n');
+    } else if (dlStrategy === 'follow_primary' && resolvedGeneralPrimary && prefAirports.length === 0) {
+      downloadGroupYaml = makeFallback(
+        DOWNLOAD_GROUP,
+        [resolvedGeneralPrimary, ...dlCandidates.map((n) => n.name).filter((n) => n !== resolvedGeneralPrimary).slice(0, 20)],
+        fastInterval
+      );
+    } else {
+      downloadGroupYaml = makeUrlTest(
+        DOWNLOAD_GROUP,
+        dlCandidates.map((n) => n.name),
+        fastInterval,
+        40,
+        'download'
+      );
+    }
 
     const extraDlDomains = String(dlCfg.customDomains || '')
       .split(/[,，\n\s]+/)
@@ -2651,7 +2717,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - RULE-SET,cn_direct,DIRECT`,
     `  - RULE-SET,cn_cncidr,DIRECT,no-resolve`,
     `  - GEOIP,CN,DIRECT`,
-    `  - MATCH,${MAIN_SELECT_GROUP}`,
+    `  - MATCH,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
     ``,
   ];
 
@@ -2662,6 +2728,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     aiIsolatedNodes: aiIsolatedNodes.length,
     activeAirports: perAirport.length,
     regionStats,
+    nodesByAirport: perAirport.map((ap) => ({ name: ap.name, role: ap.role, nodes: ap.allNodeNames })),
   };
 }
 
@@ -3121,6 +3188,7 @@ async function rebuildMasterAggregation(state, log) {
     aiIsolatedNodes: agg.aiIsolatedNodes,
     activeAirports: agg.activeAirports,
     regionStats: agg.regionStats,
+    nodesByAirport: agg.nodesByAirport || [],
   };
   saveVault(state);
 
@@ -3962,7 +4030,9 @@ function startServer() {
 
       // 一键扫描本机当前运行的用户桌面程序（方便点击加入指定应用分流）
       if (req.method === 'GET' && url.pathname === '/api/running-apps') {
-        const apps = await detectRunningUserApps();
+        const rawApps = await detectRunningUserApps();
+        const sysNoiseRe = /^(?:airportmanager|applicationframehost|appvshnotify|atservice|chsime|chxsmartscreen|cortexlauncherservice|crashpad_handler|crossdevice.*|dashost|defender.*|eoaexperiences|filecoauth|filesynchelper|gameinput.*|gamingservices.*|igcc.*|intel.*|ipf_.*|microsoftedgeupdate|moUsoCoreWorker|runtimebroker|searchhost|securityhealth.*|shellexperiencehost|smartscreen|startmenuexperiencehost|systemsettings|textinputhost|widgetservice|widgets|wmiprvse|audiodg|conhost|csrss|ctfmon|dllhost|dwm|explorer|fontdrvhost|lsass|msdtc|nvcontainer|nvdisplay.*|registry|services|sihost|smss|spoolsv|svchost|taskhostw|wininit|winlogon)(?:\.exe)?$/i;
+        const apps = rawApps.filter((a) => !sysNoiseRe.test(String(a || '').trim()));
         sendJson(res, { ok: true, apps });
         return;
       }
@@ -4390,6 +4460,23 @@ function startServer() {
         if (body.useAiIsolation !== undefined) state.settings.routing.useAiIsolation = Boolean(body.useAiIsolation);
         if (body.communityAutoShare !== undefined) state.settings.routing.communityAutoShare = Boolean(body.communityAutoShare);
         if (body.communityEndpoint !== undefined) state.settings.routing.communityEndpoint = String(body.communityEndpoint).trim();
+        if (body.defaultWebsiteTarget !== undefined) {
+          const rawDef = String(body.defaultWebsiteTarget || 'MAIN').trim();
+          state.settings.routing.defaultWebsiteTarget = /^AP:/i.test(rawDef) ? `AP:${rawDef.slice(3).trim()}` : rawDef.toUpperCase();
+        }
+        if (body.generalPrimary && typeof body.generalPrimary === 'object') {
+          const prevGp = state.settings.routing.generalPrimary || {};
+          const cleanSpec = (v, fallback) => {
+            const s = String(v ?? fallback).trim();
+            return s || fallback;
+          };
+          state.settings.routing.generalPrimary = {
+            target: cleanSpec(body.generalPrimary.target, prevGp.target || 'AUTO'),
+            includeAi: body.generalPrimary.includeAi !== undefined ? Boolean(body.generalPrimary.includeAi) : Boolean(prevGp.includeAi),
+            mediaTarget: cleanSpec(body.generalPrimary.mediaTarget, prevGp.mediaTarget || 'FOLLOW'),
+            usMediaTarget: cleanSpec(body.generalPrimary.usMediaTarget, prevGp.usMediaTarget || 'FOLLOW'),
+          };
+        }
         if (body.socialIp && typeof body.socialIp === 'object') {
           const prev = state.settings.routing.socialIp || {};
           const nextPlatforms = {};
@@ -4451,6 +4538,9 @@ function startServer() {
           state.settings.routing.download = {
             ...(state.settings.routing.download || {}),
             enabled: Boolean(body.download.enabled),
+            strategy: ['follow_primary', 'smart_save', 'direct'].includes(body.download.strategy)
+              ? body.download.strategy
+              : (state.settings.routing.download?.strategy || 'follow_primary'),
             preferLowRate: Boolean(body.download.preferLowRate),
             preferredAirports: Array.isArray(body.download.preferredAirports) ? body.download.preferredAirports : [],
             preferredRegions: Array.isArray(body.download.preferredRegions) ? body.download.preferredRegions : [],
