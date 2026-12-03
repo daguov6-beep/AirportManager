@@ -1608,8 +1608,23 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   const pBonus = computePriorityBonus(meta.priority);
   const mBonus = Number(meta.monthEndBonus || 0);
   const reservePenalty = Number(meta.reservePenalty || 0);
-  // 双重/多角色取该场景下最高正向得分；若触发低流量保底/斩杀线锁，则直接叠加大幅降权（仍保留最后兜底不断网！）
-  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus))) + reservePenalty;
+  // 结合实测下行带宽（7天内有效）：日常重延迟+剔除<10Mbps假快坑节点；视频70%重实测Mbps！
+  let bwScore = 0;
+  const mbps = Number(meta.measuredMbps || 0);
+  if (mbps > 0) {
+    if (scene === 'media' || scene === 'download') {
+      if (mbps >= 150) bwScore = 55;
+      else if (mbps >= 80) bwScore = 38;
+      else if (mbps >= 40) bwScore = 22;
+      else if (mbps >= 15) bwScore = 6;
+      else bwScore = -40; // 限速坑节点强力降权
+    } else if (scene === 'daily') {
+      if (mbps >= 50) bwScore = 10;
+      else if (mbps >= 20) bwScore = 5;
+      else if (mbps < 10) bwScore = -35; // 低延迟但限速 <10Mbps 假快节点剔除
+    }
+  }
+  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus))) + reservePenalty + bwScore;
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
@@ -1658,6 +1673,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const nodeMetaMap = new Map();
   let prunedDeadCount = 0;
 
+  const bwMap = routingCfg._bandwidthMap && typeof routingCfg._bandwidthMap === 'object' ? routingCfg._bandwidthMap : {};
   for (const ap of airportInputs) {
     if (!ap.yamlContent) continue;
     const rawNodes = extractAndPrefixProxyBlocks(
@@ -1683,7 +1699,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         n.airportPriority = effPriority;
         n.monthEndBonus = monthEndBonus;
         n.reservePenalty = reservePenalty;
-        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus, reservePenalty });
+        const measuredMbps = Number(bwMap[n.name]?.mbps || 0);
+        n.measuredMbps = measuredMbps;
+        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus, reservePenalty, measuredMbps });
       }
       allNodes.push(...nodes);
       perAirport.push({
@@ -2045,11 +2063,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
-  // 若指定了流媒体主力（或跟随通用主力），排第 1 位并自动顺延高速池兜底；否则优先无限流量或 url-test 最快大带宽节点！
+  const hasMeasuredBw = Object.keys(bwMap).length > 0;
+  // 若指定了流媒体主力（或跟随通用主力），排第 1 位并自动顺延高速池兜底；若已有真实带宽实测数据，则用 fallback 锁死实测最高 Mbps 榜首（不被 url-test 误切回低延迟限速节点）！
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
-    : unlimitedAirports.length > 0
-      ? makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval)
+    : (unlimitedAirports.length > 0 || hasMeasuredBw)
+      ? makeFallback(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval)
       : makeUrlTest(MEDIA_GROUP, mediaSortedNames, fastInterval, 50, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
@@ -2593,7 +2612,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...adProviderBlock,
     ``,
     `rules:`,
-    ...(probeCandidateNames.length > 0 ? [`  # === 🩺 独立体检通道（仅用于 AI 防降智节点体检，0 干扰日常与 AI 流量） ===`, `  - DOMAIN,ip-api.com,${PROBE_ISOLATED_GROUP}`] : []),
+    ...(probeCandidateNames.length > 0 ? [
+      `  # === 🩺 独立体检通道（仅用于 AI 防降智体检与 3MB 真实带宽测速，0 干扰日常与 AI 流量） ===`,
+      `  - DOMAIN,ip-api.com,${PROBE_ISOLATED_GROUP}`,
+      `  - DOMAIN,speed.cloudflare.com,${PROBE_ISOLATED_GROUP}`,
+    ] : []),
     `  # === 局域网与 Tailscale 永远直连（排在应用进程分流之前，绝不断内网） ===`,
     `  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve`,
     `  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve`,
@@ -3263,9 +3286,18 @@ async function rebuildMasterAggregation(state, log) {
     return null;
   }
 
+  // 注入 7 天内有效的真实带宽实测缓存（优化日常/视频权重，自动识别真千兆 vs 假快限速节点）
+  const bwCache = state.lastBandwidthAudit;
+  const bwFresh = bwCache && bwCache.auditedAt && (Date.now() - Date.parse(bwCache.auditedAt)) < 7 * 86400 * 1000;
+  const _bandwidthMap = {};
+  if (bwFresh && Array.isArray(bwCache.results)) {
+    for (const r of bwCache.results) {
+      if (r && r.name && Number(r.mbps) > 0) _bandwidthMap[r.name] = { mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
+    }
+  }
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [] },
+    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [], _bandwidthMap },
     state.settings.autoFailover
   );
 
@@ -4188,6 +4220,7 @@ function startServer() {
           lastAggregation: state.lastAggregation,
           lastProbeReport: state.lastProbeReport || null,
           lastAiAudit: state.lastAiAudit || null,
+          lastBandwidthAudit: state.lastBandwidthAudit || null,
           logs: runtimeLogs.slice(-70),
         });
         return;
@@ -4521,6 +4554,145 @@ function startServer() {
         saveVault(state);
         pushLog(`🩺 AI 防降智节点体检完成：初筛 ${preSample.length} 条，深度体检 ${ranked.length} 条，榜首「${ranked[0]?.name || '-'}」(${ranked[0]?.score || 0}分)。`);
         sendJson(res, { ok: true, audit: state.lastAiAudit });
+        return;
+      }
+
+      // 🚀 轻量真实带宽测速（独立体检通道 0 断流 · 单节点仅拉 3MB · 自动跳过备用池与纯 AI 专享机场）
+      if (req.method === 'POST' && url.pathname === '/api/bandwidth-audit') {
+        const state = loadVault();
+        const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const candidateCtrls = [
+          configuredCtrl,
+          'http://127.0.0.1:9090',
+          'http://127.0.0.1:9097',
+          'http://127.0.0.1:53411',
+        ].filter(Boolean);
+
+        let ctrlBase = '';
+        let proxiesData = null;
+        for (const base of candidateCtrls) {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 1800);
+            const r = await fetch(`${base}/proxies`, { signal: ac.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.proxies) { ctrlBase = base; proxiesData = j.proxies; break; }
+            }
+          } catch {}
+        }
+        if (!ctrlBase || !proxiesData) {
+          return sendJson(res, { ok: false, error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。请确认客户端已开启外部控制后重试。' }, 400);
+        }
+        const probeGroupName = '🩺 体检专用通道';
+        if (!proxiesData[probeGroupName]) {
+          return sendJson(res, { ok: false, error: '当前客户端尚未加载「🩺 体检专用通道」，请先在 FlClash / Clash Verge 中点一次「更新订阅」，再回来测真实带宽。' }, 400);
+        }
+        const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts);
+        if (!proxyPort) {
+          return sendJson(res, { ok: false, error: '未检测到本机代理端口（7890/7897/3067），请确认代理客户端正在运行。' }, 400);
+        }
+
+        // 跳过 🔋 不限时备用 与 仅标了 💎 AI专享 的小流量贵价机场
+        const skipAirportPrefixes = new Set();
+        for (const ap of state.airports || []) {
+          const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, 14, 10);
+          const roles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
+          const onlyAiVip = roles.length === 1 && roles[0] === 'ai_vip';
+          if (roles.includes('backup_never_expire') || onlyAiVip) skipAirportPrefixes.add(`[${ap.name}]`);
+        }
+
+        const groupMembers = Array.isArray(proxiesData[probeGroupName].all) ? proxiesData[probeGroupName].all : [];
+        const candidates = groupMembers.filter((name) => {
+          for (const pref of skipAirportPrefixes) {
+            if (name.startsWith(pref)) return false;
+          }
+          return true;
+        });
+        if (candidates.length === 0) {
+          return sendJson(res, { ok: false, error: '没有可测速的主力节点（已自动保护跳过备用池与纯 AI 专享机场）。' }, 400);
+        }
+
+        const testDelay = async (nodeName) => {
+          try {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 2400);
+            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=2000&url=${encodeURIComponent('https://www.gstatic.com/generate_204')}`, { signal: ac.signal });
+            clearTimeout(timer);
+            if (!r.ok) return -1;
+            const j = await r.json();
+            return Number(j?.delay) > 0 ? Number(j.delay) : -1;
+          } catch { return -1; }
+        };
+
+        // 延迟初筛：最多测前 36 条，按每家机场最多挑延迟前 3，总计精选最多 10 条进行 3MB 真实下载测速
+        const preSample = candidates.slice(0, 36);
+        const alive = [];
+        for (let i = 0; i < preSample.length; i += 8) {
+          const batch = preSample.slice(i, i + 8);
+          const delays = await Promise.all(batch.map(testDelay));
+          batch.forEach((name, idx) => {
+            if (delays[idx] > 0) {
+              const apMatch = name.match(/^\[([^\]]+)\]/);
+              alive.push({ name, delayMs: delays[idx], apTag: apMatch ? apMatch[1] : 'default' });
+            }
+          });
+        }
+        alive.sort((a, b) => a.delayMs - b.delayMs);
+        const perAp = {};
+        const finalists = [];
+        for (const item of alive) {
+          perAp[item.apTag] = (perAp[item.apTag] || 0) + 1;
+          if (perAp[item.apTag] <= 3 && finalists.length < 10) finalists.push(item);
+        }
+
+        // 串行逐条通过独立体检通道拉取 3MB（总消耗 <= 30MB，不并发打满网卡，0 断流）
+        const results = [];
+        for (const item of finalists) {
+          try {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: item.name }),
+            });
+            const start = Date.now();
+            const bytes = await new Promise((resolve) => {
+              let received = 0;
+              const reqHttp = http.request({
+                host: '127.0.0.1',
+                port: proxyPort,
+                method: 'GET',
+                path: 'http://speed.cloudflare.com/__down?bytes=3000000',
+                headers: { Host: 'speed.cloudflare.com', 'User-Agent': 'AirportManager-Speed/2.9' },
+                timeout: 6500,
+              }, (resp) => {
+                resp.on('data', (chunk) => { received += chunk.length; });
+                resp.on('end', () => resolve(received));
+              });
+              reqHttp.on('error', () => resolve(received));
+              reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(received); });
+              reqHttp.end();
+            });
+            const sec = Math.max(0.05, (Date.now() - start) / 1000);
+            const mbps = bytes >= 200000 ? Number(((bytes * 8) / (sec * 1e6)).toFixed(1)) : 0;
+            const grade = mbps >= 150 ? '🏆 4K千兆' : mbps >= 50 ? '✅ 4K流畅' : mbps >= 15 ? '⚠️ 1080P' : '🐢 限速';
+            results.push({ name: item.name, delayMs: item.delayMs, mbps, grade });
+          } catch {
+            results.push({ name: item.name, delayMs: item.delayMs, mbps: 0, grade: '❌ 失败' });
+          }
+        }
+
+        results.sort((a, b) => b.mbps - a.mbps || a.delayMs - b.delayMs);
+        state.lastBandwidthAudit = {
+          auditedAt: new Date().toISOString(),
+          testedCount: results.length,
+          results,
+        };
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(`🚀 真实带宽测速完成（${results.length} 条主力节点）：榜首「${results[0]?.name || '-'}」${results[0]?.mbps || 0} Mbps，已自动写入日常/视频双维权重并重编订阅！`);
+        sendJson(res, { ok: true, audit: state.lastBandwidthAudit });
         return;
       }
 

@@ -1467,6 +1467,18 @@
           </div>
           <div id="ai-pinned-bar" style="font-size:0.8rem;color:#fde68a;display:none;"></div>
           <div id="ai-audit-table-wrap" style="overflow-x:auto;margin-top:4px;"></div>
+
+          <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+            <div class="policy-title" style="font-size:0.92rem;color:#38bdf8;">
+              <span>🚀 轻量真实带宽测速（3MB · 揪出低延迟限速坑节点 · 优化 4K 看视频权重）</span>
+              <span class="policy-hint">手动触发 · 0 断流 · 跳过备用与纯 AI 专享</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 测主力真实带宽 (总耗 ≤30MB)</button>
+              <span id="bw-audit-status" style="font-size:0.78rem;color:var(--muted);">实测结果保留 7 天，自动写入视频(70%看带宽)与日常(70%看延迟)双维权重</span>
+            </div>
+            <div id="bw-audit-table-wrap" style="overflow-x:auto;margin-top:2px;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1975,6 +1987,7 @@
       renderLearnedRules(data.settings?.routing?.learnedRules || []);
       renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs, data.airports || []);
       renderAiAuditPanel(data.lastAiAudit || null, data.settings?.routing?.pinnedAiNodes || []);
+      renderBandwidthAuditPanel(data.lastBandwidthAudit || null);
       renderLogs(data.logs || []);
 
       $('set-autosync').checked = Boolean(data.settings?.autoSync?.enabled);
@@ -2505,6 +2518,88 @@
         body: JSON.stringify({ nodeName }),
       });
       showToast(`⭐ 已将「${nodeName}」置顶为 AI 专属解锁首选！去客户端点刷新订阅即生效`);
+      await refreshState();
+    });
+
+    // === 🚀 轻量真实带宽测速排行榜 + 一键设为流媒体专线 ===
+    function renderBandwidthAuditPanel(audit) {
+      const wrap = $('bw-audit-table-wrap');
+      const stEl = $('bw-audit-status');
+      if (!wrap) return;
+      if (!audit || !Array.isArray(audit.results) || audit.results.length === 0) {
+        wrap.innerHTML = '';
+        return;
+      }
+      if (stEl) {
+        stEl.textContent = `最近实测 (${fmtTime(audit.auditedAt)}) · 共测 ${audit.testedCount} 条主力节点 · 已自动写入视频/日常双维权重`;
+      }
+      const rows = audit.results.map((r, i) => {
+        const medal = i === 0 ? '🏆' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        const col = r.mbps >= 150 ? '#34d399' : r.mbps >= 50 ? '#38bdf8' : r.mbps >= 15 ? '#fbbf24' : '#fb7185';
+        return `
+          <tr style="border-bottom:1px solid rgba(51,65,85,0.5);">
+            <td style="padding:6px 8px;font-weight:700;">${medal}</td>
+            <td style="padding:6px 8px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(r.name)}"><strong>${escapeHtml(r.name)}</strong></td>
+            <td style="padding:6px 8px;font-weight:800;color:${col};white-space:nowrap;">${r.mbps > 0 ? r.mbps + ' Mbps' : '失败'}</td>
+            <td style="padding:6px 8px;color:#9ca3af;white-space:nowrap;">${r.delayMs > 0 ? r.delayMs + 'ms' : '-'}</td>
+            <td style="padding:6px 8px;white-space:nowrap;">${escapeHtml(r.grade || '')}</td>
+            <td style="padding:6px 8px;white-space:nowrap;">
+              <button type="button" class="btn btn-blue btn-sm" data-set-media-node="${escapeAttr(r.name)}" style="padding:3px 8px;font-size:0.73rem;">🎬 设为视频专线</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      wrap.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:0.78rem;background:rgba(15,23,42,0.68);border-radius:9px;overflow:hidden;">
+          <thead>
+            <tr style="background:rgba(30,41,59,0.9);color:#94a3b8;text-align:left;">
+              <th style="padding:6px 8px;">排名</th>
+              <th style="padding:6px 8px;">节点</th>
+              <th style="padding:6px 8px;">实测带宽</th>
+              <th style="padding:6px 8px;">延迟</th>
+              <th style="padding:6px 8px;">评级</th>
+              <th style="padding:6px 8px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    $('btn-run-bw-audit')?.addEventListener('click', async () => {
+      const btn = $('btn-run-bw-audit');
+      const stEl = $('bw-audit-status');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在逐条 3MB 实测真实带宽...';
+      if (stEl) stEl.textContent = '正在经由独立体检通道串行实测主力节点下行速率（0 断流，约 15~25 秒）...';
+      try {
+        const res = await fetch('/api/bandwidth-audit', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || '带宽测速失败');
+          if (stEl) stEl.textContent = '⚠️ ' + (data.error || '带宽测速失败');
+        } else {
+          showToast(`🚀 带宽实测完成！榜首 ${data.audit?.results?.[0]?.mbps || 0} Mbps，已自动优化视频/日常权重`);
+          await refreshState();
+        }
+      } catch (err) {
+        showToast('带宽测速请求异常: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 测主力真实带宽 (总耗 ≤30MB)';
+      }
+    });
+
+    $('bw-audit-table-wrap')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-set-media-node]');
+      if (!btn) return;
+      const nodeName = btn.dataset.setMediaNode;
+      await fetch('/api/routing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ generalPrimary: { mediaTarget: `NODE:${nodeName}` } }),
+      });
+      showToast(`🎬 已将「${nodeName}」设为视频流媒体专线（断线自动兜底）！`);
       await refreshState();
     });
 
