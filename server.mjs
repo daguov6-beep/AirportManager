@@ -1777,33 +1777,37 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     HK: buckets.HK_MO.length,
   };
 
-  // 核心稳态策略组构造器：
-  // - 在 'sticky_fallback' 模式下，先按稳定性评分排序（高连通+低抖动+大带宽排最前），再生成 type: fallback，
-  //   保证只要当前节点不断线/不超时就死锁不乱跳，彻底消灭“网络已重新连接”！
-  // - 在 'balanced' / 'aggressive' 模式下使用 url-test + 对应容差。
-  // 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
+  // 核心双轨防拥堵稳态构造器：
+  // - AI 专属组 (scene === 'ai') 在粘性模式下严格保持 type: fallback + timeout: 2500，死锁单 IP 绝不乱跳防降智；
+  // - 日常/地区/视频/下载组即使在默认粘性档位下也采用高容忍度 url-test (tolerance: 150ms, timeout: 2500)，
+  //   平时小幅波动稳如粘性不跳线，一旦晚高峰节点假活拥堵飙到 800ms~2500ms 立即自动踢掉换快节点！
+  // - 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
   const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP;
   const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily', maxMembers = 0) => {
     let ordered = [...new Set(sortNodesByStability(nodeNames, nodeMetaMap, scene))];
     if (maxMembers > 0 && ordered.length > maxMembers) ordered = ordered.slice(0, maxMembers);
     const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
-    if (isStickyFallback) {
+    if (isStickyFallback && scene === 'ai') {
       return [
         `  - name: ${JSON.stringify(groupName)}`,
         `    type: fallback`,
         `    url: ${JSON.stringify(testUrl)}`,
         `    interval: ${interval}`,
+        `    timeout: 2500`,
         `    lazy: ${lazyVal}`,
         `    proxies:`,
         ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
       ].join('\n');
     }
+    const effInterval = isStickyFallback ? Math.max(180, interval) : interval;
+    const effTolerance = isStickyFallback ? Math.max(150, tolerance) : tolerance;
     return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: url-test`,
       `    url: ${JSON.stringify(testUrl)}`,
-      `    interval: ${interval}`,
-      `    tolerance: ${tolerance}`,
+      `    interval: ${effInterval}`,
+      `    tolerance: ${effTolerance}`,
+      `    timeout: 2500`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
@@ -1820,6 +1824,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    type: fallback`,
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${interval}`,
+      `    timeout: 2500`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...deduped.map((n) => `      - ${JSON.stringify(n)}`),
@@ -2101,12 +2106,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
-  // 若指定了流媒体主力（或跟随通用主力），排第 1 位并自动顺延高速池兜底；若已有真实带宽实测数据，则用 fallback 锁死实测最高 Mbps 榜首（不被 url-test 误切回低延迟限速节点）！
+  // 若手动指定了流媒体主力或已有真实带宽实测榜首，用 fallback (timeout: 2500) 锁死；否则用高容忍防拥堵 url-test (tolerance: 150ms) 自动踢掉晚高峰假活拥堵节点！
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
-    : (unlimitedAirports.length > 0 || hasMeasuredBw)
+    : hasMeasuredBw
       ? makeFallback(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval)
-      : makeUrlTest(MEDIA_GROUP, mediaSortedNames, fastInterval, 50, 'media');
+      : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 150, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
@@ -2125,7 +2130,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const resolvedUsMediaPrimary = gpUsMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpUsMediaRaw);
   const usMediaGroupYaml = resolvedUsMediaPrimary
     ? makeFallback(US_MEDIA_GROUP, [resolvedUsMediaPrimary, ...usMediaSortedNames.filter((n) => n !== resolvedUsMediaPrimary).slice(0, 20)], fastInterval)
-    : makeFallback(US_MEDIA_GROUP, usMediaSortedNames, fastInterval);
+    : makeUrlTest(US_MEDIA_GROUP, usMediaSortedNames.slice(0, 25), fastInterval, 150, 'media');
 
   // 5.5 大文件下载专用高速通道（支持 3 档智能策略：follow_primary 优先无限/通用主力 | smart_save 智能临期+低倍率省流 | direct 直连）
   const dlCfg = routingCfg.download || { enabled: true, strategy: 'follow_primary', preferLowRate: true, preferredAirports: [], preferredRegions: ['HK_MO', 'SG', 'JP'] };
@@ -2598,6 +2603,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `tcp-concurrent: true`,
     `dns:`,
     `  enable: true`,
+    `  cache-algorithm: arc`,
     `  ipv6: false`,
     `  enhanced-mode: fake-ip`,
     `  fake-ip-range: 198.18.0.1/16`,
@@ -2630,18 +2636,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    - 223.5.5.5`,
     `    - 119.29.29.29`,
     `  proxy-server-nameserver:`,
-    `    - https://dns.alidns.com/dns-query`,
-    `    - https://doh.pub/dns-query`,
+    `    - 223.5.5.5`,
+    `    - 119.29.29.29`,
+    `    - https://223.5.5.5/dns-query`,
     `  direct-nameserver:`,
-    `    - https://dns.alidns.com/dns-query`,
-    `    - https://doh.pub/dns-query`,
+    `    - 223.5.5.5`,
+    `    - 119.29.29.29`,
+    `    - https://223.5.5.5/dns-query`,
     `  nameserver:`,
-    `    - https://cloudflare-dns.com/dns-query`,
-    `    - https://dns.google/dns-query`,
+    `    - https://1.1.1.1/dns-query`,
+    `    - https://8.8.8.8/dns-query`,
     `  nameserver-policy:`,
     `    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":`,
-    `      - https://dns.alidns.com/dns-query`,
-    `      - https://doh.pub/dns-query`,
+    `      - 223.5.5.5`,
+    `      - 119.29.29.29`,
+    `      - https://223.5.5.5/dns-query`,
     `sniffer:`,
     `  enable: true`,
     `  parse-pure-ip: true`,

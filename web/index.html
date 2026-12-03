@@ -621,9 +621,9 @@
       if (hasBackupSplit) dailyOrder.push(BACKUP_GROUP);
 
       const fmt = (arr) => [...new Set((arr || []).filter(Boolean))].map((x) => `      - ${JSON.stringify(x)}`).join('\n');
-      const buildAuto = (name, arr, lazy = true, interval = 60) => opts.stability === 'balanced'
-        ? `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://www.gstatic.com/generate_204"\n    interval: 180\n    tolerance: 120\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
-        : `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: ${interval}\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
+      const buildAuto = (name, arr, lazy = true, interval = 60) => (opts.stability !== 'balanced' && /AI/i.test(name))
+        ? `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: ${interval}\n    timeout: 2500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
+        : `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://www.gstatic.com/generate_204"\n    interval: 180\n    tolerance: ${opts.stability === 'balanced' ? 120 : 150}\n    timeout: 2500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
 
       const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
@@ -927,7 +927,7 @@
 
       return {
         nodeCount: valid.length,
-        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
+        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  cache-algorithm: arc\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n    - https://223.5.5.5/dns-query\n  direct-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n    - https://223.5.5.5/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - 223.5.5.5\n      - 119.29.29.29\n      - https://223.5.5.5/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
 
@@ -994,13 +994,14 @@
 
       const fmt = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
       const buildProviderGroup = (name, useKeys, { filter = '', exclude = '', lazy = true, interval = 300 } = {}) => {
-        const isBal = opts.stability === 'balanced';
+        const keepSticky = opts.stability !== 'balanced' && /AI/i.test(name);
         return [
           `  - name: ${JSON.stringify(name)}`,
-          `    type: ${isBal ? 'url-test' : 'fallback'}`,
+          `    type: ${keepSticky ? 'fallback' : 'url-test'}`,
           `    url: "https://www.gstatic.com/generate_204"`,
-          `    interval: ${isBal ? 180 : interval}`,
-          ...(isBal ? [`    tolerance: 120`] : []),
+          `    interval: ${keepSticky ? interval : 180}`,
+          ...(keepSticky ? [] : [`    tolerance: ${opts.stability === 'balanced' ? 120 : 150}`]),
+          `    timeout: 2500`,
           `    lazy: ${lazy}`,
           `    use:`,
           fmt(useKeys),
@@ -1014,6 +1015,7 @@
         `    type: fallback`,
         `    url: "https://www.gstatic.com/generate_204"`,
         `    interval: ${interval}`,
+        `    timeout: 2500`,
         `    lazy: ${lazy}`,
         `    proxies:`,
         fmt(groupList),
@@ -1292,7 +1294,7 @@
         `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
-      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  cache-algorithm: arc\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n    - https://223.5.5.5/dns-query\n  direct-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n    - https://223.5.5.5/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - 223.5.5.5\n      - 119.29.29.29\n      - https://223.5.5.5/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
     // ==================== 一行一行机场导入列表管理 ====================

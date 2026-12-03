@@ -416,15 +416,17 @@ export function compileAggregatedYaml(sources, opts = {}) {
   }
   if (hasBackupSplit) dailyRegionOrder.push(BACKUP_GROUP);
 
-  const fmtList = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
+  const fmtList = (arr) => [...new Set((arr || []).filter(Boolean))].map((x) => `      - ${JSON.stringify(x)}`).join('\n');
   const buildAutoGroup = (name, proxiesArr, lazy = true, interval = 60) => {
-    if (stabilityMode === 'balanced') {
+    const keepSticky = stabilityMode !== 'balanced' && /AI/i.test(name);
+    if (!keepSticky) {
       return [
         `  - name: ${JSON.stringify(name)}`,
         `    type: url-test`,
         `    url: "https://www.gstatic.com/generate_204"`,
         `    interval: 180`,
-        `    tolerance: 120`,
+        `    tolerance: ${stabilityMode === 'balanced' ? 120 : 150}`,
+        `    timeout: 2500`,
         `    lazy: ${lazy}`,
         `    proxies:`,
         fmtList(proxiesArr),
@@ -435,6 +437,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
       `    type: fallback`,
       `    url: "https://www.gstatic.com/generate_204"`,
       `    interval: ${interval}`,
+      `    timeout: 2500`,
       `    lazy: ${lazy}`,
       `    proxies:`,
       fmtList(proxiesArr),
@@ -772,6 +775,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `tcp-concurrent: true`,
     `dns:`,
     `  enable: true`,
+    `  cache-algorithm: arc`,
     `  ipv6: false`,
     `  enhanced-mode: fake-ip`,
     `  fake-ip-range: 198.18.0.1/16`,
@@ -804,18 +808,21 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `    - 223.5.5.5`,
     `    - 119.29.29.29`,
     `  proxy-server-nameserver:`,
-    `    - https://dns.alidns.com/dns-query`,
-    `    - https://doh.pub/dns-query`,
+    `    - 223.5.5.5`,
+    `    - 119.29.29.29`,
+    `    - https://223.5.5.5/dns-query`,
     `  direct-nameserver:`,
-    `    - https://dns.alidns.com/dns-query`,
-    `    - https://doh.pub/dns-query`,
+    `    - 223.5.5.5`,
+    `    - 119.29.29.29`,
+    `    - https://223.5.5.5/dns-query`,
     `  nameserver:`,
-    `    - https://cloudflare-dns.com/dns-query`,
-    `    - https://dns.google/dns-query`,
+    `    - https://1.1.1.1/dns-query`,
+    `    - https://8.8.8.8/dns-query`,
     `  nameserver-policy:`,
     `    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":`,
-    `      - https://dns.alidns.com/dns-query`,
-    `      - https://doh.pub/dns-query`,
+    `      - 223.5.5.5`,
+    `      - 119.29.29.29`,
+    `      - https://223.5.5.5/dns-query`,
     `sniffer:`,
     `  enable: true`,
     `  parse-pure-ip: true`,
