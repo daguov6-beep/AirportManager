@@ -931,6 +931,21 @@
           </div>
           <div id="social-custom-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
         </div>
+
+        <!-- 🩺 AI 防降智节点体检（实测 ChatGPT/Claude/Gemini 解锁 + 家宽洁净度 + Cloudflare 不分裂 · 排行榜 + 一键置顶） -->
+        <div class="policy-group" style="grid-column:1 / -1;border-color:rgba(129,140,248,0.5);background:linear-gradient(135deg, rgba(99,102,241,0.1), rgba(15,23,42,0.78));">
+          <div class="policy-title" style="font-size:0.96rem;color:#a5b4fc;">
+            <span>🩺 AI 防降智节点体检（实测 GPT/Claude/Gemini 解锁 · 家宽/机房洁净度 · Cloudflare 不分裂）</span>
+            <span class="policy-hint">按需手动体检 · 独立通道 0 断流 · 跳过备用池</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" id="btn-run-ai-audit" class="btn btn-blue btn-sm">🩺 开始 AI 防降智体检 (约 15~25 秒)</button>
+            <button type="button" id="btn-clear-ai-pin" class="btn btn-gray btn-sm">🔄 清空 AI 置顶优选</button>
+            <span id="ai-audit-status" style="font-size:0.8rem;color:var(--muted);">点击后自动初筛低延迟非港节点，实测防降智综合评分并生成排行榜</span>
+          </div>
+          <div id="ai-pinned-bar" style="font-size:0.8rem;color:#fde68a;display:none;"></div>
+          <div id="ai-audit-table-wrap" style="overflow-x:auto;margin-top:4px;"></div>
+        </div>
       </div>
     </section>
 
@@ -1091,6 +1106,7 @@
           <label for="ap-role">🎯 机场角色（智能流量分配与防误耗）</label>
           <select id="ap-role" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
             <option value="auto">✨ 自动识别（不限时自动归备用·月付归主力）</option>
+            <option value="unlimited_main">♾️ 无限流量主力（不限量·海外单出口防分裂·包下载）</option>
             <option value="ai_vip">💎 AI专享·精品省用（专供AI，不跑下载/4K）</option>
             <option value="monthly_main">📅 月付主力·优先消耗（临近月底自动加权防清零）</option>
             <option value="bulk_download">⬇️ 便宜大碗·下载/视频（大流量主力，踢出AI池）</option>
@@ -1240,6 +1256,7 @@
         const pct = q.total > 0 ? q.usedPercent : 0;
         const hasPanelLogin = ap.panelUrls?.length > 0 && ap.email && ap.hasPassword;
         const roleLabels = {
+          unlimited_main: '♾️无限流量',
           ai_vip: '💎AI专享',
           monthly_main: '📅月付主力',
           bulk_download: '⬇️便宜大碗',
@@ -1265,6 +1282,7 @@
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
               <select data-role-ap="${ap.id}" title="切换机场角色（自动保存并重编订阅，保护贵机场与不限时备用流量）" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.9);color:#e2e8f0;font-size:0.75rem;cursor:pointer;">
                 <option value="auto" ${curRole === 'auto' ? 'selected' : ''}>✨ 自动(${effLabel})</option>
+                <option value="unlimited_main" ${curRole === 'unlimited_main' ? 'selected' : ''}>♾️ 无限流量·海外单出口</option>
                 <option value="ai_vip" ${curRole === 'ai_vip' ? 'selected' : ''}>💎 AI专享·省用</option>
                 <option value="monthly_main" ${curRole === 'monthly_main' ? 'selected' : ''}>📅 月付主力·优先耗</option>
                 <option value="bulk_download" ${curRole === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗·下载/视频</option>
@@ -1418,6 +1436,7 @@
       renderAirports(data.airports || []);
       renderLearnedRules(data.settings?.routing?.learnedRules || []);
       renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs);
+      renderAiAuditPanel(data.lastAiAudit || null, data.settings?.routing?.pinnedAiNodes || []);
       renderLogs(data.logs || []);
 
       $('set-autosync').checked = Boolean(data.settings?.autoSync?.enabled);
@@ -1626,6 +1645,7 @@
       { key: 'weibo', label: '🔥 微博', desc: 'weibo.com / cn' },
       { key: 'bilibili', label: '📺 B 站', desc: 'bilibili / b23' },
       { key: 'zhihu', label: '💡 知乎', desc: 'zhihu.com' },
+      { key: 'wechat_mp', label: '💬 微信公众号', desc: 'mp.weixin.qq.com (不拖慢聊天)' },
     ];
     let currentSocialIpCfg = { saveTrafficMode: true, platforms: {}, customRules: [] };
 
@@ -1802,6 +1822,123 @@
         customRules: currentSocialIpCfg.customRules.filter((r) => r.domain !== dom),
       };
       await saveSocialIpConfig(next, `🗑 已移除自定义平台：${dom}`);
+    });
+
+    // === 🩺 AI 防降智节点体检排行榜 + 一键置顶 ===
+    function renderAiAuditPanel(audit, pinnedNodes = []) {
+      const pinBar = $('ai-pinned-bar');
+      const wrap = $('ai-audit-table-wrap');
+      const stEl = $('ai-audit-status');
+      const pinSet = new Set(Array.isArray(pinnedNodes) ? pinnedNodes : []);
+      if (pinBar) {
+        if (pinSet.size > 0) {
+          pinBar.style.display = 'block';
+          pinBar.innerHTML = `⭐ 当前已置顶进「🤖 AI专属解锁」第 1 位：<strong>${[...pinSet].map(escapeHtml).join(' · ')}</strong>`;
+        } else {
+          pinBar.style.display = 'none';
+        }
+      }
+      if (!wrap) return;
+      if (!audit || !Array.isArray(audit.results) || audit.results.length === 0) {
+        wrap.innerHTML = '';
+        return;
+      }
+      if (stEl) {
+        stEl.textContent = `最近体检 (${fmtTime(audit.auditedAt)}) · 初筛 ${audit.totalScanned} 条 → 深度实测 ${audit.results.length} 条${audit.hasIsolatedGroup ? ' · 已启用独立通道 0 断流出口验真' : ' · 提示：刷新客户端订阅后可解锁家宽/机房与出口验真'}`;
+      }
+      const rowsHtml = audit.results.map((r, i) => {
+        const medal = i === 0 ? '🏆' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        const scoreColor = r.score >= 80 ? '#4ade80' : r.score >= 60 ? '#38bdf8' : '#fbbf24';
+        const ipBadge = r.isResidential === true
+          ? '<span style="color:#4ade80;font-weight:700;">🏠 住宅/家宽</span>'
+          : r.isResidential === false
+            ? '<span style="color:#fbbf24;">🏢 机房 IP</span>'
+            : '<span style="color:var(--muted);">—</span>';
+        const cfBadge = r.cfConsistent === true
+          ? `<span style="color:#4ade80;">✅ ${escapeHtml(r.exitCountry || '一致')}</span>`
+          : r.cfConsistent === false
+            ? `<span style="color:#fb7185;font-weight:700;">⚠️ 出口${escapeHtml(r.exitCountry)}分裂</span>`
+            : (r.cfOk ? '<span style="color:#7dd3fc;">✅ 畅通</span>' : '<span style="color:#fb7185;">❌</span>');
+        const isPinned = pinSet.has(r.name);
+        return `
+          <tr style="border-bottom:1px solid rgba(51,65,85,0.5);">
+            <td style="padding:6px 8px;font-weight:700;white-space:nowrap;">${medal}</td>
+            <td style="padding:6px 8px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(r.name)}"><strong>${escapeHtml(r.name)}</strong>${r.isp ? `<div style="font-size:0.7rem;color:var(--muted);">${escapeHtml(r.isp)}</div>` : ''}</td>
+            <td style="padding:6px 8px;font-weight:800;color:${scoreColor};">${r.score} 分</td>
+            <td style="padding:6px 8px;white-space:nowrap;">${r.gptOk ? '✅' : '❌'} GPT · ${r.claudeOk ? '✅' : '❌'} Claude · ${r.geminiOk ? '✅' : '❌'} Gemini</td>
+            <td style="padding:6px 8px;white-space:nowrap;">${ipBadge}</td>
+            <td style="padding:6px 8px;white-space:nowrap;">${cfBadge}</td>
+            <td style="padding:6px 8px;white-space:nowrap;color:#7dd3fc;">${r.baseDelay > 0 ? r.baseDelay + 'ms' : '-'}</td>
+            <td style="padding:6px 8px;white-space:nowrap;">
+              <button type="button" class="btn ${isPinned ? 'btn-green' : 'btn-blue'} btn-sm" data-pin-ai-node="${escapeAttr(r.name)}" style="padding:3px 8px;font-size:0.74rem;">${isPinned ? '⭐ 已置顶' : '⭐ 置顶 AI 首选'}</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      wrap.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:0.78rem;background:rgba(15,23,42,0.68);border-radius:9px;overflow:hidden;">
+          <thead>
+            <tr style="background:rgba(30,41,59,0.9);color:#94a3b8;text-align:left;">
+              <th style="padding:7px 8px;">排名</th>
+              <th style="padding:7px 8px;">节点名称 / ISP</th>
+              <th style="padding:7px 8px;">防降智分</th>
+              <th style="padding:7px 8px;">AI 三家实测</th>
+              <th style="padding:7px 8px;">IP 洁净度</th>
+              <th style="padding:7px 8px;">出口一致性</th>
+              <th style="padding:7px 8px;">延迟</th>
+              <th style="padding:7px 8px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    $('btn-run-ai-audit')?.addEventListener('click', async () => {
+      const btn = $('btn-run-ai-audit');
+      const stEl = $('ai-audit-status');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在实测节点解锁与洁净度...';
+      if (stEl) stEl.textContent = '正在通过本机 Mihomo 控制接口并发探测候选非港节点（0 断流，约 15~25 秒）...';
+      try {
+        const res = await fetch('/api/ai-node-audit', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || '体检失败');
+          if (stEl) stEl.textContent = '⚠️ ' + (data.error || '体检失败');
+        } else {
+          showToast(`🩺 体检完成！榜首「${data.audit?.results?.[0]?.name || '-'}」(${data.audit?.results?.[0]?.score || 0}分)`);
+          await refreshState();
+        }
+      } catch (err) {
+        showToast('体检请求异常: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🩺 开始 AI 防降智体检 (约 15~25 秒)';
+      }
+    });
+
+    $('btn-clear-ai-pin')?.addEventListener('click', async () => {
+      await fetch('/api/ai-node-audit/pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear' }),
+      });
+      showToast('🔄 已清空 AI 置顶节点并重新编译订阅');
+      await refreshState();
+    });
+
+    $('ai-audit-table-wrap')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-pin-ai-node]');
+      if (!btn) return;
+      const nodeName = btn.dataset.pinAiNode;
+      await fetch('/api/ai-node-audit/pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nodeName }),
+      });
+      showToast(`⭐ 已将「${nodeName}」置顶为 AI 专属解锁首选！去客户端点刷新订阅即生效`);
+      await refreshState();
     });
 
     const saveCommunitySharePrefs = async () => {

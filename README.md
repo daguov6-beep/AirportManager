@@ -32,6 +32,23 @@
 
 ---
 
+## 📥 小白怎么下载？看这一张表就够了
+
+> ⚠️ **新手必看**：千万**不要**点右上角绿色的 `<> Code → Download ZIP`，也不要下 `Source.zip` / `Source code`（那是给程序员看源码的，普通人下了打不开）。请点上方对应按钮进入 **[Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest)**，滑到最底部 **`Assets`** 按设备选：
+
+| 你的设备 | 应该下载哪个文件 / 怎么用 | 说明 |
+| :--- | :--- | :--- |
+| **🪟 Windows 电脑（99% 选这个）** | **[`AirportManager-vX.X.X-Setup.exe`](https://github.com/daguov6-beep/AirportManager/releases/latest)** | 双击安装，像装微信一样简单（想免安装就下 `Windows-x64-Portable.zip`） |
+| **🍎 苹果 Mac（M1/M2/M3/M4 芯片）** | **[`AirportManager-vX.X.X-macOS-arm64.dmg`](https://github.com/daguov6-beep/AirportManager/releases/latest)** | 打开后拖进「应用程序」即可（老款 Intel Mac 下 `macOS-x64.dmg`） |
+| **📱 手机（iPhone / 安卓）** | **无需下载软件** → **[直接点此打开在线网页版](https://daguov6-beep.github.io/AirportManager/)** | 手机浏览器本地生成不断流动态 `.yaml`，直接导入小火箭/Karing/FlClash |
+| **❌ 千万别下** | ~~`Source.zip` / `Source code` / 绿色 `Code`~~ | 纯源代码，没有 `.exe`，普通用户用不了 |
+
+<p align="center">
+  <img src="./docs/download-guide.svg" alt="新手下载防踩坑指引" width="100%" />
+</p>
+
+---
+
 ## 三步用起来
 
 **添加订阅或节点 → 选定角色与规则 → 导入客户端**
@@ -45,7 +62,8 @@
 ## 功能一览
 
 - **集中管理与自动换链**：把多家机场订阅、自有 VPS 节点（`vless://` / `hy2://` / `trojan://` / `vmess://` / `ss://`）、流量与到期提醒放在一起；官网更换域名或重置订阅时，桌面版可自动重登换链并弹出提醒。
-- **4 大机场角色与 🔥 临期大流量智能抢救**：为每家机场标记 **💎 AI 专享 / 📅 月付主力 / ⬇️ 便宜大碗 / 🔋 不限时备用（平时 0 消耗，主力全挂自动兜底）**；当某家机场临近到期（≤14 天）且仍有大量余量时，自动开启**临期抢救模式**并弹窗提醒，在**绝不污染 AI 洁净池、不影响其他应用**的前提下优先榨干快清零的流量。
+- **5 大机场角色（含 ♾️ 无限流量主力）与 🔥 临期大流量智能抢救**：为每家机场标记 **♾️ 无限流量主力（国内直连 + 海外统一单出口防 Cloudflare 分裂 + 自动包揽国外大下载）/ 💎 AI 专享 / 📅 月付主力 / ⬇️ 便宜大碗 / 🔋 不限时备用（平时 0 消耗，主力全挂自动兜底）**；当某家月付机场临近到期（≤14 天）且仍有大量余量时，自动开启**临期抢救模式**并弹窗提醒，在**绝不污染 AI 洁净池**的前提下优先榨干快清零的流量。
+- **🩺 AI 防降智节点体检（排行榜 + 一键置顶）**：桌面版支持按需一键借本机 Mihomo 控制接口对低延迟候选非港节点做真实出口体检（独立体检通道 **0 断流**、自动跳过备用池），实测 **ChatGPT / Claude / Gemini 三家解锁 + 住宅家宽/机房 IP 洁净度 + 出口国家不分裂 + 延迟**，自动打出防降智综合分排行榜并支持一键置顶为 AI 首选。
 - **AI 洁净池与防断流**：接入开源 AI 规则库（OpenAI / Claude / Gemini / Copilot）与 Mihomo `sniffer` 域名嗅探，自动隔离港澳锁区与廉价脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry；谷歌学术同步走洁净池；平时粘性锁定最稳节点，仅超时断线才秒切。
 - **精细化流媒体与省流分流**：独立 **🇺🇸 美区电视/流媒体** 锁定美国节点（Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / TikTok 避港防黑屏）；YouTube / Netflix 走亚太高带宽；大文件与游戏（HuggingFace / Docker / Steam / Epic / PS / Xbox）走低倍率下载通道。
 - **不断流自动更新**：桌面版支持后台静默升级与客户端 1 小时自动同步；在线网页版支持 Clash / Mihomo 原生 `proxy-providers` 动态自更新 `.yaml`，手机导入一次即可在保持连接不断开的前提下每小时同步节点、每天同步规则。

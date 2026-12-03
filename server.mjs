@@ -1453,9 +1453,10 @@ export function computeNodeStabilityScore(nodeName, customSamples = null) {
   return Math.round((successScore + jitterScore + latencyScore + bwBonus + lowRatePenalty) * 10) / 10;
 }
 
-export const VALID_AIRPORT_ROLES = ['auto', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+export const VALID_AIRPORT_ROLES = ['auto', 'unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
 
 export const AIRPORT_ROLE_META = {
+  unlimited_main: { icon: '♾️', short: '♾️无限流量', label: '♾️ 无限流量主力·海外统一出口' },
   ai_vip: { icon: '💎', short: '💎AI专享', label: '💎 AI专享·精品省用' },
   monthly_main: { icon: '📅', short: '📅月付主力', label: '📅 月付主力·优先消耗' },
   bulk_download: { icon: '⬇️', short: '⬇️便宜大碗', label: '⬇️ 便宜大碗·下载/视频' },
@@ -1519,23 +1520,27 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   if (scene === 'ai') {
     // 严格遵守安全红线：只有 AI 专享或本身允许进 AI 池的机场，才享受临期抢救插队加权；廉价大碗机场绝不因临期而污染 AI 池！
     if (role === 'ai_vip') return 35 + mBonus + pBonus;
+    if (role === 'unlimited_main') return 14 + pBonus;
     if (role === 'monthly_main') return 6 + Math.round(mBonus * 0.5) + pBonus;
     if (role === 'backup_never_expire') return -12 + pBonus;
     return -35 + pBonus; // bulk_download
   }
   if (scene === 'media') {
+    if (role === 'unlimited_main') return 55 + pBonus;
     if (role === 'bulk_download') return 22 + mBonus + pBonus;
     if (role === 'monthly_main') return 14 + mBonus + pBonus;
     if (role === 'ai_vip') return -18;
     return -45; // backup_never_expire
   }
   if (scene === 'download') {
+    if (role === 'unlimited_main') return 65 + pBonus;
     if (role === 'bulk_download') return 40 + mBonus + pBonus;
     if (role === 'monthly_main') return 15 + mBonus + pBonus;
     if (role === 'ai_vip') return -30;
     return -50; // backup_never_expire
   }
   // daily
+  if (role === 'unlimited_main') return 55 + pBonus;
   if (role === 'monthly_main') return 12 + mBonus + pBonus;
   if (role === 'bulk_download') return 4 + mBonus + pBonus;
   if (role === 'ai_vip') return -6 + pBonus;
@@ -1881,6 +1886,31 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 30, 'ai');
   }
 
+  // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点，将其强制插入 AI 专属解锁组第 1 位（最高优先级）
+  const pinnedAiNodes = Array.isArray(routingCfg.pinnedAiNodes)
+    ? routingCfg.pinnedAiNodes.filter((name) => allNodes.some((n) => n.name === name))
+    : [];
+  if (pinnedAiNodes.length > 0 && aiMasterYaml) {
+    const pinnedLines = pinnedAiNodes.map((n) => `      - ${JSON.stringify(n)}`);
+    aiMasterYaml = aiMasterYaml.replace(
+      '    proxies:\n',
+      `    proxies:\n${pinnedLines.join('\n')}\n`
+    );
+  }
+
+  // 🩺 独立体检通道（仅用于 AI 防降智节点体检时查询 ip-api.com 出口属性，绝不切换用户日常/AI 策略组，0 断流！）
+  const PROBE_ISOLATED_GROUP = '🩺 体检专用通道';
+  const probeCandidateNames = (activePoolNodes.length > 0 ? activePoolNodes : allNodes).map((n) => n.name);
+  if (probeCandidateNames.length > 0) {
+    extraGroupsYaml.push([
+      `  - name: ${JSON.stringify(PROBE_ISOLATED_GROUP)}`,
+      `    type: select`,
+      `    hidden: true`,
+      `    proxies:`,
+      ...probeCandidateNames.map((n) => `      - ${JSON.stringify(n)}`),
+    ].join('\n'));
+  }
+
   // 5. GitHub 专属高速组（默认走日常极速优选含港澳，也可手动切美国/日本）
   const githubGroupYaml = [
     `  - name: ${JSON.stringify(GITHUB_GROUP)}`,
@@ -1901,10 +1931,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
+  const unlimitedAirports = perAirport.filter((ap) => ap.role === 'unlimited_main').map((ap) => ap.name);
   const mediaSortedNames = [...activePoolNodes]
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
-  const mediaGroupYaml = makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval);
+  // 若有「♾️ 无限流量主力」则用粘性 fallback 稳锁无限流量单出口防 Cloudflare 分裂；否则用 url-test 自动选最低延迟高带宽节点，解决国外视频/下载慢起步！
+  const mediaGroupYaml = unlimitedAirports.length > 0
+    ? makeFallback(MEDIA_GROUP, mediaSortedNames, fastInterval)
+    : makeUrlTest(MEDIA_GROUP, mediaSortedNames, fastInterval, 50, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
@@ -1930,13 +1964,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const prefAirports = Array.isArray(dlCfg.preferredAirports) ? dlCfg.preferredAirports.filter(Boolean) : [];
     const prefRegions = Array.isArray(dlCfg.preferredRegions) ? dlCfg.preferredRegions.filter(Boolean) : [];
 
-    // 若用户未手动勾选下载机场，但存在标为「⬇️ 便宜大碗」的机场，则自动优先用便宜大碗机场！
+    // 若用户未手动勾选下载机场，优先顺序：♾️ 无限流量主力 > ⬇️ 便宜大碗 > 全量主力节点（且使用 url-test 最低延迟选线，保证国外下载秒拉满速）
     const bulkAirports = perAirport.filter((ap) => ap.role === 'bulk_download').map((ap) => ap.name);
     const effectiveDlPool = prefAirports.length > 0
       ? allNodes.filter((n) => prefAirports.includes(n.airportTag))
-      : bulkAirports.length > 0
-        ? activePoolNodes.filter((n) => bulkAirports.includes(n.airportTag))
-        : activePoolNodes;
+      : unlimitedAirports.length > 0
+        ? activePoolNodes.filter((n) => unlimitedAirports.includes(n.airportTag))
+        : bulkAirports.length > 0
+          ? activePoolNodes.filter((n) => bulkAirports.includes(n.airportTag))
+          : activePoolNodes;
 
     let dlCandidates = effectiveDlPool.filter((n) => {
       const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
@@ -2234,6 +2270,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       apiDomains: ['zhihu.com'],
       cdnDomains: ['zhimg.com'],
     },
+    wechat_mp: {
+      label: '微信公众号',
+      apiDomains: ['mp.weixin.qq.com'],
+      cdnDomains: ['mmbiz.qpic.cn', 'mmbiz.qlogo.cn', 'res.wx.qq.com'],
+    },
   };
   // 额外国内带 IP 属地的社区/内容平台（仅在开启「社交平台一键同区」时一起生效）
   const EXTRA_SOCIAL_GLOBAL_PLATFORMS = [
@@ -2373,6 +2414,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...adProviderBlock,
     ``,
     `rules:`,
+    ...(probeCandidateNames.length > 0 ? [`  # === 🩺 独立体检通道（仅用于 AI 防降智节点体检，0 干扰日常与 AI 流量） ===`, `  - DOMAIN,ip-api.com,${PROBE_ISOLATED_GROUP}`] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流（置顶生效 · ${socialSaveTraffic ? '省流模式: 视频CDN直连' : '全量代理模式'}） ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流（最高优先级 · 越用越聪明） ===`, ...learnedRuleLines] : []),
     ...communityRuleLines,
@@ -3933,6 +3975,7 @@ function startServer() {
           ),
           lastAggregation: state.lastAggregation,
           lastProbeReport: state.lastProbeReport || null,
+          lastAiAudit: state.lastAiAudit || null,
           logs: runtimeLogs.slice(-70),
         });
         return;
@@ -4075,6 +4118,218 @@ function startServer() {
         return;
       }
 
+      // 🩺 AI 防降智节点体检（借本机 Mihomo External Controller 实测 ChatGPT / Claude / Gemini 解锁 + IP 洁净度 + Cloudflare 不分裂）
+      if (req.method === 'POST' && url.pathname === '/api/ai-node-audit') {
+        const state = loadVault();
+        const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const candidateCtrls = [
+          configuredCtrl,
+          'http://127.0.0.1:9090',
+          'http://127.0.0.1:9097',
+          'http://127.0.0.1:53411',
+        ].filter(Boolean);
+
+        let ctrlBase = '';
+        let proxiesData = null;
+        for (const base of candidateCtrls) {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 1800);
+            const r = await fetch(`${base}/proxies`, { signal: ac.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.proxies) {
+                ctrlBase = base;
+                proxiesData = j.proxies;
+                break;
+              }
+            }
+          } catch {}
+        }
+        if (!ctrlBase || !proxiesData) {
+          return sendJson(res, {
+            ok: false,
+            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。请在 FlClash / Clash Verge / Karing 中开启「外部控制 / External Controller」，或在本页底部高级设置中填入控制地址后重试。',
+          }, 400);
+        }
+
+        // 收集候选非港澳、非备用节点
+        const probeGroupName = '🩺 体检专用通道';
+        const hasIsolatedGroup = Boolean(proxiesData[probeGroupName]);
+        const skipRe = /香港|港线|深港|沪港|广港|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bMO\d*\b|俄罗斯|\bRU\d*\b|中国|回国|🔋|备用|DIRECT|REJECT|PASS/i;
+        const leafNames = Object.entries(proxiesData)
+          .filter(([name, info]) => {
+            if (!info || !info.type) return false;
+            if (['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'Compatible', 'Pass', 'Relay'].includes(info.type)) return false;
+            return !skipRe.test(name);
+          })
+          .map(([name]) => name);
+
+        if (leafNames.length === 0) {
+          return sendJson(res, { ok: false, error: '当前客户端未找到可用的非港澳节点，请先同步并更新订阅。' }, 400);
+        }
+
+        const testDelay = async (nodeName, targetUrl, timeoutMs = 2800, expected = '') => {
+          try {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), timeoutMs + 500);
+            const qs = `timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}${expected ? `&expected=${encodeURIComponent(expected)}` : ''}`;
+            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?${qs}`, { signal: ac.signal });
+            clearTimeout(timer);
+            if (!r.ok) return -1;
+            const j = await r.json();
+            return Number(j?.delay) > 0 ? Number(j.delay) : -1;
+          } catch {
+            return -1;
+          }
+        };
+
+        // Step 1: 并发初筛基础连通性与延迟（最多扫前 40 条，按地区每区精选延迟前 3，最多深度体检 12 条）
+        const preSample = leafNames.slice(0, 40);
+        const preResults = [];
+        for (let i = 0; i < preSample.length; i += 8) {
+          const batch = preSample.slice(i, i + 8);
+          const delays = await Promise.all(batch.map((n) => testDelay(n, 'https://www.gstatic.com/generate_204', 2200)));
+          batch.forEach((name, idx) => {
+            if (delays[idx] > 0) preResults.push({ name, baseDelay: delays[idx], region: classifyNodeRegion(name) });
+          });
+        }
+        preResults.sort((a, b) => a.baseDelay - b.baseDelay);
+        const perRegionCount = {};
+        const finalists = [];
+        for (const item of preResults) {
+          const rc = item.region || 'OTHER';
+          perRegionCount[rc] = (perRegionCount[rc] || 0) + 1;
+          if (perRegionCount[rc] <= 3 && finalists.length < 12) finalists.push(item);
+        }
+
+        // Step 2: 并发实测每条候选节点的 ChatGPT / Claude / Gemini / Cloudflare 真实解锁（直接单节点探测，0 切换，0 断流）
+        const audited = [];
+        for (let i = 0; i < finalists.length; i += 4) {
+          const batch = finalists.slice(i, i + 4);
+          const rows = await Promise.all(batch.map(async (item) => {
+            const [gptMs, claudeMs, geminiMs, cfMs] = await Promise.all([
+              testDelay(item.name, 'https://chatgpt.com/cdn-cgi/trace', 3200, '200'),
+              testDelay(item.name, 'https://claude.ai/cdn-cgi/trace', 3200, '200'),
+              testDelay(item.name, 'https://gemini.google.com', 3200, '200-399'),
+              testDelay(item.name, 'https://www.cloudflare.com/cdn-cgi/trace', 3000, '200'),
+            ]);
+            return {
+              name: item.name,
+              claimedRegion: item.region,
+              baseDelay: item.baseDelay,
+              gptOk: gptMs > 0,
+              gptMs,
+              claudeOk: claudeMs > 0,
+              claudeMs,
+              geminiOk: geminiMs > 0,
+              geminiMs,
+              cfOk: cfMs > 0,
+              cfMs,
+              exitCountry: '',
+              isp: '',
+              isResidential: null,
+              cfConsistent: null,
+            };
+          }));
+          audited.push(...rows);
+        }
+
+        // Step 3: 若已加载「🩺 体检专用通道」，对前 6 名实测 ip-api.com 出口国家与家宽/机房洁净度（绝不动用户正在使用的日常/AI 策略组！）
+        if (hasIsolatedGroup) {
+          const topForIp = [...audited]
+            .sort((a, b) => ((b.gptOk ? 1 : 0) + (b.claudeOk ? 1 : 0) + (b.geminiOk ? 1 : 0)) - ((a.gptOk ? 1 : 0) + (a.claudeOk ? 1 : 0) + (a.geminiOk ? 1 : 0)) || a.baseDelay - b.baseDelay)
+            .slice(0, 6);
+          const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts);
+          if (proxyPort) {
+            for (const row of topForIp) {
+              try {
+                await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ name: row.name }),
+                });
+                const ipJson = await new Promise((resolve) => {
+                  const reqHttp = http.request({
+                    host: '127.0.0.1',
+                    port: proxyPort,
+                    method: 'GET',
+                    path: 'http://ip-api.com/json/?fields=status,countryCode,isp,org,hosting,proxy',
+                    headers: { Host: 'ip-api.com', 'User-Agent': 'AirportManager-Audit/2.9' },
+                    timeout: 3200,
+                  }, (resp) => {
+                    let data = '';
+                    resp.on('data', (c) => { data += c; });
+                    resp.on('end', () => {
+                      try { resolve(JSON.parse(data)); } catch { resolve(null); }
+                    });
+                  });
+                  reqHttp.on('error', () => resolve(null));
+                  reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(null); });
+                  reqHttp.end();
+                });
+                if (ipJson && ipJson.status === 'success') {
+                  row.exitCountry = String(ipJson.countryCode || '').toUpperCase();
+                  row.isp = String(ipJson.isp || ipJson.org || '').slice(0, 32);
+                  row.isResidential = ipJson.hosting === false && ipJson.proxy === false;
+                  const claimed = row.claimedRegion === 'UK' ? 'GB' : row.claimedRegion;
+                  row.cfConsistent = !claimed || claimed === 'OTHER' || row.exitCountry === claimed;
+                }
+              } catch {}
+            }
+          }
+        }
+
+        // 综合防降智评分（0 ~ 100）
+        const ranked = audited.map((r) => {
+          let score = 0;
+          if (r.gptOk) score += 28;
+          if (r.claudeOk) score += 26;
+          if (r.geminiOk) score += 16;
+          if (r.cfOk) score += 6;
+          if (r.isResidential === true) score += 14;
+          else if (r.isResidential === false) score += 3;
+          else score += 6;
+          if (r.cfConsistent === true) score += 6;
+          else if (r.cfConsistent === false) score -= 12;
+          if (r.baseDelay > 0 && r.baseDelay <= 120) score += 8;
+          else if (r.baseDelay <= 200) score += 5;
+          else if (r.baseDelay <= 300) score += 2;
+          return { ...r, score: Math.max(0, Math.min(100, score)) };
+        }).sort((a, b) => b.score - a.score || a.baseDelay - b.baseDelay);
+
+        state.lastAiAudit = {
+          auditedAt: new Date().toISOString(),
+          controllerUrl: ctrlBase,
+          hasIsolatedGroup,
+          totalScanned: preSample.length,
+          results: ranked,
+        };
+        saveVault(state);
+        pushLog(`🩺 AI 防降智节点体检完成：初筛 ${preSample.length} 条，深度体检 ${ranked.length} 条，榜首「${ranked[0]?.name || '-'}」(${ranked[0]?.score || 0}分)。`);
+        sendJson(res, { ok: true, audit: state.lastAiAudit });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/ai-node-audit/pin') {
+        const body = await readJsonBody(req);
+        const nodeName = String(body.nodeName || '').trim();
+        const action = String(body.action || 'pin');
+        const state = loadVault();
+        if (action === 'clear') {
+          state.settings.routing.pinnedAiNodes = [];
+        } else if (nodeName) {
+          const prev = Array.isArray(state.settings.routing.pinnedAiNodes) ? state.settings.routing.pinnedAiNodes : [];
+          state.settings.routing.pinnedAiNodes = [nodeName, ...prev.filter((n) => n !== nodeName)].slice(0, 3);
+        }
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(action === 'clear' ? '🔄 已清空 AI 置顶优选节点' : `⭐ 已将「${nodeName}」设为 AI 专属解锁首选置顶节点！`);
+        sendJson(res, { ok: true, pinnedAiNodes: state.settings.routing.pinnedAiNodes || [] });
+        return;
+      }
+
       // 实时切换三类延迟自动更换策略、地区顺延预设/自定义顺序与 AI 隔离
       if (req.method === 'POST' && url.pathname === '/api/routing') {
         const body = await readJsonBody(req);
@@ -4106,7 +4361,7 @@ function startServer() {
         if (body.socialIp && typeof body.socialIp === 'object') {
           const prev = state.settings.routing.socialIp || {};
           const nextPlatforms = {};
-          const validKeys = ['douyin', 'xiaohongshu', 'xiaoheihe', 'weibo', 'bilibili', 'zhihu'];
+          const validKeys = ['douyin', 'xiaohongshu', 'xiaoheihe', 'weibo', 'bilibili', 'zhihu', 'wechat_mp'];
           const rawPlatforms = body.socialIp.platforms && typeof body.socialIp.platforms === 'object' ? body.socialIp.platforms : (prev.platforms || {});
           for (const k of validKeys) {
             nextPlatforms[k] = String(rawPlatforms[k] || 'DIRECT').trim().toUpperCase();

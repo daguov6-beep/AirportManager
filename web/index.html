@@ -147,6 +147,7 @@
             <label style="display:flex;flex-direction:column;gap:3px;"><span>🔥 微博</span><select class="web-social-plat" data-plat="weibo" style="padding:5px;font-size:0.78rem;"></select></label>
             <label style="display:flex;flex-direction:column;gap:3px;"><span>📺 B 站</span><select class="web-social-plat" data-plat="bilibili" style="padding:5px;font-size:0.78rem;"></select></label>
             <label style="display:flex;flex-direction:column;gap:3px;"><span>💡 知乎</span><select class="web-social-plat" data-plat="zhihu" style="padding:5px;font-size:0.78rem;"></select></label>
+            <label style="display:flex;flex-direction:column;gap:3px;"><span>💬 微信公众号</span><select class="web-social-plat" data-plat="wechat_mp" style="padding:5px;font-size:0.78rem;"></select></label>
           </div>
         </details>
       </div>
@@ -299,6 +300,7 @@
       weibo: { api: ['weibo.com', 'weibo.cn', 'api.weibo.cn'], cdn: ['sinaimg.cn', 'weibocdn.com'] },
       bilibili: { api: ['bilibili.com', 'b23.tv'], cdn: ['bilivideo.com', 'bilivideo.cn', 'hdslb.com'] },
       zhihu: { api: ['zhihu.com'], cdn: ['zhimg.com'] },
+      wechat_mp: { api: ['mp.weixin.qq.com'], cdn: ['mmbiz.qpic.cn', 'mmbiz.qlogo.cn', 'res.wx.qq.com'] },
     };
 
     const WEB_EXTRA_SOCIAL_PLATFORMS = [
@@ -507,22 +509,22 @@
     function parseLineRoleTag(line) {
       const m = String(line || '').trim().match(/^(https?:\/\/\S+)(?:\s+#(ai|monthly|dl|backup))?$/i);
       if (!m) return null;
-      const map = { ai: 'ai_vip', monthly: 'monthly_main', dl: 'bulk_download', backup: 'backup_never_expire' };
+      const map = { unlimited: 'unlimited_main', ai: 'ai_vip', monthly: 'monthly_main', dl: 'bulk_download', backup: 'backup_never_expire' };
       return { url: m[1], role: m[2] ? map[m[2].toLowerCase()] : 'monthly_main' };
     }
 
     function roleSceneBonus(role, priority, scene) {
       const pBonus = priority <= 1 ? 15 : priority === 2 ? 8 : priority === 3 ? 2 : -4;
-      if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
-      if (scene === 'media') return role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
-      if (scene === 'download') return role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
-      return role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
+      if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'unlimited_main' ? 14 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
+      if (scene === 'media') return role === 'unlimited_main' ? 55 + pBonus : role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
+      if (scene === 'download') return role === 'unlimited_main' ? 65 + pBonus : role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
+      return role === 'unlimited_main' ? 55 + pBonus : role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
     }
 
     function compileAggregatedYaml(sources, opts) {
       const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
       const excludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
-      const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
+      const roleIcons = { unlimited_main: '♾️', ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
       const used = new Set(), valid = [], perSource = [];
       sources.forEach((src, sIdx) => {
         const label = src.label || `机场${sIdx + 1}`;
@@ -891,7 +893,7 @@
     }
 
     function compileDynamicProviderYaml(entries, opts) {
-      const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
+      const roleIcons = { unlimited_main: '♾️', ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
       const junkExcludePattern = '剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉|过期|耗尽|流量不足';
       const customExParts = String(opts.excludeStr || '')
         .split(/[,，|]/)
@@ -1266,6 +1268,7 @@
           <input type="url" class="col-url" data-k="url" value="${item.url.replace(/"/g, '&quot;')}" placeholder="🔗 粘贴导入链接 (https://...)，支持一次贴多行自动拆分" />
           <select class="col-role" data-k="role" title="该机场的流量分配角色">
             <option value="monthly_main" ${item.role === 'monthly_main' ? 'selected' : ''}>📅 月付主力·优先耗</option>
+            <option value="unlimited_main" ${item.role === 'unlimited_main' ? 'selected' : ''}>♾️ 无限流量·海外单出口</option>
             <option value="ai_vip" ${item.role === 'ai_vip' ? 'selected' : ''}>💎 AI专享·精品省用</option>
             <option value="bulk_download" ${item.role === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗·下载/视频</option>
             <option value="backup_never_expire" ${item.role === 'backup_never_expire' ? 'selected' : ''}>🔋 不限时备用·0消耗</option>
@@ -1478,7 +1481,7 @@
       const origin = document.getElementById('workerOrigin').value.trim().replace(/\/+$/, '');
       if (!/^https?:\/\//i.test(origin)) { alert('请先填写你的 Cloudflare Worker 网址（如 https://xxx.workers.dev）'); return; }
       localStorage.setItem('am_worker_origin', origin);
-      const roleShort = { ai_vip: '#ai', monthly_main: '#monthly', bulk_download: '#dl', backup_never_expire: '#backup' };
+      const roleShort = { unlimited_main: '#unlimited', ai_vip: '#ai', monthly_main: '#monthly', bulk_download: '#dl', backup_never_expire: '#backup' };
       const entries = getValidRowEntries();
       if (!entries.length) { alert('请在上方「导入链接」中粘贴至少一条以 http:// 或 https:// 开头的机场订阅链接！'); return; }
       const lines = entries.map((e) => `${e.url} ${roleShort[e.role] || ''}`.trim());
