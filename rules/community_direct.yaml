@@ -1,4 +1,22 @@
 # AirportManager Community Crowdsourced Ruleset — Direct / Anti-False-Proxy (Auto-updated every 24h)
 # Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
 payload:
+  # Domestic Core Services & Rail
   - DOMAIN-SUFFIX,12306.cn
+  # Windows Update & Steam LAN Cache (prevent background OS updates from burning proxy traffic)
+  - DOMAIN-SUFFIX,download.windowsupdate.com
+  - DOMAIN-SUFFIX,update.microsoft.com
+  - DOMAIN-SUFFIX,delivery.mp.microsoft.com
+  - DOMAIN-SUFFIX,lancache.steamcontent.com
+  # Domestic Dev Mirrors & Productivity (always full-speed local direct)
+  - DOMAIN-SUFFIX,tuna.tsinghua.edu.cn
+  - DOMAIN-SUFFIX,mirrors.ustc.edu.cn
+  - DOMAIN-SUFFIX,mirrors.aliyun.com
+  - DOMAIN-SUFFIX,gitee.com
+  - DOMAIN-SUFFIX,feishu.cn
+  - DOMAIN-SUFFIX,larkoffice.com
+  - DOMAIN-SUFFIX,yuque.com
+  - DOMAIN-SUFFIX,wpscdn.cn
+  - DOMAIN-SUFFIX,csdn.net
+  - DOMAIN-SUFFIX,juejin.cn
+  - DOMAIN-SUFFIX,cnblogs.com

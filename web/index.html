@@ -194,6 +194,20 @@
     </section>
   </main>
 
+  <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
+  <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
+    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v2.9.0 · 新好处一览</h2>
+    <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
+    <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
+      <li><b>🌐 2026 全网规则大扩容</b>：补齐 Sora / Windsurf / Augment / Manus / Midjourney / Spotify / Prime Video / Max / 战网 / HuggingFace XetHub，规则每日自动热更新；</li>
+      <li><b>🛡️ 黄金防泄露与省流直连</b>：补全 Tailscale、微信长连接、Windows 系统更新与国内高校镜像直连，聊天不延迟、系统更新不偷烧流量；</li>
+      <li><b>♾️ 新增无限流量主力 + 3 档下载 + 默认网站兜底</b>：手机导出一次不断流自更新，同步支持微信公众号 IP 属地自定义。</li>
+    </ul>
+    <div class="btns" style="justify-content:flex-end;">
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用</button>
+    </div>
+  </dialog>
+
   <!-- 弹窗 1：导出前确认分流与过滤选项 -->
   <dialog id="exportConfirmDialog" aria-labelledby="confirmDlgTitle">
     <h2 id="confirmDlgTitle" class="dlg-title">⚙️ 导出前确认分流与过滤选项</h2>
@@ -901,7 +915,7 @@
 
       return {
         nodeCount: valid.length,
-        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.ts.net"\n    - "time.*.com"\n    - "ntp.*.com"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
+        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
 
@@ -1263,7 +1277,7 @@
         `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
-      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.ts.net"\n    - "time.*.com"\n    - "ntp.*.com"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
     // ==================== 一行一行机场导入列表管理 ====================
@@ -1388,6 +1402,21 @@
     });
     document.getElementById('btnCloseGuide').addEventListener('click', () => guideDialog.close());
     document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
+
+    (function maybeShowWebWhatsNew() {
+      const ID = 'web-v2.9.0-2026-rules';
+      const dlg = document.getElementById('webWhatsNewDialog');
+      if (!dlg) return;
+      document.getElementById('btnWebWhatsNewOk')?.addEventListener('click', () => {
+        try { localStorage.setItem('am_web_seen_whats_new', ID); } catch {}
+        dlg.close();
+      });
+      try {
+        if (localStorage.getItem('am_web_seen_whats_new') !== ID) {
+          setTimeout(() => { try { dlg.showModal(); } catch {} }, 400);
+        }
+      } catch {}
+    })();
 
     let uploadedSources = [];
     document.getElementById('fileInput').addEventListener('change', async (e) => {

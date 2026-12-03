@@ -974,6 +974,36 @@
     <!-- 到期 / 流量 / 订阅失效预警横幅 -->
     <div id="alert-container" class="alert-stack" aria-live="polite"></div>
 
+    <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
+    <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v2.9.0 · 你现在享受到的新好处</div>
+        <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
+      </div>
+      <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
+      <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+          <strong style="color:#c4b5fd;">🎨 全新暗黑 4 栏界面 + 右侧悬浮快捷抽屉</strong><br/>
+          <span style="color:#d1d5db;">告别超长翻页，主页新增节点在线与 AI/流媒体服务概览；右侧随时一键滑出保底预警、广告净网、社交 IP 与 AI 体检。</span>
+        </div>
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+          <strong style="color:#38bdf8;">⚡ 通用主力 / 单节点指定 + 🏷️ 机场双重角色多选</strong><br/>
+          <span style="color:#d1d5db;">支持把千兆无限流量机场或具体某条单节点设为通用主力/流媒体专线（断线自动切备用）；同一家机场可同时标 ♾️无限 + 💎AI 双重角色。</span>
+        </div>
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+          <strong style="color:#fca5a5;">🩸 流量斩杀线自动保底锁死 + 🩺 AI 防降智节点体检</strong><br/>
+          <span style="color:#d1d5db;">剩 ≤2GB/5% 自动降权锁死留口救命流量（绝不断网），底部新闻联播式自动滚动播报；支持 0 断流实测 AI 三家解锁与家宽洁净度排行榜。</span>
+        </div>
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+          <strong style="color:#34d399;">🌐 2026 全网规则大扩容 + Windows 更新/高校镜像防烧流直连</strong><br/>
+          <span style="color:#d1d5db;">全面补齐 Sora / Windsurf / Augment / Manus / Midjourney / Spotify / Prime Video / Max / 战网 / HuggingFace XetHub 等全网最新规则，同时放行 Windows 更新与国内镜像直连不烧机场流量。</span>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用</button>
+      </div>
+    </dialog>
+
     <!-- 🩸 新闻联播式底部全宽滚动播报栏（固定贴底，点击直接展开解锁抽屉） -->
     <div id="kill-ticker-bar" class="kill-ticker" title="点击打开右侧保底预警抽屉">
       <span class="kill-ticker-badge">❗ 紧急插播 · 斩杀线警报</span>
@@ -3504,6 +3534,24 @@
     $('btn-close-drawer')?.addEventListener('click', closeSideDrawer);
     $('am-drawer-backdrop')?.addEventListener('click', closeSideDrawer);
     $('kill-ticker-bar')?.addEventListener('click', () => openSideDrawer('alerts'));
+
+    // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
+    (function maybeShowWhatsNew() {
+      const WHATS_NEW_ID = 'v2.9.0-2026-rules';
+      const dlg = $('whats-new-dialog');
+      if (!dlg) return;
+      const markSeen = () => {
+        try { localStorage.setItem('am_seen_whats_new', WHATS_NEW_ID); } catch {}
+        if (dlg.open) dlg.close();
+      };
+      $('btn-whats-new-ok')?.addEventListener('click', markSeen);
+      $('btn-whats-new-x')?.addEventListener('click', markSeen);
+      try {
+        if (localStorage.getItem('am_seen_whats_new') !== WHATS_NEW_ID) {
+          setTimeout(() => { try { dlg.showModal(); } catch {} }, 450);
+        }
+      } catch {}
+    })();
 
     // 下载栏智能联动显隐（杜绝迷糊，只显示当前档位生效的选项）
     function syncDownloadModeUi() {

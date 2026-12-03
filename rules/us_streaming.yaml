@@ -1,5 +1,5 @@
-# AirportManager Official US-Only TV & Streaming Ruleset
-# Strictly routed to US nodes (Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / Discovery+ / Crunchyroll / Google Voice / TikTok)
+# AirportManager Official US-Only TV & Streaming Ruleset (2026 Full Coverage)
+# Strictly routed to US nodes (Samsung TV Plus / Roku / Sling / Xumo / Pluto / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / Discovery+ / Crunchyroll / Google Voice / TikTok)
 payload:
   # Samsung TV Plus (US FAST TV)
   - DOMAIN-SUFFIX,samsungcloud.tv
@@ -21,10 +21,12 @@ payload:
   # Xumo / Xumo Play
   - DOMAIN-SUFFIX,xumo.com
   - DOMAIN-SUFFIX,xumotv.com
-  # Pluto TV & Tubi
+  # Pluto TV / Tubi / Plex / Freevee
   - DOMAIN-SUFFIX,pluto.tv
   - DOMAIN-SUFFIX,tubitv.com
   - DOMAIN-SUFFIX,tubi.io
+  - DOMAIN-SUFFIX,plex.tv
+  - DOMAIN-SUFFIX,freevee.com
   # US Live TV & Major US Streaming
   - DOMAIN-SUFFIX,tv.youtube.com
   - DOMAIN-SUFFIX,fubo.tv
@@ -40,22 +42,26 @@ payload:
   - DOMAIN-SUFFIX,hbo.com
   - DOMAIN-SUFFIX,hbomax.com
   - DOMAIN-SUFFIX,max.com
+  - DOMAIN-SUFFIX,discomax.com
+  - DOMAIN-SUFFIX,warnermediacdn.com
   - DOMAIN-SUFFIX,espn.com
-  - DOMAIN-SUFFIX,espn.net
   - DOMAIN-SUFFIX,espncdn.com
   - DOMAIN-SUFFIX,discoveryplus.com
-  - DOMAIN-SUFFIX,cwtv.com
-  - DOMAIN-SUFFIX,pbs.org
-  - DOMAIN-SUFFIX,nbc.com
-  - DOMAIN-SUFFIX,nbcuni.com
-  - DOMAIN-SUFFIX,fox.com
   - DOMAIN-SUFFIX,crunchyroll.com
   - DOMAIN-SUFFIX,vrv.co
   - DOMAIN-SUFFIX,pandora.com
-  - DOMAIN-SUFFIX,siriusxm.com
+  - DOMAIN-SUFFIX,starz.com
+  - DOMAIN-SUFFIX,showtime.com
+  - DOMAIN-SUFFIX,amcplus.com
+  - DOMAIN-SUFFIX,fox.com
+  - DOMAIN-SUFFIX,nbc.com
+  - DOMAIN-SUFFIX,abc.com
+  - DOMAIN-SUFFIX,pbs.org
+  # US Voice & TikTok (avoid HK black-screen)
   - DOMAIN-SUFFIX,voice.google.com
-  # TikTok (blocked in HK, routed via US to prevent black screen & protect AI VIP quota)
   - DOMAIN-SUFFIX,tiktok.com
   - DOMAIN-SUFFIX,tiktokcdn.com
   - DOMAIN-SUFFIX,tiktokv.com
   - DOMAIN-SUFFIX,musical.ly
+  - DOMAIN-SUFFIX,byteoversea.com
+  - DOMAIN-SUFFIX,ibytedtos.com

@@ -1,15 +1,43 @@
-# AirportManager Official High-Bandwidth Video Streaming Ruleset (Asia-Optimized: YouTube / Netflix / Disney+ / Twitch)
+# AirportManager Official High-Bandwidth Video & Music Streaming Ruleset (2026 Full Coverage)
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
+  # YouTube
   - DOMAIN-SUFFIX,googlevideo.com
   - DOMAIN-SUFFIX,youtube.com
   - DOMAIN-SUFFIX,youtu.be
   - DOMAIN-SUFFIX,ytimg.com
+  - DOMAIN-SUFFIX,yt3.ggpht.com
+  # Netflix
   - DOMAIN-SUFFIX,netflix.com
   - DOMAIN-SUFFIX,nflxvideo.net
   - DOMAIN-SUFFIX,nflximg.net
+  - DOMAIN-SUFFIX,nflxext.com
+  - DOMAIN-SUFFIX,nflxso.net
+  # Disney+
   - DOMAIN-SUFFIX,disneyplus.com
+  - DOMAIN-SUFFIX,disney-plus.net
   - DOMAIN-SUFFIX,dssott.com
+  - DOMAIN-SUFFIX,bamgrid.com
+  # Amazon Prime Video
+  - DOMAIN-SUFFIX,primevideo.com
+  - DOMAIN-SUFFIX,aiv-cdn.net
+  - DOMAIN-SUFFIX,aiv-delivery.net
+  # Twitch / Vimeo / Dailymotion
   - DOMAIN-SUFFIX,twitch.tv
   - DOMAIN-SUFFIX,ttvnw.net
+  - DOMAIN-SUFFIX,jtvnw.net
   - DOMAIN-SUFFIX,vimeo.com
+  - DOMAIN-SUFFIX,dailymotion.com
+  # Music Streaming (Spotify / SoundCloud)
+  - DOMAIN-SUFFIX,spotify.com
+  - DOMAIN-SUFFIX,scdn.co
+  - DOMAIN-SUFFIX,spotifycdn.com
+  - DOMAIN-SUFFIX,soundcloud.com
+  # Asia / TW / HK / SEA Streaming
+  - DOMAIN-SUFFIX,bahamut.com.tw
+  - DOMAIN-SUFFIX,gamer.com.tw
+  - DOMAIN-SUFFIX,bilibili.tv
+  - DOMAIN-SUFFIX,iq.com
+  - DOMAIN-SUFFIX,wetv.vip
+  - DOMAIN-SUFFIX,viu.com
+  - DOMAIN-SUFFIX,viu.tv
