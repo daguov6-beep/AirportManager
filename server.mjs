@@ -2590,6 +2590,43 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         ? '均衡防抖(180s/150ms)'
         : '纯粘性防断流(fallback·仅超时断线才换)';
 
+  // 社交 IP 开启时的精细 fake-ip-filter：放行非社交国内大厂 + 省流模式下的视频/图片 CDN 拿真实就近 IP，
+  // 同时严格避开 mp.weixin.qq.com / tieba.baidu.com / music.163.com 及用户自定义社交域，确保 100% 不破坏属地修改！
+  const socialCustomDomSet = new Set(socialCustomRules.map((x) => String(x?.domain || '').trim().toLowerCase()).filter(Boolean));
+  const nonSocialDomesticFakeIpFilters = [
+    'www.baidu.com', '+.pan.baidu.com', '+.baidupcs.com', '+.bdstatic.com', '+.bcebos.com',
+    '+.qpic.cn', '+.gtimg.cn', '+.tenpay.com', '+.myqcloud.com', '+.wx.qq.com',
+    '+.taobao.com', '+.tmall.com', '+.alicdn.com', '+.aliyuncs.com', '+.alipay.com', '+.alipayobjects.com',
+    '+.amap.com', '+.autonavi.com', '+.dingtalk.com', '+.ele.me',
+    '+.jd.com', '+.360buyimg.com', '+.pinduoduo.com', '+.yangkeduo.com', '+.pddpic.com',
+    '+.meituan.com', '+.meituan.net', '+.dianping.com',
+    '+.quark.cn', '+.aliyundrive.com', '+.alipan.com', '+.115.com', '+.xunlei.com',
+    '+.iqiyi.com', '+.youku.com', '+.mgtv.com', '+.kugou.com', '+.ximalaya.com',
+    '+.126.net', '+.127.net', '+.ctrip.com', '+.cmbchina.com', '+.unionpay.com',
+    '+.xiaomi.com', '+.mi.com', '+.miui.com', '+.huawei.com', '+.oppo.com', '+.vivo.com', '+.wps.com',
+  ];
+  const socialVideoCdnFakeIpFilters = [
+    '+.bilivideo.com', '+.bilivideo.cn', '+.hdslb.com',
+    '+.douyinvod.com', '+.douyinpic.com', '+.douyincdn.com', '+.byteimg.com', '+.zjcdn.com', '+.pstatp.com',
+    '+.xhscdn.com', '+.xhscdn.net', '+.cdn.max-c.com', '+.imgheybox.max-c.com',
+    '+.sinaimg.cn', '+.weibocdn.com', '+.zhimg.com',
+    '+.mmbiz.qpic.cn', '+.mmbiz.qlogo.cn', '+.res.wx.qq.com',
+    '+.tiebapic.baidu.com', '+.kwimgs.com', '+.yximgs.com', '+.doubanio.com', '+.hoopchina.com.cn',
+  ];
+  const isCustomSocialConflict = (pat) => {
+    const clean = pat.replace(/^\+\./, '').toLowerCase();
+    for (const d of socialCustomDomSet) {
+      if (d === clean || d.endsWith('.' + clean)) return true;
+    }
+    return false;
+  };
+  const socialAwareFakeIpFilterLines = socialIpRuleLines.length === 0
+    ? [`    - "rule-set:cn_direct"`]
+    : [
+        ...nonSocialDomesticFakeIpFilters.filter((p) => !isCustomSocialConflict(p)).map((p) => `    - "${p}"`),
+        ...(socialSaveTraffic ? socialVideoCdnFakeIpFilters.filter((p) => !isCustomSocialConflict(p)).map((p) => `    - "${p}"`) : []),
+      ];
+
   const yamlLines = [
     `# AirportManager (https://github.com/daguov6-beep/AirportManager) | GNU AGPL-3.0`,
     `# 稳态档位: ${profileTitle} | 换节点策略: ${modeTitle} | AI锁区隔离: ${useAiIsolation ? '开启 (港澳自动隔离仅作日常加速)' : '关闭'}`,
@@ -2617,7 +2654,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  fake-ip-range: 198.18.0.1/16`,
     `  fake-ip-filter:`,
     `    - "rule-set:cn_private,cn_apple,cn_icloud"`,
-    ...(socialIpRuleLines.length === 0 ? [`    - "rule-set:cn_direct"`] : []),
+    ...socialAwareFakeIpFilterLines,
     `    - "*.lan"`,
     `    - "*.local"`,
     `    - "*.home.arpa"`,
