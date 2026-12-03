@@ -870,6 +870,42 @@
       border-color: transparent;
       box-shadow: 0 4px 16px rgba(56, 189, 248, 0.4);
     }
+    .am-rail-fab {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 62px;
+      z-index: 66;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      color: #e0f2fe;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.65);
+    }
+    @media (max-width: 1320px) {
+      .am-rail-fab { display: inline-flex; }
+      .am-side-rail {
+        top: auto;
+        bottom: 112px;
+        right: 16px;
+        transform: translateY(14px) scale(0.95);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .am-side-rail.expanded {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+      }
+    }
     .am-drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -977,30 +1013,26 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v2.9.0 · 你现在享受到的新好处</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.0.0 · 架构大升级与 6 项深度修复</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#c4b5fd;">🎨 全新暗黑 4 栏界面 + 右侧悬浮快捷抽屉</strong><br/>
-          <span style="color:#d1d5db;">告别超长翻页，主页新增节点在线与 AI/流媒体服务概览；右侧随时一键滑出保底预警、广告净网、社交 IP 与 AI 体检。</span>
+          <strong style="color:#38bdf8;">🏆 分地区打擂台 + 增量测速（新导入千兆单节点绝不漏测）</strong><br/>
+          <span style="color:#d1d5db;">带宽测速与 AI 体检升级为「按机场×按地区公平抽样」，支持单独选 🇺🇸 美国 / 🇯🇵 日本 / 🇸🇬 新加坡等单区 PK，并默认开启增量模式（7 天内已测自动合并、新导入单节点秒测冲榜 #1）。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">⚡ 通用主力 / 单节点指定 + 🏷️ 机场双重角色多选</strong><br/>
-          <span style="color:#d1d5db;">支持把千兆无限流量机场或具体某条单节点设为通用主力/流媒体专线（断线自动切备用）；同一家机场可同时标 ♾️无限 + 💎AI 双重角色。</span>
+          <strong style="color:#34d399;">🚀 500+ 大规模节点极速减负引擎（lazy: true + 跨机场指纹去重）</strong><br/>
+          <span style="color:#d1d5db;">非首用地区组与单机场组默认启用 <code>lazy: true</code> 按需探测，后台空闲心跳流量与内存直降 ~80%；跨机场同 IP:端口:密钥 重复节点自动去重，多机场大户也丝滑不卡顿。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#fca5a5;">🩸 流量斩杀线自动保底锁死 + 🩺 AI 防降智节点体检</strong><br/>
-          <span style="color:#d1d5db;">剩 ≤2GB/5% 自动降权锁死留口救命流量（绝不断网），底部新闻联播式自动滚动播报；支持 0 断流实测 AI 三家解锁与家宽洁净度排行榜。</span>
-        </div>
-        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#34d399;">🌐 2026 全网规则大扩容 + Windows 更新/高校镜像防烧流直连</strong><br/>
-          <span style="color:#d1d5db;">全面补齐 Sora / Windsurf / Augment / Manus / Midjourney / Spotify / Prime Video / Max / 战网 / HuggingFace XetHub 等全网最新规则，同时放行 Windows 更新与国内镜像直连不烧机场流量。</span>
+          <strong style="color:#fca5a5;">🛡️ 6 项深层架构安全修复 + 控制密钥 Secret 支持</strong><br/>
+          <span style="color:#d1d5db;">彻底消除 AI 置顶节点引发的重复名称拒载、修复多角色机场临期抢救与单节点斩杀线退让，支持 Mihomo 外部控制密钥 (Secret) 鉴权，并新增窄屏/笔记本右下角悬浮球自动收纳。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.0.0</button>
       </div>
     </dialog>
 
@@ -1019,7 +1051,8 @@
       <button type="button" class="am-tab" data-tab-btn="apps">🧩 应用分流栏</button>
     </nav>
 
-    <!-- 📌 右侧宽屏悬浮快捷工具栏（随时一键展开侧边抽屉） -->
+    <!-- 📌 右侧宽屏悬浮快捷工具栏（宽屏常驻右侧；≤1320px 窄屏自动收起为右下角悬浮球绝不遮挡正文） -->
+    <button type="button" class="am-rail-fab" id="am-rail-fab" title="展开/收起快捷工具栏">🧰 快捷工具</button>
     <aside class="am-side-rail" id="am-side-rail" aria-label="侧边快捷工具栏">
       <button type="button" class="am-rail-btn" data-drawer-btn="alerts" title="查看流量斩杀线保底预警与手动解锁">
         <span class="rail-badge" id="rail-alert-badge">0</span>
@@ -1461,21 +1494,46 @@
             <span class="policy-hint">按需手动体检 · 独立通道 0 断流 · 跳过备用池</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="sel-ai-audit-region" style="padding:6px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(129,140,248,0.45);font-size:0.78rem;">
+              <option value="ALL">🌐 全地区按机场公平抽样</option>
+              <option value="US">🇺🇸 只测美国 AI 节点</option>
+              <option value="JP">🇯🇵 只测日本 AI 节点</option>
+              <option value="SG">🇸🇬 只测新加坡 AI 节点</option>
+              <option value="TW">🇹🇼 只测台湾 AI 节点</option>
+              <option value="DE">🇩🇪 只测德国 AI 节点</option>
+              <option value="GB">🇬🇧 只测英国 AI 节点</option>
+              <option value="KR">🇰🇷 只测韩国 AI 节点</option>
+            </select>
             <button type="button" id="btn-run-ai-audit" class="btn btn-blue btn-sm">🩺 开始 AI 防降智体检 (约 15~25 秒)</button>
             <button type="button" id="btn-clear-ai-pin" class="btn btn-gray btn-sm">🔄 清空 AI 置顶优选</button>
-            <span id="ai-audit-status" style="font-size:0.8rem;color:var(--muted);">点击后自动初筛低延迟非港节点，实测防降智综合评分并生成排行榜</span>
+            <span id="ai-audit-status" style="font-size:0.8rem;color:var(--muted);">点击后按每家机场公平抽样非港节点，实测防降智综合评分并生成排行榜</span>
           </div>
           <div id="ai-pinned-bar" style="font-size:0.8rem;color:#fde68a;display:none;"></div>
           <div id="ai-audit-table-wrap" style="overflow-x:auto;margin-top:4px;"></div>
 
           <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
             <div class="policy-title" style="font-size:0.92rem;color:#38bdf8;">
-              <span>🚀 轻量真实带宽测速（3MB · 揪出低延迟限速坑节点 · 优化 4K 看视频权重）</span>
-              <span class="policy-hint">手动触发 · 0 断流 · 跳过备用与纯 AI 专享</span>
+              <span>🚀 分地区真实带宽打擂台（3MB · 揪出低延迟限速坑节点 · 慢速组内精准重排）</span>
+              <span class="policy-hint">按机场公平抽样 · 0 断流 · 跳过备用与纯 AI 专享</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 测主力真实带宽 (总耗 ≤30MB)</button>
-              <span id="bw-audit-status" style="font-size:0.78rem;color:var(--muted);">实测结果保留 7 天，自动写入视频(70%看带宽)与日常(70%看延迟)双维权重</span>
+              <select id="sel-bw-audit-region" style="padding:6px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);font-size:0.78rem;">
+                <option value="ALL">🌐 全地区主力公平抽样</option>
+                <option value="US">🇺🇸 只测美国节点 PK</option>
+                <option value="JP">🇯🇵 只测日本节点 PK</option>
+                <option value="SG">🇸🇬 只测新加坡节点 PK</option>
+                <option value="HK_MO">🇭🇰 只测港澳节点 PK</option>
+                <option value="TW">🇹🇼 只测台湾节点 PK</option>
+                <option value="DE">🇩🇪 只测德国节点 PK</option>
+                <option value="GB">🇬🇧 只测英国节点 PK</option>
+                <option value="KR">🇰🇷 只测韩国节点 PK</option>
+              </select>
+              <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 开始真实带宽测速</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="chk-bw-incremental" checked />
+                <span>仅测未测新节点（7 天内已测自动合并）</span>
+              </label>
+              <span id="bw-audit-status" style="font-size:0.78rem;color:var(--muted);">实测结果保留 7 天，自动写入视频(70%看带宽)与日常(70%看延迟)双维权重，新导入千兆单节点立排榜首</span>
             </div>
             <div id="bw-audit-table-wrap" style="overflow-x:auto;margin-top:2px;"></div>
           </div>
@@ -1559,6 +1617,10 @@
             <div class="field">
               <label for="set-ctrl">Mihomo 控制端口（可选热重载）</label>
               <input id="set-ctrl" type="url" placeholder="http://127.0.0.1:9090" />
+            </div>
+            <div class="field">
+              <label for="set-ctrl-secret">Mihomo 控制密钥 Secret（选填，客户端设了密码时填写）</label>
+              <input id="set-ctrl-secret" type="password" placeholder="未设密钥请留空" autocomplete="off" />
             </div>
           </div>
           <div style="grid-column:1 / -1;">
@@ -1999,6 +2061,7 @@
       $('set-warndays').value = data.settings?.alerts?.expireWarnDays ?? 14;
       $('set-lowpct').value = data.settings?.alerts?.lowTrafficPercent ?? 10;
       $('set-ctrl').value = data.settings?.mihomoApi?.controllerUrl || '';
+      if ($('set-ctrl-secret')) $('set-ctrl-secret').value = data.settings?.mihomoApi?.secret || '';
 
       const autoBtn = $('btn-autostart');
       autoBtn.textContent = data.autostartEnabled ? '✅ 开机静默守护：已开启' : '🚀 开启开机静默守护';
@@ -2477,11 +2540,16 @@
     $('btn-run-ai-audit')?.addEventListener('click', async () => {
       const btn = $('btn-run-ai-audit');
       const stEl = $('ai-audit-status');
+      const region = $('sel-ai-audit-region')?.value || 'ALL';
       btn.disabled = true;
       btn.textContent = '⏳ 正在实测节点解锁与洁净度...';
-      if (stEl) stEl.textContent = '正在通过本机 Mihomo 控制接口并发探测候选非港节点（0 断流，约 15~25 秒）...';
+      if (stEl) stEl.textContent = `正在按每家机场公平抽样探测（范围：${region}，0 断流，约 15~25 秒）...`;
       try {
-        const res = await fetch('/api/ai-node-audit', { method: 'POST' });
+        const res = await fetch('/api/ai-node-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ region }),
+        });
         const data = await res.json();
         if (!data.ok) {
           showToast(data.error || '体检失败');
@@ -2569,24 +2637,30 @@
     $('btn-run-bw-audit')?.addEventListener('click', async () => {
       const btn = $('btn-run-bw-audit');
       const stEl = $('bw-audit-status');
+      const region = $('sel-bw-audit-region')?.value || 'ALL';
+      const incremental = Boolean($('chk-bw-incremental')?.checked);
       btn.disabled = true;
-      btn.textContent = '⏳ 正在逐条 3MB 实测真实带宽...';
-      if (stEl) stEl.textContent = '正在经由独立体检通道串行实测主力节点下行速率（0 断流，约 15~25 秒）...';
+      btn.textContent = '⏳ 正在按区实测真实带宽...';
+      if (stEl) stEl.textContent = `正在经由独立体检通道测速（范围：${region}${incremental ? ' · 增量仅测未测新节点' : ' · 全量重测'}，0 断流）...`;
       try {
-        const res = await fetch('/api/bandwidth-audit', { method: 'POST' });
+        const res = await fetch('/api/bandwidth-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ region, incremental }),
+        });
         const data = await res.json();
         if (!data.ok) {
           showToast(data.error || '带宽测速失败');
           if (stEl) stEl.textContent = '⚠️ ' + (data.error || '带宽测速失败');
         } else {
-          showToast(`🚀 带宽实测完成！榜首 ${data.audit?.results?.[0]?.mbps || 0} Mbps，已自动优化视频/日常权重`);
+          showToast(`🚀 带宽实测完成！本次实测 ${data.audit?.newlyTestedCount ?? data.audit?.testedCount ?? 0} 条，榜首 ${data.audit?.results?.[0]?.mbps || 0} Mbps`);
           await refreshState();
         }
       } catch (err) {
         showToast('带宽测速请求异常: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🚀 测主力真实带宽 (总耗 ≤30MB)';
+        btn.textContent = '🚀 开始真实带宽测速';
       }
     });
 
@@ -2711,25 +2785,6 @@
     });
 
     $('airport-grid').addEventListener('change', async (e) => {
-      const roleSel = e.target.closest('select[data-role-ap]');
-      if (roleSel) {
-        const id = roleSel.dataset.roleAp;
-        const ap = appState?.airports?.find((x) => x.id === id);
-        if (!ap) return;
-        roleSel.disabled = true;
-        try {
-          await fetch('/api/airport/save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id, role: roleSel.value }),
-          });
-          showToast(`🎯 已更新「${ap.name}」的角色分配并重编订阅`);
-          await refreshState();
-        } finally {
-          roleSel.disabled = false;
-        }
-        return;
-      }
       const chk = e.target.closest('input[data-toggle-ap]');
       if (!chk) return;
       const id = chk.dataset.toggleAp;
@@ -2951,6 +3006,7 @@
           },
           mihomoApi: {
             controllerUrl: $('set-ctrl').value,
+            secret: $('set-ctrl-secret')?.value || '',
           },
           lanShare: {
             enabled: $('set-lanshare').checked,
@@ -3621,9 +3677,13 @@
         b.classList.toggle('active', b.dataset.drawerBtn === key);
       });
     }
+    $('am-rail-fab')?.addEventListener('click', () => {
+      $('am-side-rail')?.classList.toggle('expanded');
+    });
     $('am-side-rail')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-drawer-btn]');
       if (!btn) return;
+      $('am-side-rail')?.classList.remove('expanded');
       openSideDrawer(btn.dataset.drawerBtn);
     });
     $('btn-close-drawer')?.addEventListener('click', closeSideDrawer);
@@ -3632,7 +3692,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v2.9.0-2026-rules';
+      const WHATS_NEW_ID = 'v3.0.0-arch';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {

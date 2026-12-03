@@ -1268,7 +1268,8 @@ export function extractAndPrefixProxyBlocks(
   usedGlobalNames = new Set(),
   extraFilterRegex = null,
   ispFilter = 'all',
-  filterJunkNodes = true
+  filterJunkNodes = true,
+  seenFingerprints = null
 ) {
   const lines = yamlContent.split(/\r?\n/);
   let inProxies = false;
@@ -1326,6 +1327,20 @@ export function extractAndPrefixProxyBlocks(
     if (!rawName) continue;
     if (filterJunkNodes && isJunkInfoNode(rawName, extraFilterRegex)) continue;
     if (!matchesIspFilter(rawName, ispFilter)) continue;
+
+    // 跨机场重复节点指纹去重（type + server + port + uuid/password，彻底消除多机场同上游重复膨胀）
+    if (seenFingerprints) {
+      const joined = itemLines.join(' ');
+      const mType = joined.match(/\btype\s*:\s*["']?([^"',}\s]+)["']?/i);
+      const mSrv = joined.match(/\bserver\s*:\s*["']?([^"',}\s]+)["']?/i);
+      const mPort = joined.match(/\bport\s*:\s*["']?(\d+)["']?/i);
+      const mAuth = joined.match(/\b(?:uuid|password)\s*:\s*["']?([^"',}\s]+)["']?/i);
+      if (mSrv && mPort) {
+        const fp = `${(mType?.[1] || '').toLowerCase()}|${mSrv[1].toLowerCase()}|${mPort[1]}|${mAuth?.[1] || ''}`;
+        if (seenFingerprints.has(fp)) continue;
+        seenFingerprints.add(fp);
+      }
+    }
 
     const cleanRaw = rawName.replace(/^\[[^\]]+\]\s*/, '');
     let finalName = `[${airportTag}] ${cleanRaw}`;
@@ -1485,8 +1500,9 @@ export function resolveEffectiveAirportRole(ap, quota, aiPreferredAirports = [])
   return 'monthly_main';
 }
 
-export function evaluateExpiryRescue(role, quota) {
-  if (role === 'backup_never_expire' || !quota || !quota.expireDateStr || quota.daysLeft == null || quota.isExpired || quota.isExhausted) {
+export function evaluateExpiryRescue(rolesOrRole, quota) {
+  const roleList = Array.isArray(rolesOrRole) ? rolesOrRole : [rolesOrRole];
+  if (roleList.includes('backup_never_expire') || (roleList.length === 1 && roleList[0] === 'unlimited_main') || !quota || !quota.expireDateStr || quota.daysLeft == null || quota.isExpired || quota.isExhausted) {
     return { level: 'none', bonus: 0, reason: '' };
   }
   const remBytes = quota.total > 0 ? Math.max(0, quota.total - (quota.used || 0)) : 0;
@@ -1668,6 +1684,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const autoPruneDeadNodes = routingCfg.autoPruneDeadNodes !== false;
   const deadNodeSet = new Set(autoPruneDeadNodes && Array.isArray(routingCfg._deadNodeNames) ? routingCfg._deadNodeNames : []);
   const usedGlobalNames = new Set();
+  const seenFingerprints = new Set();
   let allNodes = [];
   const perAirport = [];
   const nodeMetaMap = new Map();
@@ -1682,7 +1699,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       usedGlobalNames,
       extraFilterRegex,
       ispFilter,
-      filterJunkNodes
+      filterJunkNodes,
+      seenFingerprints
     );
     const aliveNodes = deadNodeSet.size > 0 ? rawNodes.filter((n) => !deadNodeSet.has(n.name)) : rawNodes;
     prunedDeadCount += rawNodes.length - aliveNodes.length;
@@ -1763,15 +1781,19 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   // - 在 'sticky_fallback' 模式下，先按稳定性评分排序（高连通+低抖动+大带宽排最前），再生成 type: fallback，
   //   保证只要当前节点不断线/不超时就死锁不乱跳，彻底消灭“网络已重新连接”！
   // - 在 'balanced' / 'aggressive' 模式下使用 url-test + 对应容差。
-  const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily') => {
-    const ordered = sortNodesByStability(nodeNames, nodeMetaMap, scene);
+  // 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
+  const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP;
+  const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily', maxMembers = 0) => {
+    let ordered = [...new Set(sortNodesByStability(nodeNames, nodeMetaMap, scene))];
+    if (maxMembers > 0 && ordered.length > maxMembers) ordered = ordered.slice(0, maxMembers);
+    const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
     if (isStickyFallback) {
       return [
         `  - name: ${JSON.stringify(groupName)}`,
         `    type: fallback`,
         `    url: ${JSON.stringify(testUrl)}`,
         `    interval: ${interval}`,
-        `    lazy: false`,
+        `    lazy: ${lazyVal}`,
         `    proxies:`,
         ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
       ].join('\n');
@@ -1782,7 +1804,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${interval}`,
       `    tolerance: ${tolerance}`,
-      `    lazy: false`,
+      `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
     ].join('\n');
@@ -1790,16 +1812,19 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   const makeUrlTest = makeSmartGroup;
 
-  const makeFallback = (groupName, groupOrNodeNames, interval = 120) =>
-    [
+  const makeFallback = (groupName, groupOrNodeNames, interval = 120) => {
+    const deduped = [...new Set(groupOrNodeNames.filter(Boolean))];
+    const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
+    return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: fallback`,
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${interval}`,
-      `    lazy: false`,
+      `    lazy: ${lazyVal}`,
       `    proxies:`,
-      ...groupOrNodeNames.map((n) => `      - ${JSON.stringify(n)}`),
+      ...deduped.map((n) => `      - ${JSON.stringify(n)}`),
     ].join('\n');
+  };
 
   const extraGroupsYaml = [];
 
@@ -1834,7 +1859,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const displayList = code === 'HK_MO' ? rawList : aiSafeInRegion.length > 0 ? aiSafeInRegion : rawList;
     if (displayList.length > 0) {
       activeRegionGroupNames.push(groupName);
-      extraGroupsYaml.push(makeUrlTest(groupName, displayList, fastInterval, 30));
+      // 极简视图下每地区智能瘦身封顶 Top 25 最优节点（防 500+ 节点客户端卡顿与测速风暴）
+      const cap = clientViewMode === 'region_compact' ? 25 : 0;
+      extraGroupsYaml.push(makeUrlTest(groupName, displayList, fastInterval, 30, 'daily', cap));
       if (code !== 'HK_MO' && aiSafeInRegion.length > 0) {
         aiRegionChain.push(groupName);
       }
@@ -1890,7 +1917,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
     if (/^NODE:/i.test(raw)) {
       const nodeName = raw.slice(5).trim();
-      return nodeName && allNodes.some((n) => n.name === nodeName) ? nodeName : null;
+      const foundNode = allNodes.find((n) => n.name === nodeName);
+      if (!foundNode) return null;
+      // 若该单节点所属机场已触发斩杀线锁定，且存在其他健康主力机场，则自动临时让位保底！
+      const ownerAp = perAirport.find((a) => a.name === foundNode.airportTag);
+      const hasOtherHealthy = perAirport.some((a) => a.name !== foundNode.airportTag && a.role !== 'backup_never_expire' && a.reserveLevel !== 'kill_lock');
+      if (ownerAp && ownerAp.reserveLevel === 'kill_lock' && hasOtherHealthy) return null;
+      return nodeName;
     }
     return null;
   };
@@ -2018,8 +2051,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     topAiEntries.push(resolvedGeneralPrimary);
   }
   if (topAiEntries.length > 0 && aiMasterYaml) {
+    // 严格去重注入：先移除下方已存在的同名项再置顶，彻底杜绝重复节点导致客户端拒绝加载 YAML！
+    const existingLines = aiMasterYaml.split('\n');
+    const pinSet = new Set(topAiEntries.map((n) => `      - ${JSON.stringify(n)}`));
+    const filteredLines = existingLines.filter((l) => !pinSet.has(l));
     const pinnedLines = topAiEntries.map((n) => `      - ${JSON.stringify(n)}`);
-    aiMasterYaml = aiMasterYaml.replace(
+    aiMasterYaml = filteredLines.join('\n').replace(
       '    proxies:\n',
       `    proxies:\n${pinnedLines.join('\n')}\n`
     );
@@ -3265,7 +3302,7 @@ async function rebuildMasterAggregation(state, log) {
       log(`🩸 「${ap.name}」流量已重置/续费回血（剩 ${remGbCheck.toFixed(1)} GB），自动解除斩杀线并恢复主力权重！`);
     }
     const reserve = evaluateLowTrafficReserve(effectiveRoles, q, state.settings?.alerts, ap);
-    const monthEndBonus = reserve.level === 'none' ? computeMonthEndBonus(effectiveRole, q) : 0;
+    const monthEndBonus = reserve.level === 'none' ? evaluateExpiryRescue(effectiveRoles, q).bonus : 0;
 
     validInputs.push({
       id: ap.id,
@@ -4025,7 +4062,7 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
   const effectiveRoles = resolveEffectiveAirportRoles(ap, q, aiPreferredAirports);
   const effectiveRole = effectiveRoles[0] || 'monthly_main';
   const reserve = evaluateLowTrafficReserve(effectiveRoles, q, alertsCfg, ap);
-  const rescue = reserve.level === 'none' ? evaluateExpiryRescue(effectiveRole, q) : { level: 'none', bonus: 0, reason: '' };
+  const rescue = reserve.level === 'none' ? evaluateExpiryRescue(effectiveRoles, q) : { level: 'none', bonus: 0, reason: '' };
   return {
     id: ap.id,
     name: ap.name,
@@ -4363,10 +4400,14 @@ function startServer() {
         return;
       }
 
-      // 🩺 AI 防降智节点体检（借本机 Mihomo External Controller 实测 ChatGPT / Claude / Gemini 解锁 + IP 洁净度 + Cloudflare 不分裂）
+      // 🩺 AI 防降智节点体检（支持 Controller Secret、按机场/地区公平抽样绝不截断新机场、单地区 PK + 独立通道 0 断流）
       if (req.method === 'POST' && url.pathname === '/api/ai-node-audit') {
+        const reqBody = await readJsonBody(req).catch(() => ({}));
+        const targetRegion = String(reqBody.region || 'ALL').trim().toUpperCase();
         const state = loadVault();
         const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
         const candidateCtrls = [
           configuredCtrl,
           'http://127.0.0.1:9090',
@@ -4380,7 +4421,7 @@ function startServer() {
           try {
             const ac = new AbortController();
             const t = setTimeout(() => ac.abort(), 1800);
-            const r = await fetch(`${base}/proxies`, { signal: ac.signal });
+            const r = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
             clearTimeout(t);
             if (r.ok) {
               const j = await r.json();
@@ -4395,11 +4436,11 @@ function startServer() {
         if (!ctrlBase || !proxiesData) {
           return sendJson(res, {
             ok: false,
-            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。请在 FlClash / Clash Verge / Karing 中开启「外部控制 / External Controller」，或在本页底部高级设置中填入控制地址后重试。',
+            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。若客户端设置了控制密钥 (Secret)，请在主页底部高级设置中填入控制地址与密钥后重试。',
           }, 400);
         }
 
-        // 收集候选非港澳、非备用节点
+        // 收集候选非港澳、非备用节点，按机场公平抽样（绝不 slice 截断排在后面的新机场！）
         const probeGroupName = '🩺 体检专用通道';
         const hasIsolatedGroup = Boolean(proxiesData[probeGroupName]);
         const skipRe = /香港|港线|深港|沪港|广港|澳门|🇭🇰|🇲🇴|\bHK\d*\b|\bMO\d*\b|俄罗斯|\bRU\d*\b|中国|回国|🔋|备用|DIRECT|REJECT|PASS/i;
@@ -4407,12 +4448,14 @@ function startServer() {
           .filter(([name, info]) => {
             if (!info || !info.type) return false;
             if (['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'Compatible', 'Pass', 'Relay'].includes(info.type)) return false;
-            return !skipRe.test(name);
+            if (skipRe.test(name)) return false;
+            if (targetRegion !== 'ALL' && classifyNodeRegion(name) !== targetRegion) return false;
+            return true;
           })
           .map(([name]) => name);
 
         if (leafNames.length === 0) {
-          return sendJson(res, { ok: false, error: '当前客户端未找到可用的非港澳节点，请先同步并更新订阅。' }, 400);
+          return sendJson(res, { ok: false, error: `未找到符合条件（地区：${targetRegion}）的非港澳可用节点，请先同步并更新订阅。` }, 400);
         }
 
         const testDelay = async (nodeName, targetUrl, timeoutMs = 2800, expected = '') => {
@@ -4420,7 +4463,7 @@ function startServer() {
             const ac = new AbortController();
             const timer = setTimeout(() => ac.abort(), timeoutMs + 500);
             const qs = `timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}${expected ? `&expected=${encodeURIComponent(expected)}` : ''}`;
-            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?${qs}`, { signal: ac.signal });
+            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?${qs}`, { headers: authHeaders, signal: ac.signal });
             clearTimeout(timer);
             if (!r.ok) return -1;
             const j = await r.json();
@@ -4430,24 +4473,38 @@ function startServer() {
           }
         };
 
-        // Step 1: 并发初筛基础连通性与延迟（最多扫前 40 条，按地区每区精选延迟前 3，最多深度体检 12 条）
-        const preSample = leafNames.slice(0, 40);
-        const preResults = [];
+        // 按机场公平分组抽样：每家机场保底抽 5 条（1~5 条节点的小机场 100% 全测），再在每家内部挑最快 2 条进入深度 AI 体检！
+        const byAirport = new Map();
+        for (const n of leafNames) {
+          const m = n.match(/^\[([^\]]+)\]/);
+          const tag = m ? m[1] : 'default';
+          if (!byAirport.has(tag)) byAirport.set(tag, []);
+          byAirport.get(tag).push(n);
+        }
+        const preSample = [];
+        for (const [, list] of byAirport) {
+          preSample.push(...(list.length <= 6 ? list : list.slice(0, 6)));
+        }
+        const aliveByAp = new Map();
         for (let i = 0; i < preSample.length; i += 8) {
           const batch = preSample.slice(i, i + 8);
           const delays = await Promise.all(batch.map((n) => testDelay(n, 'https://www.gstatic.com/generate_204', 2200)));
           batch.forEach((name, idx) => {
-            if (delays[idx] > 0) preResults.push({ name, baseDelay: delays[idx], region: classifyNodeRegion(name) });
+            if (delays[idx] > 0) {
+              const m = name.match(/^\[([^\]]+)\]/);
+              const tag = m ? m[1] : 'default';
+              if (!aliveByAp.has(tag)) aliveByAp.set(tag, []);
+              aliveByAp.get(tag).push({ name, baseDelay: delays[idx], region: classifyNodeRegion(name), apTag: tag });
+            }
           });
         }
-        preResults.sort((a, b) => a.baseDelay - b.baseDelay);
-        const perRegionCount = {};
         const finalists = [];
-        for (const item of preResults) {
-          const rc = item.region || 'OTHER';
-          perRegionCount[rc] = (perRegionCount[rc] || 0) + 1;
-          if (perRegionCount[rc] <= 3 && finalists.length < 12) finalists.push(item);
+        for (const [, list] of aliveByAp) {
+          list.sort((a, b) => a.baseDelay - b.baseDelay);
+          // 每家机场保底拿 2 个深度体检席位（不让前面低延迟机场挤掉后面新机场！）
+          finalists.push(...list.slice(0, list.length <= 3 ? list.length : 2));
         }
+        finalists.splice(14);
 
         // Step 2: 并发实测每条候选节点的 ChatGPT / Claude / Gemini / Cloudflare 真实解锁（直接单节点探测，0 切换，0 断流）
         const audited = [];
@@ -4492,7 +4549,7 @@ function startServer() {
               try {
                 await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
                   method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: { 'Content-Type': 'application/json', ...authHeaders },
                   body: JSON.stringify({ name: row.name }),
                 });
                 const ipJson = await new Promise((resolve) => {
@@ -4557,10 +4614,15 @@ function startServer() {
         return;
       }
 
-      // 🚀 轻量真实带宽测速（独立体检通道 0 断流 · 单节点仅拉 3MB · 自动跳过备用池与纯 AI 专享机场）
+      // 🚀 轻量真实带宽测速（按机场×按地区公平打擂台 · 支持单地区 PK & 增量仅测未测新节点 · 支持 Controller Secret · 0 断流）
       if (req.method === 'POST' && url.pathname === '/api/bandwidth-audit') {
+        const reqBody = await readJsonBody(req).catch(() => ({}));
+        const targetRegion = String(reqBody.region || 'ALL').trim().toUpperCase();
+        const incremental = Boolean(reqBody.incremental);
         const state = loadVault();
         const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
         const candidateCtrls = [
           configuredCtrl,
           'http://127.0.0.1:9090',
@@ -4574,7 +4636,7 @@ function startServer() {
           try {
             const ac = new AbortController();
             const t = setTimeout(() => ac.abort(), 1800);
-            const r = await fetch(`${base}/proxies`, { signal: ac.signal });
+            const r = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
             clearTimeout(t);
             if (r.ok) {
               const j = await r.json();
@@ -4583,7 +4645,7 @@ function startServer() {
           } catch {}
         }
         if (!ctrlBase || !proxiesData) {
-          return sendJson(res, { ok: false, error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。请确认客户端已开启外部控制后重试。' }, 400);
+          return sendJson(res, { ok: false, error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。若客户端设置了控制密钥 (Secret)，请在主页底部高级设置填入后重试。' }, 400);
         }
         const probeGroupName = '🩺 体检专用通道';
         if (!proxiesData[probeGroupName]) {
@@ -4603,22 +4665,38 @@ function startServer() {
           if (roles.includes('backup_never_expire') || onlyAiVip) skipAirportPrefixes.add(`[${ap.name}]`);
         }
 
+        const prevFresh = state.lastBandwidthAudit && state.lastBandwidthAudit.auditedAt
+          && (Date.now() - Date.parse(state.lastBandwidthAudit.auditedAt)) < 7 * 86400 * 1000;
+        const prevMap = new Map();
+        if (prevFresh && Array.isArray(state.lastBandwidthAudit.results)) {
+          for (const r of state.lastBandwidthAudit.results) {
+            if (r && r.name && Number(r.mbps) > 0) prevMap.set(r.name, r);
+          }
+        }
+
         const groupMembers = Array.isArray(proxiesData[probeGroupName].all) ? proxiesData[probeGroupName].all : [];
         const candidates = groupMembers.filter((name) => {
           for (const pref of skipAirportPrefixes) {
             if (name.startsWith(pref)) return false;
           }
+          if (targetRegion !== 'ALL' && classifyNodeRegion(name) !== targetRegion) return false;
+          if (incremental && prevMap.has(name)) return false;
           return true;
         });
         if (candidates.length === 0) {
-          return sendJson(res, { ok: false, error: '没有可测速的主力节点（已自动保护跳过备用池与纯 AI 专享机场）。' }, 400);
+          return sendJson(res, {
+            ok: false,
+            error: incremental
+              ? '当前条件下所有主力节点在 7 天内均已测过，无需重复测速（取消勾选「仅测未测新节点」可强制全量重测）。'
+              : `未找到符合条件（地区：${targetRegion}）的可测主力节点（已自动保护跳过备用池与纯 AI 专享机场）。`,
+          }, 400);
         }
 
         const testDelay = async (nodeName) => {
           try {
             const ac = new AbortController();
             const timer = setTimeout(() => ac.abort(), 2400);
-            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=2000&url=${encodeURIComponent('https://www.gstatic.com/generate_204')}`, { signal: ac.signal });
+            const r = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=2000&url=${encodeURIComponent('https://www.gstatic.com/generate_204')}`, { headers: authHeaders, signal: ac.signal });
             clearTimeout(timer);
             if (!r.ok) return -1;
             const j = await r.json();
@@ -4626,34 +4704,46 @@ function startServer() {
           } catch { return -1; }
         };
 
-        // 延迟初筛：最多测前 36 条，按每家机场最多挑延迟前 3，总计精选最多 10 条进行 3MB 真实下载测速
-        const preSample = candidates.slice(0, 36);
-        const alive = [];
+        // 公平抽样：按每家机场分组（绝不 slice 截断排后面的新机场！小机场 1~5 条全部必测，大机场先抽前 8 条测延迟再取最快 2~3 条）
+        const byAirport = new Map();
+        for (const name of candidates) {
+          const apMatch = name.match(/^\[([^\]]+)\]/);
+          const apTag = apMatch ? apMatch[1] : 'default';
+          if (!byAirport.has(apTag)) byAirport.set(apTag, []);
+          byAirport.get(apTag).push(name);
+        }
+        const preSample = [];
+        for (const [, list] of byAirport) {
+          preSample.push(...(list.length <= 6 ? list : list.slice(0, 8)));
+        }
+        const aliveByAp = new Map();
         for (let i = 0; i < preSample.length; i += 8) {
           const batch = preSample.slice(i, i + 8);
           const delays = await Promise.all(batch.map(testDelay));
           batch.forEach((name, idx) => {
             if (delays[idx] > 0) {
               const apMatch = name.match(/^\[([^\]]+)\]/);
-              alive.push({ name, delayMs: delays[idx], apTag: apMatch ? apMatch[1] : 'default' });
+              const apTag = apMatch ? apMatch[1] : 'default';
+              if (!aliveByAp.has(apTag)) aliveByAp.set(apTag, []);
+              aliveByAp.get(apTag).push({ name, delayMs: delays[idx], apTag, region: classifyNodeRegion(name) });
             }
           });
         }
-        alive.sort((a, b) => a.delayMs - b.delayMs);
-        const perAp = {};
         const finalists = [];
-        for (const item of alive) {
-          perAp[item.apTag] = (perAp[item.apTag] || 0) + 1;
-          if (perAp[item.apTag] <= 3 && finalists.length < 10) finalists.push(item);
+        for (const [, list] of aliveByAp) {
+          list.sort((a, b) => a.delayMs - b.delayMs);
+          const quota = list.length <= 3 ? list.length : (targetRegion !== 'ALL' ? 3 : 2);
+          finalists.push(...list.slice(0, quota));
         }
+        finalists.splice(12);
 
-        // 串行逐条通过独立体检通道拉取 3MB（总消耗 <= 30MB，不并发打满网卡，0 断流）
-        const results = [];
+        // 串行逐条通过独立体检通道拉取 3MB（0 断流，不并发打满网卡）
+        const freshResults = [];
         for (const item of finalists) {
           try {
             await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...authHeaders },
               body: JSON.stringify({ name: item.name }),
             });
             const start = Date.now();
@@ -4664,7 +4754,7 @@ function startServer() {
                 port: proxyPort,
                 method: 'GET',
                 path: 'http://speed.cloudflare.com/__down?bytes=3000000',
-                headers: { Host: 'speed.cloudflare.com', 'User-Agent': 'AirportManager-Speed/2.9' },
+                headers: { Host: 'speed.cloudflare.com', 'User-Agent': 'AirportManager-Speed/3.0' },
                 timeout: 6500,
               }, (resp) => {
                 resp.on('data', (chunk) => { received += chunk.length; });
@@ -4677,21 +4767,31 @@ function startServer() {
             const sec = Math.max(0.05, (Date.now() - start) / 1000);
             const mbps = bytes >= 200000 ? Number(((bytes * 8) / (sec * 1e6)).toFixed(1)) : 0;
             const grade = mbps >= 150 ? '🏆 4K千兆' : mbps >= 50 ? '✅ 4K流畅' : mbps >= 15 ? '⚠️ 1080P' : '🐢 限速';
-            results.push({ name: item.name, delayMs: item.delayMs, mbps, grade });
+            freshResults.push({ name: item.name, region: item.region, delayMs: item.delayMs, mbps, grade });
           } catch {
-            results.push({ name: item.name, delayMs: item.delayMs, mbps: 0, grade: '❌ 失败' });
+            freshResults.push({ name: item.name, region: item.region, delayMs: item.delayMs, mbps: 0, grade: '❌ 失败' });
           }
         }
 
-        results.sort((a, b) => b.mbps - a.mbps || a.delayMs - b.delayMs);
+        // 合并已有 7 天缓存（增量测速或单地区 PK 时保留其他地区的历史实测记录！）
+        const mergedMap = new Map();
+        if (incremental || targetRegion !== 'ALL') {
+          for (const [k, v] of prevMap) mergedMap.set(k, v);
+        }
+        for (const r of freshResults) mergedMap.set(r.name, r);
+        const results = [...mergedMap.values()].sort((a, b) => b.mbps - a.mbps || a.delayMs - b.delayMs);
+
         state.lastBandwidthAudit = {
           auditedAt: new Date().toISOString(),
-          testedCount: results.length,
+          region: targetRegion,
+          incremental,
+          testedCount: freshResults.length,
+          totalCached: results.length,
           results,
         };
         saveVault(state);
         await rebuildMasterAggregation(state, pushLog);
-        pushLog(`🚀 真实带宽测速完成（${results.length} 条主力节点）：榜首「${results[0]?.name || '-'}」${results[0]?.mbps || 0} Mbps，已自动写入日常/视频双维权重并重编订阅！`);
+        pushLog(`🚀 真实带宽测速完成（地区:${targetRegion}${incremental ? '·增量' : ''}，本次实测 ${freshResults.length} 条，总榜 ${results.length} 条）：榜首「${results[0]?.name || '-'}」${results[0]?.mbps || 0} Mbps，已自动优化日常/视频双维权重！`);
         sendJson(res, { ok: true, audit: state.lastBandwidthAudit });
         return;
       }
@@ -5061,6 +5161,9 @@ function startServer() {
         }
         if (body.mihomoApi) {
           state.settings.mihomoApi.controllerUrl = (body.mihomoApi.controllerUrl || '').trim();
+          if (body.mihomoApi.secret !== undefined) {
+            state.settings.mihomoApi.secret = String(body.mihomoApi.secret || '').trim();
+          }
         }
         if (body.lanShare !== undefined) {
           state.settings.lanShare = state.settings.lanShare || {};

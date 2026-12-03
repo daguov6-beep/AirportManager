@@ -196,15 +196,15 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v2.9.0 · 新好处一览</h2>
+    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.0.0 · 架构减负升级</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
-      <li><b>🌐 2026 全网规则大扩容</b>：补齐 Sora / Windsurf / Augment / Manus / Midjourney / Spotify / Prime Video / Max / 战网 / HuggingFace XetHub，规则每日自动热更新；</li>
-      <li><b>🛡️ 黄金防泄露与省流直连</b>：补全 Tailscale、微信长连接、Windows 系统更新与国内高校镜像直连，聊天不延迟、系统更新不偷烧流量；</li>
-      <li><b>♾️ 新增无限流量主力 + 3 档下载 + 默认网站兜底</b>：手机导出一次不断流自更新，同步支持微信公众号 IP 属地自定义。</li>
+      <li><b>🚀 500+ 大规模节点防卡顿减负</b>：所有非首用地区组与单机场组默认启用 <code>lazy: true</code> 按需探测，并新增分组全局自动去重，多机场大户在手机与电脑端同样丝滑省电；</li>
+      <li><b>🏆 桌面版同步升级 v3.0.0</b>：支持按地区（如单测美国/日本）实测 3MB 真实带宽打擂台与增量测速，新导入单节点千兆机场绝不漏测，直接冲榜 #1；</li>
+      <li><b>🛡️ 2026 全网规则与防泄露全覆盖</b>：Sora / Windsurf / Augment / Manus / Midjourney / 战网 / HuggingFace XetHub 每日热更，Windows 更新与国内镜像直连防烧流。</li>
     </ul>
     <div class="btns" style="justify-content:flex-end;">
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.0.0</button>
     </div>
   </dialog>
 
@@ -608,7 +608,7 @@
       }
       if (hasBackupSplit) dailyOrder.push(BACKUP_GROUP);
 
-      const fmt = (arr) => arr.map((x) => `      - ${JSON.stringify(x)}`).join('\n');
+      const fmt = (arr) => [...new Set((arr || []).filter(Boolean))].map((x) => `      - ${JSON.stringify(x)}`).join('\n');
       const buildAuto = (name, arr, lazy = true, interval = 60) => opts.stability === 'balanced'
         ? `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://www.gstatic.com/generate_204"\n    interval: 180\n    tolerance: 120\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
         : `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: ${interval}\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
@@ -1034,18 +1034,21 @@
 
       const dailyChain = [...rgs.map((r) => r.name), ...(hasBackupSplit ? [BACKUP_GROUP] : [])];
 
+      const mainSelectProxies = [...new Set([
+        autoLabel,
+        mediaGroupName,
+        usMediaGroupName,
+        ...(hasBackupSplit ? [BACKUP_GROUP] : []),
+        ...rgs.map((r) => r.name),
+        ...providers.map((p) => p.groupName),
+        'DIRECT',
+      ])];
       const groupChunks = [
         [
           `  - name: "🚀 日常上网主选"`,
           `    type: select`,
           `    proxies:`,
-          `      - ${JSON.stringify(autoLabel)}`,
-          `      - ${JSON.stringify(mediaGroupName)}`,
-          `      - ${JSON.stringify(usMediaGroupName)}`,
-          ...(hasBackupSplit ? [`      - ${JSON.stringify(BACKUP_GROUP)}`] : []),
-          ...rgs.map((r) => `      - ${JSON.stringify(r.name)}`),
-          ...providers.map((p) => `      - ${JSON.stringify(p.groupName)}`),
-          `      - "DIRECT"`,
+          ...mainSelectProxies.map((x) => `      - ${JSON.stringify(x)}`),
         ].join('\n'),
         buildFallbackChain(autoLabel, dailyChain, false, 120),
         ...(hasBackupSplit
@@ -1404,7 +1407,7 @@
     document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
 
     (function maybeShowWebWhatsNew() {
-      const ID = 'web-v2.9.0-2026-rules';
+      const ID = 'web-v3.0.0-arch';
       const dlg = document.getElementById('webWhatsNewDialog');
       if (!dlg) return;
       document.getElementById('btnWebWhatsNewOk')?.addEventListener('click', () => {
