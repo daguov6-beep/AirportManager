@@ -1013,22 +1013,22 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.0 · 全网 10 大规则库 30 分钟极速热更新</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.1 · 内核级极速低延迟全面重构</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#34d399;">⚡ 10 大自有规则库全对齐 + 30 分钟极速自动同步</strong><br/>
-          <span style="color:#d1d5db;">桌面端正式补齐 AI 扩展、视频流媒体与下载站三大远程热更库；全部 10 个轻量规则库由原本 24 小时提速至 <strong>30 分钟</strong>（支持云端动态调节 + 全球 CDN 自动清缓存），新网站解锁无需升级软件静默生效！</span>
+          <strong style="color:#34d399;">🚀 首屏提速 1~2 秒 · 海外 QUIC 拦截 + 消除 GEOIP 阻塞</strong><br/>
+          <span style="color:#d1d5db;">国内直连规则全量前置并加入 <code>fake-ip-filter</code>（未开社交 IP 时国内站直接拿真实就近 CDN IP）；补齐 <code>GEOIP,CN,no-resolve</code> 与海外 <code>UDP 443</code> 拦截，浏览器 1ms 秒走极速 TCP 443！</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">🏆 分地区打擂台 + 增量测速 + 500 节点防卡顿引擎</strong><br/>
-          <span style="color:#d1d5db;">支持单独选 🇺🇸 美国 / 🇯🇵 日本 / 🇸🇬 新加坡等单区 3MB 真实带宽 PK 与 7 天增量合并，新导入单节点千兆机场绝不漏测；非首用组 <code>lazy: true</code> 减负 ~80%。</span>
+          <strong style="color:#38bdf8;">⚡ 热连接保活 + 零引导极速 DNS + 10 库 30 分钟热同步</strong><br/>
+          <span style="color:#d1d5db;">补齐 <code>keep-alive</code>、<code>global-client-fingerprint: chrome</code>、<code>store-fake-ip</code>、<code>prefer-h3: false</code> 与 <code>sniffer</code> 米家/苹果推送防误伤；未开应用分流时自动关闭进程查表 0 开销。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.0</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.1</button>
       </div>
     </dialog>
 
@@ -3688,7 +3688,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.0-admin';
+      const WHATS_NEW_ID = 'v3.1.1-fast-kernel';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
