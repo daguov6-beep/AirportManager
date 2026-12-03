@@ -1463,6 +1463,16 @@ export const AIRPORT_ROLE_META = {
   backup_never_expire: { icon: '🔋', short: '🔋不限时备用', label: '🔋 不限时备用·兜底0消耗' },
 };
 
+export function resolveEffectiveAirportRoles(ap, quota, aiPreferredAirports = []) {
+  const validMulti = ['unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+  if (Array.isArray(ap?.roles) && ap.roles.length > 0) {
+    const cleaned = [...new Set(ap.roles.filter((r) => validMulti.includes(r)))];
+    if (cleaned.includes('backup_never_expire')) return ['backup_never_expire'];
+    if (cleaned.length > 0) return cleaned;
+  }
+  return [resolveEffectiveAirportRole(ap, quota, aiPreferredAirports)];
+}
+
 export function resolveEffectiveAirportRole(ap, quota, aiPreferredAirports = []) {
   const explicit = String(ap?.role || 'auto');
   if (explicit !== 'auto' && AIRPORT_ROLE_META[explicit]) return explicit;
@@ -1512,13 +1522,8 @@ function computePriorityBonus(priority) {
   return -4;
 }
 
-function computeSceneRoleBonus(meta, scene = 'daily') {
-  if (!meta) return 0;
-  const role = meta.role || 'monthly_main';
-  const pBonus = computePriorityBonus(meta.priority);
-  const mBonus = Number(meta.monthEndBonus || 0);
+function computeSingleRoleScore(role, scene, pBonus, mBonus) {
   if (scene === 'ai') {
-    // 严格遵守安全红线：只有 AI 专享或本身允许进 AI 池的机场，才享受临期抢救插队加权；廉价大碗机场绝不因临期而污染 AI 池！
     if (role === 'ai_vip') return 35 + mBonus + pBonus;
     if (role === 'unlimited_main') return 14 + pBonus;
     if (role === 'monthly_main') return 6 + Math.round(mBonus * 0.5) + pBonus;
@@ -1545,6 +1550,15 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   if (role === 'bulk_download') return 4 + mBonus + pBonus;
   if (role === 'ai_vip') return -6 + pBonus;
   return -40; // backup_never_expire
+}
+
+function computeSceneRoleBonus(meta, scene = 'daily') {
+  if (!meta) return 0;
+  const roles = Array.isArray(meta.roles) && meta.roles.length > 0 ? meta.roles : [meta.role || 'monthly_main'];
+  const pBonus = computePriorityBonus(meta.priority);
+  const mBonus = Number(meta.monthEndBonus || 0);
+  // 双重/多角色取该场景下最高正向得分，不互相抵消！
+  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus)));
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
@@ -1606,21 +1620,24 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const aliveNodes = deadNodeSet.size > 0 ? rawNodes.filter((n) => !deadNodeSet.has(n.name)) : rawNodes;
     prunedDeadCount += rawNodes.length - aliveNodes.length;
     const nodes = aliveNodes.length > 0 ? aliveNodes : rawNodes;
-    const effRole = ap.effectiveRole || 'monthly_main';
+    const effRoles = Array.isArray(ap.effectiveRoles) && ap.effectiveRoles.length > 0 ? ap.effectiveRoles : [ap.effectiveRole || 'monthly_main'];
+    const effRole = effRoles[0] || 'monthly_main';
     const effPriority = Number(ap.priority || 2);
     const monthEndBonus = Number(ap.monthEndBonus || 0);
     if (nodes.length > 0) {
       for (const n of nodes) {
         n.airportRole = effRole;
+        n.airportRoles = effRoles;
         n.airportPriority = effPriority;
         n.monthEndBonus = monthEndBonus;
-        nodeMetaMap.set(n.name, { role: effRole, priority: effPriority, monthEndBonus });
+        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus });
       }
       allNodes.push(...nodes);
       perAirport.push({
         name: ap.name,
         priority: effPriority,
         role: effRole,
+        roles: effRoles,
         monthEndBonus,
         quotaBadge: ap.quotaBadge || '',
         allNodeNames: nodes.map((n) => n.name),
@@ -1851,7 +1868,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const explicitAiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
     ? routingCfg.aiPreferredAirports.filter(Boolean)
     : [];
-  const roleAiVipAirports = perAirport.filter((ap) => ap.role === 'ai_vip').map((ap) => ap.name);
+  const roleAiVipAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('ai_vip')).map((ap) => ap.name);
   const aiPrefAirports = [...new Set([...explicitAiPrefAirports, ...roleAiVipAirports])];
   const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
   if (clientViewMode === 'detailed' && aiSafeAll.length > 0) {
@@ -1965,7 +1982,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
-  const unlimitedAirports = perAirport.filter((ap) => ap.role === 'unlimited_main').map((ap) => ap.name);
+  const unlimitedAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('unlimited_main')).map((ap) => ap.name);
   const mediaSortedNames = [...activePoolNodes]
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
@@ -2004,7 +2021,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   if (dlCfg.enabled !== false) {
     const prefAirports = Array.isArray(dlCfg.preferredAirports) ? dlCfg.preferredAirports.filter(Boolean) : [];
     const prefRegions = Array.isArray(dlCfg.preferredRegions) ? dlCfg.preferredRegions.filter(Boolean) : [];
-    const bulkAirports = perAirport.filter((ap) => ap.role === 'bulk_download').map((ap) => ap.name);
+    const bulkAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('bulk_download')).map((ap) => ap.name);
     const rescueAirports = perAirport.filter((ap) => ap.expiryRescue && ap.expiryRescue.level !== 'none').map((ap) => ap.name);
 
     let effectiveDlPool = activePoolNodes;
@@ -3142,7 +3159,8 @@ async function rebuildMasterAggregation(state, log) {
     const remStr = q.total > 0 ? `剩${formatBytes(remBytes).replace(/\s+/g, '')}` : '';
     const expStr = q.expireDateStr ? `至${q.expireDateStr.slice(0, 7)}` : q.total > 0 ? '不限时' : '';
     const quotaBadge = [remStr, expStr].filter(Boolean).join('·');
-    const effectiveRole = resolveEffectiveAirportRole(ap, q, state.settings.routing?.aiPreferredAirports || []);
+    const effectiveRoles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
+    const effectiveRole = effectiveRoles[0] || 'monthly_main';
     const monthEndBonus = computeMonthEndBonus(effectiveRole, q);
 
     validInputs.push({
@@ -3150,6 +3168,7 @@ async function rebuildMasterAggregation(state, log) {
       name: ap.name,
       priority: ap.priority || 99,
       effectiveRole,
+      effectiveRoles,
       monthEndBonus,
       quotaBadge,
       yamlContent: fs.readFileSync(cacheFile, 'utf8'),
@@ -3888,7 +3907,8 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     alertsCfg?.expireWarnDays || 14,
     alertsCfg?.lowTrafficPercent || 10
   );
-  const effectiveRole = resolveEffectiveAirportRole(ap, q, aiPreferredAirports);
+  const effectiveRoles = resolveEffectiveAirportRoles(ap, q, aiPreferredAirports);
+  const effectiveRole = effectiveRoles[0] || 'monthly_main';
   const rescue = evaluateExpiryRescue(effectiveRole, q);
   return {
     id: ap.id,
@@ -3896,7 +3916,9 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     enabled: Boolean(ap.enabled),
     priority: Number(ap.priority || 1),
     role: VALID_AIRPORT_ROLES.includes(ap.role) ? ap.role : 'auto',
+    roles: Array.isArray(ap.roles) ? ap.roles : [],
     effectiveRole,
+    effectiveRoles,
     monthEndBonus: rescue.bonus,
     rescueLevel: rescue.level,
     rescueReason: rescue.reason,
@@ -4669,6 +4691,12 @@ function startServer() {
         if (body.name !== undefined) ap.name = body.name.trim() || ap.name;
         if (body.enabled !== undefined) ap.enabled = Boolean(body.enabled);
         if (body.role !== undefined && VALID_AIRPORT_ROLES.includes(body.role)) ap.role = body.role;
+        if (Array.isArray(body.roles)) {
+          const validMulti = ['unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+          const cleaned = [...new Set(body.roles.filter((r) => validMulti.includes(r)))];
+          ap.roles = cleaned.includes('backup_never_expire') ? ['backup_never_expire'] : cleaned;
+          ap.role = ap.roles.length > 0 ? ap.roles[0] : 'auto';
+        }
         if (body.syncMode !== undefined) ap.syncMode = body.syncMode === 'sub_only' ? 'sub_only' : 'auto';
         if (body.panelUrls !== undefined) {
           ap.panelUrls = String(body.panelUrls)

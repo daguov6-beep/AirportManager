@@ -210,7 +210,20 @@
         </div>
       </div>
       <div class="opt-card">
-        <label class="chk"><input type="checkbox" id="dlSplit" checked /> <b>⬇️ 开启大文件 & 游戏下载省流通道</b>（HuggingFace / Steam / Epic / Docker 优先低倍率；国内网盘强制直连）</label>
+        <label class="chk"><input type="checkbox" id="dlSplit" checked /> <b>⬇️ 大文件 &amp; 游戏下载通道</b></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+          <select id="webDlStrategy" style="padding:6px 8px;font-size:0.78rem;">
+            <option value="follow_primary">♾️ 优先无限流量 / 主力</option>
+            <option value="smart_save">🧠 智能省流（低倍率/大碗）</option>
+            <option value="direct">🟢 仅国内直连 DIRECT</option>
+          </select>
+          <select id="webDefaultMatch" style="padding:6px 8px;font-size:0.78rem;">
+            <option value="MAIN">🌐 默认网站：跟随节点默认</option>
+            <option value="DOWNLOAD">⬇️ 默认网站：优先下载专用</option>
+            <option value="AI">🤖 默认网站：AI 洁净池</option>
+            <option value="DIRECT">🟢 默认网站：直连 DIRECT</option>
+          </select>
+        </div>
       </div>
       <div class="opt-card">
         <label class="chk"><input type="checkbox" id="adReject" /> <b>🛡️ 开启代理层网页去广告（AWAvenue 秋风规则）</b>（默认关，防极少数网站误杀，美区电视已放行）</label>
@@ -883,7 +896,7 @@
         `  - RULE-SET,cn_cncidr,${sd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
         `  - GEOIP,CN,${sd}`,
-        '  - MATCH,🚀 日常上网主选',
+        `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
       return {
@@ -1247,7 +1260,7 @@
         `  - RULE-SET,cn_cncidr,${dd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
         `  - GEOIP,CN,${dd}`,
-        '  - MATCH,🚀 日常上网主选',
+        `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
       return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、每天自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nunified-delay: true\ntcp-concurrent: true\ndns:\n  enable: true\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.ts.net"\n    - "time.*.com"\n    - "ntp.*.com"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "localhost.ptlogin2.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  direct-nameserver:\n    - https://dns.alidns.com/dns-query\n    - https://doh.pub/dns-query\n  nameserver:\n    - https://cloudflare-dns.com/dns-query\n    - https://dns.google/dns-query\n  nameserver-policy:\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://dns.alidns.com/dns-query\n      - https://doh.pub/dns-query\nsniffer:\n  enable: true\n  parse-pure-ip: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
@@ -1421,7 +1434,9 @@
         isp: document.getElementById('isp').value,
         aiIsolation: document.getElementById('aiIso').checked,
         aiBlockedStr: document.getElementById('aiWords').value.trim(),
-        dlSplit: document.getElementById('dlSplit').checked,
+        dlSplit: document.getElementById('dlSplit').checked && (document.getElementById('webDlStrategy')?.value !== 'direct'),
+        dlStrategy: document.getElementById('webDlStrategy')?.value || 'follow_primary',
+        defaultMatch: document.getElementById('webDefaultMatch')?.value || 'MAIN',
         filterAds: document.getElementById('filterAds').checked,
         adReject: document.getElementById('adReject').checked,
         excludeStr: document.getElementById('excludeWords').value.trim(),
