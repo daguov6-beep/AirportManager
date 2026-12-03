@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirportManager · 作者专属全网规则管理后台</title>
+  <style>
+    :root {
+      --bg: #0b0c12;
+      --surface: #141622;
+      --surface2: #1b1e2e;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 22px 22px;
+      padding: 20px 16px 60px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 20px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(20, 22, 34, 0.96), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 {
+      margin: 0; font-size: 1.2rem; font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; border: 1px solid var(--border); background: rgba(30, 41, 59, 0.7); color: var(--muted);
+    }
+    .pill.ok { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.14); }
+    .pill.warn { color: #fde68a; border-color: rgba(251, 191, 36, 0.45); background: rgba(245, 158, 11, 0.14); }
+    .card {
+      background: rgba(20, 22, 34, 0.94); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .card-head h2 { margin: 0; font-size: 1rem; font-weight: 800; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+    .hint { font-size: 0.78rem; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      background: #0d101a; color: var(--text); border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px; padding: 9px 12px; font-size: 0.86rem; outline: none; transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    textarea { width: 100%; min-height: 112px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; line-height: 1.55; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 15px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-blue { background: linear-gradient(135deg, #0284c7, #6366f1); color: #fff; }
+    .btn-blue:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
+    .btn-green:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .btn-red { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.45); color: #fda4af; }
+    .btn-gray { background: rgba(51, 65, 85, 0.5); border-color: rgba(100, 116, 139, 0.35); color: #cbd5e1; }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
+    .preset-chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.8); color: #cbd5e1; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .preset-chip.active, .preset-chip:hover {
+      border-color: var(--blue); background: rgba(56, 189, 248, 0.18); color: #e0f2fe;
+    }
+    .file-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .file-tab {
+      padding: 6px 11px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.7); color: #cbd5e1; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .file-tab.active {
+      border-color: var(--purple); background: rgba(139, 92, 246, 0.22); color: #ede9fe;
+    }
+    .file-tab .cnt {
+      padding: 1px 6px; border-radius: 999px; font-size: 0.7rem; background: rgba(255, 255, 255, 0.1);
+    }
+    .rule-list {
+      max-height: 360px; overflow-y: auto; border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px; background: rgba(11, 13, 21, 0.85);
+    }
+    .rule-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.82rem;
+    }
+    .rule-item:last-child { border-bottom: none; }
+    .preview-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.8rem; line-height: 1.6; display: none;
+    }
+    .issue-card {
+      padding: 12px 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .toast {
+      position: fixed; right: 18px; bottom: 20px; z-index: 99; max-width: 440px;
+      padding: 12px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 700;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); display: none;
+    }
+    .locked-overlay { opacity: 0.45; pointer-events: none; filter: grayscale(0.25); }
+    details summary { cursor: pointer; color: var(--blue); font-size: 0.8rem; font-weight: 700; }
+    .guide-box {
+      margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.25); font-size: 0.79rem; line-height: 1.7; color: #cbd5e1;
+    }
+    code { background: rgba(148, 163, 184, 0.16); padding: 1px 5px; border-radius: 5px; font-size: 0.82em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div style="font-size:1.85rem;">🛡️</div>
+        <div>
+          <h1>AirportManager · 作者专属全网规则发布后台</h1>
+          <p>发布新网站规则 · 自由调节全网同步周期 · 一键刷新全球 CDN 缓存 · 审核社区反馈（零服务器，密钥仅存本机浏览器）</p>
+        </div>
+      </div>
+      <div class="row">
+        <span id="conn-badge" class="pill warn">🔒 未连接仓库</span>
+        <a href="./index.html" class="btn btn-gray btn-sm" style="text-decoration:none;">← 返回网页版首页</a>
+      </div>
+    </header>
+
+    <!-- 1. 管理员密钥鉴权 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>🔑 管理员 GitHub 鉴权（仅存你本人浏览器，绝不上传第三方）</h2>
+        <span class="hint">具备仓库写入权限后解锁下方全部功能</span>
+      </div>
+      <div class="row">
+        <input id="inp-repo" type="text" value="daguov6-beep/AirportManager" style="width:240px;" placeholder="owner/repo" />
+        <input id="inp-token" type="password" style="flex:1;min-width:260px;" placeholder="粘贴仅限 AirportManager 单仓库的 GitHub Fine-Grained Token (github_pat_...)" autocomplete="off" />
+        <button type="button" id="btn-connect" class="btn btn-blue">🔑 连接并加载全部规则库</button>
+        <button type="button" id="btn-logout" class="btn btn-red btn-sm">🔒 退出并清除本地密钥</button>
+      </div>
+      <details style="margin-top:10px;">
+        <summary>📖 第一次用？30 秒生成最安全的「单仓库最小权限 Token」指引 ▾</summary>
+        <div class="guide-box">
+          1. 打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#38bdf8;">GitHub Fine-grained Tokens 新建页面</a>；<br/>
+          2. <strong>Token name</strong> 随便填（如 <code>AirportManager-Admin</code>），过期时间选 90 天或 1 年；<br/>
+          3. <strong>Repository access</strong> 务必选 <code>Only select repositories</code> → 只勾选 <code>AirportManager</code>；<br/>
+          4. <strong>Repository permissions</strong> 仅开两项：<code>Contents</code> 选 <strong>Read and write</strong>、<code>Issues</code> 选 <strong>Read and write</strong>；<br/>
+          5. 点底部 <strong>Generate token</strong> 复制贴到上面输入框，点连接即可（浏览器会自动记住，下次秒进）。
+        </div>
+      </details>
+    </section>
+
+    <div id="admin-workspace" class="locked-overlay" style="display:flex;flex-direction:column;gap:16px;">
+      <!-- 2. 全网同步频率手动设置 + CDN 一键强刷 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>⏱️ 全网规则同步频率设置（手动调节 · 读写 <code>rules/config.json</code>）</h2>
+          <span id="sync-meta" class="hint">连接后自动读取当前全网同步间隔</span>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" class="preset-chip" data-sec="600">⚡ 10 分钟 (600s)</button>
+          <button type="button" class="preset-chip" data-sec="900">🚀 15 分钟 (900s)</button>
+          <button type="button" class="preset-chip" data-sec="1800">⭐ 30 分钟 (1800s · 推荐)</button>
+          <button type="button" class="preset-chip" data-sec="3600">🕐 1 小时 (3600s)</button>
+          <button type="button" class="preset-chip" data-sec="21600">🕕 6 小时 (21600s)</button>
+          <button type="button" class="preset-chip" data-sec="86400">📅 24 小时 (86400s)</button>
+        </div>
+        <div class="row">
+          <label for="inp-interval" style="font-size:0.82rem;color:#cbd5e1;">自定义秒数（安全区间 600 ~ 86400）：</label>
+          <input id="inp-interval" type="number" min="600" max="86400" step="60" value="1800" style="width:120px;" />
+          <button type="button" id="btn-save-interval" class="btn btn-green">💾 保存全网同步频率并清缓存</button>
+          <button type="button" id="btn-purge-all" class="btn btn-amber">⚡ 立即全量刷新全球 CDN 缓存</button>
+        </div>
+        <div class="hint" style="margin-top:8px;">
+          说明：仅对本仓库 10 个轻量自有规则库生效（总计不足 15 KB，几乎不耗电与流量）；第三方大规则集仍保持 24 小时同步。桌面版 / 在线网页版 / Cloudflare Worker 单独部署版均会自动读取此频率。
+        </div>
+      </section>
+
+      <!-- 3. 一键推送新网站规则到全网 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>🚀 一键发布新网站规则到全网（支持粘贴完整网址 / 批量多行）</h2>
+          <span class="hint">内置红线防误伤拦截 + 跨 10 库自动去重冲突检查</span>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="sel-target-file" style="flex:1;min-width:260px;"></select>
+          <select id="sel-rule-type" style="width:220px;">
+            <option value="DOMAIN-SUFFIX">DOMAIN-SUFFIX（推荐 · 含子域）</option>
+            <option value="DOMAIN">DOMAIN（仅精确单域）</option>
+            <option value="DOMAIN-KEYWORD">DOMAIN-KEYWORD（关键词）</option>
+          </select>
+        </div>
+        <textarea id="txt-domains" placeholder="每行一个网址或域名，可直接粘贴完整链接，例如：&#10;https://sora.chatgpt.com/explore&#10;windsurf.com&#10;example.tv"></textarea>
+        <div id="preview-box" class="preview-box"></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between;">
+          <span class="hint">发布后自动提交至 GitHub 并触发 <code>purge.jsdelivr.net</code> 清缓存，手动刷新客户端几秒生效，不点刷新按上方周期自动同步。</span>
+          <button type="button" id="btn-publish-rules" class="btn btn-blue">🚀 校验并发布到全网</button>
+        </div>
+      </section>
+
+      <!-- 4. 全网 10 个规则库可视化浏览与一键删除回滚 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>📚 全网 10 个自有规则库总览（实时搜索 · 一键删除回滚）</h2>
+          <div class="row">
+            <input id="inp-search-rule" type="text" placeholder="搜索域名..." style="width:200px;padding:6px 10px;" />
+            <button type="button" id="btn-reload-all" class="btn btn-gray btn-sm">🔄 重新拉取</button>
+          </div>
+        </div>
+        <div id="file-tabs" class="file-tabs"></div>
+        <div id="rule-list" class="rule-list"></div>
+      </section>
+
+      <!-- 5. 社区用户提交的 Issues 一键审核 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>📬 用户「反馈收录」待审核队列（GitHub Issues）</h2>
+          <button type="button" id="btn-reload-issues" class="btn btn-gray btn-sm">🔄 刷新队列</button>
+        </div>
+        <div id="issue-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const RULESET_CATALOG = [
+      { file: 'rules/community_ai.yaml', label: '🤖 AI 洁净池 (热更)', group: 'proxy' },
+      { file: 'rules/ai_extra.yaml', label: '🧠 AI 核心扩展库', group: 'proxy' },
+      { file: 'rules/us_streaming.yaml', label: '🇺🇸 美区电视/流媒体', group: 'proxy' },
+      { file: 'rules/media.yaml', label: '🎬 通用视频/流媒体', group: 'proxy' },
+      { file: 'rules/download.yaml', label: '⬇️ 大文件/游戏/模型下载', group: 'proxy' },
+      { file: 'rules/daily_fast.yaml', label: '⚡ 日常极速通道', group: 'proxy' },
+      { file: 'rules/community_us.yaml', label: '🇺🇸 强制美国地区', group: 'proxy' },
+      { file: 'rules/community_jp.yaml', label: '🇯🇵 强制日本地区', group: 'proxy' },
+      { file: 'rules/community_sg.yaml', label: '🇸🇬 强制新加坡地区', group: 'proxy' },
+      { file: 'rules/community_direct.yaml', label: '🟢 强制国内/直连', group: 'direct' },
+    ];
+
+    // 红线保护域：严禁手滑写入任何代理规则库，防止误伤全网用户微信/网盘/银行/内网
+    const PROTECTED_PROXY_DOMAINS = [
+      'qq.com', 'weixin.qq.com', 'wechat.com', 'qpic.cn', 'gtimg.cn',
+      'alipay.com', 'taobao.com', 'tmall.com', 'alicdn.com', 'jd.com',
+      'baidu.com', 'baidupcs.com', 'bilibili.com', 'hdslb.com',
+      'douyin.com', 'xiaohongshu.com', '163.com', 'weibo.com', 'zhihu.com',
+      'gov.cn', 'edu.cn', 'icbc.com.cn', 'ccb.com', 'cmbchina.com', 'abchina.com', 'boc.cn',
+      'localhost', 'lan', 'local', 'ts.net', 'tailscale.com', 'apple.com', 'icloud.com', 'microsoft.com',
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      repo: localStorage.getItem('am_admin_repo') || 'daguov6-beep/AirportManager',
+      token: localStorage.getItem('am_admin_pat') || '',
+      connected: false,
+      activeFile: RULESET_CATALOG[0].file,
+      files: {}, // file -> { sha, raw, entries: [ { rawLine, type, value } ] }
+      configFile: { sha: '', data: { ruleSyncInterval: 1800 } },
+      issues: [],
+    };
+
+    function showToast(msg, isErr = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.style.borderColor = isErr ? 'rgba(251, 113, 133, 0.7)' : 'rgba(56, 189, 248, 0.6)';
+      el.style.color = isErr ? '#fecdd3' : '#e0f2fe';
+      el.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function b64DecodeUtf8(b64) {
+      const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function b64EncodeUtf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+
+    async function ghApi(path, opts = {}) {
+      const url = `https://api.github.com/repos/${state.repo}${path}`;
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${state.token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(opts.headers || {}),
+        },
+      });
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch {}
+      if (!res.ok) {
+        throw new Error(data.message || `GitHub API HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function purgeJsDelivr(filePaths) {
+      const list = Array.isArray(filePaths) ? filePaths : [filePaths];
+      await Promise.allSettled(list.map((fp) =>
+        fetch(`https://purge.jsdelivr.net/gh/${state.repo}@main/${fp}`, { mode: 'no-cors' })
+      ));
+    }
+
+    function parseYamlEntries(raw) {
+      const lines = String(raw || '').split(/\r?\n/);
+      const entries = [];
+      for (const line of lines) {
+        const m = line.match(/^\s*-\s*(DOMAIN-SUFFIX|DOMAIN|DOMAIN-KEYWORD|IP-CIDR)\s*,\s*([^#\s]+)/i);
+        if (m) {
+          entries.push({
+            rawLine: line.trim(),
+            type: m[1].toUpperCase(),
+            value: m[2].trim().toLowerCase(),
+          });
+        }
+      }
+      return entries;
+    }
+
+    function cleanInputValue(rawItem, ruleType) {
+      let s = String(rawItem || '').trim();
+      if (!s) return '';
+      if (ruleType === 'DOMAIN-KEYWORD') {
+        s = s.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim().toLowerCase();
+        return /^[a-z0-9._-]{2,64}$/.test(s) ? s : '';
+      }
+      try {
+        if (/^https?:\/\//i.test(s)) {
+          s = new URL(s).hostname;
+        } else {
+          s = s.replace(/^\/+/, '').split('/')[0].split('?')[0].split('#')[0].split(':')[0];
+        }
+      } catch {
+        s = s.replace(/^https?:\/\//i, '').split('/')[0].split(':')[0];
+      }
+      s = s.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
+      if (ruleType === 'DOMAIN-SUFFIX') {
+        s = s.replace(/^www\./i, '');
+      }
+      if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(s)) {
+        return '';
+      }
+      return s;
+    }
+
+    function isProtectedDomain(domain) {
+      return PROTECTED_PROXY_DOMAINS.some((p) => domain === p || domain.endsWith('.' + p));
+    }
+
+    function findConflicts(value) {
+      const hits = [];
+      for (const item of RULESET_CATALOG) {
+        const f = state.files[item.file];
+        if (!f) continue;
+        if (f.entries.some((e) => e.value === value)) {
+          hits.push({ file: item.file, label: item.label });
+        }
+      }
+      return hits;
+    }
+
+    async function loadFile(filePath) {
+      const res = await ghApi(`/contents/${filePath}?ref=main&_t=${Date.now()}`);
+      const raw = b64DecodeUtf8(res.content);
+      state.files[filePath] = { sha: res.sha, raw, entries: parseYamlEntries(raw) };
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await ghApi(`/contents/rules/config.json?ref=main&_t=${Date.now()}`);
+        const data = JSON.parse(b64DecodeUtf8(res.content));
+        state.configFile = { sha: res.sha, data };
+      } catch {
+        state.configFile = { sha: '', data: { ruleSyncInterval: 1800 } };
+      }
+      const sec = Math.max(600, Math.min(86400, Number(state.configFile.data?.ruleSyncInterval) || 1800));
+      $('inp-interval').value = sec;
+      const mins = sec >= 3600 ? `${(sec / 3600).toFixed(sec % 3600 ? 1 : 0)} 小时` : `${Math.round(sec / 60)} 分钟`;
+      $('sync-meta').textContent = `当前全网同步间隔：${mins}（${sec} 秒） · 最近更新：${state.configFile.data?.updatedAt || '-'}`;
+      document.querySelectorAll('.preset-chip').forEach((c) => {
+        c.classList.toggle('active', Number(c.dataset.sec) === sec);
+      });
+    }
+
+    async function loadIssues() {
+      try {
+        const list = await ghApi('/issues?state=open&labels=rule-submission&per_page=30');
+        state.issues = Array.isArray(list) ? list : [];
+      } catch {
+        state.issues = [];
+      }
+      renderIssues();
+    }
+
+    async function loadAllData() {
+      await Promise.all([
+        loadConfig(),
+        loadIssues(),
+        ...RULESET_CATALOG.map((item) => loadFile(item.file).catch(() => {})),
+      ]);
+      renderTabs();
+      renderRuleList();
+      renderPreview();
+    }
+
+    function renderSelectOptions() {
+      $('sel-target-file').innerHTML = RULESET_CATALOG.map((c) =>
+        `<option value="${c.file}">${escapeHtml(c.label)} (${c.file})</option>`
+      ).join('');
+    }
+
+    function renderTabs() {
+      $('file-tabs').innerHTML = RULESET_CATALOG.map((c) => {
+        const cnt = state.files[c.file]?.entries?.length ?? 0;
+        const active = c.file === state.activeFile ? 'active' : '';
+        return `<button type="button" class="file-tab ${active}" data-file="${c.file}">${escapeHtml(c.label)} <span class="cnt">${cnt}</span></button>`;
+      }).join('');
+    }
+
+    function renderRuleList() {
+      const f = state.files[state.activeFile];
+      const q = ($('inp-search-rule').value || '').trim().toLowerCase();
+      if (!f) {
+        $('rule-list').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);">暂无数据</div>';
+        return;
+      }
+      const list = f.entries.filter((e) => !q || e.value.includes(q) || e.rawLine.toLowerCase().includes(q));
+      if (!list.length) {
+        $('rule-list').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);">没有匹配的规则条目</div>';
+        return;
+      }
+      $('rule-list').innerHTML = list.map((e) => `
+        <div class="rule-item">
+          <span><strong style="color:#7dd3fc;">${escapeHtml(e.type)}</strong>,${escapeHtml(e.value)}</span>
+          <button type="button" class="btn btn-red btn-sm" data-del-rule="${escapeHtml(e.rawLine)}">🗑️ 删除回滚</button>
+        </div>
+      `).join('');
+    }
+
+    function analyzeDraft() {
+      const targetFile = $('sel-target-file').value;
+      const targetMeta = RULESET_CATALOG.find((c) => c.file === targetFile);
+      const ruleType = $('sel-rule-type').value;
+      const rawItems = ($('txt-domains').value || '').split(/[\r\n,，;\s]+/).filter(Boolean);
+      const valid = [];
+      const blocked = [];
+      const duplicates = [];
+      const invalid = [];
+      const seen = new Set();
+
+      for (const raw of rawItems) {
+        const cleaned = cleanInputValue(raw, ruleType);
+        if (!cleaned) {
+          invalid.push(raw);
+          continue;
+        }
+        if (seen.has(cleaned)) continue;
+        seen.add(cleaned);
+        if (targetMeta?.group === 'proxy' && ruleType !== 'DOMAIN-KEYWORD' && isProtectedDomain(cleaned)) {
+          blocked.push(cleaned);
+          continue;
+        }
+        const conflicts = findConflicts(cleaned);
+        if (conflicts.length > 0) {
+          duplicates.push({ value: cleaned, where: conflicts.map((c) => c.label).join('、') });
+          continue;
+        }
+        valid.push({ type: ruleType, value: cleaned, line: `  - ${ruleType},${cleaned}` });
+      }
+      return { targetFile, targetMeta, valid, blocked, duplicates, invalid };
+    }
+
+    function renderPreview() {
+      const box = $('preview-box');
+      const raw = ($('txt-domains').value || '').trim();
+      if (!raw) { box.style.display = 'none'; return; }
+      const res = analyzeDraft();
+      const parts = [];
+      if (res.valid.length) {
+        parts.push(`<div style="color:#6ee7b7;">✅ 待发布 ${res.valid.length} 条：<code>${res.valid.map((v) => v.value).join(', ')}</code></div>`);
+      }
+      if (res.blocked.length) {
+        parts.push(`<div style="color:#fda4af;">🚫 红线拦截（禁止将国内大厂/内网域写入代理组）：<code>${res.blocked.join(', ')}</code></div>`);
+      }
+      if (res.duplicates.length) {
+        parts.push(`<div style="color:#fde68a;">⚠️ 已存在/跨库冲突（自动跳过防打架）：${res.duplicates.map((d) => `<code>${escapeHtml(d.value)}</code>(${escapeHtml(d.where)})`).join('；')}</div>`);
+      }
+      if (res.invalid.length) {
+        parts.push(`<div style="color:#94a3b8;">❓ 格式无效已忽略：<code>${res.invalid.map(escapeHtml).join(', ')}</code></div>`);
+      }
+      box.innerHTML = parts.join('');
+      box.style.display = 'block';
+    }
+
+    function renderIssues() {
+      const wrap = $('issue-list');
+      if (!state.issues.length) {
+        wrap.innerHTML = '<div class="hint" style="padding:8px 0;">🎉 当前没有待审核的用户规则反馈 Issue。</div>';
+        return;
+      }
+      wrap.innerHTML = state.issues.map((iss) => {
+        const body = String(iss.body || '');
+        const dm = body.match(/domain\s*[:：]\s*([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
+        const tm = body.match(/target\s*[:：]\s*(US|JP|SG|AI|DIRECT)/i);
+        const summary = dm && tm ? `${dm[1]} → ${tm[1].toUpperCase()}` : iss.title;
+        return `
+          <div class="issue-card">
+            <div>
+              <div style="font-weight:800;font-size:0.88rem;">#${iss.number} · ${escapeHtml(summary)}</div>
+              <div class="hint">提交人：${escapeHtml(iss.user?.login || '-')} · <a href="${iss.html_url}" target="_blank" rel="noopener" style="color:var(--blue);">查看原帖</a></div>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-green btn-sm" data-approve-issue="${iss.number}">✅ 批准收录</button>
+              <button type="button" class="btn btn-red btn-sm" data-reject-issue="${iss.number}">❌ 驳回关闭</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function connectRepo() {
+      const repo = $('inp-repo').value.trim();
+      const token = $('inp-token').value.trim();
+      if (!repo || !token) {
+        showToast('请先填写仓库名和 GitHub Token', true);
+        return;
+      }
+      state.repo = repo;
+      state.token = token;
+      $('btn-connect').disabled = true;
+      $('btn-connect').textContent = '⏳ 正在校验权限...';
+      try {
+        const info = await ghApi('');
+        if (info.permissions && info.permissions.push === false) {
+          throw new Error('该 Token 没有写入权限，请确认勾选 Contents: Read and write');
+        }
+        localStorage.setItem('am_admin_repo', repo);
+        localStorage.setItem('am_admin_pat', token);
+        state.connected = true;
+        $('conn-badge').textContent = `✅ 已连接 ${repo}`;
+        $('conn-badge').className = 'pill ok';
+        $('admin-workspace').classList.remove('locked-overlay');
+        await loadAllData();
+        showToast('✅ 已连接仓库并加载全部 10 个规则库！');
+      } catch (err) {
+        state.connected = false;
+        $('conn-badge').textContent = '❌ 连接失败';
+        $('conn-badge').className = 'pill warn';
+        $('admin-workspace').classList.add('locked-overlay');
+        showToast('连接失败：' + err.message, true);
+      } finally {
+        $('btn-connect').disabled = false;
+        $('btn-connect').textContent = '🔑 连接并加载全部规则库';
+      }
+    }
+
+    $('btn-connect').addEventListener('click', connectRepo);
+    $('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('am_admin_pat');
+      state.token = '';
+      state.connected = false;
+      $('inp-token').value = '';
+      $('conn-badge').textContent = '🔒 已退出登录';
+      $('conn-badge').className = 'pill warn';
+      $('admin-workspace').classList.add('locked-overlay');
+      showToast('🔒 已清除本机浏览器中保存的密钥');
+    });
+
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        $('inp-interval').value = chip.dataset.sec;
+        document.querySelectorAll('.preset-chip').forEach((c) => c.classList.toggle('active', c === chip));
+      });
+    });
+
+    $('btn-save-interval').addEventListener('click', async () => {
+      const sec = Math.max(600, Math.min(86400, Math.round(Number($('inp-interval').value) || 1800)));
+      $('inp-interval').value = sec;
+      const btn = $('btn-save-interval');
+      btn.disabled = true;
+      try {
+        const nextObj = {
+          ruleSyncInterval: sec,
+          updatedAt: new Date().toISOString(),
+          note: `由作者后台手动设定为 ${sec} 秒自动同步全网 10 个自有规则库（安全区间 600~86400 秒）。`,
+        };
+        const content = JSON.stringify(nextObj, null, 2) + '\n';
+        await ghApi('/contents/rules/config.json', {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `chore(admin): set global ruleset sync interval to ${sec}s`,
+            content: b64EncodeUtf8(content),
+            ...(state.configFile.sha ? { sha: state.configFile.sha } : {}),
+          }),
+        });
+        await purgeJsDelivr(['rules/config.json']);
+        await loadConfig();
+        showToast(`✅ 全网规则同步间隔已更新为 ${sec} 秒并已刷新 CDN！`);
+      } catch (err) {
+        showToast('保存同步频率失败：' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-purge-all').addEventListener('click', async () => {
+      const btn = $('btn-purge-all');
+      btn.disabled = true;
+      try {
+        await purgeJsDelivr([...RULESET_CATALOG.map((c) => c.file), 'rules/config.json']);
+        showToast('⚡ 已向 jsDelivr 全球节点发送全部 11 个规则文件强刷缓存请求！');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('txt-domains').addEventListener('input', renderPreview);
+    $('sel-target-file').addEventListener('change', renderPreview);
+    $('sel-rule-type').addEventListener('change', renderPreview);
+
+    $('btn-publish-rules').addEventListener('click', async () => {
+      const res = analyzeDraft();
+      if (!res.valid.length) {
+        showToast('没有可发布的有效新规则（请检查红线拦截或重复提示）', true);
+        return;
+      }
+      const btn = $('btn-publish-rules');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在写入 GitHub 并刷 CDN...';
+      try {
+        await loadFile(res.targetFile);
+        const cur = state.files[res.targetFile];
+        const nextRaw = cur.raw.trimEnd() + '\n' + res.valid.map((v) => v.line).join('\n') + '\n';
+        await ghApi(`/contents/${res.targetFile}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `chore(rules): add ${res.valid.map((v) => v.value).slice(0, 4).join(', ')} to ${res.targetFile}`,
+            content: b64EncodeUtf8(nextRaw),
+            sha: cur.sha,
+          }),
+        });
+        await purgeJsDelivr([res.targetFile]);
+        $('txt-domains').value = '';
+        state.activeFile = res.targetFile;
+        await loadFile(res.targetFile);
+        renderTabs();
+        renderRuleList();
+        renderPreview();
+        showToast(`🚀 成功发布 ${res.valid.length} 条新规则到 ${res.targetMeta.label}，并已自动刷新 CDN！`);
+      } catch (err) {
+        showToast('发布失败：' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 校验并发布到全网';
+      }
+    });
+
+    $('file-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-file]');
+      if (!btn) return;
+      state.activeFile = btn.dataset.file;
+      renderTabs();
+      renderRuleList();
+    });
+    $('inp-search-rule').addEventListener('input', renderRuleList);
+    $('btn-reload-all').addEventListener('click', async () => {
+      await loadAllData();
+      showToast('🔄 已重新从 GitHub 拉取全部最新规则');
+    });
+    $('btn-reload-issues').addEventListener('click', async () => {
+      await loadIssues();
+      showToast('🔄 已刷新用户反馈队列');
+    });
+
+    $('rule-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-del-rule]');
+      if (!btn) return;
+      const targetLine = btn.dataset.delRule;
+      if (!confirm(`确定从 ${state.activeFile} 中删除这条规则并同步回滚到全网吗？\n\n${targetLine}`)) return;
+      btn.disabled = true;
+      try {
+        await loadFile(state.activeFile);
+        const cur = state.files[state.activeFile];
+        const nextLines = cur.raw.split(/\r?\n/).filter((l) => l.trim() !== targetLine.trim());
+        const nextRaw = nextLines.join('\n').replace(/\n*$/, '\n');
+        await ghApi(`/contents/${state.activeFile}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `chore(rules): remove ${targetLine.replace(/^-\s*/, '')} from ${state.activeFile}`,
+            content: b64EncodeUtf8(nextRaw),
+            sha: cur.sha,
+          }),
+        });
+        await purgeJsDelivr([state.activeFile]);
+        await loadFile(state.activeFile);
+        renderTabs();
+        renderRuleList();
+        showToast('🗑️ 已删除规则并刷新全网 CDN 缓存！');
+      } catch (err) {
+        showToast('删除失败：' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('issue-list').addEventListener('click', async (e) => {
+      const approveBtn = e.target.closest('button[data-approve-issue]');
+      const rejectBtn = e.target.closest('button[data-reject-issue]');
+      if (approveBtn) {
+        const num = approveBtn.dataset.approveIssue;
+        approveBtn.disabled = true;
+        try {
+          await ghApi(`/issues/${num}/labels`, {
+            method: 'POST',
+            body: JSON.stringify({ labels: ['approved'] }),
+          });
+          showToast(`✅ 已为 Issue #${num} 打上 approved 标签，GitHub Actions 将在 15 秒内自动入库并关闭！`);
+          setTimeout(loadAllData, 3000);
+        } catch (err) {
+          showToast('操作失败：' + err.message, true);
+          approveBtn.disabled = false;
+        }
+      } else if (rejectBtn) {
+        const num = rejectBtn.dataset.rejectIssue;
+        if (!confirm(`确定驳回并关闭 Issue #${num} 吗？`)) return;
+        rejectBtn.disabled = true;
+        try {
+          await ghApi(`/issues/${num}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ state: 'closed' }),
+          });
+          showToast(`❌ 已关闭 Issue #${num}`);
+          await loadIssues();
+        } catch (err) {
+          showToast('关闭失败：' + err.message, true);
+          rejectBtn.disabled = false;
+        }
+      }
+    });
+
+    renderSelectOptions();
+    $('inp-repo').value = state.repo;
+    if (state.token) {
+      $('inp-token').value = state.token;
+      connectRepo();
+    }
+  </script>
+</body>
+</html>

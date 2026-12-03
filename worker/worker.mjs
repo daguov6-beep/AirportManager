@@ -307,6 +307,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
   const customExcludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
   const dlSplit = opts.dlSplit !== false;
   const adReject = Boolean(opts.adReject);
+  const amRuleInterval = Math.max(600, Math.min(86400, Number(opts.amRuleInterval) || 1800));
   const roleIcons = { ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
 
   const usedNames = new Set();
@@ -502,43 +503,61 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
     `    path: ./ruleset/am_us_streaming.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  am_daily_fast:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
     `    path: ./ruleset/am_daily_fast.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
+    `  am_ai_extra:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
+    `    path: ./ruleset/am_ai_extra.yaml`,
+    `    interval: ${amRuleInterval}`,
+    `  am_media:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
+    `    path: ./ruleset/am_media.yaml`,
+    `    interval: ${amRuleInterval}`,
+    `  am_download:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
+    `    path: ./ruleset/am_download.yaml`,
+    `    interval: ${amRuleInterval}`,
     `  community_us:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
     `    path: ./ruleset/community_us.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_jp:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
     `    path: ./ruleset/community_jp.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_sg:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
     `    path: ./ruleset/community_sg.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_ai:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
     `    path: ./ruleset/community_ai.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_direct:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
     `    path: ./ruleset/community_direct.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  ai_openai:`,
     `    type: http`,
     `    behavior: classical`,
@@ -633,6 +652,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `  - RULE-SET,ai_claude,${aiGroupName}`,
     `  - RULE-SET,ai_gemini,${aiGroupName}`,
     `  - RULE-SET,ai_copilot,${aiGroupName}`,
+    `  - RULE-SET,am_ai_extra,${aiGroupName}`,
     `  - RULE-SET,am_daily_fast,${autoLabel}`,
     `  - DOMAIN-SUFFIX,play.google.com,${autoLabel}`,
     `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${autoLabel}`,
@@ -674,6 +694,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
+    `  - RULE-SET,am_media,${mediaGroupName}`,
     `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,
     `  - DOMAIN-SUFFIX,youtube.com,${mediaGroupName}`,
     `  - DOMAIN-SUFFIX,youtu.be,${mediaGroupName}`,
@@ -687,6 +708,7 @@ export function compileAggregatedYaml(sources, opts = {}) {
     `  - DOMAIN-SUFFIX,tiktokcdn.com,${mediaGroupName}`,
     ...(dlSplit
       ? [
+          '  - RULE-SET,am_download,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,civitai.com,⬇️ 大文件下载专用',
@@ -993,6 +1015,16 @@ export default {
         const okSources = fetched.filter((r) => r.status === 'fulfilled').map((r) => r.value);
         if (!okSources.length) return new Response('All upstream subscription URLs failed to fetch.', { status: 502 });
 
+        let amRuleInterval = 1800;
+        try {
+          const cfgResp = await fetch('https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json', { cf: { cacheTtl: 600 } });
+          if (cfgResp.ok) {
+            const cfgJson = await cfgResp.json();
+            const val = Number(cfgJson?.ruleSyncInterval);
+            if (Number.isFinite(val) && val >= 600 && val <= 86400) amRuleInterval = Math.round(val);
+          }
+        } catch {}
+
         const yaml = compileAggregatedYaml(okSources, {
           stability: url.searchParams.get('st') || 'sticky',
           preset: url.searchParams.get('pr') || 'asia_fast',
@@ -1003,6 +1035,7 @@ export default {
           filterAds: url.searchParams.get('clean') !== '0',
           adReject: url.searchParams.get('ad') === '1',
           excludeStr: url.searchParams.get('ex') || '',
+          amRuleInterval,
         });
 
         const headers = {

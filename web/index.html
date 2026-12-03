@@ -196,15 +196,15 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.0.0 · 架构减负升级</h2>
+    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.0 · 全网规则 30 分钟极速热更新</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
-      <li><b>🚀 500+ 大规模节点防卡顿减负</b>：所有非首用地区组与单机场组默认启用 <code>lazy: true</code> 按需探测，并新增分组全局自动去重，多机场大户在手机与电脑端同样丝滑省电；</li>
-      <li><b>🏆 桌面版同步升级 v3.0.0</b>：支持按地区（如单测美国/日本）实测 3MB 真实带宽打擂台与增量测速，新导入单节点千兆机场绝不漏测，直接冲榜 #1；</li>
-      <li><b>🛡️ 2026 全网规则与防泄露全覆盖</b>：Sora / Windsurf / Augment / Manus / Midjourney / 战网 / HuggingFace XetHub 每日热更，Windows 更新与国内镜像直连防烧流。</li>
+      <li><b>⚡ 全网 10 个规则库同步提速至 30 分钟</b>：由原本 24 小时大幅提速，配合全球 CDN 自动刷缓存，新解锁网站无需换配置、30 分钟内静默自动生效（且可随云端配置动态调整）；</li>
+      <li><b>🚀 500+ 大规模节点防卡顿减负</b>：非首用地区组与单机场组默认启用 <code>lazy: true</code> 按需探测与全局去重，手机电脑同样丝滑省电；</li>
+      <li><b>🛡️ 2026 全网规则与防泄露全覆盖</b>：Sora / Windsurf / Augment / Manus / Midjourney / 战网 / HuggingFace XetHub 全覆盖，Windows 更新与国内镜像直连不烧流量。</li>
     </ul>
     <div class="btns" style="justify-content:flex-end;">
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.0.0</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.0</button>
     </div>
   </dialog>
 
@@ -313,6 +313,18 @@
   </dialog>
 
   <script type="module">
+    let amRuleSyncInterval = 1800;
+    (async () => {
+      try {
+        const r = await fetch('https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json', { cache: 'no-cache' });
+        if (r.ok) {
+          const j = await r.json();
+          const sec = Number(j?.ruleSyncInterval);
+          if (Number.isFinite(sec) && sec >= 600 && sec <= 86400) amRuleSyncInterval = Math.round(sec);
+        }
+      } catch {}
+    })();
+
     const INFO_NODE_REGEX = /剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉\s*\d+\s*条|过期|耗尽|流量不足|\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|xyz|top|icu|cc|me|io|vip|shop|club|online|site|cyou|work|lat|sbs)\b/i;
     const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
     const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
@@ -659,61 +671,61 @@
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
         `    path: ./ruleset/am_us_streaming.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_daily_fast:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
         `    path: ./ruleset/am_daily_fast.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_us:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
         `    path: ./ruleset/community_us.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_jp:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
         `    path: ./ruleset/community_jp.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_sg:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
         `    path: ./ruleset/community_sg.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_ai:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
         `    path: ./ruleset/community_ai.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_direct:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
         `    path: ./ruleset/community_direct.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
         `    path: ./ruleset/am_ai_extra.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_media:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
         `    path: ./ruleset/am_media.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_download:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
         `    path: ./ruleset/am_download.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  ai_openai:`,
         `    type: http`,
         `    behavior: classical`,
@@ -1075,61 +1087,61 @@
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
         `    path: ./ruleset/am_us_streaming.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_daily_fast:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
         `    path: ./ruleset/am_daily_fast.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_us:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
         `    path: ./ruleset/community_us.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_jp:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
         `    path: ./ruleset/community_jp.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_sg:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
         `    path: ./ruleset/community_sg.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_ai:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
         `    path: ./ruleset/community_ai.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  community_direct:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
         `    path: ./ruleset/community_direct.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_ai_extra:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
         `    path: ./ruleset/am_ai_extra.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_media:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
         `    path: ./ruleset/am_media.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  am_download:`,
         `    type: http`,
         `    behavior: classical`,
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
         `    path: ./ruleset/am_download.yaml`,
-        `    interval: 86400`,
+        `    interval: ${amRuleSyncInterval}`,
         `  ai_openai:`,
         `    type: http`,
         `    behavior: classical`,
@@ -1407,7 +1419,7 @@
     document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
 
     (function maybeShowWebWhatsNew() {
-      const ID = 'web-v3.0.0-arch';
+      const ID = 'web-v3.1.0-admin';
       const dlg = document.getElementById('webWhatsNewDialog');
       if (!dlg) return;
       document.getElementById('btnWebWhatsNewOk')?.addEventListener('click', () => {

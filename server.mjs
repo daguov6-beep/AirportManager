@@ -2203,7 +2203,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       .map((d) => `  - DOMAIN-SUFFIX,${d},${DOWNLOAD_GROUP}`);
 
     downloadRuleLines = [
-      `  # === 大文件 / 模型 / 安装包下载专用分流（低倍率 & 高带宽机场优先） ===`,
+      `  # === 大文件 / 模型 / 安装包下载专用分流（低倍率 & 高带宽机场优先 · 接入远程热更下载库） ===`,
+      `  - RULE-SET,am_download,${DOWNLOAD_GROUP}`,
       `  - DOMAIN-SUFFIX,objects.githubusercontent.com,${DOWNLOAD_GROUP}`,
       `  - DOMAIN-SUFFIX,release-assets.githubusercontent.com,${DOWNLOAD_GROUP}`,
       `  - DOMAIN-SUFFIX,codeload.github.com,${DOWNLOAD_GROUP}`,
@@ -2257,7 +2258,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         ? '全池最低延迟优先'
         : '同地区节点优先';
 
-  // 成熟开源基础分流规则集（Loyalsoldier/clash-rules 国内直连 + blackmatrix7/ios_rule_script 权威 AI 域名库）
+  const amRuleInterval = Math.max(600, Math.min(86400, Number(routingCfg._amRuleInterval) || 1800));
+  // 成熟开源基础分流规则集（Loyalsoldier/clash-rules 国内直连 + blackmatrix7/ios_rule_script 权威 AI 域名库 + 本仓库 10 个轻量热更库）
   const baseRuleProviders = [
     `  # 成熟开源 AI 规则集来源: https://github.com/blackmatrix7/ios_rule_script (每日维护，防止 AI 厂商换新 API 域名漏网)`,
     `  ai_openai:`,
@@ -2284,49 +2286,67 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
     `    path: ./ruleset/ai_copilot.yaml`,
     `    interval: 86400`,
+    `  # 本仓库 10 个轻量自有热更规则库（默认 ${Math.round(amRuleInterval / 60)} 分钟自动同步，由作者后台 rules/config.json 统一动态下发）`,
     `  am_us_streaming:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/us_streaming.yaml"`,
     `    path: ./ruleset/am_us_streaming.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  am_daily_fast:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/daily_fast.yaml"`,
     `    path: ./ruleset/am_daily_fast.yaml`,
-    `    interval: 86400`,
-    `  # 众包社区共建规则库（用户反馈 -> 作者审核 approved -> 全网 24h 自动同步）`,
+    `    interval: ${amRuleInterval}`,
+    `  am_ai_extra:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/ai_extra.yaml"`,
+    `    path: ./ruleset/am_ai_extra.yaml`,
+    `    interval: ${amRuleInterval}`,
+    `  am_media:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/media.yaml"`,
+    `    path: ./ruleset/am_media.yaml`,
+    `    interval: ${amRuleInterval}`,
+    `  am_download:`,
+    `    type: http`,
+    `    behavior: classical`,
+    `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
+    `    path: ./ruleset/am_download.yaml`,
+    `    interval: ${amRuleInterval}`,
     `  community_us:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_us.yaml"`,
     `    path: ./ruleset/community_us.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_jp:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_jp.yaml"`,
     `    path: ./ruleset/community_jp.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_sg:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_sg.yaml"`,
     `    path: ./ruleset/community_sg.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_ai:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_ai.yaml"`,
     `    path: ./ruleset/community_ai.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  community_direct:`,
     `    type: http`,
     `    behavior: classical`,
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
     `    path: ./ruleset/community_direct.yaml`,
-    `    interval: 86400`,
+    `    interval: ${amRuleInterval}`,
     `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
     `  cn_private:`,
     `    type: http`,
@@ -2714,6 +2734,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - RULE-SET,ai_claude,${aiTarget}`,
     `  - RULE-SET,ai_gemini,${aiTarget}`,
     `  - RULE-SET,ai_copilot,${aiTarget}`,
+    `  - RULE-SET,am_ai_extra,${aiTarget}`,
     `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,oaistatic.com,${aiTarget}`,
@@ -2751,7 +2772,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,scholar.google.com,${aiTarget}`,
-    `  # === 2. 视频流媒体大带宽分流（YouTube / Netflix / Disney+ / Twitch 自动优选亚太专线/BGP/高带宽节点） ===`,
+    `  # === 2. 视频流媒体大带宽分流（YouTube / Netflix / Disney+ / Twitch 自动优选亚太专线/BGP/高带宽节点 · 接入远程热更流媒体库） ===`,
+    `  - RULE-SET,am_media,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
@@ -3266,6 +3288,30 @@ async function probeAllCachedNodes(state, log = pushLog) {
   return report;
 }
 
+let _cachedRemoteRuleInterval = 1800;
+let _cachedRemoteRuleIntervalAt = 0;
+
+async function getRemoteRuleSyncInterval() {
+  if (Date.now() - _cachedRemoteRuleIntervalAt < 10 * 60 * 1000) {
+    return _cachedRemoteRuleInterval;
+  }
+  _cachedRemoteRuleIntervalAt = Date.now();
+  try {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 1800);
+    const resp = await fetch('https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json', { signal: ac.signal });
+    clearTimeout(t);
+    if (resp.ok) {
+      const json = await resp.json();
+      const val = Number(json?.ruleSyncInterval);
+      if (Number.isFinite(val) && val >= 600 && val <= 86400) {
+        _cachedRemoteRuleInterval = Math.round(val);
+      }
+    }
+  } catch {}
+  return _cachedRemoteRuleInterval;
+}
+
 async function rebuildMasterAggregation(state, log) {
   const warnDays = Number(state.settings.alerts?.expireWarnDays || 14);
   const lowPct = Number(state.settings.alerts?.lowTrafficPercent || 10);
@@ -3332,9 +3378,10 @@ async function rebuildMasterAggregation(state, log) {
       if (r && r.name && Number(r.mbps) > 0) _bandwidthMap[r.name] = { mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
     }
   }
+  const _amRuleInterval = await getRemoteRuleSyncInterval();
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [], _bandwidthMap },
+    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [], _bandwidthMap, _amRuleInterval },
     state.settings.autoFailover
   );
 

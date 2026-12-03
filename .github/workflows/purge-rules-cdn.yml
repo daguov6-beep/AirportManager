@@ -1,0 +1,25 @@
+name: Purge jsDelivr Ruleset CDN Cache
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'rules/**'
+  workflow_dispatch:
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Purge all AirportManager ruleset files on jsDelivr
+        run: |
+          for f in rules/*.yaml rules/config.json; do
+            [ -f "$f" ] || continue
+            echo "Purging https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/${f}"
+            curl -sS --max-time 12 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/${f}" || true
+            echo ""
+          done
