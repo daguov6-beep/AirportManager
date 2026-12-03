@@ -721,6 +721,7 @@
       box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
     }
     .am-rail-btn {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -735,6 +736,126 @@
       font-weight: 700;
       cursor: pointer;
       transition: all 0.16s ease;
+    }
+    .rail-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+      animation: pulseWarn 1.6s infinite;
+    }
+    .rail-badge.show { display: inline-flex; }
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
+    .kill-alert-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(22, 23, 34, 0.96));
+      border: 1.5px solid rgba(239, 68, 68, 0.65);
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.15);
+    }
+    .kill-bang {
+      flex: 0 0 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 1.85rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+    }
+    /* 新闻联播式底部全宽滚动播报栏（固定贴底，醒目大气，点击直接展开解锁抽屉） */
+    .kill-ticker {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 50px;
+      z-index: 85;
+      display: none;
+      align-items: center;
+      gap: 0;
+      background: linear-gradient(90deg, #1a0b0e 0%, #14151c 50%, #1a0b0e 100%);
+      border-top: 2.5px solid #ef4444;
+      box-shadow: 0 -8px 32px rgba(239, 68, 68, 0.35);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .kill-ticker.show { display: flex; }
+    .kill-ticker-badge {
+      flex: 0 0 auto;
+      height: 100%;
+      padding: 0 18px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      font-size: 0.94rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 4px 0 18px rgba(239, 68, 68, 0.5);
+    }
+    .kill-ticker-badge::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #fef08a;
+      box-shadow: 0 0 10px #fef08a;
+      animation: pulseWarn 1s infinite;
+    }
+    .kill-ticker-track {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 12px;
+    }
+    .kill-ticker-text {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fef2f2;
+      animation: amTickerScroll 20s linear infinite;
+    }
+    .kill-ticker-act {
+      flex: 0 0 auto;
+      height: 100%;
+      padding: 0 18px;
+      background: rgba(239, 68, 68, 0.18);
+      border-left: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fde047;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .kill-ticker:hover .kill-ticker-text { animation-play-state: paused; }
+    @keyframes amTickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
     }
     .am-rail-btn span.ico { font-size: 1.15rem; line-height: 1; }
     .am-rail-btn:hover {
@@ -853,6 +974,13 @@
     <!-- 到期 / 流量 / 订阅失效预警横幅 -->
     <div id="alert-container" class="alert-stack" aria-live="polite"></div>
 
+    <!-- 🩸 新闻联播式底部全宽滚动播报栏（固定贴底，点击直接展开解锁抽屉） -->
+    <div id="kill-ticker-bar" class="kill-ticker" title="点击打开右侧保底预警抽屉">
+      <span class="kill-ticker-badge">❗ 紧急插播 · 斩杀线警报</span>
+      <div class="kill-ticker-track"><span id="kill-ticker-text" class="kill-ticker-text"></span></div>
+      <span class="kill-ticker-act">🔓 点此解锁 / 处理 &rsaquo;</span>
+    </div>
+
     <!-- 🗂️ 极简 4 栏主导航（广告净网 / 社交 IP / AI 体检已移至右侧常驻悬浮快捷栏） -->
     <nav class="am-tabbar" id="am-tabbar" aria-label="功能分栏导航">
       <button type="button" class="am-tab active" data-tab-btn="home">🏠 主页栏</button>
@@ -863,6 +991,10 @@
 
     <!-- 📌 右侧宽屏悬浮快捷工具栏（随时一键展开侧边抽屉） -->
     <aside class="am-side-rail" id="am-side-rail" aria-label="侧边快捷工具栏">
+      <button type="button" class="am-rail-btn" data-drawer-btn="alerts" title="查看流量斩杀线保底预警与手动解锁">
+        <span class="rail-badge" id="rail-alert-badge">0</span>
+        <span class="ico">🔔</span><span>保底预警</span>
+      </button>
       <button type="button" class="am-rail-btn" data-drawer-btn="adblock" title="打开广告拦截与净网中心">
         <span class="ico">🛡️</span><span>广告净网</span>
       </button>
@@ -873,6 +1005,16 @@
         <span class="ico">🩺</span><span>AI 体检</span>
       </button>
     </aside>
+    <div id="card-alerts-drawer" class="policy-group am-tab-hidden" style="gap:12px;border-color:rgba(239,68,68,0.45);background:rgba(22,23,34,0.92);">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <span style="font-size:0.84rem;color:#fca5a5;font-weight:700;">🩸 流量保底 &amp; 斩杀线锁死保护（≤10% 降权 · ≤2GB/5% 锁死）</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-sim-killline" class="btn btn-amber btn-sm">🧪 模拟触发斩杀线</button>
+          <button type="button" id="btn-recheck-quota" class="btn btn-blue btn-sm">🔄 立即复检流量</button>
+        </div>
+      </div>
+      <div id="alerts-drawer-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
     <div class="am-drawer-backdrop" id="am-drawer-backdrop"></div>
     <div class="am-drawer" id="am-drawer" aria-hidden="true">
       <div class="am-drawer-head">
@@ -1625,6 +1767,11 @@
           const cls = on ? (d.k === 'backup_never_expire' ? 'role-chip-btn on-backup' : 'role-chip-btn on') : 'role-chip-btn';
           return `<button type="button" class="${cls}" data-role-chip="${ap.id}" data-role-key="${d.k}" title="支持多选双重角色（例如 ♾️无限 + 💎AI）；🔋备用与其他角色互斥">${d.label}</button>`;
         }).join('');
+        const reserveBadge = ap.reserveLevel === 'kill_lock'
+          ? `<span class="pill pill-err" style="font-size:0.72rem;font-weight:800;">🔒 斩杀线已锁</span><button type="button" class="btn btn-amber btn-sm" style="padding:2px 7px;font-size:0.72rem;" data-kill-unlock="${ap.id}">🔓 手动解锁</button>`
+          : ap.reserveLevel === 'low_reserve'
+            ? `<span class="pill pill-warn" style="font-size:0.72rem;">🩸 保底降权中</span>`
+            : '';
         const monthEndBadge = ap.rescueLevel === 'urgent'
           ? `<span class="pill pill-err" style="font-size:0.72rem;" title="${escapeAttr(ap.rescueReason || '临期余量较多，已自动优先消耗且不污染AI池')}">🔴 临期紧急抢救中</span>`
           : ap.monthEndBonus > 0
@@ -1636,6 +1783,7 @@
             <div class="ap-name">
               <span class="pill pill-muted" title="机场优先级 P${ap.priority}（点右侧 ↑↓ 调整）">P${ap.priority}</span>
               <span>${escapeHtml(ap.name)}</span>
+              ${reserveBadge}
               ${monthEndBadge}
               <span style="font-size:0.78rem;font-weight:400;color:var(--muted);">${escapeHtml(ap.notes || '')}</span>
             </div>
@@ -1793,6 +1941,7 @@
       }
 
       renderAirports(data.airports || []);
+      renderAlertsDrawer(data.airports || []);
       renderLearnedRules(data.settings?.routing?.learnedRules || []);
       renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs, data.airports || []);
       renderAiAuditPanel(data.lastAiAudit || null, data.settings?.routing?.pinnedAiNodes || []);
@@ -3171,10 +3320,153 @@
 
     // 右侧悬浮快捷抽屉控制
     const DRAWER_MAP = {
+      alerts: { title: '🔔 流量保底 & 斩杀线预警', cardId: 'card-alerts-drawer' },
       adblock: { title: '🛡️ 广告拦截与净网中心', cardId: 'card-adblock' },
       social: { title: '📍 国内社交平台 IP 属地自定义', cardId: 'card-social-ip' },
       audit: { title: '🩺 AI 防降智节点体检排行榜', cardId: 'card-ai-audit' },
     };
+
+    // === 🩸 斩杀线保底预警抽屉 + 一键模拟预览 ===
+    let simKillLineOn = false;
+    let simKillUnlocked = false;
+    function renderAlertsDrawer(airports = []) {
+      const listEl = $('alerts-drawer-list');
+      const badgeEl = $('rail-alert-badge');
+      if (!listEl) return;
+      const items = (airports || []).filter((a) => a.enabled && a.reserveLevel && a.reserveLevel !== 'none');
+      const totalCount = items.length + (simKillLineOn ? 1 : 0);
+      if (badgeEl) {
+        badgeEl.textContent = String(totalCount);
+        badgeEl.classList.toggle('show', totalCount > 0);
+      }
+      // 只要任意启用机场触及「斩杀线」就自动常驻底部新闻联播滚动播报（无需手动触发，直到解锁或下月回血才自动消失！）
+      const hasRealKillLock = items.some((a) => a.reserveLevel === 'kill_lock');
+      const healthyRichCount = (airports || []).filter((a) => a.enabled && (!a.reserveLevel || a.reserveLevel === 'none')).length;
+      const tickerEl = $('kill-ticker-bar');
+      const tickerTxt = $('kill-ticker-text');
+      if (tickerEl && tickerTxt) {
+        const tickerMsgs = [];
+        if (simKillLineOn && !simKillUnlocked) {
+          tickerMsgs.push('❗ [模拟] 「演示主力机场」已触及斩杀线（仅剩 1.18 GB），再刷俩视频当场暴毙，管家已紧急锁死保底（绝不断网），点此手动解锁或续费');
+        }
+        for (const ap of items) {
+          if (ap.reserveLevel === 'kill_lock' || (ap.reserveLevel === 'low_reserve' && healthyRichCount <= 1)) {
+            tickerMsgs.push(`❗ 「${ap.name}」${ap.reserveMessage}`);
+          }
+        }
+        const shouldShowTicker = tickerMsgs.length > 0 && (hasRealKillLock || simKillLineOn || healthyRichCount <= 1);
+        tickerEl.classList.toggle('show', shouldShowTicker);
+        if (shouldShowTicker) tickerTxt.textContent = tickerMsgs.join('　　|　　');
+      }
+      const cards = [];
+      if (simKillLineOn) {
+        cards.push(simKillUnlocked ? `
+          <div class="kill-alert-card" style="border-color:rgba(251,191,36,0.65);background:rgba(251,191,36,0.1);">
+            <div class="kill-bang" style="background:#f59e0b;box-shadow:0 0 14px rgba(245,158,11,0.55);">!</div>
+            <div style="flex:1;">
+              <div style="font-weight:800;color:#fde68a;font-size:0.94rem;">🧪 [模拟] 演示机场 · 已手动解锁斩杀线</div>
+              <div style="font-size:0.8rem;color:#e5e7eb;margin:5px 0 9px 0;">好吧算你狠！已临时放行剩余 <strong>1.18 GB (2.4%)</strong>，下月流量重置后自动满血复活。</div>
+              <button type="button" id="btn-sim-relock" class="btn btn-gray btn-sm">🔒 重新锁上保命</button>
+            </div>
+          </div>
+        ` : `
+          <div class="kill-alert-card">
+            <div class="kill-bang">!</div>
+            <div style="flex:1;">
+              <div style="font-weight:900;color:#fecaca;font-size:0.98rem;">🧪 [模拟] 斩杀线警报！「演示主力机场」快暴毙了！</div>
+              <div style="font-size:0.81rem;color:#f3f4f6;margin:6px 0 10px 0;line-height:1.55;">
+                仅剩 <strong>1.18 GB（2.4%）</strong>，再刷俩 4K 视频就当场归零！管家已直接给你<strong>锁死保底</strong>（权重降至最低、自动切其他健康机场，<strong>绝不断网</strong>）。等下个月重置自动升权复活；铁了心想榨干请点下方解锁：
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-sim-unlock" class="btn btn-amber btn-sm">🔓 我不管，手动解锁继续用</button>
+                <button type="button" id="btn-sim-close" class="btn btn-gray btn-sm">关闭模拟预览</button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+      for (const ap of items) {
+        if (ap.reserveLevel === 'kill_lock') {
+          cards.push(`
+            <div class="kill-alert-card">
+              <div class="kill-bang">!</div>
+              <div style="flex:1;">
+                <div style="font-weight:900;color:#fecaca;font-size:0.96rem;">斩杀线警报！「${escapeHtml(ap.name)}」已给你锁死！</div>
+                <div style="font-size:0.81rem;color:#f3f4f6;margin:5px 0 9px 0;line-height:1.5;">${escapeHtml(ap.reserveMessage)}</div>
+                <button type="button" class="btn btn-amber btn-sm" data-kill-unlock="${ap.id}">🔓 手动解锁继续用</button>
+              </div>
+            </div>
+          `);
+        } else if (ap.reserveLevel === 'kill_bypassed') {
+          cards.push(`
+            <div class="kill-alert-card" style="border-color:rgba(251,191,36,0.6);background:rgba(251,191,36,0.09);">
+              <div class="kill-bang" style="background:#f59e0b;">!</div>
+              <div style="flex:1;">
+                <div style="font-weight:800;color:#fde68a;font-size:0.92rem;">「${escapeHtml(ap.name)}」斩杀线已手动解锁</div>
+                <div style="font-size:0.8rem;color:#e5e7eb;margin:5px 0 9px 0;">${escapeHtml(ap.reserveMessage)}</div>
+                <button type="button" class="btn btn-gray btn-sm" data-kill-relock="${ap.id}">🔒 重新锁死保命</button>
+              </div>
+            </div>
+          `);
+        } else {
+          cards.push(`
+            <div style="padding:12px 14px;border-radius:12px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.45);">
+              <div style="font-weight:800;color:#fde68a;font-size:0.88rem;">🩸 保底降权中：「${escapeHtml(ap.name)}」</div>
+              <div style="font-size:0.79rem;color:#e5e7eb;margin-top:4px;">${escapeHtml(ap.reserveMessage)}</div>
+            </div>
+          `);
+        }
+      }
+      if (cards.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px;border-radius:12px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);color:#6ee7b7;font-size:0.83rem;">✅ 当前所有机场余量健康，未触发保底降权或斩杀线！你可以点右上角「🧪 模拟触发斩杀线」预览效果。</div>';
+      } else {
+        listEl.innerHTML = cards.join('');
+      }
+    }
+
+    $('btn-sim-killline')?.addEventListener('click', () => {
+      simKillLineOn = !simKillLineOn;
+      simKillUnlocked = false;
+      $('btn-sim-killline').textContent = simKillLineOn ? '🧪 关闭模拟预览' : '🧪 模拟触发斩杀线';
+      renderAlertsDrawer(appState?.airports || []);
+    });
+    $('btn-recheck-quota')?.addEventListener('click', async () => {
+      showToast('🔄 正在复检全部机场最新流量与节点...');
+      await fetch('/api/sync-all', { method: 'POST' });
+      await refreshState();
+      showToast('✅ 复检完成！');
+    });
+    document.addEventListener('click', async (e) => {
+      if (e.target.closest('#btn-sim-unlock')) {
+        simKillUnlocked = true;
+        renderAlertsDrawer(appState?.airports || []);
+        return;
+      }
+      if (e.target.closest('#btn-sim-relock')) {
+        simKillUnlocked = false;
+        renderAlertsDrawer(appState?.airports || []);
+        return;
+      }
+      if (e.target.closest('#btn-sim-close')) {
+        simKillLineOn = false;
+        $('btn-sim-killline').textContent = '🧪 模拟触发斩杀线';
+        renderAlertsDrawer(appState?.airports || []);
+        return;
+      }
+      const unBtn = e.target.closest('button[data-kill-unlock]');
+      if (unBtn) {
+        await fetch('/api/airport/kill-lock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: unBtn.dataset.killUnlock, action: 'unlock' }) });
+        showToast('🔓 已手动解锁斩杀线，允许继续使用剩余流量');
+        await refreshState();
+        return;
+      }
+      const reBtn = e.target.closest('button[data-kill-relock]');
+      if (reBtn) {
+        await fetch('/api/airport/kill-lock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: reBtn.dataset.killRelock, action: 'relock' }) });
+        showToast('🔒 已重新锁死斩杀线保底');
+        await refreshState();
+      }
+    });
     let activeDrawerKey = null;
     function closeSideDrawer() {
       activeDrawerKey = null;
@@ -3211,6 +3503,7 @@
     });
     $('btn-close-drawer')?.addEventListener('click', closeSideDrawer);
     $('am-drawer-backdrop')?.addEventListener('click', closeSideDrawer);
+    $('kill-ticker-bar')?.addEventListener('click', () => openSideDrawer('alerts'));
 
     // 下载栏智能联动显隐（杜绝迷糊，只显示当前档位生效的选项）
     function syncDownloadModeUi() {

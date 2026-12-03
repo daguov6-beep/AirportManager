@@ -1510,6 +1510,56 @@ export function evaluateExpiryRescue(role, quota) {
   return { level: 'none', bonus: 0, reason: '' };
 }
 
+export function evaluateLowTrafficReserve(roles, quota, alertsCfg = {}, ap = null) {
+  const roleList = Array.isArray(roles) ? roles : [roles];
+  if (roleList.includes('unlimited_main') || !quota || !quota.total || quota.total <= 0 || quota.isExpired || quota.isExhausted) {
+    return { level: 'none', penalty: 0, locked: false, bypassed: false, remGb: null, remainPct: null, message: '' };
+  }
+  const warnPct = Math.max(3, Number(alertsCfg?.lowTrafficPercent || 10));
+  const remBytes = Math.max(0, quota.total - (quota.used || 0));
+  const remGb = remBytes / 1073741824;
+  const remainPct = Math.max(0, 100 - (quota.usedPercent || 0));
+  const bypassed = Boolean(ap?.killLockBypassed);
+  const remLabel = remGb < 1 ? `${Math.round(remBytes / 1048576)} MB` : `${remGb.toFixed(2)} GB`;
+
+  // 斩杀线：剩余 ≤ 2 GB 或 ≤ 5%（且低于预警线）
+  if (remGb <= 2 || remainPct <= Math.min(5, warnPct)) {
+    if (bypassed) {
+      return {
+        level: 'kill_bypassed',
+        penalty: -25,
+        locked: false,
+        bypassed: true,
+        remGb,
+        remainPct,
+        message: `已手动解锁斩杀线（仅剩 ${remLabel} / ${remainPct.toFixed(1)}%），请尽快续费或等下月重置。`,
+      };
+    }
+    return {
+      level: 'kill_lock',
+      penalty: -80,
+      locked: true,
+      bypassed: false,
+      remGb,
+      remainPct,
+      message: `已触及斩杀线（仅剩 ${remLabel} / ${remainPct.toFixed(1)}%），再刷俩视频就当场暴毙了！管家已紧急锁死保命（若全池仅剩此家仍保底不断网）；等下月重置自动解封，铁了心榨干请点「手动解锁」。`,
+    };
+  }
+  // 保底降权线：剩余 ≤ 预警线（默认 10%）
+  if (remainPct <= warnPct) {
+    return {
+      level: 'low_reserve',
+      penalty: -45,
+      locked: false,
+      bypassed: false,
+      remGb,
+      remainPct,
+      message: `余量已低于 ${warnPct}% 保底线（剩 ${remLabel} / ${remainPct.toFixed(1)}%），已自动降权让其他主力顶上，给你留足续费缓冲，下月重置自动恢复权重。`,
+    };
+  }
+  return { level: 'none', penalty: 0, locked: false, bypassed: false, remGb, remainPct, message: '' };
+}
+
 export function computeMonthEndBonus(role, quota) {
   return evaluateExpiryRescue(role, quota).bonus;
 }
@@ -1557,8 +1607,9 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   const roles = Array.isArray(meta.roles) && meta.roles.length > 0 ? meta.roles : [meta.role || 'monthly_main'];
   const pBonus = computePriorityBonus(meta.priority);
   const mBonus = Number(meta.monthEndBonus || 0);
-  // 双重/多角色取该场景下最高正向得分，不互相抵消！
-  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus)));
+  const reservePenalty = Number(meta.reservePenalty || 0);
+  // 双重/多角色取该场景下最高正向得分；若触发低流量保底/斩杀线锁，则直接叠加大幅降权（仍保留最后兜底不断网！）
+  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus))) + reservePenalty;
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
@@ -1624,13 +1675,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const effRole = effRoles[0] || 'monthly_main';
     const effPriority = Number(ap.priority || 2);
     const monthEndBonus = Number(ap.monthEndBonus || 0);
+    const reservePenalty = Number(ap.reservePenalty || 0);
     if (nodes.length > 0) {
       for (const n of nodes) {
         n.airportRole = effRole;
         n.airportRoles = effRoles;
         n.airportPriority = effPriority;
         n.monthEndBonus = monthEndBonus;
-        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus });
+        n.reservePenalty = reservePenalty;
+        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus, reservePenalty });
       }
       allNodes.push(...nodes);
       perAirport.push({
@@ -1639,6 +1692,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         role: effRole,
         roles: effRoles,
         monthEndBonus,
+        reservePenalty,
+        reserveLevel: ap.reserveLevel || 'none',
         quotaBadge: ap.quotaBadge || '',
         allNodeNames: nodes.map((n) => n.name),
         aiSafeNodeNames: nodes.filter((n) => !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
@@ -1810,6 +1865,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (!raw || raw === 'AUTO' || raw === 'FOLLOW') return null;
     if (/^AP:/i.test(raw)) {
       const apName = raw.slice(3).trim();
+      const targetAp = perAirport.find((a) => a.name === apName);
+      const hasOtherHealthy = perAirport.some((a) => a.name !== apName && a.role !== 'backup_never_expire' && a.reserveLevel !== 'kill_lock');
+      if (targetAp && targetAp.reserveLevel === 'kill_lock' && hasOtherHealthy) return null;
       return apName && airportGroupByName.has(apName) ? airportGroupByName.get(apName) : null;
     }
     if (/^NODE:/i.test(raw)) {
@@ -3161,7 +3219,16 @@ async function rebuildMasterAggregation(state, log) {
     const quotaBadge = [remStr, expStr].filter(Boolean).join('·');
     const effectiveRoles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
     const effectiveRole = effectiveRoles[0] || 'monthly_main';
-    const monthEndBonus = computeMonthEndBonus(effectiveRole, q);
+    const warnPct = Math.max(3, Number(state.settings?.alerts?.lowTrafficPercent || 10));
+    const remGbCheck = q.total > 0 ? Math.max(0, q.total - (q.used || 0)) / 1073741824 : 999;
+    const remPctCheck = q.total > 0 ? Math.max(0, 100 - (q.usedPercent || 0)) : 100;
+    // 跨月重置 / 续费回血自动解除手动解锁标志并恢复满血权重（迟滞防抖 > warnPct+5% 且 > 3GB）
+    if (ap.killLockBypassed && remPctCheck > warnPct + 5 && remGbCheck > 3) {
+      ap.killLockBypassed = false;
+      log(`🩸 「${ap.name}」流量已重置/续费回血（剩 ${remGbCheck.toFixed(1)} GB），自动解除斩杀线并恢复主力权重！`);
+    }
+    const reserve = evaluateLowTrafficReserve(effectiveRoles, q, state.settings?.alerts, ap);
+    const monthEndBonus = reserve.level === 'none' ? computeMonthEndBonus(effectiveRole, q) : 0;
 
     validInputs.push({
       id: ap.id,
@@ -3170,6 +3237,8 @@ async function rebuildMasterAggregation(state, log) {
       effectiveRole,
       effectiveRoles,
       monthEndBonus,
+      reservePenalty: reserve.penalty,
+      reserveLevel: reserve.level,
       quotaBadge,
       yamlContent: fs.readFileSync(cacheFile, 'utf8'),
     });
@@ -3909,7 +3978,8 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
   );
   const effectiveRoles = resolveEffectiveAirportRoles(ap, q, aiPreferredAirports);
   const effectiveRole = effectiveRoles[0] || 'monthly_main';
-  const rescue = evaluateExpiryRescue(effectiveRole, q);
+  const reserve = evaluateLowTrafficReserve(effectiveRoles, q, alertsCfg, ap);
+  const rescue = reserve.level === 'none' ? evaluateExpiryRescue(effectiveRole, q) : { level: 'none', bonus: 0, reason: '' };
   return {
     id: ap.id,
     name: ap.name,
@@ -3922,6 +3992,10 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     monthEndBonus: rescue.bonus,
     rescueLevel: rescue.level,
     rescueReason: rescue.reason,
+    reserveLevel: reserve.level,
+    reserveLocked: reserve.locked,
+    reserveMessage: reserve.message,
+    killLockBypassed: Boolean(ap.killLockBypassed),
     syncMode: ap.syncMode || 'auto',
     panelUrls: ap.panelUrls || [],
     publishPageUrl: ap.publishPageUrl || '',
@@ -4715,6 +4789,19 @@ function startServer() {
         pushLog(`💾 已加密保存「${ap.name}」账号与域名配置。`);
         await rebuildMasterAggregation(state, pushLog);
         sendJson(res, { ok: true, id: ap.id });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/airport/kill-lock') {
+        const { id, action } = await readJsonBody(req);
+        const state = loadVault();
+        const ap = state.airports.find((x) => x.id === id);
+        if (!ap) return sendJson(res, { ok: false, error: '未找到该机场' }, 404);
+        ap.killLockBypassed = action === 'unlock';
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(ap.killLockBypassed ? `🔓 已手动解锁「${ap.name}」斩杀线保护，允许继续使用剩余流量。` : `🔒 已重新锁定「${ap.name}」斩杀线保护，留出保底流量。`);
+        sendJson(res, { ok: true, killLockBypassed: ap.killLockBypassed });
         return;
       }
 
