@@ -1153,6 +1153,38 @@
       line-height: 1.45;
       color: #cbd5e1;
     }
+    .ul-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 3px;
+    }
+    .btn-ul-fix {
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.25));
+      color: #e0f2fe;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-ul-fix:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(99, 102, 241, 0.42));
+      border-color: rgba(125, 211, 252, 0.75);
+    }
+    .btn-ul-fix:disabled { opacity: 0.6; cursor: wait; }
+    .ul-fix-result-banner {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.12));
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
     .ul-diag-banner {
       padding: 12px 15px;
       border-radius: 13px;
@@ -1226,23 +1258,23 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.3 · 内置 150 项全网流媒体 &amp; AI 解锁实测</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.4 · 解锁一键修复 &amp; 智能省流权重解绑</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">🌐 主页点一下即测全网 150 项解锁（零外部跳转）</strong><br/>
-          <span style="color:#d1d5db;">点击主页「可用的 AI 服务 / 可看的流媒体」卡片，直接弹出暗黑分组网格，本机后端 18 路并发真测 <strong>AI / 全球流媒体 / 社交 / 日本 / 北美 / 港台韩新 / 欧洲澳新</strong> 全部 150 项真实解锁、地区与延迟，并自动点亮主页状态绿灯！</span>
+          <strong style="color:#38bdf8;">🔧 152 项解锁检测新增「一键智能修复」+ 真实品牌 LOGO</strong><br/>
+          <span style="color:#d1d5db;">碰到脏 IP（如 Reddit 403 / Gemini 验证码）或地区流媒体无解锁，点卡片「🔧 一键修复」或顶部批量修复即可 0 断流并发实测池内洁净节点并自动生成精准单平台规则（同时修复 WhatsApp/Telegram 探测误报）。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#a78bfa;">📢 云端免发版滚动播报 + AI 体检自动踢 Google 验证码脏 IP</strong><br/>
-          <span style="color:#d1d5db;">底部滚动快讯免重装同步最新规则动态；AI 防降智体检严格识别 <code>google.com/sorry</code> 人机验证并自动淘汰脏机房 IP。</span>
+          <strong style="color:#a78bfa;">💎「AI 洁净」与「💰 贵价省流保护」权重彻底解绑</strong><br/>
+          <span style="color:#d1d5db;">AI 洁净机场不再一刀切当“贵价省用”：大流量 AI 机场自动释放流媒体/解锁修复算力；真正贵价的小流量机场一键点亮「💰 贵价省流」即可严格保护不被大流量刷爆。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.3</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.4</button>
       </div>
     </dialog>
 
@@ -1397,6 +1429,8 @@
               <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">走你本机当前代理分流并发直测，0 断流不切节点，耗时约 5~8 秒</div>
             </div>
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+              <button type="button" id="btn-fix-all-unlock" class="btn btn-blue btn-sm" style="display:none;" title="自动通过本机 Mihomo 单节点真测，批量修复当前可修的异常/脏 IP / 流媒体平台（0 断流）">🛠️ 一键修复可修项</button>
+              <button type="button" id="btn-clear-ul-fixes" class="btn btn-gray btn-sm" style="display:none;" title="清空所有单平台自动修复覆盖规则，恢复默认分流">🗑️ 撤销已修复</button>
               <button type="button" id="btn-save-ul-baseline" class="btn btn-amber btn-sm" title="把本次结果存为「聚合前基线」，导入聚合订阅后再测即可自动对比新打通了哪些平台">📸 存为「聚合前」基线</button>
               <button type="button" id="btn-clear-ul-baseline" class="btn btn-gray btn-sm" style="display:none;">🗑️ 清空基线</button>
               <button type="button" id="btn-rerun-unlock" class="btn btn-green btn-sm">🔄 重新全量实测</button>
@@ -1967,7 +2001,7 @@
           <select id="ap-role" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
             <option value="auto">✨ 自动识别（不限时自动归备用·月付归主力）</option>
             <option value="unlimited_main">♾️ 无限流量主力（不限量·海外单出口防分裂·包下载）</option>
-            <option value="ai_vip">💎 AI专享·精品省用（专供AI，不跑下载/4K）</option>
+            <option value="ai_vip">💎 AI洁净优先·纯净IP（优先供AI，按余量自动放开流媒体）</option>
             <option value="monthly_main">📅 月付主力·优先消耗（临近月底自动加权防清零）</option>
             <option value="bulk_download">⬇️ 便宜大碗·下载/视频（大流量主力，踢出AI池）</option>
             <option value="backup_never_expire">🔋 不限时备用·兜底0消耗（平时不耗流，全挂才接管）</option>
@@ -1977,6 +2011,13 @@
           <label for="ap-expire">到期日期备注/兜底提醒（可选）</label>
           <input id="ap-expire" type="date" />
         </div>
+      </div>
+
+      <div class="field" style="margin-top:4px;">
+        <label class="chip-toggle" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;font-size:0.82rem;cursor:pointer;" title="勾选后系统将把此机场视为贵价小流量，在 4K 流媒体、大文件下载、带宽测速及非 AI 一键修复中自动避让保护">
+          <input id="ap-cost-protect" type="checkbox" />
+          <span>💰 贵价 / 省流保护（仅用于 AI 与必要兜底，避免大流量视频和下载消耗）</span>
+        </label>
       </div>
 
       <div class="field">
@@ -2117,7 +2158,7 @@
         const hasPanelLogin = ap.panelUrls?.length > 0 && ap.email && ap.hasPassword;
         const roleLabels = {
           unlimited_main: '♾️无限流量',
-          ai_vip: '💎AI专享',
+          ai_vip: '💎AI洁净',
           monthly_main: '📅月付主力',
           bulk_download: '⬇️便宜大碗',
           backup_never_expire: '🔋不限时备用',
@@ -2125,7 +2166,7 @@
         const curRoles = Array.isArray(ap.effectiveRoles) && ap.effectiveRoles.length > 0 ? ap.effectiveRoles : [ap.effectiveRole || 'monthly_main'];
         const roleChipDefs = [
           { k: 'unlimited_main', label: '♾️ 无限流量' },
-          { k: 'ai_vip', label: '💎 AI专享' },
+          { k: 'ai_vip', label: '💎 AI洁净' },
           { k: 'monthly_main', label: '📅 月付主力' },
           { k: 'bulk_download', label: '⬇️ 便宜大碗' },
           { k: 'backup_never_expire', label: '🔋 备用0消耗' },
@@ -2133,8 +2174,8 @@
         const roleChipsHtml = roleChipDefs.map((d) => {
           const on = curRoles.includes(d.k);
           const cls = on ? (d.k === 'backup_never_expire' ? 'role-chip-btn on-backup' : 'role-chip-btn on') : 'role-chip-btn';
-          return `<button type="button" class="${cls}" data-role-chip="${ap.id}" data-role-key="${d.k}" title="支持多选双重角色（例如 ♾️无限 + 💎AI）；🔋备用与其他角色互斥">${d.label}</button>`;
-        }).join('');
+          return `<button type="button" class="${cls}" data-role-chip="${ap.id}" data-role-key="${d.k}" title="支持多选双重角色（例如 ♾️无限 + 💎AI洁净）；🔋备用与其他角色互斥">${d.label}</button>`;
+        }).join('') + `<button type="button" class="${ap.costProtect ? 'role-chip-btn on-backup' : 'role-chip-btn'}" data-cost-protect="${ap.id}" title="独立省流开关：AI洁净不等于贵价；真正贵价小流量机场点亮此项，视频/下载/非AI修复将自动绕开保护">${ap.costProtect ? '💰 贵价省流中' : '💰 贵价省流'}</button>`;
         const reserveBadge = ap.reserveLevel === 'kill_lock'
           ? `<span class="pill pill-err" style="font-size:0.72rem;font-weight:800;">🔒 斩杀线已锁</span><button type="button" class="btn btn-amber btn-sm" style="padding:2px 7px;font-size:0.72rem;" data-kill-unlock="${ap.id}">🔓 手动解锁</button>`
           : ap.reserveLevel === 'low_reserve'
@@ -2349,6 +2390,7 @@
       $('ap-password').placeholder = ap?.hasPassword ? '已加密保存，点右侧👁️查看' : '输入机场登录密码';
       $('ap-sub').value = ap?.manualSubUrl || '';
       $('ap-role').value = ap?.role || 'auto';
+      if ($('ap-cost-protect')) $('ap-cost-protect').checked = Boolean(ap?.costProtect);
       $('ap-expire').value = ap?.customExpireDate || '';
       $('ap-notes').value = ap?.notes || '';
       $('btn-delete-ap').style.visibility = ap ? 'visible' : 'hidden';
@@ -3151,6 +3193,7 @@
         password: $('ap-password').value,
         manualSubUrl: $('ap-sub').value,
         role: $('ap-role').value,
+        costProtect: Boolean($('ap-cost-protect')?.checked),
         customExpireDate: $('ap-expire').value,
         notes: $('ap-notes').value,
       };
@@ -3694,6 +3737,29 @@
 
     // === 🏷️ 机场双重角色多选芯片即时保存 ===
     $('airport-grid')?.addEventListener('click', async (e) => {
+      const costChip = e.target.closest('button[data-cost-protect]');
+      if (costChip) {
+        const id = costChip.dataset.costProtect;
+        const ap = appState?.airports?.find((x) => x.id === id);
+        if (!ap) return;
+        const nextVal = !Boolean(ap.costProtect);
+        costChip.disabled = true;
+        try {
+          await fetch('/api/airport/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, costProtect: nextVal }),
+          });
+          showToast(nextVal
+            ? `💰 已开启「${ap.name}」贵价省流保护（视频/下载/非AI修复将自动避让）`
+            : `✅ 已关闭「${ap.name}」贵价省流保护，按流量余量自由发挥解锁权重`);
+          await refreshState();
+        } finally {
+          costChip.disabled = false;
+        }
+        return;
+      }
+
       const chip = e.target.closest('button[data-role-chip]');
       if (!chip) return;
       const id = chip.dataset.roleChip;
@@ -4012,7 +4078,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.3-unlock-150';
+      const WHATS_NEW_ID = 'v3.1.4-unlock-fix';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
@@ -4037,8 +4103,10 @@
       if (!dlg || !bodyEl) return;
 
       let lastReport = null;
+      let lastFixFeedbackHtml = '';
       let activeCat = 'all';
       let isRunning = false;
+      let isFixing = false;
       const BASELINE_KEY = 'am_unlock_baseline_v1';
 
       function loadBaseline() {
@@ -4047,6 +4115,20 @@
       function updateBaselineButtons() {
         const hasBase = Boolean(loadBaseline());
         if ($('btn-clear-ul-baseline')) $('btn-clear-ul-baseline').style.display = hasBase ? 'inline-flex' : 'none';
+      }
+      function updateFixActionButtons() {
+        const fixableList = (lastReport?.results || []).filter((r) => r.fixable);
+        const ovCount = Object.keys(lastReport?.overrides || {}).length;
+        const btnAll = $('btn-fix-all-unlock');
+        if (btnAll) {
+          btnAll.style.display = fixableList.length > 0 ? 'inline-flex' : 'none';
+          btnAll.textContent = `🛠️ 一键修复可修项 (${Math.min(12, fixableList.length)})`;
+        }
+        const btnClr = $('btn-clear-ul-fixes');
+        if (btnClr) {
+          btnClr.style.display = ovCount > 0 ? 'inline-flex' : 'none';
+          btnClr.textContent = `🗑️ 撤销已修复 (${ovCount})`;
+        }
       }
 
       function buildDiagnosticBannerHtml(report) {
@@ -4059,22 +4141,23 @@
           const curOk = report.summary?.ok || 0;
           const delta = curOk - prevOk;
           const deltaTxt = delta >= 0 ? `+${delta}` : `${delta}`;
-          parts.push(`<div><strong style="color:#34d399;">📊 聚合前 vs 聚合后对比战报</strong>（基线记录于 ${escapeHtml(base.savedAt || '-')}）：已解锁从 <strong>${prevOk}</strong> → <strong>${curOk}</strong>（<span style="color:${delta >= 0 ? '#34d399' : '#fbbf24'};font-weight:800;">${deltaTxt} 项</span>）${newlyFixed.length ? `<br/><span style="color:#a7f3d0;">🎉 新打通平台：${escapeHtml(newlyFixed.slice(0, 14).map((x) => x.name).join('、'))}${newlyFixed.length > 14 ? ` 等 ${newlyFixed.length} 项` : ''}</span>` : (stillBad > 0 ? '<br/><span style="color:#cbd5e1;">已保持高解锁状态；下方已为你逐项标出剩余异常的真实原因。</span>' : '')}</div>`);
+          parts.push(`<div><strong style="color:#34d399;">📊 聚合前 vs 聚合后对比战报</strong>（基线记录于 ${escapeHtml(base.savedAt || '-')}）：已解锁从 <strong>${prevOk}</strong> → <strong>${curOk}</strong>（<span style="color:${delta >= 0 ? '#34d399' : '#fbbf24'};font-weight:800;">${deltaTxt} 项</span>）${newlyFixed.length ? `<br/><span style="color:#a7f3d0;">🎉 新打通平台：${escapeHtml(newlyFixed.slice(0, 14).map((x) => x.name).join('、'))}${newlyFixed.length > 14 ? ` 等 ${newlyFixed.length} 项` : ''}</span>` : (stillBad > 0 ? '<br/><span style="color:#cbd5e1;">已保持高解锁状态；下方可修的异常卡片已自带「🔧 一键修复」按钮。</span>' : '')}</div>`);
         } else {
-          parts.push(`<div><strong style="color:#7dd3fc;">💡 聚合前后对比玩法</strong>：如果你<strong>还没导入</strong>本聚合订阅，点右上角 <strong>「📸 存为聚合前基线」</strong>；等导入开启 AirportManager 聚合规则后再点「🔄 重新全量实测」，这里就会直接列出帮你新打通了哪几个平台！</div>`);
+          parts.push(`<div><strong style="color:#7dd3fc;">💡 聚合前后对比 + 一键自愈</strong>：异常卡片可直接点 <strong>「🔧 一键修复」</strong> 或顶部 <strong>「🛠️ 一键修复可修项」</strong>，系统将 0 断流并发实测池内洁净节点并自动生成精准单平台修复规则！</div>`);
         }
         const c = report.summary?.causes || {};
         const causeItems = [];
-        if (c.no_node > 0) causeItems.push(`<span style="color:#fcd34d;">📌 缺地区节点 (${c.no_node} 项)：订阅池暂无该国节点</span>`);
-        if (c.dirty_ip > 0) causeItems.push(`<span style="color:#fda4af;">🧹 脏 IP 风控 (${c.dirty_ip} 项)：分流正常但当前节点 IP 偏脏，去右侧「🩺 AI 体检」换洁净节点置顶</span>`);
-        if (c.server_no_unlock > 0) causeItems.push(`<span style="color:#c4b5fd;">🖥️ 机场服务器不支持原生解锁 (${c.server_no_unlock} 项)：已分流到该地区，但机场 IP 未购解锁</span>`);
-        if (c.timeout > 0) causeItems.push(`<span style="color:#94a3b8;">⏱️ 超时/拥堵 (${c.timeout} 项)</span>`);
+        if (c.no_node > 0) causeItems.push(`<span style="color:#fcd34d;">📌 缺地区节点 (${c.no_node} 项 · 需导入该国机场)</span>`);
+        if (c.dirty_ip > 0) causeItems.push(`<span style="color:#fda4af;">🧹 脏 IP 风控 (${c.dirty_ip} 项 · 可一键修复)</span>`);
+        if (c.region_blocked > 0) causeItems.push(`<span style="color:#fb923c;">🚫 地区受限 (${c.region_blocked} 项 · 可一键修复)</span>`);
+        if (c.server_no_unlock > 0) causeItems.push(`<span style="color:#c4b5fd;">🖥️ 服务器无原生解锁 (${c.server_no_unlock} 项 · 可一键筛选解锁节点)</span>`);
+        if (c.timeout > 0) causeItems.push(`<span style="color:#94a3b8;">⏱️ 超时/拥堵 (${c.timeout} 项 · 可一键换快节点)</span>`);
         if (causeItems.length) {
-          parts.push(`<div style="border-top:1px solid rgba(148,163,184,0.16);padding-top:6px;"><strong>🔍 为什么还有少数打不开？自动归因：</strong> ${causeItems.join('　|　')}</div>`);
+          parts.push(`<div style="border-top:1px solid rgba(148,163,184,0.16);padding-top:6px;"><strong>🔍 自动归因：</strong> ${causeItems.join('　|　')}</div>`);
         } else {
           parts.push(`<div style="color:#34d399;font-weight:700;">🏆 全部 152 项检测均畅通无阻！</div>`);
         }
-        return `<div class="ul-diag-banner">${parts.join('')}</div>`;
+        return `<div class="ul-diag-banner">${parts.join('')}</div>${lastFixFeedbackHtml}`;
       }
 
       function syncHomeDots(results = []) {
@@ -4090,10 +4173,12 @@
 
       function renderUnlockGrid() {
         if (!lastReport || !Array.isArray(lastReport.results)) return;
+        updateFixActionButtons();
         const stFilter = $('ul-status-filter')?.value || 'all';
         const q = ($('ul-search')?.value || '').trim().toLowerCase();
         const cats = lastReport.categories || [];
         const base = loadBaseline();
+        const activeOv = lastReport.overrides || {};
         const sections = [buildDiagnosticBannerHtml(lastReport)];
 
         for (const cat of cats) {
@@ -4111,23 +4196,31 @@
             const stCls = r.status === 'ok' ? 'ul-st-ok' : r.status === 'warn' ? 'ul-st-warn' : 'ul-st-fail';
             const stIco = r.status === 'ok' ? '✅ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
             const isNewlyFixed = base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
-            const badge = isNewlyFixed ? '🎉新打通' : (r.region ? `${r.tag}·${r.region}` : r.tag);
+            const ovInfo = activeOv[r.id] || null;
+            const badge = isNewlyFixed ? '🎉新打通' : (ovInfo ? '🔧已定向' : (r.region ? `${r.tag}·${r.region}` : r.tag));
             const reasonHtml = r.reason ? `<div class="ul-reason">${escapeHtml(r.reason)}</div>` : '';
             const initials = escapeHtml(String(r.name || '?').replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g, '').slice(0, 2).toUpperCase() || '?');
             const logoHtml = r.domain
               ? `<span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(r.domain)}.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='${initials}'" /></span>`
               : `<span class="brand-ico-box is-fallback">${initials}</span>`;
+            let actionHtml = '';
+            if (r.fixable) {
+              actionHtml = `<div class="ul-card-actions"><button type="button" class="btn-ul-fix" data-ul-fix-id="${escapeAttr(r.id)}">🔧 一键修复</button>${ovInfo ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ul-unfix-id="${escapeAttr(r.id)}">撤销绑定</button>` : ''}</div>`;
+            } else if (ovInfo) {
+              actionHtml = `<div class="ul-card-actions"><span style="font-size:0.68rem;color:#7dd3fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(ovInfo.nodeName)}">🎯 ${escapeHtml(ovInfo.nodeName)}</span><button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;flex-shrink:0;" data-ul-unfix-id="${escapeAttr(r.id)}">撤销</button></div>`;
+            }
             return `
               <div class="ul-card st-${r.status}">
                 <div class="ul-card-top">
                   <span class="ul-name-wrap">${logoHtml}<span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span></span>
-                  <span class="ul-tag" style="${isNewlyFixed ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : ''}">${escapeHtml(badge || '')}</span>
+                  <span class="ul-tag" style="${isNewlyFixed ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : (ovInfo ? 'background:rgba(56,189,248,0.22);color:#7dd3fc;' : '')}">${escapeHtml(badge || '')}</span>
                 </div>
                 <div class="ul-card-bot">
                   <span class="${stCls}">${stIco}${escapeHtml(r.note || '')}</span>
                   <span class="ul-ms">${r.ms}ms</span>
                 </div>
                 ${reasonHtml}
+                ${actionHtml}
               </div>
             `;
           }).join('');
@@ -4146,6 +4239,83 @@
           ? sections.join('')
           : sections[0] + '<div style="text-align:center;padding:36px 10px;color:#94a3b8;">当前筛选条件下暂无匹配项</div>';
       }
+
+      async function runUnlockFix(ids, triggerBtn) {
+        if (isFixing || !ids || !ids.length) return;
+        isFixing = true;
+        const origTxt = triggerBtn ? triggerBtn.textContent : '';
+        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '⏳ 正在 0 断流真测池内洁净节点...'; }
+        try {
+          const res = await fetch('/api/unlock-fix', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids }),
+          });
+          const data = await res.json();
+          if (!data.ok) {
+            lastFixFeedbackHtml = `<div class="ul-fix-result-banner" style="border-color:rgba(251,113,133,0.5);background:rgba(244,63,94,0.12);color:#fecdd3;">⚠️ 一键修复未执行：${escapeHtml(data.error || '未知错误')}</div>`;
+            showToast(data.error || '修复失败');
+          } else {
+            if (lastReport) lastReport.overrides = data.overrides || {};
+            const lines = (data.results || []).map((x) => {
+              const ico = x.ok ? '✅' : '⚠️';
+              return `<div>${ico} <strong>${escapeHtml(x.name || x.id)}</strong>：${escapeHtml(x.message || '')}</div>`;
+            }).join('');
+            const refreshHint = data.needClientRefresh
+              ? `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(16,185,129,0.2);color:#a7f3d0;font-weight:800;">⚡ 已自动写入本地聚合订阅 <code>/sub</code>！请到 FlClash / Clash Verge 点一次「更新订阅」，再回来点右上角「🔄 重新全量实测」即可看到红卡变绿！</div>`
+              : '';
+            lastFixFeedbackHtml = `<div class="ul-fix-result-banner"><div style="font-weight:800;color:#7dd3fc;margin-bottom:4px;">🔧 一键修复结果（成功 ${data.fixedCount || 0} 项 / 未打通 ${data.failedCount || 0} 项）</div>${lines}${refreshHint}</div>`;
+            showToast(data.fixedCount > 0 ? `🎉 已自动打通 ${data.fixedCount} 项！请去代理客户端点一次「更新订阅」立即生效` : '已完成节点实测，详见弹窗反馈');
+          }
+          renderUnlockGrid();
+          bodyEl.scrollTop = 0;
+        } catch (err) {
+          showToast('一键修复请求失败: ' + err.message);
+        } finally {
+          isFixing = false;
+          if (triggerBtn && document.body.contains(triggerBtn)) {
+            triggerBtn.disabled = false;
+            triggerBtn.textContent = origTxt;
+          }
+        }
+      }
+
+      async function clearUnlockFix(id) {
+        try {
+          const res = await fetch('/api/unlock-fix/clear', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(id ? { id } : { all: true }),
+          });
+          const data = await res.json();
+          if (data.ok && lastReport) {
+            lastReport.overrides = data.overrides || {};
+            lastFixFeedbackHtml = `<div class="ul-fix-result-banner">🗑️ ${id ? '已撤销该平台修复绑定' : '已清空所有单平台修复绑定'}并重建 <code>/sub</code>，去代理客户端刷新订阅即可恢复默认分流。</div>`;
+            renderUnlockGrid();
+            showToast(id ? '已撤销该平台修复规则' : '已恢复默认分流规则');
+          }
+        } catch (err) {
+          showToast('撤销失败: ' + err.message);
+        }
+      }
+
+      $('btn-fix-all-unlock')?.addEventListener('click', (e) => {
+        const fixableIds = (lastReport?.results || []).filter((r) => r.fixable).slice(0, 12).map((r) => r.id);
+        if (!fixableIds.length) return showToast('当前没有可一键修复的异常项');
+        runUnlockFix(fixableIds, e.currentTarget);
+      });
+      $('btn-clear-ul-fixes')?.addEventListener('click', () => clearUnlockFix(null));
+      bodyEl.addEventListener('click', (e) => {
+        const fixBtn = e.target.closest('button[data-ul-fix-id]');
+        if (fixBtn) {
+          runUnlockFix([fixBtn.dataset.ulFixId], fixBtn);
+          return;
+        }
+        const unfixBtn = e.target.closest('button[data-ul-unfix-id]');
+        if (unfixBtn) {
+          clearUnlockFix(unfixBtn.dataset.ulUnfixId);
+        }
+      });
 
       async function runFullUnlockCheck() {
         if (isRunning) return;

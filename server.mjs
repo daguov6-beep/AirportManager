@@ -1472,7 +1472,7 @@ export const VALID_AIRPORT_ROLES = ['auto', 'unlimited_main', 'ai_vip', 'monthly
 
 export const AIRPORT_ROLE_META = {
   unlimited_main: { icon: '♾️', short: '♾️无限流量', label: '♾️ 无限流量主力·海外统一出口' },
-  ai_vip: { icon: '💎', short: '💎AI专享', label: '💎 AI专享·精品省用' },
+  ai_vip: { icon: '💎', short: '💎AI洁净', label: '💎 AI洁净优先·纯净IP' },
   monthly_main: { icon: '📅', short: '📅月付主力', label: '📅 月付主力·优先消耗' },
   bulk_download: { icon: '⬇️', short: '⬇️便宜大碗', label: '⬇️ 便宜大碗·下载/视频' },
   backup_never_expire: { icon: '🔋', short: '🔋不限时备用', label: '🔋 不限时备用·兜底0消耗' },
@@ -1588,7 +1588,25 @@ function computePriorityBonus(priority) {
   return -4;
 }
 
-function computeSingleRoleScore(role, scene, pBonus, mBonus) {
+function evaluateCostTier(meta) {
+  const roles = Array.isArray(meta?.roles) && meta.roles.length > 0 ? meta.roles : [meta?.role || 'monthly_main'];
+  if (roles.includes('backup_never_expire') || meta?.costProtect === true) return 'strict_protect';
+  const totalGb = meta?.totalGb != null ? Number(meta.totalGb) : null;
+  const remGb = meta?.remGb != null ? Number(meta.remGb) : null;
+  if (
+    roles.includes('unlimited_main')
+    || roles.includes('bulk_download')
+    || Number(meta?.monthEndBonus || 0) > 0
+    || (totalGb != null && totalGb >= 150)
+    || (remGb != null && remGb >= 80)
+  ) {
+    return 'abundant';
+  }
+  if (totalGb != null && totalGb > 0 && totalGb < 80) return 'small_quota';
+  return 'normal';
+}
+
+function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal') {
   if (scene === 'ai') {
     if (role === 'ai_vip') return 35 + mBonus + pBonus;
     if (role === 'unlimited_main') return 14 + pBonus;
@@ -1600,21 +1618,35 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus) {
     if (role === 'unlimited_main') return 55 + pBonus;
     if (role === 'bulk_download') return 22 + mBonus + pBonus;
     if (role === 'monthly_main') return 14 + mBonus + pBonus;
-    if (role === 'ai_vip') return -18;
+    if (role === 'ai_vip') {
+      if (costTier === 'strict_protect') return -28;
+      if (costTier === 'small_quota') return -10;
+      if (costTier === 'abundant') return 12 + mBonus + pBonus;
+      return 4 + mBonus + pBonus;
+    }
     return -45; // backup_never_expire
   }
   if (scene === 'download') {
     if (role === 'unlimited_main') return 65 + pBonus;
     if (role === 'bulk_download') return 40 + mBonus + pBonus;
     if (role === 'monthly_main') return 15 + mBonus + pBonus;
-    if (role === 'ai_vip') return -30;
+    if (role === 'ai_vip') {
+      if (costTier === 'strict_protect') return -40;
+      if (costTier === 'small_quota') return -20;
+      if (costTier === 'abundant') return 12 + mBonus + pBonus;
+      return -6;
+    }
     return -50; // backup_never_expire
   }
   // daily
   if (role === 'unlimited_main') return 55 + pBonus;
   if (role === 'monthly_main') return 12 + mBonus + pBonus;
   if (role === 'bulk_download') return 4 + mBonus + pBonus;
-  if (role === 'ai_vip') return -6 + pBonus;
+  if (role === 'ai_vip') {
+    if (costTier === 'strict_protect') return -22;
+    if (costTier === 'small_quota') return -4 + pBonus;
+    return 10 + mBonus + pBonus;
+  }
   return -40; // backup_never_expire
 }
 
@@ -1624,6 +1656,8 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
   const pBonus = computePriorityBonus(meta.priority);
   const mBonus = Number(meta.monthEndBonus || 0);
   const reservePenalty = Number(meta.reservePenalty || 0);
+  const costTier = evaluateCostTier(meta);
+  const explicitCostPenalty = meta.costProtect === true && (scene === 'media' || scene === 'download') ? -32 : 0;
   // 结合实测下行带宽（7天内有效）：日常重延迟+剔除<10Mbps假快坑节点；视频70%重实测Mbps！
   let bwScore = 0;
   const mbps = Number(meta.measuredMbps || 0);
@@ -1640,7 +1674,7 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
       else if (mbps < 10) bwScore = -35; // 低延迟但限速 <10Mbps 假快节点剔除
     }
   }
-  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus))) + reservePenalty + bwScore;
+  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus, costTier))) + reservePenalty + explicitCostPenalty + bwScore;
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
@@ -1719,7 +1753,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         n.reservePenalty = reservePenalty;
         const measuredMbps = Number(bwMap[n.name]?.mbps || 0);
         n.measuredMbps = measuredMbps;
-        nodeMetaMap.set(n.name, { role: effRole, roles: effRoles, priority: effPriority, monthEndBonus, reservePenalty, measuredMbps });
+        nodeMetaMap.set(n.name, {
+          role: effRole,
+          roles: effRoles,
+          priority: effPriority,
+          monthEndBonus,
+          reservePenalty,
+          measuredMbps,
+          costProtect: Boolean(ap.costProtect),
+          totalGb: ap.totalGb != null ? Number(ap.totalGb) : null,
+          remGb: ap.remGb != null ? Number(ap.remGb) : null,
+        });
       }
       allNodes.push(...nodes);
       perAirport.push({
@@ -2480,6 +2524,25 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .filter((r) => r && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(String(r.domain || '').trim()))
     .map((r) => `  - DOMAIN-SUFFIX,${String(r.domain).trim().toLowerCase()},${resolveLearnedTarget(r.target)}`);
 
+  // 5.94 🔧 解锁实测一键修复单平台精准覆盖（自动校验节点存活防悬空报错，严禁覆盖任何国内软件/直连域）
+  const rawUnlockOverrides = routingCfg.unlockFixOverrides && typeof routingCfg.unlockFixOverrides === 'object' ? routingCfg.unlockFixOverrides : {};
+  const allNodeNameSet = new Set(allNodes.map((n) => n.name));
+  const blockedDomesticFixRe = /(^|\.)(cn|qq\.com|weixin\.qq\.com|wechat\.com|baidu\.com|taobao\.com|tmall\.com|jd\.com|alipay\.com|bilibili\.com|douyin\.com|xiaohongshu\.com|weibo\.com|zhihu\.com|163\.com|126\.com|alipan\.com|aliyundrive\.com|115\.com|quark\.cn)$/i;
+  const unlockFixRuleLines = [];
+  const seenFixDom = new Set();
+  for (const entry of Object.values(rawUnlockOverrides)) {
+    if (!entry || !entry.nodeName || !allNodeNameSet.has(entry.nodeName)) continue;
+    const doms = Array.isArray(entry.domains) && entry.domains.length > 0
+      ? entry.domains
+      : (entry.domain ? [entry.domain] : []);
+    for (const rawD of doms) {
+      const d = String(rawD || '').trim().toLowerCase().replace(/^www\./, '');
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || blockedDomesticFixRe.test(d) || seenFixDom.has(d)) continue;
+      seenFixDom.add(d);
+      unlockFixRuleLines.push(`  - DOMAIN-SUFFIX,${d},${entry.nodeName}`);
+    }
+  }
+
   // 5.95 国内社交/社区平台 IP 属地自定义（仅影响社交平台接口，绝不劫持 QQ/网盘/正常国内软件下载！）
   const SOCIAL_IP_PLATFORMS = {
     douyin: {
@@ -2792,6 +2855,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流（最高优先级 · 排在域名分流之前确保 100% 生效） ===`, ...appRuleLines] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流（置顶生效 · ${socialSaveTraffic ? '省流模式: 视频CDN直连' : '全量代理模式'}） ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流（最高优先级 · 越用越聪明） ===`, ...learnedRuleLines] : []),
+    ...(unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖（仅影响已修复平台 · 节点下线自动跳过防报错） ===`, ...unlockFixRuleLines] : []),
     ...communityRuleLines,
     `  # === 0. 美区专属电视/流媒体 & TikTok 避港（排在去广告之前，防止 samsungads 等频道加载域被去广告误杀！） ===`,
     `  - RULE-SET,am_us_streaming,${US_MEDIA_GROUP}`,
@@ -3458,6 +3522,9 @@ async function rebuildMasterAggregation(state, log) {
       priority: ap.priority || 99,
       effectiveRole,
       effectiveRoles,
+      costProtect: Boolean(ap.costProtect),
+      totalGb: q.total > 0 ? Number((q.total / 1073741824).toFixed(1)) : null,
+      remGb: q.total > 0 ? Number((remBytes / 1073741824).toFixed(1)) : null,
       monthEndBonus,
       reservePenalty: reserve.penalty,
       reserveLevel: reserve.level,
@@ -4221,6 +4288,7 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     roles: Array.isArray(ap.roles) ? ap.roles : [],
     effectiveRole,
     effectiveRoles,
+    costProtect: Boolean(ap.costProtect),
     monthEndBonus: rescue.bonus,
     rescueLevel: rescue.level,
     rescueReason: rescue.reason,
@@ -4806,13 +4874,16 @@ function startServer() {
           return sendJson(res, { ok: false, error: '未检测到本机代理端口（7890/7897/3067），请确认代理客户端正在运行。' }, 400);
         }
 
-        // 跳过 🔋 不限时备用 与 仅标了 💎 AI专享 的小流量贵价机场
+        // 跳过 🔋 不限时备用、显式开启「💰 贵价/省流保护」以及小流量 (<80GB) 纯 AI 机场；大流量充裕的 AI 洁净机场正常参与测速！
         const skipAirportPrefixes = new Set();
         for (const ap of state.airports || []) {
           const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, 14, 10);
           const roles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
           const onlyAiVip = roles.length === 1 && roles[0] === 'ai_vip';
-          if (roles.includes('backup_never_expire') || onlyAiVip) skipAirportPrefixes.add(`[${ap.name}]`);
+          const totalGb = q.total > 0 ? q.total / 1073741824 : null;
+          if (roles.includes('backup_never_expire') || ap.costProtect === true || (onlyAiVip && totalGb != null && totalGb < 80)) {
+            skipAirportPrefixes.add(`[${ap.name}]`);
+          }
         }
 
         const prevFresh = state.lastBandwidthAudit && state.lastBandwidthAudit.auditedAt
@@ -4964,10 +5035,8 @@ function startServer() {
         return;
       }
 
-      // 🌐 原生全量流媒体 & AI 解锁实测引擎（150 项全分区覆盖 · 走本机真实分流链路 · 0 切换不断流 · 无浏览器 CORS 限制）
-      if (req.method === 'POST' && url.pathname === '/api/unlock-check') {
-        const reqBody = await readJsonBody(req).catch(() => ({}));
-        const targetCat = String(reqBody.category || 'all').trim();
+      // 🌐 原生全量流媒体 & AI 解锁实测 + 🔧 智能一键修复引擎（152 项全分区覆盖 · 0 切换不断流）
+      if (req.method === 'POST' && (url.pathname === '/api/unlock-check' || url.pathname === '/api/unlock-fix' || url.pathname === '/api/unlock-fix/clear')) {
         const UNLOCK_CATS = [
           { id: 'ai', label: '🤖 AI 平台' },
           { id: 'video', label: '🎬 全球流媒体与音乐' },
@@ -5040,8 +5109,8 @@ function startServer() {
           ['github', 'social', 'GitHub', 'https://github.com', 'http', 'Global'],
           ['x', 'social', 'X (Twitter)', 'https://x.com', 'http', 'Global'],
           ['instagram', 'social', 'Instagram', 'https://www.instagram.com', 'http', 'Global'],
-          ['telegram', 'social', 'Telegram', 'https://telegram.org', 'http', 'Global'],
-          ['whatsapp', 'social', 'WhatsApp', 'https://www.whatsapp.com', 'http', 'Global'],
+          ['telegram', 'social', 'Telegram', 'https://t.me/telegram', 'http', 'Global'],
+          ['whatsapp', 'social', 'WhatsApp', 'https://wa.me/', 'http', 'Global'],
           ['discord', 'social', 'Discord', 'https://discord.com', 'http', 'Global'],
           ['reddit', 'social', 'Reddit', 'https://www.reddit.com', 'reddit', 'Global'],
           ['facebook', 'social', 'Facebook', 'https://m.facebook.com', 'http', 'Global'],
@@ -5140,16 +5209,43 @@ function startServer() {
           ['skygonz', 'local_eu_au', 'Sky Go NZ', 'https://www.skygo.co.nz', 'http', 'NZ'],
         ];
 
-        const aiDeniedLocs = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY']);
-        const geoBlockRe = /unavailable|not-available|geo-?block|unsupported|restricted|country-not-supported|out-of-region|error=region/i;
-        const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-        const vaultState = loadVault();
-        const regionStats = vaultState.lastAggregation?.regionStats || {};
+        const ICON_DOMAIN_OVERRIDES = {
+          openai_api: 'openai.com',
+          lechat: 'mistral.ai',
+          appletv: 'apple.com',
+          espn: 'espn.com',
+          bein: 'beinsports.com',
+          spotify: 'spotify.com',
+          telegram: 'telegram.org',
+          whatsapp: 'whatsapp.com',
+          facebook: 'facebook.com',
+        };
+        const SERVICE_EXTRA_DOMAINS = {
+          reddit: ['reddit.com', 'redd.it', 'redditmedia.com', 'redditstatic.com'],
+          netflix: ['netflix.com', 'nflxvideo.net', 'nflximg.net', 'nflxso.net'],
+          disney: ['disneyplus.com', 'disney-plus.net', 'bamgrid.com'],
+          hulu: ['hulu.com', 'hulustream.com'],
+          hbomax: ['max.com', 'hbomax.com'],
+          abema: ['abema.tv', 'abema-tv.com', 'ameba.jp'],
+          dmm: ['dmm.com', 'dmm.co.jp'],
+          bahamut: ['gamer.com.tw', 'bahamut.com.tw'],
+          tiktok: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com'],
+          telegram: ['telegram.org', 't.me'],
+          whatsapp: ['whatsapp.com', 'wa.me', 'whatsapp.net'],
+        };
+        const extractIconDomain = (id, probeUrl) => {
+          if (ICON_DOMAIN_OVERRIDES[id]) return ICON_DOMAIN_OVERRIDES[id];
+          try {
+            return new URL(probeUrl).hostname.replace(/^www\./i, '');
+          } catch {
+            return '';
+          }
+        };
         const tagToRegionNeed = {
           US: { key: 'US', cn: '美国' },
           JP: { key: 'JP', cn: '日本' },
           TW: { key: 'TW', cn: '台湾' },
-          HK: { key: 'HK', cn: '香港' },
+          HK: { key: 'HK_MO', cn: '香港' },
           KR: { key: 'KR', cn: '韩国' },
           SG: { key: 'SG', cn: '新加坡' },
           UK: { key: 'GB', cn: '英国' },
@@ -5168,18 +5264,333 @@ function startServer() {
           MY: { key: null, cn: '马来西亚' },
           VN: { key: null, cn: '越南' },
         };
+
+        // 🗑️ 撤销一键修复覆盖规则
+        if (url.pathname === '/api/unlock-fix/clear') {
+          const reqBody = await readJsonBody(req).catch(() => ({}));
+          const state = loadVault();
+          const prev = state.settings.routing.unlockFixOverrides && typeof state.settings.routing.unlockFixOverrides === 'object'
+            ? { ...state.settings.routing.unlockFixOverrides }
+            : {};
+          if (reqBody.id && prev[reqBody.id]) {
+            const removedName = prev[reqBody.id].name || reqBody.id;
+            delete prev[reqBody.id];
+            state.settings.routing.unlockFixOverrides = prev;
+            saveVault(state);
+            await rebuildMasterAggregation(state, pushLog);
+            pushLog(`🗑️ 已撤销「${removedName}」的单平台修复绑定，恢复默认分流规则。`);
+          } else {
+            state.settings.routing.unlockFixOverrides = {};
+            saveVault(state);
+            await rebuildMasterAggregation(state, pushLog);
+            pushLog('🗑️ 已清空所有解锁一键修复单平台覆盖规则，恢复默认分流。');
+          }
+          sendJson(res, { ok: true, overrides: state.settings.routing.unlockFixOverrides || {} });
+          return;
+        }
+
+        // 🔧 智能一键修复引擎（通过本机 Mihomo 单节点真测，0 切换不断流，尊重贵价省流与备用池权重）
+        if (url.pathname === '/api/unlock-fix') {
+          const reqBody = await readJsonBody(req).catch(() => ({}));
+          const rawIds = Array.isArray(reqBody.ids) ? reqBody.ids : (reqBody.id ? [reqBody.id] : []);
+          const targetIds = [...new Set(rawIds.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 12);
+          if (targetIds.length === 0) {
+            return sendJson(res, { ok: false, error: '未指定需要修复的服务项' }, 400);
+          }
+
+          const state = loadVault();
+          const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+          const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+          const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
+          const candidateCtrls = [
+            configuredCtrl,
+            'http://127.0.0.1:9090',
+            'http://127.0.0.1:9097',
+            'http://127.0.0.1:53411',
+          ].filter(Boolean);
+
+          let ctrlBase = '';
+          let proxiesData = null;
+          for (const base of candidateCtrls) {
+            try {
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 1800);
+              const r = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
+              clearTimeout(t);
+              if (r.ok) {
+                const j = await r.json();
+                if (j && j.proxies) { ctrlBase = base; proxiesData = j.proxies; break; }
+              }
+            } catch {}
+          }
+          if (!ctrlBase || !proxiesData) {
+            return sendJson(res, {
+              ok: false,
+              error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。FlClash 用户请先开启「外部控制器」，若设了密钥请填入主页底部高级设置「Mihomo 控制密钥 Secret」。',
+            }, 400);
+          }
+
+          // 汇总所有真实单节点并结合每家机场的「💰 贵价/省流保护 + 流量宽裕度 + 角色」分级排序
+          const skipTypes = new Set(['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'RejectDrop', 'Compatible', 'Pass', 'Relay']);
+          const allProxyNodes = Object.entries(proxiesData)
+            .filter(([name, info]) => info && !skipTypes.has(info.type) && !/^DIRECT$|^REJECT$/i.test(name))
+            .map(([name]) => name);
+
+          const apTierByPrefix = new Map();
+          for (const ap of state.airports || []) {
+            const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, 14, 10);
+            const roles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
+            const totalGb = q.total > 0 ? q.total / 1073741824 : null;
+            const remGb = q.total > 0 ? Math.max(0, q.total - (q.used || 0)) / 1073741824 : null;
+            const tier = evaluateCostTier({ roles, costProtect: Boolean(ap.costProtect), totalGb, remGb });
+            apTierByPrefix.set(`[${ap.name}]`, {
+              tier,
+              roles,
+              isBackup: roles.includes('backup_never_expire'),
+              isCostProtect: Boolean(ap.costProtect),
+              isAiVip: roles.includes('ai_vip'),
+            });
+          }
+          const getNodeCostInfo = (nodeName) => {
+            const m = nodeName.match(/^\[([^\]]+)\]/);
+            if (m && apTierByPrefix.has(`[${m[1]}]`)) return apTierByPrefix.get(`[${m[1]}]`);
+            return { tier: 'normal', roles: ['monthly_main'], isBackup: false, isCostProtect: false, isAiVip: false };
+          };
+          const aiBlockedRe = buildAiBlockedRegex(state.settings.routing?.aiBlockedKeywords);
+
+          const probeNodeDelay = async (nodeName, targetUrl, expected = '200-399', timeoutMs = 3400) => {
+            try {
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), timeoutMs + 500);
+              const qUrl = `${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}&expected=${encodeURIComponent(expected)}`;
+              const r = await fetch(qUrl, { headers: authHeaders, signal: ac.signal });
+              clearTimeout(t);
+              if (!r.ok) return -1;
+              const j = await r.json();
+              return Number(j?.delay) > 0 ? Number(j.delay) : -1;
+            } catch {
+              return -1;
+            }
+          };
+
+          const catalogById = new Map(UNLOCK_CATALOG.map((row) => [row[0], row]));
+          const overrides = state.settings.routing.unlockFixOverrides && typeof state.settings.routing.unlockFixOverrides === 'object'
+            ? { ...state.settings.routing.unlockFixOverrides }
+            : {};
+          const pinnedAi = Array.isArray(state.settings.routing.pinnedAiNodes) ? [...state.settings.routing.pinnedAiNodes] : [];
+          let mutated = false;
+          const fixResults = [];
+
+          const fairSampleNodes = (list, limit = 12) => {
+            const byAp = new Map();
+            for (const n of list) {
+              const m = n.match(/^\[([^\]]+)\]/);
+              const k = m ? m[1] : 'default';
+              if (!byAp.has(k)) byAp.set(k, []);
+              byAp.get(k).push(n);
+            }
+            const out = [];
+            let round = 0;
+            while (out.length < limit) {
+              let added = false;
+              for (const [, arr] of byAp) {
+                if (arr[round]) {
+                  out.push(arr[round]);
+                  added = true;
+                  if (out.length >= limit) break;
+                }
+              }
+              if (!added) break;
+              round += 1;
+            }
+            return out;
+          };
+
+          const searchWorkingNode = async (pool, targetUrl, expected, limit = 12) => {
+            const sampled = fairSampleNodes(pool, limit);
+            if (sampled.length === 0) return { node: null, ms: -1, tested: 0 };
+            let tested = 0;
+            const passed = [];
+            for (let i = 0; i < sampled.length; i += 6) {
+              const batch = sampled.slice(i, i + 6);
+              const delays = await Promise.all(batch.map((n) => probeNodeDelay(n, targetUrl, expected, 3400)));
+              tested += batch.length;
+              batch.forEach((n, idx) => {
+                if (delays[idx] > 0) passed.push({ node: n, ms: delays[idx] });
+              });
+              if (passed.length >= 2) break;
+            }
+            passed.sort((a, b) => a.ms - b.ms);
+            return { node: passed[0]?.node || null, ms: passed[0]?.ms || -1, tested };
+          };
+
+          for (const id of targetIds) {
+            const row = catalogById.get(id);
+            if (!row) {
+              fixResults.push({ id, ok: false, status: 'skipped', message: '未找到该检测项定义' });
+              continue;
+            }
+            const [, cat, name, probeUrl, mode, tag] = row;
+            const domain = extractIconDomain(id, probeUrl);
+            const isAiOrGoogle = cat === 'ai' || id === 'google';
+            const need = tagToRegionNeed[tag];
+            if (need && !need.key) {
+              fixResults.push({ id, name, ok: false, status: 'no_node', message: `缺少「${need.cn}」地区节点，软件无法无中生有，请先导入含该地区节点的机场` });
+              continue;
+            }
+
+            // 筛选候选节点：过滤不限时备用；AI/Google 严禁港澳；地区台锁定对应地区
+            const eligible = allProxyNodes.filter((n) => {
+              const ci = getNodeCostInfo(n);
+              if (ci.isBackup) return false;
+              if (isAiOrGoogle && aiBlockedRe.test(n)) return false;
+              if (!isAiOrGoogle && need?.key) {
+                return classifyNodeRegion(n) === need.key;
+              }
+              return true;
+            });
+
+            if (eligible.length === 0) {
+              fixResults.push({ id, name, ok: false, status: 'no_node', message: need ? `当前客户端节点池里暂无「${need.cn}」可用节点` : '未找到可用的备选主力节点' });
+              continue;
+            }
+
+            // 区分优先级：Tier 1（充裕/普通主力/充裕AI洁净）优先；Tier 2（显式贵价省流或小流量）仅兜底
+            let tier1 = [];
+            let tier2 = [];
+            if (isAiOrGoogle) {
+              // AI 类优先使用 AI洁净机场（不区分贵价，AI 本来就该用最干净的！）
+              tier1 = eligible.filter((n) => getNodeCostInfo(n).isAiVip || !getNodeCostInfo(n).isCostProtect);
+              tier2 = eligible.filter((n) => !tier1.includes(n));
+            } else {
+              tier1 = eligible.filter((n) => {
+                const ci = getNodeCostInfo(n);
+                return !ci.isCostProtect && ci.tier !== 'small_quota';
+              });
+              tier2 = eligible.filter((n) => !tier1.includes(n));
+            }
+
+            const expected = mode === 'google_strict'
+              ? '200'
+              : mode === 'trace_ai'
+                ? '200'
+                : mode === 'netflix' || mode === 'reddit'
+                  ? '200,301,302'
+                  : '200-399';
+
+            let found = await searchWorkingNode(tier1, probeUrl, expected, 12);
+            let usedProtected = false;
+            let totalTested = found.tested;
+            if (!found.node && tier2.length > 0) {
+              const fb = await searchWorkingNode(tier2, probeUrl, expected, 6);
+              totalTested += fb.tested;
+              if (fb.node) {
+                found = fb;
+                usedProtected = true;
+              }
+            }
+
+            if (!found.node) {
+              fixResults.push({
+                id,
+                name,
+                ok: false,
+                status: 'unfixable',
+                tested: totalTested,
+                message: `已并发实测 ${totalTested} 条备选节点均被目标网站拒绝/无原生解锁，属于当前机场 IP 质量上限，需更换带原生解锁的机场`,
+              });
+              continue;
+            }
+
+            if (isAiOrGoogle) {
+              state.settings.routing.useAiIsolation = true;
+              const nextPinned = [found.node, ...pinnedAi.filter((n) => n !== found.node)].slice(0, 3);
+              pinnedAi.splice(0, pinnedAi.length, ...nextPinned);
+              state.settings.routing.pinnedAiNodes = [...pinnedAi];
+              mutated = true;
+              fixResults.push({
+                id,
+                name,
+                ok: true,
+                status: 'fixed',
+                action: 'pin_ai',
+                nodeName: found.node,
+                ms: found.ms,
+                usedProtected,
+                message: `已实测打通 (${found.ms}ms) 并置顶到「🤖 AI专属解锁」：${found.node}`,
+              });
+            } else {
+              const domains = SERVICE_EXTRA_DOMAINS[id] || (domain ? [domain] : []);
+              overrides[id] = {
+                id,
+                name,
+                domain,
+                domains,
+                nodeName: found.node,
+                ms: found.ms,
+                usedProtected,
+                fixedAt: new Date().toISOString(),
+              };
+              state.settings.routing.unlockFixOverrides = overrides;
+              mutated = true;
+              fixResults.push({
+                id,
+                name,
+                ok: true,
+                status: 'fixed',
+                action: 'domain_override',
+                nodeName: found.node,
+                ms: found.ms,
+                usedProtected,
+                message: `已实测打通 (${found.ms}ms) 并生成精准单平台规则 → ${found.node}${usedProtected ? '（注：主力均被拦，已启用省流池兜底）' : ''}`,
+              });
+            }
+          }
+
+          if (mutated) {
+            saveVault(state);
+            await rebuildMasterAggregation(state, pushLog);
+            const fixedNames = fixResults.filter((x) => x.ok).map((x) => x.name).join('、');
+            pushLog(`🔧 解锁一键修复完成：已自动打通「${fixedNames}」并重建本地聚合订阅 /sub，请在代理客户端点一次「更新订阅」生效！`);
+          }
+
+          sendJson(res, {
+            ok: true,
+            fixedCount: fixResults.filter((x) => x.ok).length,
+            failedCount: fixResults.filter((x) => !x.ok).length,
+            needClientRefresh: mutated,
+            overrides: state.settings.routing.unlockFixOverrides || {},
+            results: fixResults,
+          });
+          return;
+        }
+
+        // 以下为 POST /api/unlock-check 全量实测逻辑
+        const reqBody = await readJsonBody(req).catch(() => ({}));
+        const targetCat = String(reqBody.category || 'all').trim();
+        const aiDeniedLocs = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY']);
+        const geoBlockRe = /unavailable|not-available|geo-?block|unsupported|restricted|country-not-supported|out-of-region|error=region/i;
+        const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        const vaultState = loadVault();
+        const regionStats = vaultState.lastAggregation?.regionStats || {};
+        const activeOverrides = vaultState.settings?.routing?.unlockFixOverrides || {};
         const diagnoseReason = (item) => {
-          if (item.status === 'ok') return { cause: 'ok', reason: '' };
+          if (item.status === 'ok') return { cause: 'ok', reason: '', fixable: false };
           if (item.note.includes('验证码') || item.note.includes('脏IP')) {
+            const isAiRoute = item.cat === 'ai' || item.id === 'google';
             return {
               cause: 'dirty_ip',
-              reason: '分流规则正常，但当前节点 IP 偏脏触发官方风控；点右侧「🩺 AI 体检」换一条洁净节点置顶即可解决',
+              fixable: true,
+              reason: isAiRoute
+                ? '分流规则正常，但当前 AI 出口 IP 偏脏触发官方风控；点「🔧 一键修复」自动实测换一条洁净节点置顶即可'
+                : '当前日常主力出口 IP 被官方风控 (403)；点「🔧 一键修复」自动实测并给该站点绑定一条洁净放行节点即可',
             };
           }
           if (item.note.includes('地区受限')) {
             return {
               cause: 'region_blocked',
-              reason: `当前出口 (${item.region || '?'}) 在官方封锁名单内，请确认已在客户端刷新本聚合订阅并开启 AI 港澳隔离`,
+              fixable: true,
+              reason: `当前出口 (${item.region || '?'}) 在官方封锁名单内；点「🔧 一键修复」自动开启港澳隔离并置顶洁净节点`,
             };
           }
           const need = tagToRegionNeed[item.tag];
@@ -5188,45 +5599,30 @@ function startServer() {
             if (cnt === 0) {
               return {
                 cause: 'no_node',
+                fixable: false,
                 reason: `你的机场订阅池暂无「${need.cn}」地区节点，导入含该地区节点的机场即可解锁`,
               };
             }
             if (item.status === 'blocked') {
               return {
                 cause: 'server_no_unlock',
-                reason: `已按规则分流至「${need.cn}」组，但机场该服务器本身未提供原生/DNS 流媒体解锁`,
+                fixable: true,
+                reason: `已按规则分流至「${need.cn}」组，但当前服务器无原生解锁；点「🔧 一键修复」自动筛选该地区能解锁的节点`,
               };
             }
           }
           if (item.note === '超时' || item.note === '连接失败') {
             return {
               cause: 'timeout',
-              reason: '当前线路拥堵超时或代理客户端未开启，请稍后重试或切换更快节点',
+              fixable: true,
+              reason: '当前线路拥堵超时或节点异常；点「🔧 一键修复」自动寻找低延迟可用节点',
             };
           }
           return {
             cause: 'server_no_unlock',
-            reason: '当前出口服务器 IP 被目标网站限流或未提供原生解锁，可尝试更换机场节点',
+            fixable: true,
+            reason: '当前出口服务器 IP 被目标网站限流或未提供原生解锁，点「🔧 一键修复」自动切换实测可用节点',
           };
-        };
-
-        const ICON_DOMAIN_OVERRIDES = {
-          openai_api: 'openai.com',
-          lechat: 'mistral.ai',
-          appletv: 'apple.com',
-          espn: 'espn.com',
-          bein: 'beinsports.com',
-          spotify: 'spotify.com',
-          whatsapp: 'whatsapp.com',
-          facebook: 'facebook.com',
-        };
-        const extractIconDomain = (id, probeUrl) => {
-          if (ICON_DOMAIN_OVERRIDES[id]) return ICON_DOMAIN_OVERRIDES[id];
-          try {
-            return new URL(probeUrl).hostname.replace(/^www\./i, '');
-          } catch {
-            return '';
-          }
         };
 
         const probeOne = async ([id, cat, name, probeUrl, mode, tag]) => {
@@ -5345,15 +5741,18 @@ function startServer() {
                 note = `HTTP ${r.status}`;
               }
             }
-            const base = { id, cat, name, tag, domain, status, region, note, ms };
+            const ov = activeOverrides[id] || null;
+            const base = { id, cat, name, tag, domain, status, region, note, ms, overrideNode: ov?.nodeName || '' };
             return { ...base, ...diagnoseReason(base) };
           } catch (err) {
+            const ov = activeOverrides[id] || null;
             const base = {
               id, cat, name, tag, domain,
               status: 'fail',
               region: '',
               note: err?.name === 'AbortError' ? '超时' : '连接失败',
               ms: Date.now() - t0,
+              overrideNode: ov?.nodeName || '',
             };
             return { ...base, ...diagnoseReason(base) };
           }
@@ -5401,6 +5800,7 @@ function startServer() {
           summary,
           exitInfo,
           regionStats,
+          overrides: activeOverrides,
           categories: UNLOCK_CATS,
           results,
         });
@@ -5643,6 +6043,7 @@ function startServer() {
         }
         if (body.name !== undefined) ap.name = body.name.trim() || ap.name;
         if (body.enabled !== undefined) ap.enabled = Boolean(body.enabled);
+        if (body.costProtect !== undefined) ap.costProtect = Boolean(body.costProtect);
         if (body.role !== undefined && VALID_AIRPORT_ROLES.includes(body.role)) ap.role = body.role;
         if (Array.isArray(body.roles)) {
           const validMulti = ['unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
