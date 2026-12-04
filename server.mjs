@@ -2201,15 +2201,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         : 'same_region';
   const useAiIsolation = routingCfg.useAiIsolation !== false;
   const aiBlockedRegex = buildAiBlockedRegex(routingCfg.aiBlockedKeywords);
-  const testUrl = failoverCfg.testUrl || 'http://www.gstatic.com/generate_204';
+  const rawTestUrl = String(failoverCfg.testUrl || '').trim();
+  const testUrl = (!rawTestUrl || rawTestUrl === 'http://www.gstatic.com/generate_204')
+    ? 'https://cp.cloudflare.com/generate_204'
+    : rawTestUrl;
 
-  // 防断流稳态档位参数
+  // 防晚高峰拥堵 + 稳态参数（借鉴优质高速订阅：Cloudflare Anycast 测速、120s 周期、60ms 容差、1500ms 淘汰线）
   const stabilityProfile = failoverCfg.stabilityProfile || 'sticky_fallback';
   const isStickyFallback = stabilityProfile === 'sticky_fallback';
   const fastInterval =
-    stabilityProfile === 'aggressive' ? 60 : stabilityProfile === 'balanced' ? 180 : 300;
+    stabilityProfile === 'aggressive' ? 60 : stabilityProfile === 'balanced' ? 90 : 120;
   const toleranceMs =
-    stabilityProfile === 'aggressive' ? 30 : stabilityProfile === 'balanced' ? 150 : 200;
+    stabilityProfile === 'aggressive' ? 30 : stabilityProfile === 'balanced' ? 50 : 60;
 
   const extraFilterWords = String(routingCfg.customFilterKeywords || '')
     .split(/[,，\n]+/)
@@ -2343,21 +2346,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `    type: fallback`,
         `    url: ${JSON.stringify(testUrl)}`,
         `    interval: ${interval}`,
-        `    timeout: 2500`,
+        `    timeout: 1800`,
         `    lazy: ${lazyVal}`,
         `    proxies:`,
         ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
       ].join('\n');
     }
-    const effInterval = isStickyFallback ? Math.max(180, interval) : interval;
-    const effTolerance = isStickyFallback ? Math.max(150, tolerance) : tolerance;
+    const effInterval = isStickyFallback ? Math.min(120, Math.max(90, interval)) : interval;
+    const effTolerance = isStickyFallback ? Math.max(60, tolerance) : Math.max(40, tolerance);
     return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: url-test`,
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${effInterval}`,
       `    tolerance: ${effTolerance}`,
-      `    timeout: 2500`,
+      `    timeout: 1500`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
@@ -2374,7 +2377,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    type: fallback`,
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${interval}`,
-      `    timeout: 2500`,
+      `    timeout: 1800`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...deduped.map((n) => `      - ${JSON.stringify(n)}`),
@@ -2504,13 +2507,38 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       : airportAllGroupNames;
     dailyFastYaml = makeFallback(DAILY_FAST_GROUP, chain, fastInterval);
   } else if (mode === 'same_region' && activeRegionGroupNames.length > 1) {
-    // 日常流量的同地区优先：港澳极速置顶 + 按用户自定义地区顺延顺序 + 最后兜底不限时备用池
+    // 日常极速智能竞速（防晚高峰死磕拥堵地区）：各主力高速地区组做 120s/60ms/1500ms url-test 实时选最低延迟；不限时备用严格隔离在外层 fallback 兜底（平时 0 消耗！）
     const dailyRegionOrder = [
       '🇭🇰 港澳极速组 (AI已隔离)',
       ...activeRegionGroupNames.filter((g) => g !== '🇭🇰 港澳极速组 (AI已隔离)'),
     ].filter((g) => activeRegionGroupNames.includes(g));
-    if (hasBackupSplit) dailyRegionOrder.push(BACKUP_POOL_GROUP);
-    dailyFastYaml = makeFallback(DAILY_FAST_GROUP, dailyRegionOrder, fastInterval);
+    if (hasBackupSplit) {
+      const regionRaceGroup = '⚡ 极速地区自动竞速';
+      extraGroupsYaml.push([
+        `  - name: ${JSON.stringify(regionRaceGroup)}`,
+        `    type: url-test`,
+        `    url: ${JSON.stringify(testUrl)}`,
+        `    interval: ${fastInterval}`,
+        `    tolerance: ${toleranceMs}`,
+        `    timeout: 1500`,
+        `    lazy: false`,
+        `    proxies:`,
+        ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
+      ].join('\n'));
+      dailyFastYaml = makeFallback(DAILY_FAST_GROUP, [regionRaceGroup, BACKUP_POOL_GROUP], fastInterval);
+    } else {
+      dailyFastYaml = [
+        `  - name: ${JSON.stringify(DAILY_FAST_GROUP)}`,
+        `    type: url-test`,
+        `    url: ${JSON.stringify(testUrl)}`,
+        `    interval: ${fastInterval}`,
+        `    tolerance: ${toleranceMs}`,
+        `    timeout: 1500`,
+        `    lazy: false`,
+        `    proxies:`,
+        ...dailyRegionOrder.map((g) => `      - ${JSON.stringify(g)}`),
+      ].join('\n');
+    }
   } else {
     // 全池最优：主力池优先，不限时备用排最末兜底
     if (hasBackupSplit && !isStickyFallback) {
@@ -3042,11 +3070,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...activeRegionGroupNames,
   ]);
   const blockedDomesticFixRe = /(^|\.)(cn|qq\.com|weixin\.qq\.com|wechat\.com|baidu\.com|taobao\.com|tmall\.com|jd\.com|alipay\.com|bilibili\.com|douyin\.com|xiaohongshu\.com|weibo\.com|zhihu\.com|163\.com|126\.com|alipan\.com|aliyundrive\.com|115\.com|quark\.cn|mgtv\.com)$/i;
+  const majorStreamingGroupOnlySet = new Set(['netflix', 'disney', 'youtube_p', 'primevideo', 'appletv', 'twitch', 'spotify', 'soundcloud', 'tubi', 'viu', 'bilitv', 'dazn']);
   const unlockFixRuleLines = [];
   const seenFixDom = new Set();
-  for (const entry of Object.values(rawUnlockOverrides)) {
+  for (const [ovKey, entry] of Object.entries(rawUnlockOverrides)) {
     const tgt = String(entry?.targetGroup || entry?.nodeName || '').trim();
-    if (!entry || !tgt || (!allNodeNameSet.has(tgt) && !validGroupTargetSet.has(tgt))) continue;
+    const isGroupTarget = validGroupTargetSet.has(tgt);
+    if (!entry || !tgt || (!allNodeNameSet.has(tgt) && !isGroupTarget)) continue;
+    // 严格防止大流媒体被脆弱单节点锁死（如 youtube_p / netflix 绑到已挂德国单节点拖垮全网！）
+    if (!isGroupTarget && majorStreamingGroupOnlySet.has(ovKey)) continue;
+    // 若单节点已被实测踢出死/慢节点名单，自动跳过防卡死
+    if (!isGroupTarget && deadNodeSet.has(tgt)) continue;
     const doms = Array.isArray(entry.domains) && entry.domains.length > 0
       ? entry.domains
       : (entry.domain ? [entry.domain] : []);
@@ -3411,6 +3445,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve`,
     `  - DOMAIN-SUFFIX,ts.net,DIRECT`,
     `  - DOMAIN-SUFFIX,local,DIRECT`,
+    `  # === ⚡ 海外加密 DoH DNS 强制走极速高速通道（就算手动切美国/欧洲主出口，DNS 依然 60~90ms 极速解析，防冷连飙高 1000ms+！） ===`,
+    `  - IP-CIDR,1.1.1.1/32,${DAILY_FAST_GROUP},no-resolve`,
+    `  - IP-CIDR,8.8.8.8/32,${DAILY_FAST_GROUP},no-resolve`,
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流（最高优先级 · 排在域名分流之前确保 100% 生效） ===`, ...appRuleLines] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流（置顶生效 · ${socialSaveTraffic ? '省流模式: 视频CDN直连' : '全量代理模式'}） ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流（最高优先级 · 越用越聪明） ===`, ...learnedRuleLines] : []),
@@ -4130,9 +4167,12 @@ async function rebuildMasterAggregation(state, log) {
     }
   }
   const _amRuleInterval = await getRemoteRuleSyncInterval();
+  // 24 小时后自动释放历史踢出的慢/死节点，给晚高峰回血节点重新参战机会
+  const probeAgeMs = state.lastProbeReport?.probedAt ? (Date.now() - Date.parse(state.lastProbeReport.probedAt)) : 0;
+  const activeDeadNodes = probeAgeMs > 24 * 3600 * 1000 ? [] : (state.lastProbeReport?.deadNodes || []);
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: state.lastProbeReport?.deadNodes || [], _bandwidthMap, _amRuleInterval },
+    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _amRuleInterval },
     state.settings.autoFailover
   );
 
@@ -5619,6 +5659,156 @@ function startServer() {
         await rebuildMasterAggregation(state, pushLog);
         pushLog(`🚀 真实带宽测速完成（地区:${targetRegion}${incremental ? '·增量' : ''}，本次实测 ${freshResults.length} 条，总榜 ${results.length} 条）：榜首「${results[0]?.name || '-'}」${results[0]?.mbps || 0} Mbps，已自动优化日常/视频双维权重！`);
         sendJson(res, { ok: true, audit: state.lastBandwidthAudit });
+        return;
+      }
+
+      // ⚡ 一键晚高峰降延迟（0 断流测全池延迟、踢掉 0ms 死节点与 >1200ms 龟速节点、清理失效流媒体单节点覆盖、热切客户端回极速组并重建 /sub）
+      if (req.method === 'POST' && (url.pathname === '/api/speed-boost' || url.pathname === '/api/speed-boost/reset')) {
+        const state = loadVault();
+        if (url.pathname === '/api/speed-boost/reset') {
+          state.lastProbeReport = { probedAt: new Date().toISOString(), deadNodes: [], fastCount: 0, totalCount: 0 };
+          saveVault(state);
+          await rebuildMasterAggregation(state, pushLog);
+          pushLog('🔄 已恢复所有曾被踢出的慢/死节点，重建本地聚合订阅 /sub。');
+          sendJson(res, { ok: true, cleared: true });
+          return;
+        }
+
+        const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
+        const candidateCtrls = [configuredCtrl, 'http://127.0.0.1:9090', 'http://127.0.0.1:9097', 'http://127.0.0.1:53411'].filter(Boolean);
+        let ctrlBase = '';
+        let proxiesData = null;
+        for (const base of candidateCtrls) {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 1800);
+            const r = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.proxies) { ctrlBase = base; proxiesData = j.proxies; break; }
+            }
+          } catch {}
+        }
+        if (!ctrlBase || !proxiesData) {
+          return sendJson(res, {
+            ok: false,
+            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。请确认客户端已开启「外部控制器」并在主页高级设置填好控制密钥 Secret。',
+          }, 400);
+        }
+
+        const skipTypes = new Set(['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'RejectDrop', 'Compatible', 'Pass', 'Relay']);
+        const backupPrefixes = new Set();
+        for (const ap of state.airports || []) {
+          const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, 14, 10);
+          const roles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
+          if (roles.includes('backup_never_expire')) backupPrefixes.add(`[${ap.name}]`);
+        }
+
+        const leafNodes = Object.entries(proxiesData)
+          .filter(([name, info]) => info && !skipTypes.has(info.type) && !/^DIRECT$|^REJECT$/i.test(name))
+          .map(([name]) => name);
+
+        const nonBackupNodes = leafNodes.filter((n) => {
+          const m = n.match(/^\[([^\]]+)\]/);
+          return !(m && backupPrefixes.has(`[${m[1]}]`));
+        });
+
+        // 12 路并发实测 Cloudflare Anycast 204（0 切换不断流）
+        const testOne = async (nodeName) => {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 2000);
+            const q = `${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=1600&url=${encodeURIComponent('https://cp.cloudflare.com/generate_204')}`;
+            const r = await fetch(q, { headers: authHeaders, signal: ac.signal });
+            clearTimeout(t);
+            if (!r.ok) return -1;
+            const j = await r.json();
+            return Number(j?.delay) > 0 ? Number(j.delay) : -1;
+          } catch { return -1; }
+        };
+
+        const tested = [];
+        let cursor = 0;
+        const workers = Math.min(12, Math.max(1, nonBackupNodes.length));
+        await Promise.all(Array.from({ length: workers }, async () => {
+          while (cursor < nonBackupNodes.length) {
+            const name = nonBackupNodes[cursor++];
+            const delay = await testOne(name);
+            tested.push({ name, delay });
+            recordNodeSample(name, delay > 0 && delay <= 1200, delay > 0 ? delay : null);
+          }
+        }));
+
+        const deadOrSlow = tested.filter((x) => x.delay <= 0 || x.delay > 1200).map((x) => x.name);
+        const fastNodes = tested.filter((x) => x.delay > 0 && x.delay <= 1200).sort((a, b) => a.delay - b.delay);
+        const deadSet = new Set(deadOrSlow);
+        const liveNodeSet = new Set(leafNodes);
+
+        // 自动清理失效 / 已下线 / 死节点 / 大流媒体单节点覆盖，彻底杜绝拖慢 YouTube / Netflix
+        const majorStreamOnly = new Set(['netflix', 'disney', 'youtube_p', 'primevideo', 'appletv', 'twitch', 'spotify', 'soundcloud', 'tubi', 'viu', 'bilitv', 'dazn']);
+        const prevOv = state.settings.routing.unlockFixOverrides && typeof state.settings.routing.unlockFixOverrides === 'object'
+          ? { ...state.settings.routing.unlockFixOverrides }
+          : {};
+        let prunedOverrides = 0;
+        for (const [k, entry] of Object.entries(prevOv)) {
+          const isGrp = Boolean(entry?.targetGroup);
+          const tgt = String(entry?.targetGroup || entry?.nodeName || '');
+          if (!isGrp && (majorStreamOnly.has(k) || !liveNodeSet.has(tgt) || deadSet.has(tgt))) {
+            delete prevOv[k];
+            prunedOverrides += 1;
+          }
+        }
+        state.settings.routing.unlockFixOverrides = prevOv;
+
+        // 同步清理已挂的 pinnedAiNodes（防止 AI 组顶着一条已挂/超慢的置顶节点！）
+        if (Array.isArray(state.settings.routing.pinnedAiNodes)) {
+          state.settings.routing.pinnedAiNodes = state.settings.routing.pinnedAiNodes.filter((n) => liveNodeSet.has(n) && !deadSet.has(n));
+        }
+
+        // 热切 FlClash/Mihomo 「🚀 日常上网主选」回「⚡ 日常极速优选 (含港澳全节点)」，立刻提速（无需等刷新订阅！）
+        let hotSwitched = false;
+        const mainSelName = '🚀 日常上网主选';
+        const fastGrpName = '⚡ 日常极速优选 (含港澳全节点)';
+        if (proxiesData[mainSelName] && proxiesData[fastGrpName] && proxiesData[mainSelName].now !== fastGrpName) {
+          try {
+            const sw = await fetch(`${ctrlBase}/proxies/${encodeURIComponent(mainSelName)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', ...authHeaders },
+              body: JSON.stringify({ name: fastGrpName }),
+            });
+            if (sw.ok) hotSwitched = true;
+          } catch {}
+        }
+
+        // 触发核心测速组立即重测最新延迟（让台湾/日本/香港/流媒体组秒选最快节点）
+        const hotRefreshGroups = ['🇭🇰 港澳极速组 (AI已隔离)', '🇯🇵 日本测速组', '🇸🇬 新加坡测速组', '🇹🇼 台湾测速组', '🇺🇸 美国测速组', '🎬 视频流媒体大带宽'];
+        await Promise.all(hotRefreshGroups.filter((g) => proxiesData[g]).map((g) =>
+          fetch(`${ctrlBase}/group/${encodeURIComponent(g)}/delay?timeout=1500&url=${encodeURIComponent('https://cp.cloudflare.com/generate_204')}`, { headers: authHeaders }).catch(() => {})
+        ));
+
+        state.lastProbeReport = {
+          probedAt: new Date().toISOString(),
+          deadNodes: deadOrSlow,
+          fastCount: fastNodes.length,
+          totalCount: tested.length,
+          fastestDelayMs: fastNodes[0]?.delay || 0,
+        };
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(`⚡ 一键降延迟完成：实测 ${tested.length} 条主力节点，踢出 ${deadOrSlow.length} 条死/慢节点(>1200ms)，清理 ${prunedOverrides} 条失效流媒体单节点覆盖${hotSwitched ? '，并已将主出口热切回「⚡ 日常极速优选」' : ''}！最快节点 ${fastNodes[0]?.delay || '-'}ms。`);
+        sendJson(res, {
+          ok: true,
+          testedCount: tested.length,
+          fastCount: fastNodes.length,
+          prunedDeadOrSlow: deadOrSlow.length,
+          prunedOverrides,
+          hotSwitched,
+          fastestDelayMs: fastNodes[0]?.delay || 0,
+          top5: fastNodes.slice(0, 5).map((x) => ({ name: x.name, delay: x.delay })),
+        });
         return;
       }
 

@@ -2074,6 +2074,7 @@
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray" style="text-decoration:none;" title="访问作者 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
+        <button type="button" id="btn-speed-boost" class="btn btn-amber" title="0断流实测全池延迟，自动踢掉死/慢节点(>1200ms)、清理失效流媒体单节点覆盖并把客户端主出口热切回极速优选">⚡ 一键降延迟</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
         <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
       </div>
@@ -2100,23 +2101,23 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid var(--card-border);background:var(--card);color:var(--text);padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.42);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;color:var(--accent);">🎉 已升级至 v3.1.6 · 驾驶舱流量仪表盘 + 9 套白天/黑夜皮肤 + 吉祥物小航</div>
+        <div style="font-size:1.12rem;font-weight:800;color:var(--accent);">🎉 已升级至 v3.1.7 · 晚高峰极速降延迟引擎 + 一键踢死/慢节点</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;">每次重要功能更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
-          <strong style="color:var(--accent);">🏎️ 主页栏新增 4 形态「流量统计驾驶舱」+ 真·不限流量双轨统计</strong><br/>
-          <span style="color:var(--text-soft);">支持「驾驶舱三联表 / 液态能量球 / 赛博LED光环 / 多机场同心环」一键切换，支持自选起止日期、单机场筛选与一键脱敏；不限流量机场自动独立计步不拉歪总余量指针。</span>
+          <strong style="color:var(--accent);">⚡ 内核抗晚高峰拥堵全面提速（借鉴优质低延迟订阅实测调优）</strong><br/>
+          <span style="color:var(--text-soft);">改用 Cloudflare Anycast 极速测速节点，<code>⚡ 日常极速优选</code> 升级智能地区竞速（<code>120s / 60ms / 1500ms</code>），<code>1.1.1.1 / 8.8.8.8</code> 加密 DNS 强制走高速通道，并自动杜绝 YouTube / Netflix 被失效单节点拖死。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
-          <strong style="color:var(--green);">🎨 9 套「☀️ 白天模式 / 🌙 黑暗模式」全站皮肤 + 原创吉祥物「小航」</strong><br/>
-          <span style="color:var(--text-soft);">全新默认清爽「🌸 萌宠薰衣草（白天）」，并内置反重力晴空/深空、暖白奶霜、东京霓虹、赛道碳纤红等 9 套高对比皮肤，右上角一键秒切白天/黑夜，双端同步。</span>
+          <strong style="color:var(--green);">🚀 顶栏新增「⚡ 一键降延迟」· 0 断流踢死/慢节点 + 热切极速组</strong><br/>
+          <span style="color:var(--text-soft);">晚高峰觉得变慢点一下即可 0 断流测全池延迟，自动剔除死节点与 &gt;1200ms 龟速节点（24 小时自动释放回血），并将客户端主出口秒切回高速组。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:var(--accent);text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.6</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.7</button>
       </div>
     </dialog>
 
@@ -4136,6 +4137,29 @@
       await refreshState();
     });
 
+    $('btn-speed-boost')?.addEventListener('click', async () => {
+      const btn = $('btn-speed-boost');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在 0 断流测速降延迟...';
+      showToast('⚡ 正在并发实测全池节点延迟并自动踢掉死/慢节点...');
+      try {
+        const data = await (await fetch('/api/speed-boost', { method: 'POST' })).json();
+        if (!data.ok) {
+          showToast('⚠️ ' + (data.error || '一键降延迟失败'));
+        } else {
+          const swTxt = data.hotSwitched ? ' · 已热切主出口回极速优选' : '';
+          showToast(`⚡ 降延迟完成！踢出 ${data.prunedDeadOrSlow} 条死/慢节点、清理 ${data.prunedOverrides} 条失效覆盖，最快 ${data.fastestDelayMs}ms${swTxt}（点客户端「更新订阅」永久生效）`);
+          await refreshState();
+        }
+      } catch (e) {
+        showToast('⚠️ 一键降延迟异常: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+
     $('btn-sync-all').addEventListener('click', async () => {
       const btn = $('btn-sync-all');
       btn.disabled = true;
@@ -4986,7 +5010,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.6-cockpit-skins-mascot';
+      const WHATS_NEW_ID = 'v3.1.7-evening-speed-boost';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {

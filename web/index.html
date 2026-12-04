@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager v3.1.6 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <title>AirportManager v3.1.7 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
   <script>
     (function () {
       try {
@@ -167,7 +167,7 @@
     <header class="topbar">
       <div class="brand">
         <h1><img src="./mascot.png" alt="小航" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:contain;" onerror="this.style.display='none'" />AirportManager</h1>
-        <span class="pill">v3.1.6</span>
+        <span class="pill">v3.1.7</span>
         <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
@@ -328,7 +328,7 @@
     </section>
 
     <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
-      AirportManager v3.1.6 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+      AirportManager v3.1.7 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
     </div>
   </main>
 
@@ -344,7 +344,7 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.1.6 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
+    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.1.7 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
       <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
@@ -353,7 +353,7 @@
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.6</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.7</button>
     </div>
   </dialog>
 
@@ -847,8 +847,8 @@
 
       const fmt = (arr) => [...new Set((arr || []).filter(Boolean))].map((x) => `      - ${JSON.stringify(x)}`).join('\n');
       const buildAuto = (name, arr, lazy = true, interval = 60) => (opts.stability !== 'balanced' && /AI/i.test(name))
-        ? `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://www.gstatic.com/generate_204"\n    interval: ${interval}\n    timeout: 2500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
-        : `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://www.gstatic.com/generate_204"\n    interval: 180\n    tolerance: ${opts.stability === 'balanced' ? 120 : 150}\n    timeout: 2500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
+        ? `  - name: ${JSON.stringify(name)}\n    type: fallback\n    url: "https://cp.cloudflare.com/generate_204"\n    interval: ${interval}\n    timeout: 1500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`
+        : `  - name: ${JSON.stringify(name)}\n    type: url-test\n    url: "https://cp.cloudflare.com/generate_204"\n    interval: 120\n    tolerance: ${opts.stability === 'balanced' ? 50 : 60}\n    timeout: 1500\n    lazy: ${lazy}\n    proxies:\n${fmt(arr)}`;
 
       const autoLabel = opts.stability === 'balanced' ? '⚖️ 均衡低延迟自动优选' : '🧊 纯粘性自动防断流 (推荐)';
       const aiGroupName = opts.aiIsolation ? '🤖 AI专属通道 (已按需隔离指定地区)' : '🤖 AI专属通道 (全节点含香港直通)';
@@ -1133,6 +1133,10 @@
           '  - DOMAIN-SUFFIX,hf.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
         ] : []),
+        `  - IP-CIDR,1.1.1.1/32,${autoLabel},no-resolve`,
+
+        `  - IP-CIDR,8.8.8.8/32,${autoLabel},no-resolve`,
+
         '  - DOMAIN-SUFFIX,ts.net,DIRECT',
         '  - DOMAIN-SUFFIX,cn,DIRECT',
         `  - DOMAIN-SUFFIX,qq.com,${sd}`,
@@ -1239,8 +1243,8 @@
         `        - "clash.meta/1.19.0"`,
         `    health-check:`,
         `      enable: true`,
-        `      url: "https://www.gstatic.com/generate_204"`,
-        `      interval: 300`,
+        `      url: "https://cp.cloudflare.com/generate_204"`,
+        `      interval: 180`,
         `      lazy: true`,
         `    override:`,
         `      additional-prefix: ${JSON.stringify(`[${p.label}] `)}`,
@@ -1253,10 +1257,10 @@
         return [
           `  - name: ${JSON.stringify(name)}`,
           `    type: ${keepSticky ? 'fallback' : 'url-test'}`,
-          `    url: "https://www.gstatic.com/generate_204"`,
-          `    interval: ${keepSticky ? interval : 180}`,
-          ...(keepSticky ? [] : [`    tolerance: ${opts.stability === 'balanced' ? 120 : 150}`]),
-          `    timeout: 2500`,
+          `    url: "https://cp.cloudflare.com/generate_204"`,
+          `    interval: ${keepSticky ? Math.min(120, interval) : 120}`,
+          ...(keepSticky ? [] : [`    tolerance: ${opts.stability === 'balanced' ? 50 : 60}`]),
+          `    timeout: 1500`,
           `    lazy: ${lazy}`,
           `    use:`,
           fmt(useKeys),
@@ -1268,9 +1272,9 @@
       const buildFallbackChain = (name, groupList, lazy = false, interval = 120) => [
         `  - name: ${JSON.stringify(name)}`,
         `    type: fallback`,
-        `    url: "https://www.gstatic.com/generate_204"`,
+        `    url: "https://cp.cloudflare.com/generate_204"`,
         `    interval: ${interval}`,
-        `    timeout: 2500`,
+        `    timeout: 1500`,
         `    lazy: ${lazy}`,
         `    proxies:`,
         fmt(groupList),
@@ -1556,6 +1560,10 @@
           '  - DOMAIN-SUFFIX,huggingface.co,⬇️ 大文件下载专用',
           '  - DOMAIN-SUFFIX,steamcontent.com,⬇️ 大文件下载专用',
         ] : []),
+        `  - IP-CIDR,1.1.1.1/32,${autoLabel},no-resolve`,
+
+        `  - IP-CIDR,8.8.8.8/32,${autoLabel},no-resolve`,
+
         '  - DOMAIN-SUFFIX,ts.net,DIRECT',
         `  - DOMAIN-SUFFIX,cn,${dd}`,
         `  - DOMAIN-SUFFIX,qq.com,${dd}`,
