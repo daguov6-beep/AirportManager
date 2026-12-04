@@ -2074,7 +2074,7 @@
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray" style="text-decoration:none;" title="访问作者 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
-        <button type="button" id="btn-speed-boost" class="btn btn-amber" title="0断流实测全池延迟，自动踢掉死/慢节点(>1200ms)、清理失效流媒体单节点覆盖并把客户端主出口热切回极速优选">⚡ 一键降延迟</button>
+        <button type="button" id="btn-speed-boost" class="btn btn-amber" title="0断流实测全池延迟，仅踢彻底失联的 0ms 死节点、清理失效流媒体单节点覆盖并热切客户端回 1 层极速直测">⚡ 一键降延迟</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
         <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
       </div>
@@ -2101,23 +2101,23 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid var(--card-border);background:var(--card);color:var(--text);padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.42);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;color:var(--accent);">🎉 已升级至 v3.1.7 · 晚高峰极速降延迟引擎 + 一键踢死/慢节点</div>
+        <div style="font-size:1.12rem;font-weight:800;color:var(--accent);">🎉 已升级至 v3.1.8 · 1 层平铺极速直测引擎（零嵌套防掉备用池）</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;">每次重要功能更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
-          <strong style="color:var(--accent);">⚡ 内核抗晚高峰拥堵全面提速（借鉴优质低延迟订阅实测调优）</strong><br/>
-          <span style="color:var(--text-soft);">改用 Cloudflare Anycast 极速测速节点，<code>⚡ 日常极速优选</code> 升级智能地区竞速（<code>120s / 60ms / 1500ms</code>），<code>1.1.1.1 / 8.8.8.8</code> 加密 DNS 强制走高速通道，并自动杜绝 YouTube / Netflix 被失效单节点拖死。</span>
+          <strong style="color:var(--accent);">⚡ 彻底消灭 3 层嵌套测速组 · 升级 1 层平铺直测极速池</strong><br/>
+          <span style="color:var(--text-soft);">借鉴高速原版订阅架构，<code>⚡ 日常极速优选</code> 改为直接平铺 Top 35 主力叶子节点 1 层直测（彻底杜绝嵌套超时误跌进不限时备用池），同步改用明文 <code>http://cp.cloudflare.com/generate_204</code> 零多余 TLS 握手测速！</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
-          <strong style="color:var(--green);">🚀 顶栏新增「⚡ 一键降延迟」· 0 断流踢死/慢节点 + 热切极速组</strong><br/>
-          <span style="color:var(--text-soft);">晚高峰觉得变慢点一下即可 0 断流测全池延迟，自动剔除死节点与 &gt;1200ms 龟速节点（24 小时自动释放回血），并将客户端主出口秒切回高速组。</span>
+          <strong style="color:var(--green);">🧹「一键降延迟」仅踢真死节点 · 绝不误杀可用线路</strong><br/>
+          <span style="color:var(--text-soft);">修正过激阈值，只清理彻底失联的 0ms 死节点与失效流媒体单节点锁定，把全部健康节点留给 1 层 <code>url-test</code>（<code>50ms</code> 容差 / <code>2000ms</code> 超时）公平竞速。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:var(--accent);text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.7</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.8</button>
       </div>
     </dialog>
 
@@ -5010,7 +5010,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.7-evening-speed-boost';
+      const WHATS_NEW_ID = 'v3.1.8-flat-fast-pool';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
