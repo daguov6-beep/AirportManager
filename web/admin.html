@@ -148,6 +148,7 @@
       </div>
       <div class="row">
         <span id="conn-badge" class="pill warn">🔒 未连接仓库</span>
+        <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray btn-sm" style="text-decoration:none;">⭐ GitHub 仓库</a>
         <a href="./index.html" class="btn btn-gray btn-sm" style="text-decoration:none;">← 返回网页版首页</a>
       </div>
     </header>
@@ -199,6 +200,33 @@
         </div>
         <div class="hint" style="margin-top:8px;">
           说明：仅对本仓库 10 个轻量自有规则库生效（总计不足 15 KB，几乎不耗电与流量）；第三方大规则集仍保持 24 小时同步。桌面版 / 在线网页版 / Cloudflare Worker 单独部署版均会自动读取此频率。
+        </div>
+      </section>
+
+      <!-- 2.5 全网云端底部滚动播报发布台（免发版推送给所有桌面版 + 网页版用户） -->
+      <section class="card" style="border-color:rgba(167,139,250,0.35);">
+        <div class="card-head">
+          <h2>📢 全网底部滚动播报发布台（写完即推送 · 用户无需重新下载软件）</h2>
+          <span id="bc-meta" class="hint">连接后自动读取当前云端播报状态</span>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="chk-bc-enabled" checked />
+            <span>开启全网滚动播报</span>
+          </label>
+          <select id="sel-bc-level" style="width:230px;">
+            <option value="info">🔵 蓝紫科技快讯（规则热更 / 常规通知）</option>
+            <option value="urgent">🔴 红底紧急插播（重大锁区变动 / 故障预警）</option>
+          </select>
+          <input id="inp-bc-badge" type="text" value="📢 云端热更快讯" style="width:180px;" placeholder="左侧徽章短标题" />
+        </div>
+        <textarea id="txt-bc-text" style="min-height:74px;" placeholder="输入要向全网用户底部滚动播报的内容（例如：AI 规则库已免发版热更，新增 xxx 域名...）"></textarea>
+        <div class="row" style="margin-top:10px;justify-content:space-between;">
+          <span class="hint">注：本机触发真实流量斩杀线时永远优先显示红警；用户点「✕ 已知晓」后不再重复打扰，直到你发布新播报。</span>
+          <div class="row">
+            <button type="button" id="btn-clear-bc" class="btn btn-gray btn-sm">🔕 撤回/关闭播报</button>
+            <button type="button" id="btn-save-bc" class="btn btn-blue">📢 立即发布全网滚动播报</button>
+          </div>
         </div>
       </section>
 
@@ -421,6 +449,16 @@
       document.querySelectorAll('.preset-chip').forEach((c) => {
         c.classList.toggle('active', Number(c.dataset.sec) === sec);
       });
+      const bc = state.configFile.data?.broadcast || {};
+      if ($('chk-bc-enabled')) $('chk-bc-enabled').checked = Boolean(bc.enabled);
+      if ($('sel-bc-level')) $('sel-bc-level').value = bc.level === 'urgent' ? 'urgent' : 'info';
+      if ($('inp-bc-badge')) $('inp-bc-badge').value = bc.badge || '📢 云端热更快讯';
+      if ($('txt-bc-text')) $('txt-bc-text').value = bc.text || '';
+      if ($('bc-meta')) {
+        $('bc-meta').textContent = bc.enabled && bc.text
+          ? `🟢 正在全网播报 (${bc.level === 'urgent' ? '紧急红底' : '科技蓝紫'}) · ID: ${bc.id || '-'}`
+          : '⚪ 当前未开启云端播报';
+      }
     }
 
     async function loadIssues() {
@@ -621,6 +659,7 @@
       btn.disabled = true;
       try {
         const nextObj = {
+          ...(state.configFile.data || {}),
           ruleSyncInterval: sec,
           updatedAt: new Date().toISOString(),
           note: `由作者后台手动设定为 ${sec} 秒自动同步全网 10 个自有规则库（安全区间 600~86400 秒）。`,
@@ -643,6 +682,53 @@
         btn.disabled = false;
       }
     });
+
+    async function saveCloudBroadcast(forceDisable = false) {
+      const enabled = forceDisable ? false : Boolean($('chk-bc-enabled')?.checked);
+      const level = $('sel-bc-level')?.value === 'urgent' ? 'urgent' : 'info';
+      const badge = String($('inp-bc-badge')?.value || (level === 'urgent' ? '❗ 紧急插播' : '📢 云端热更快讯')).trim();
+      const text = String($('txt-bc-text')?.value || '').trim();
+      if (enabled && !text) {
+        showToast('请先输入播报内容再发布', true);
+        return;
+      }
+      const btn = forceDisable ? $('btn-clear-bc') : $('btn-save-bc');
+      if (btn) btn.disabled = true;
+      try {
+        await loadConfig();
+        const nowIso = new Date().toISOString();
+        const nextObj = {
+          ...(state.configFile.data || {}),
+          ruleSyncInterval: Math.max(600, Math.min(86400, Number(state.configFile.data?.ruleSyncInterval) || 1800)),
+          updatedAt: nowIso,
+          broadcast: {
+            id: enabled ? `bc-${Date.now()}` : (state.configFile.data?.broadcast?.id || 'off'),
+            enabled,
+            level,
+            badge,
+            text: enabled ? text : '',
+            updatedAt: nowIso,
+          },
+        };
+        await ghApi('/contents/rules/config.json', {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: enabled ? `chore(broadcast): publish global ticker notice` : `chore(broadcast): disable global ticker notice`,
+            content: b64EncodeUtf8(JSON.stringify(nextObj, null, 2) + '\n'),
+            ...(state.configFile.sha ? { sha: state.configFile.sha } : {}),
+          }),
+        });
+        await purgeJsDelivr(['rules/config.json']);
+        await loadConfig();
+        showToast(enabled ? '📢 全网云端滚动播报已发布并刷新 CDN！用户打开界面即见，无需下载更新。' : '🔕 已撤回并关闭全网云端滚动播报！');
+      } catch (err) {
+        showToast('发布播报失败：' + err.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    $('btn-save-bc')?.addEventListener('click', () => saveCloudBroadcast(false));
+    $('btn-clear-bc')?.addEventListener('click', () => saveCloudBroadcast(true));
 
     $('btn-purge-all').addEventListener('click', async () => {
       const btn = $('btn-purge-all');

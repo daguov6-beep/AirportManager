@@ -853,6 +853,20 @@
       white-space: nowrap;
     }
     .kill-ticker:hover .kill-ticker-text { animation-play-state: paused; }
+    .kill-ticker.cloud-info {
+      background: linear-gradient(90deg, #0c1428 0%, #14172b 50%, #0c1428 100%);
+      border-top-color: #6366f1;
+      box-shadow: 0 -8px 32px rgba(99, 102, 241, 0.32);
+    }
+    .kill-ticker.cloud-info .kill-ticker-badge {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      box-shadow: 4px 0 18px rgba(99, 102, 241, 0.45);
+    }
+    .kill-ticker.cloud-info .kill-ticker-act {
+      background: rgba(99, 102, 241, 0.18);
+      border-left-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
     @keyframes amTickerScroll {
       0% { transform: translateX(0); }
       100% { transform: translateX(-100%); }
@@ -985,6 +999,7 @@
         <p id="install-dir-label">独立目录运行 · AES-256 本地加密 · 多客户端通用 (Karing / Clash Verge / FlClash) · 到期与失效自动提醒</p>
       </div>
       <div class="btn-group">
+        <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray" style="text-decoration:none;" title="访问作者 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
@@ -1013,30 +1028,31 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.1 · 内核级极速低延迟全面重构</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.2 · 云端免发版滚动播报 &amp; 109 条 AI 规则库</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#34d399;">🚀 首屏提速 1~2 秒 · 海外 QUIC 拦截 + 消除 GEOIP 阻塞</strong><br/>
-          <span style="color:#d1d5db;">国内直连规则全量前置并加入 <code>fake-ip-filter</code>（未开社交 IP 时国内站直接拿真实就近 CDN IP）；补齐 <code>GEOIP,CN,no-resolve</code> 与海外 <code>UDP 443</code> 拦截，浏览器 1ms 秒走极速 TCP 443！</span>
+          <strong style="color:#a78bfa;">📢 云端免发版滚动播报（以后再也不用频繁下载更新！）</strong><br/>
+          <span style="color:#d1d5db;">支持在底部实时滚动接收作者推送的 AI 规则热更与锁区变动快讯（点「✕ 已知晓」即不再重复打扰，本机流量斩杀线红警永远保持最高优先级）。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">⚡ 热连接保活 + 零引导极速 DNS + 10 库 30 分钟热同步</strong><br/>
-          <span style="color:#d1d5db;">补齐 <code>keep-alive</code>、<code>global-client-fingerprint: chrome</code>、<code>store-fake-ip</code>、<code>prefer-h3: false</code> 与 <code>sniffer</code> 米家/苹果推送防误伤；未开应用分流时自动关闭进程查表 0 开销。</span>
+          <strong style="color:#34d399;">🤖 2026 AI 洁净规则库扩容至 109 条 + 社交省流精准直通</strong><br/>
+          <span style="color:#d1d5db;">新增 <code>claude.com</code> / Kiro / Trae / v0.app / FLUX / Luma / Genspark 等 36 个新域；开启社交 IP 省流模式时，淘宝/京东/网盘与视频图床 CDN 依然直拿国内就近真实 IP 秒开。</span>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.1</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+        <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.2</button>
       </div>
     </dialog>
 
-    <!-- 🩸 新闻联播式底部全宽滚动播报栏（固定贴底，点击直接展开解锁抽屉） -->
-    <div id="kill-ticker-bar" class="kill-ticker" title="点击打开右侧保底预警抽屉">
-      <span class="kill-ticker-badge">❗ 紧急插播 · 斩杀线警报</span>
+    <!-- 🩸 新闻联播式底部全宽滚动播报栏（斩杀线红警最高优先级；无红警时承接作者云端免发版滚动快讯） -->
+    <div id="kill-ticker-bar" class="kill-ticker" data-mode="kill" title="点击处理或关闭">
+      <span id="kill-ticker-badge" class="kill-ticker-badge">❗ 紧急插播 · 斩杀线警报</span>
       <div class="kill-ticker-track"><span id="kill-ticker-text" class="kill-ticker-text"></span></div>
-      <span class="kill-ticker-act">🔓 点此解锁 / 处理 &rsaquo;</span>
+      <span id="kill-ticker-act" class="kill-ticker-act">🔓 点此解锁 / 处理 &rsaquo;</span>
     </div>
 
     <!-- 🗂️ 极简 4 栏主导航（广告净网 / 社交 IP / AI 体检已移至右侧常驻悬浮快捷栏） -->
@@ -3532,8 +3548,18 @@
           }
         }
         const shouldShowTicker = tickerMsgs.length > 0 && (hasRealKillLock || simKillLineOn || healthyRichCount <= 1);
-        tickerEl.classList.toggle('show', shouldShowTicker);
-        if (shouldShowTicker) tickerTxt.textContent = tickerMsgs.join('　　|　　');
+        const badgeTxtEl = $('kill-ticker-badge');
+        const actTxtEl = $('kill-ticker-act');
+        if (shouldShowTicker) {
+          tickerEl.dataset.mode = 'kill';
+          tickerEl.classList.remove('cloud-info');
+          if (badgeTxtEl) badgeTxtEl.textContent = '❗ 紧急插播 · 斩杀线警报';
+          if (actTxtEl) actTxtEl.textContent = '🔓 点此解锁 / 处理 ›';
+          tickerTxt.textContent = tickerMsgs.join('　　|　　');
+          tickerEl.classList.add('show');
+        } else {
+          renderCloudBroadcastIfNeeded();
+        }
       }
       const cards = [];
       if (simKillLineOn) {
@@ -3684,11 +3710,57 @@
     });
     $('btn-close-drawer')?.addEventListener('click', closeSideDrawer);
     $('am-drawer-backdrop')?.addEventListener('click', closeSideDrawer);
-    $('kill-ticker-bar')?.addEventListener('click', () => openSideDrawer('alerts'));
+    let cloudBroadcastData = null;
+    function renderCloudBroadcastIfNeeded() {
+      const tickerEl = $('kill-ticker-bar');
+      const tickerTxt = $('kill-ticker-text');
+      const badgeTxtEl = $('kill-ticker-badge');
+      const actTxtEl = $('kill-ticker-act');
+      if (!tickerEl || !tickerTxt) return;
+      if (tickerEl.dataset.mode === 'kill' && tickerEl.classList.contains('show')) return;
+      const bc = cloudBroadcastData;
+      let dismissed = '';
+      try { dismissed = localStorage.getItem('am_dismissed_bc') || ''; } catch {}
+      if (bc && bc.enabled && bc.text && bc.id && dismissed !== bc.id) {
+        tickerEl.dataset.mode = 'cloud';
+        tickerEl.classList.toggle('cloud-info', bc.level !== 'urgent');
+        if (badgeTxtEl) badgeTxtEl.textContent = bc.badge || (bc.level === 'urgent' ? '❗ 紧急插播' : '📢 云端热更快讯');
+        if (actTxtEl) actTxtEl.textContent = '✕ 已知晓';
+        tickerTxt.textContent = bc.text;
+        tickerEl.classList.add('show');
+      } else {
+        tickerEl.classList.remove('show', 'cloud-info');
+      }
+    }
+    (async function fetchCloudBroadcast() {
+      try {
+        const ac = new AbortController();
+        setTimeout(() => ac.abort(), 2500);
+        const resp = await fetch('https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json', { cache: 'no-cache', signal: ac.signal });
+        if (!resp.ok) return;
+        const j = await resp.json();
+        if (j && j.broadcast && typeof j.broadcast === 'object') {
+          cloudBroadcastData = j.broadcast;
+          renderCloudBroadcastIfNeeded();
+        }
+      } catch {}
+    })();
+
+    $('kill-ticker-bar')?.addEventListener('click', () => {
+      const tickerEl = $('kill-ticker-bar');
+      if (tickerEl?.dataset.mode === 'cloud') {
+        if (cloudBroadcastData?.id) {
+          try { localStorage.setItem('am_dismissed_bc', cloudBroadcastData.id); } catch {}
+        }
+        tickerEl.classList.remove('show', 'cloud-info');
+        return;
+      }
+      openSideDrawer('alerts');
+    });
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.1-fast-kernel';
+      const WHATS_NEW_ID = 'v3.1.2-cloud-ticker';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {

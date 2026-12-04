@@ -194,17 +194,28 @@
     </section>
   </main>
 
+  <!-- 📢 云端免发版底部全宽滚动播报栏（读取 rules/config.json，支持点 ✕ 已知晓关闭） -->
+  <div id="web-cloud-ticker" style="display:none;position:fixed;left:0;right:0;bottom:0;height:46px;z-index:85;align-items:center;background:linear-gradient(90deg,#0c1428 0%,#14172b 50%,#0c1428 100%);border-top:2px solid #6366f1;box-shadow:0 -8px 28px rgba(99,102,241,0.32);cursor:pointer;overflow:hidden;">
+    <span id="web-ticker-badge" style="flex:0 0 auto;height:100%;padding:0 14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:0.84rem;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap;">📢 云端热更快讯</span>
+    <div style="flex:1;overflow:hidden;white-space:nowrap;padding:0 12px;">
+      <span id="web-ticker-text" style="display:inline-block;padding-left:100%;font-size:0.9rem;font-weight:700;color:#e0e7ff;animation:webTickerScroll 22s linear infinite;"></span>
+    </div>
+    <span style="flex:0 0 auto;height:100%;padding:0 14px;background:rgba(99,102,241,0.18);border-left:1px solid rgba(129,140,248,0.45);color:#c7d2fe;font-size:0.8rem;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap;">✕ 已知晓</span>
+  </div>
+  <style>@keyframes webTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}#web-cloud-ticker:hover #web-ticker-text{animation-play-state:paused}</style>
+
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.1 · 内核级极速低延迟重构</h2>
+    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.2 · 云端免发版滚动播报</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
-      <li><b>🚀 首屏提速 1~2 秒</b>：修复 <code>GEOIP,CN,no-resolve</code> 同步 DNS 阻塞，动态版新增海外 UDP 443 (QUIC) 拦截与国内 <code>fake-ip-filter</code> 直通，国内外打开速度全面飞跃；</li>
-      <li><b>⚡ 热连接保活 + 极速零引导 DNS</b>：补齐 <code>keep-alive</code>、<code>global-client-fingerprint: chrome</code>、<code>store-fake-ip</code>、<code>prefer-h3: false</code> 与 <code>sniffer</code> 米家/苹果推送防误伤；</li>
-      <li><b>🌐 10 大自有规则库 30 分钟极速热同步</b>：配合全球 CDN 自动刷缓存，新解锁网站无需换配置自动生效。</li>
+      <li><b>📢 云端免发版滚动播报</b>：页面底部自动同步最新 AI 规则热更与锁区变动快讯（点「✕ 已知晓」即不再重复打扰）；</li>
+      <li><b>🤖 2026 AI 洁净库扩容至 109 条</b>：新增 <code>claude.com</code> / Kiro / Trae / v0.app / FLUX / Luma / Genspark 等 36 个主流及新兴 AI 域名；</li>
+      <li><b>🚀 内核级极速低延迟</b>：海外 UDP 443 拦截、<code>GEOIP,CN,no-resolve</code>、热连接保活与社交省流精准直通全量同步。</li>
     </ul>
-    <div class="btns" style="justify-content:flex-end;">
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.1</button>
+    <div class="btns" style="justify-content:space-between;align-items:center;">
+      <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.2</button>
     </div>
   </dialog>
 
@@ -321,6 +332,25 @@
           const j = await r.json();
           const sec = Number(j?.ruleSyncInterval);
           if (Number.isFinite(sec) && sec >= 600 && sec <= 86400) amRuleSyncInterval = Math.round(sec);
+          const bc = j?.broadcast;
+          const bar = document.getElementById('web-cloud-ticker');
+          const txt = document.getElementById('web-ticker-text');
+          const bdg = document.getElementById('web-ticker-badge');
+          let dismissed = '';
+          try { dismissed = localStorage.getItem('am_web_dismissed_bc') || ''; } catch {}
+          if (bar && txt && bc && bc.enabled && bc.text && bc.id && dismissed !== bc.id) {
+            if (bc.level === 'urgent') {
+              bar.style.borderTopColor = '#ef4444';
+              if (bdg) bdg.style.background = 'linear-gradient(135deg,#ef4444,#b91c1c)';
+            }
+            if (bdg) bdg.textContent = bc.badge || (bc.level === 'urgent' ? '❗ 紧急插播' : '📢 云端热更快讯');
+            txt.textContent = bc.text;
+            bar.style.display = 'flex';
+            bar.onclick = () => {
+              try { localStorage.setItem('am_web_dismissed_bc', bc.id); } catch {}
+              bar.style.display = 'none';
+            };
+          }
         }
       } catch {}
     })();
@@ -1434,7 +1464,7 @@
     document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
 
     (function maybeShowWebWhatsNew() {
-      const ID = 'web-v3.1.1-fast-kernel';
+      const ID = 'web-v3.1.2-cloud-ticker';
       const dlg = document.getElementById('webWhatsNewDialog');
       if (!dlg) return;
       document.getElementById('btnWebWhatsNewOk')?.addEventListener('click', () => {

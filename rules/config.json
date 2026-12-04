@@ -1,5 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-03T13:15:00Z",
-  "note": "默认 1800 秒（30 分钟）同步全部 10 个自有规则库；可在作者专属独立后台 admin.html 自由调节（安全范围 600~86400 秒）。"
+  "updatedAt": "2026-12-04T01:58:00Z",
+  "note": "默认 1800 秒（30 分钟）同步全部 10 个自有规则库；可在作者专属独立后台 admin.html 自由调节（安全范围 600~86400 秒）。",
+  "broadcast": {
+    "id": "2026-12-04-ai-109",
+    "enabled": true,
+    "level": "info",
+    "badge": "📢 云端热更快讯",
+    "text": "2026 AI 洁净规则库已免发版静默热更至 109 条（新增 claude.com / Kiro / Trae / v0.app / FLUX / Luma / Genspark 等，港澳俄仍严格隔离），无需重装软件，30 分钟内全网自动生效！",
+    "updatedAt": "2026-12-04T01:58:00Z"
+  }
 }
