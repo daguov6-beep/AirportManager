@@ -1102,6 +1102,36 @@
       justify-content: space-between;
       gap: 6px;
     }
+    .ul-name-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+    .brand-ico-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      padding: 2px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+    .brand-ico-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 3px;
+    }
+    .brand-ico-box.is-fallback {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(139, 92, 246, 0.3));
+      color: #f8fafc;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 0;
+      letter-spacing: -0.02em;
+    }
     .ul-name { font-size: 0.84rem; font-weight: 800; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ul-tag { font-size: 0.68rem; padding: 1px 6px; border-radius: 6px; background: rgba(148, 163, 184, 0.14); color: #94a3b8; font-weight: 700; }
     .ul-card-bot {
@@ -1327,23 +1357,23 @@
             <span style="font-size:0.74rem;color:#34d399;">洁净池已隔离港澳</span>
           </div>
           <div class="svc-grid">
-            <div class="svc-item" data-unlock-id="chatgpt"><span class="s-ico">🌀</span>ChatGPT<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="claude"><span class="s-ico">✳️</span>Claude<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="gemini"><span class="s-ico">✦</span>Gemini<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="copilot"><span class="s-ico">🤖</span>Copilot<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="cursor"><span class="s-ico">⬡</span>Cursor<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="antigravity"><span class="s-ico">🚀</span>Antigravity<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="chatgpt"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/chatgpt.com.ico" alt="ChatGPT" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='CG'" /></span>ChatGPT<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="claude"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/claude.ai.ico" alt="Claude" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='CL'" /></span>Claude<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="gemini"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/gemini.google.com.ico" alt="Gemini" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='GM'" /></span>Gemini<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="copilot"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/copilot.microsoft.com.ico" alt="Copilot" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='CP'" /></span>Copilot<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="cursor"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/cursor.com.ico" alt="Cursor" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='CU'" /></span>Cursor<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="antigravity"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/antigravity.google.ico" alt="Antigravity" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='AG'" /></span>Antigravity<span class="svc-dot"></span></div>
           </div>
         </div>
         <div>
           <div class="showcase-head" style="margin-bottom:6px;"><span>可看的流媒体</span><span style="font-size:0.74rem;color:#a78bfa;">美区专线 / 日台英德韩分区</span></div>
           <div class="svc-grid">
-            <div class="svc-item" data-unlock-id="youtube"><span class="s-ico">▶️</span>YouTube<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="tiktok"><span class="s-ico">🎵</span>TikTok<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="netflix"><span class="s-ico">🎬</span>Netflix<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="samsungtv"><span class="s-ico">📺</span>Samsung TV+<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="twitch"><span class="s-ico">🎮</span>Twitch<span class="svc-dot"></span></div>
-            <div class="svc-item" data-unlock-id="spotify"><span class="s-ico">🟢</span>Spotify<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="youtube"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/youtube.com.ico" alt="YouTube" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='YT'" /></span>YouTube<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="tiktok"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/tiktok.com.ico" alt="TikTok" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='TT'" /></span>TikTok<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="netflix"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/netflix.com.ico" alt="Netflix" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='NF'" /></span>Netflix<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="samsungtv"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/samsungtvplus.com.ico" alt="Samsung TV+" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='ST'" /></span>Samsung TV+<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="twitch"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/twitch.tv.ico" alt="Twitch" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='TW'" /></span>Twitch<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="spotify"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/spotify.com.ico" alt="Spotify" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='SP'" /></span>Spotify<span class="svc-dot"></span></div>
           </div>
         </div>
         <div style="margin-top:2px;display:flex;flex-direction:column;gap:6px;">
@@ -4083,10 +4113,14 @@
             const isNewlyFixed = base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
             const badge = isNewlyFixed ? '🎉新打通' : (r.region ? `${r.tag}·${r.region}` : r.tag);
             const reasonHtml = r.reason ? `<div class="ul-reason">${escapeHtml(r.reason)}</div>` : '';
+            const initials = escapeHtml(String(r.name || '?').replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g, '').slice(0, 2).toUpperCase() || '?');
+            const logoHtml = r.domain
+              ? `<span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(r.domain)}.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='${initials}'" /></span>`
+              : `<span class="brand-ico-box is-fallback">${initials}</span>`;
             return `
               <div class="ul-card st-${r.status}">
                 <div class="ul-card-top">
-                  <span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span>
+                  <span class="ul-name-wrap">${logoHtml}<span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span></span>
                   <span class="ul-tag" style="${isNewlyFixed ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : ''}">${escapeHtml(badge || '')}</span>
                 </div>
                 <div class="ul-card-bot">

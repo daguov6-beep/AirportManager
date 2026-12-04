@@ -5210,8 +5210,28 @@ function startServer() {
           };
         };
 
+        const ICON_DOMAIN_OVERRIDES = {
+          openai_api: 'openai.com',
+          lechat: 'mistral.ai',
+          appletv: 'apple.com',
+          espn: 'espn.com',
+          bein: 'beinsports.com',
+          spotify: 'spotify.com',
+          whatsapp: 'whatsapp.com',
+          facebook: 'facebook.com',
+        };
+        const extractIconDomain = (id, probeUrl) => {
+          if (ICON_DOMAIN_OVERRIDES[id]) return ICON_DOMAIN_OVERRIDES[id];
+          try {
+            return new URL(probeUrl).hostname.replace(/^www\./i, '');
+          } catch {
+            return '';
+          }
+        };
+
         const probeOne = async ([id, cat, name, probeUrl, mode, tag]) => {
           const t0 = Date.now();
+          const domain = extractIconDomain(id, probeUrl);
           try {
             const ac = new AbortController();
             const timer = setTimeout(() => ac.abort(), 3600);
@@ -5325,11 +5345,11 @@ function startServer() {
                 note = `HTTP ${r.status}`;
               }
             }
-            const base = { id, cat, name, tag, status, region, note, ms };
+            const base = { id, cat, name, tag, domain, status, region, note, ms };
             return { ...base, ...diagnoseReason(base) };
           } catch (err) {
             const base = {
-              id, cat, name, tag,
+              id, cat, name, tag, domain,
               status: 'fail',
               region: '',
               note: err?.name === 'AbortError' ? '超时' : '连接失败',
