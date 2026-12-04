@@ -4,7 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager v3.1.5 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <title>AirportManager v3.1.6 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('am_skin_v1') || 'lavender';
+        var lightSet = { 'lavender': 1, 'ag-light': 1, 'latte': 1 };
+        document.documentElement.setAttribute('data-skin', s);
+        document.documentElement.setAttribute('data-theme-mode', lightSet[s] ? 'light' : 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root { --bg:#0a0d16; --card:#131826; --card2:#181e30; --border:rgba(148,163,184,0.16); --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --purple:#a78bfa; --text:#f1f5f9; --muted:#94a3b8; }
     * { box-sizing:border-box; }
@@ -102,6 +112,53 @@
     .opt-card { background:rgba(24,30,48,0.85); border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
     .step-box { background:rgba(24,30,48,0.85); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.84rem; color:#cbd5e1; margin-top:8px; }
     .step-box strong { color:#34d399; }
+
+    /* ========== 8 套全站皮肤同步（含深/浅双模式） ========== */
+    :root[data-skin="lavender"] { --bg:#f6f3fd; --bg-glow:rgba(139,92,246,0.14); --card:#ffffff; --card2:#f8f6fe; --border:rgba(109,74,255,0.16); --blue:#5b42f3; --accent:#6d4aff; --accent-fg:#ffffff; --green:#059669; --amber:#d97706; --purple:#6d4aff; --text:#1e1b4b; --muted:#6b6394; --input:#ffffff; }
+    :root[data-skin="ag-dark"]  { --bg:#0f1117; --bg-glow:rgba(56,189,248,0.12); --card:#161922; --card2:#1c202c; --border:rgba(255,255,255,0.09); --blue:#38bdf8; --accent:#38bdf8; --accent-fg:#082f49; --green:#34d399; --amber:#fbbf24; --purple:#818cf8; --text:#f1f5f9; --muted:#8b95a7; --input:#11141c; }
+    :root[data-skin="ag-light"] { --bg:#f3f6fb; --bg-glow:rgba(37,99,235,0.08);  --card:#ffffff; --card2:#f8fafc; --border:rgba(15,23,42,0.12);  --blue:#2563eb; --accent:#2563eb; --accent-fg:#ffffff; --green:#059669; --amber:#d97706; --purple:#4f46e5; --text:#0f172a; --muted:#64748b; --input:#ffffff; }
+    :root[data-skin="classic"]  { --bg:#0d0e14; --bg-glow:rgba(139,92,246,0.14); --card:#161722; --card2:#1d1f2e; --border:rgba(255,255,255,0.09); --blue:#60a5fa; --accent:#a78bfa; --accent-fg:#1e1b4b; --green:#34d399; --amber:#fbbf24; --purple:#a78bfa; --text:#f3f4f6; --muted:#8b90a0; --input:#11121a; }
+    :root[data-skin="tokyo"]    { --bg:#1a1b26; --bg-glow:rgba(187,154,247,0.13);--card:#24283b; --card2:#1f2335; --border:rgba(122,162,247,0.18);--blue:#7dcfff; --accent:#7aa2f7; --accent-fg:#15161e; --green:#9ece6a; --amber:#e0af68; --purple:#bb9af7; --text:#c0caf5; --muted:#7884b0; --input:#16161e; }
+    :root[data-skin="mocha"]    { --bg:#1e1e2e; --bg-glow:rgba(245,194,231,0.10);--card:#262638; --card2:#313244; --border:rgba(205,214,244,0.12);--blue:#89b4fa; --accent:#cba6f7; --accent-fg:#1e1e2e; --green:#a6e3a1; --amber:#f9e2af; --purple:#cba6f7; --text:#cdd6f4; --muted:#9399b2; --input:#181825; }
+    :root[data-skin="latte"]    { --bg:#eff1f5; --bg-glow:rgba(114,135,253,0.09);--card:#ffffff; --card2:#e6e9ef; --border:rgba(76,79,105,0.14);  --blue:#1e66f5; --accent:#7287fd; --accent-fg:#ffffff; --green:#40a02b; --amber:#df8e1d; --purple:#8839ef; --text:#4c4f69; --muted:#6c6f85; --input:#ffffff; }
+    :root[data-skin="racing"]   { --bg:#0a0a0c; --bg-glow:rgba(239,68,68,0.14);  --card:#141418; --card2:#1c1c22; --border:rgba(255,255,255,0.10); --blue:#f87171; --accent:#ef4444; --accent-fg:#ffffff; --green:#22c55e; --amber:#f59e0b; --purple:#f59e0b; --text:#fafafa; --muted:#9ca3af; --input:#0e0e11; }
+    :root[data-skin="nord"]     { --bg:#2e3440; --bg-glow:rgba(136,192,208,0.12);--card:#3b4252; --card2:#434c5e; --border:rgba(216,222,233,0.13);--blue:#88c0d0; --accent:#88c0d0; --accent-fg:#2e3440; --green:#a3be8c; --amber:#ebcb8b; --purple:#81a1c1; --text:#eceff4; --muted:#aeb8c9; --input:#292e39; }
+
+    body { background: radial-gradient(ellipse at top, var(--bg-glow, rgba(56,189,248,0.12)) 0%, var(--bg) 58%) !important; color: var(--text) !important; }
+    .card, dialog, #webUnlockDialog { background: var(--card) !important; border-color: var(--border) !important; color: var(--text) !important; }
+    .logo-showcase, .sub-row, .opt-card, .step-box, .wul-head, .wul-card, .wul-score-tile, .wul-intel-card, .tab-btn { background: var(--card2) !important; border-color: var(--border) !important; color: var(--text) !important; }
+    textarea, select, input[type="text"], input[type="url"], .sub-box, code, .wul-dom { background: var(--input, var(--card2)) !important; color: var(--text) !important; border-color: var(--border) !important; }
+    h2, .wul-name, .exit-ip-val, .logo-chip { color: var(--text) !important; }
+    .btn-blue { background: var(--accent, var(--blue)) !important; color: var(--accent-fg, #041e2e) !important; }
+    :root[data-theme-mode="light"] .btn-gray { background: #e2e8f0 !important; color: #0f172a !important; border-color: rgba(15,23,42,0.12) !important; }
+    :root[data-theme-mode="light"] .mini-tag, :root[data-theme-mode="light"] .wul-tab { background: #e2e8f0 !important; color: #334155 !important; }
+    :root[data-theme-mode="light"] .wul-banner, :root[data-theme-mode="light"] .step-box, :root[data-theme-mode="light"] .wul-intel-card { color: #334155 !important; }
+    :root[data-theme-mode="light"] .pill { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, #ffffff) !important; border-color: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+    :root[data-theme-mode="light"] .pill-green { background: #dcfce7 !important; color: #065f46 !important; border-color: rgba(5,150,105,0.3) !important; }
+    :root[data-theme-mode="light"] .cost-btn { background: var(--card2) !important; color: var(--text) !important; border-color: var(--border) !important; }
+    :root[data-theme-mode="light"] .cost-btn.on { background: #fef3c7 !important; color: #92400e !important; border-color: #d97706 !important; }
+    :root[data-theme-mode="light"] .prio-tag { background: color-mix(in srgb, var(--accent) 14%, #ffffff) !important; color: var(--accent) !important; border-color: var(--accent) !important; }
+    :root[data-theme-mode="light"] .icon-btn { background: #e2e8f0 !important; color: #0f172a !important; }
+    :root[data-theme-mode="light"] .icon-btn.del { background: #ffe4e6 !important; color: #be123c !important; }
+    :root[data-theme-mode="light"] .tab-btn.active { background: var(--accent) !important; color: var(--accent-fg) !important; border-color: var(--accent) !important; }
+    :root[data-theme-mode="light"] .btn-green { color: #ffffff !important; }
+    :root[data-theme-mode="light"] [style*="color:#cbd5e1"],
+    :root[data-theme-mode="light"] [style*="color:#e2e8f0"],
+    :root[data-theme-mode="light"] [style*="color:#f1f5f9"],
+    :root[data-theme-mode="light"] [style*="color:#e0e7ff"] { color: var(--text) !important; }
+    :root[data-theme-mode="light"] [style*="color:#c7d2fe"],
+    :root[data-theme-mode="light"] [style*="color:#7dd3fc"],
+    :root[data-theme-mode="light"] [style*="color:#38bdf8"] { color: var(--accent) !important; }
+    :root[data-theme-mode="light"] #web-cloud-ticker { background: linear-gradient(90deg,#eef2ff 0%,#f5f3ff 50%,#eef2ff 100%) !important; border-top-color: var(--accent) !important; }
+    :root[data-theme-mode="light"] #web-cloud-ticker span:last-child { background: #e0e7ff !important; color: #312e81 !important; }
+    .wskin-pop { width: 290px !important; }
+    .wskin-grp { font-size: 0.71rem; font-weight: 800; color: var(--muted); padding: 3px 2px 1px; display: flex; justify-content: space-between; }
+    .wskin-wrap { position: relative; display: inline-flex; }
+    .wskin-pop { position: absolute; top: calc(100% + 7px); right: 0; z-index: 90; width: 256px; padding: 9px; border-radius: 13px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 16px 38px rgba(0,0,0,0.35); display: none; flex-direction: column; gap: 6px; }
+    .wskin-pop.open { display: flex; }
+    .wskin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .wskin-item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+    .wskin-item.active { border-color: var(--accent, var(--blue)); box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
   </style>
 </head>
 <body>
@@ -109,11 +166,12 @@
     <!-- 1. 极简单行顶栏（零文字墙） -->
     <header class="topbar">
       <div class="brand">
-        <h1>🛡️ AirportManager</h1>
-        <span class="pill">v3.1.5</span>
+        <h1><img src="./mascot.png" alt="小航" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:contain;" onerror="this.style.display='none'" />AirportManager</h1>
+        <span class="pill">v3.1.6</span>
         <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <div class="wskin-wrap" id="wskin-wrap"><button type="button" id="btnWebSkin" class="btn btn-gray btn-sm" title="一键切换 9 套白天/黑暗皮肤">🎨 <span id="webSkinLabel">白天 · 萌宠薰衣草</span></button><div class="wskin-pop" id="wskin-pop"><div style="display:flex;align-items:center;justify-content:space-between;font-size:0.74rem;color:var(--muted);font-weight:700;padding:0 2px 5px;border-bottom:1px solid var(--border);"><span style="color:var(--text);">🎨 皮肤（白天 / 黑暗）</span><button type="button" id="btnWebQuickDayNight" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🌙 切黑暗</button></div><div id="wskin-grid" style="display:flex;flex-direction:column;gap:5px;"></div></div></div>
         <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载桌面版</a>
         <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub</a>
       </div>
@@ -270,7 +328,7 @@
     </section>
 
     <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
-      AirportManager v3.1.5 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+      AirportManager v3.1.6 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
     </div>
   </main>
 
@@ -286,7 +344,7 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.4 · 全新清爽 UI &amp; 权重解绑</h2>
+    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.1.6 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
       <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
@@ -295,7 +353,7 @@
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.4</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.6</button>
     </div>
   </dialog>
 
@@ -2062,6 +2120,67 @@
       document.getElementById('btnCopyWorkerUrl').textContent = '✅ 已复制！';
       setTimeout(() => { document.getElementById('btnCopyWorkerUrl').textContent = '📋 复制通用订阅链接'; }, 2000);
     });
+
+    // 9 套全站皮肤切换（明确区分白天 / 黑暗模式，与桌面版一致，自动记忆）
+    (function initWebSkins() {
+      const SKINS = [
+        { id: 'lavender', name: '🌸 萌宠薰衣草', short: '萌宠薰衣草', dot: '#6d4aff', mode: 'light' },
+        { id: 'ag-light', name: '☀️ 反重力晴空', short: '反重力晴空', dot: '#2563eb', mode: 'light' },
+        { id: 'latte',    name: '🥛 暖白奶霜',   short: '暖白奶霜',   dot: '#7287fd', mode: 'light' },
+        { id: 'ag-dark',  name: '🪐 反重力深空', short: '反重力深空', dot: '#38bdf8', mode: 'dark' },
+        { id: 'classic',  name: '🌌 原版暗夜',   short: '原版暗夜',   dot: '#a78bfa', mode: 'dark' },
+        { id: 'tokyo',    name: '🌃 东京霓虹',   short: '东京霓虹',   dot: '#7aa2f7', mode: 'dark' },
+        { id: 'mocha',    name: '☕ 柔雾拿铁',   short: '柔雾拿铁',   dot: '#cba6f7', mode: 'dark' },
+        { id: 'racing',   name: '🏎️ 赛道碳纤红', short: '赛道碳纤红', dot: '#ef4444', mode: 'dark' },
+        { id: 'nord',     name: '❄️ 北欧冰川',   short: '北欧冰川',   dot: '#88c0d0', mode: 'dark' },
+      ];
+      let curId = localStorage.getItem('am_skin_v1') || 'lavender';
+      function applyWebSkin(id) {
+        const s = SKINS.find((x) => x.id === id) || SKINS[0];
+        curId = s.id;
+        document.documentElement.setAttribute('data-skin', s.id);
+        document.documentElement.setAttribute('data-theme-mode', s.mode);
+        try { localStorage.setItem('am_skin_v1', s.id); } catch {}
+        const modeTxt = s.mode === 'light' ? '☀️ 白天' : '🌙 黑夜';
+        const lbl = document.getElementById('webSkinLabel');
+        if (lbl) lbl.textContent = `${modeTxt} · ${s.short}`;
+        const qBtn = document.getElementById('btnWebQuickDayNight');
+        if (qBtn) qBtn.textContent = s.mode === 'light' ? '🌙 一键切黑暗' : '☀️ 一键切白天';
+        const grid = document.getElementById('wskin-grid');
+        if (grid) {
+          const mk = (title, arr) => `<div class="wskin-grp"><span>${title}</span><span>${arr.length} 套</span></div><div class="wskin-grid">${arr.map((k) => `<button type="button" class="wskin-item ${k.id === s.id ? 'active' : ''}" data-ws="${k.id}" title="${k.name}（${k.mode === 'light' ? '白天模式' : '黑暗模式'}）"><span style="width:8px;height:8px;border-radius:999px;background:${k.dot};flex-shrink:0;"></span><span>${k.name}</span></button>`).join('')}</div>`;
+          grid.innerHTML = mk('☀️ 白天模式（浅色护眼）', SKINS.filter((x) => x.mode === 'light')) + mk('🌙 黑暗模式（深色炫酷）', SKINS.filter((x) => x.mode === 'dark'));
+          grid.querySelectorAll('[data-ws]').forEach((b) => b.addEventListener('click', () => {
+            applyWebSkin(b.dataset.ws);
+            document.getElementById('wskin-pop')?.classList.remove('open');
+          }));
+        }
+      }
+      document.getElementById('btnWebQuickDayNight')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const s = SKINS.find((x) => x.id === curId) || SKINS[0];
+        applyWebSkin(s.mode === 'light' ? 'ag-dark' : 'lavender');
+        document.getElementById('wskin-pop')?.classList.remove('open');
+      });
+      document.getElementById('btnWebSkin')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pop = document.getElementById('wskin-pop');
+        const wrap = document.getElementById('wskin-wrap');
+        if (!pop || !wrap) return;
+        const willOpen = !pop.classList.contains('open');
+        if (willOpen) {
+          const rect = wrap.getBoundingClientRect();
+          if (rect.left < 290) { pop.style.left = '0'; pop.style.right = 'auto'; }
+          else { pop.style.right = '0'; pop.style.left = 'auto'; }
+        }
+        pop.classList.toggle('open', willOpen);
+      });
+      document.addEventListener('click', (e) => {
+        const w = document.getElementById('wskin-wrap');
+        if (w && !w.contains(e.target)) document.getElementById('wskin-pop')?.classList.remove('open');
+      });
+      applyWebSkin(curId);
+    })();
   </script>
 </body>
 </html>

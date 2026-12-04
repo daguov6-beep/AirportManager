@@ -31,6 +31,8 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const KEY_PATH = path.join(DATA_DIR, '.vault.key');
 const VAULT_PATH = path.join(DATA_DIR, 'vault.enc.json');
 const OUTPUT_YAML_PATH = path.join(DATA_DIR, 'aggregated-sub.yaml');
+const TRAFFIC_HISTORY_PATH = path.join(DATA_DIR, 'traffic-history.json');
+const UNLIMITED_TOTAL_THRESHOLD_BYTES = 5 * 1024 ** 4; // >= 5TB 视为不限流量/虚拟超大额度
 
 const STARTUP_REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const STARTUP_REG_NAME = 'ClashSubFollowFlClash';
@@ -238,6 +240,9 @@ function createDefaultState() {
         secret: '',
         dashboardUrl: 'https://metacubex.github.io/metacubexd/',
       },
+      trafficTracker: {
+        enableLocalFallback: true,
+      },
     },
     // GitHub 开源干净初始模板（无真实第三方机场硬编码）
     airports: [
@@ -361,6 +366,7 @@ function loadVault() {
         autoFailover: { ...def.settings.autoFailover, ...(dec.settings?.autoFailover || {}) },
         alerts: { ...def.settings.alerts, ...(dec.settings?.alerts || {}) },
         mihomoApi: { ...def.settings.mihomoApi, ...(dec.settings?.mihomoApi || {}) },
+        trafficTracker: { ...def.settings.trafficTracker, ...(dec.settings?.trafficTracker || {}) },
       },
       airports,
       lastAggregation: { ...def.lastAggregation, ...(dec.lastAggregation || {}) },
@@ -463,6 +469,506 @@ export function evaluateAirportQuota(userInfoHeader, customExpireDate = '', warn
     isExhausted,
     isExpiringSoon,
     isLowTraffic,
+  };
+}
+
+// ==================== 流量历史统计与不限流量双轨追踪引擎 ====================
+
+function getLocalDateKey(d = new Date()) {
+  const dt = d instanceof Date ? d : new Date(d);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function enumerateDateKeys(startStr, endStr) {
+  const today = getLocalDateKey();
+  const safeStart = /^\d{4}-\d{2}-\d{2}$/.test(String(startStr || '')) ? String(startStr) : today;
+  const safeEnd = /^\d{4}-\d{2}-\d{2}$/.test(String(endStr || '')) ? String(endStr) : today;
+  let s = new Date(`${safeStart}T00:00:00`);
+  let e = new Date(`${safeEnd}T00:00:00`);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return [today];
+  if (s > e) [s, e] = [e, s];
+  const out = [];
+  const cur = new Date(s.getTime());
+  while (cur <= e && out.length < 366) {
+    out.push(getLocalDateKey(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out.length ? out : [today];
+}
+
+function isUnlimitedAirport(ap, quota) {
+  const total = Number(quota?.total || 0);
+  if (total <= 0) return true;
+  if (total >= UNLIMITED_TOTAL_THRESHOLD_BYTES) return true;
+  if (/不限流|无限流|unlimited/i.test(`${ap?.name || ''} ${ap?.notes || ''}`)) return true;
+  return false;
+}
+
+function loadTrafficHistory() {
+  try {
+    if (fs.existsSync(TRAFFIC_HISTORY_PATH)) {
+      const raw = JSON.parse(fs.readFileSync(TRAFFIC_HISTORY_PATH, 'utf8'));
+      if (raw && typeof raw === 'object') {
+        return {
+          version: 1,
+          updatedAt: raw.updatedAt || '',
+          baselines: raw.baselines && typeof raw.baselines === 'object' ? raw.baselines : {},
+          daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
+        };
+      }
+    }
+  } catch {}
+  return { version: 1, updatedAt: '', baselines: {}, daily: {} };
+}
+
+function saveTrafficHistory(hist) {
+  ensureDirs();
+  // 滚动压缩：仅保留最近 365 天，避免本地文件膨胀
+  const keys = Object.keys(hist.daily || {}).sort();
+  if (keys.length > 365) {
+    for (const oldKey of keys.slice(0, keys.length - 365)) {
+      delete hist.daily[oldKey];
+    }
+  }
+  hist.updatedAt = new Date().toISOString();
+  fs.writeFileSync(TRAFFIC_HISTORY_PATH, JSON.stringify(hist, null, 2), 'utf8');
+}
+
+function recordOfficialTrafficSnapshot(ap, quota) {
+  if (!ap?.id || !quota) return;
+  const hist = loadTrafficHistory();
+  const nowIso = new Date().toISOString();
+  const today = getLocalDateKey();
+  const curUsed = Math.max(0, Number(quota.used || 0));
+  const curUp = Math.max(0, Number(quota.upload || 0));
+  const curDown = Math.max(0, Number(quota.download || 0));
+  const curTotal = Math.max(0, Number(quota.total || 0));
+  const hasHeader = Boolean(String(ap.status?.userInfoHeader || '').trim());
+  const hasOfficialCounter = hasHeader && (curUsed > 0 || curTotal > 0);
+
+  const prev = hist.baselines[ap.id];
+  if (!prev) {
+    hist.baselines[ap.id] = {
+      lastUsed: curUsed,
+      lastUp: curUp,
+      lastDown: curDown,
+      lastTotal: curTotal,
+      hasOfficialCounter,
+      lastSeenAt: nowIso,
+    };
+    saveTrafficHistory(hist);
+    return;
+  }
+
+  let deltaUsed = 0;
+  let deltaUp = 0;
+  let deltaDown = 0;
+  if (hasOfficialCounter && (prev.hasOfficialCounter || prev.lastUsed > 0 || curUsed > 0)) {
+    if (curUsed >= prev.lastUsed) {
+      deltaUsed = curUsed - prev.lastUsed;
+      deltaUp = Math.max(0, curUp - (prev.lastUp || 0));
+      deltaDown = Math.max(0, curDown - (prev.lastDown || 0));
+    } else {
+      // 检测到月度/账单周期清零重置，杜绝负数跳变
+      deltaUsed = curUsed;
+      deltaUp = curUp;
+      deltaDown = curDown;
+    }
+    if (deltaUp + deltaDown === 0 && deltaUsed > 0) {
+      deltaDown = deltaUsed;
+    }
+  }
+
+  if (deltaUsed > 0) {
+    if (!hist.daily[today]) hist.daily[today] = {};
+    const entry = hist.daily[today][ap.id] || { used: 0, up: 0, down: 0, source: 'official' };
+    entry.used = Math.round((entry.used || 0) + deltaUsed);
+    entry.up = Math.round((entry.up || 0) + deltaUp);
+    entry.down = Math.round((entry.down || 0) + deltaDown);
+    entry.source = 'official';
+    hist.daily[today][ap.id] = entry;
+  }
+
+  hist.baselines[ap.id] = {
+    lastUsed: curUsed,
+    lastUp: curUp,
+    lastDown: curDown,
+    lastTotal: curTotal,
+    hasOfficialCounter: Boolean(hasOfficialCounter || prev.hasOfficialCounter),
+    lastSeenAt: nowIso,
+  };
+  saveTrafficHistory(hist);
+}
+
+function seedTrafficBaselinesFromVault(state) {
+  try {
+    const hist = loadTrafficHistory();
+    let changed = false;
+    const nowIso = new Date().toISOString();
+    for (const ap of state.airports || []) {
+      if (!ap?.id || hist.baselines[ap.id]) continue;
+      const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate);
+      const hasHeader = Boolean(String(ap.status?.userInfoHeader || '').trim());
+      hist.baselines[ap.id] = {
+        lastUsed: Math.max(0, Number(q.used || 0)),
+        lastUp: Math.max(0, Number(q.upload || 0)),
+        lastDown: Math.max(0, Number(q.download || 0)),
+        lastTotal: Math.max(0, Number(q.total || 0)),
+        hasOfficialCounter: hasHeader && (q.used > 0 || q.total > 0),
+        lastSeenAt: nowIso,
+      };
+      changed = true;
+    }
+    if (changed) saveTrafficHistory(hist);
+  } catch {}
+}
+
+// 轻量本机 Mihomo/FlClash 节点级流量计步器（严格仅作用于“无官方流量头/不限流量无计数”机场，互斥不重算）
+const localTrafficState = {
+  connSeen: new Map(), // connId -> { apId, up, down }
+  pendingDeltas: new Map(), // apId -> { up, down }
+  primed: false,
+  connected: false,
+  controllerUrl: '',
+  trackedAirports: 0,
+  lastPollAt: '',
+  lastError: '',
+};
+
+function flushLocalTrafficDeltas() {
+  if (localTrafficState.pendingDeltas.size === 0) return false;
+  try {
+    const hist = loadTrafficHistory();
+    const today = getLocalDateKey();
+    if (!hist.daily[today]) hist.daily[today] = {};
+    let wrote = false;
+    for (const [apId, d] of localTrafficState.pendingDeltas.entries()) {
+      const addUp = Math.max(0, Math.round(d.up || 0));
+      const addDown = Math.max(0, Math.round(d.down || 0));
+      const addUsed = addUp + addDown;
+      if (addUsed <= 0) continue;
+      // 互斥检查：若该机场已切换为官方账单计数，则丢弃本机估算防止双算
+      if (hist.baselines[apId]?.hasOfficialCounter && (hist.baselines[apId]?.lastUsed || 0) > 0) continue;
+      const entry = hist.daily[today][apId] || { used: 0, up: 0, down: 0, source: 'local_mihomo' };
+      entry.used = Math.round((entry.used || 0) + addUsed);
+      entry.up = Math.round((entry.up || 0) + addUp);
+      entry.down = Math.round((entry.down || 0) + addDown);
+      entry.source = 'local_mihomo';
+      hist.daily[today][apId] = entry;
+      wrote = true;
+    }
+    localTrafficState.pendingDeltas.clear();
+    if (wrote) saveTrafficHistory(hist);
+    return wrote;
+  } catch {
+    return false;
+  }
+}
+
+async function pollLocalMihomoTrafficForUnlimited() {
+  const state = loadVault();
+  if (state.settings?.trafficTracker?.enableLocalFallback === false) {
+    localTrafficState.connected = false;
+    localTrafficState.trackedAirports = 0;
+    localTrafficState.lastError = '已关闭本机实测兜底';
+    return;
+  }
+  const hist = loadTrafficHistory();
+  // 筛选真正需要本机实测兜底的机场：已启用，且无官方上传/下载计数
+  const fallbackNameToId = new Map();
+  for (const ap of state.airports || []) {
+    if (!ap.enabled || !ap.name) continue;
+    const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate);
+    const base = hist.baselines[ap.id];
+    const hasLiveOfficial = (q.used > 0) || Boolean(base?.hasOfficialCounter && (base?.lastUsed || 0) > 0);
+    if (!hasLiveOfficial) {
+      fallbackNameToId.set(ap.name, ap.id);
+    }
+  }
+  localTrafficState.trackedAirports = fallbackNameToId.size;
+  if (fallbackNameToId.size === 0) {
+    localTrafficState.connSeen.clear();
+    localTrafficState.lastError = '';
+    return;
+  }
+
+  const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+  const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+  const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
+  const candidates = [...new Set([
+    localTrafficState.controllerUrl,
+    configuredCtrl,
+    'http://127.0.0.1:9090',
+    'http://127.0.0.1:9097',
+    'http://127.0.0.1:53411',
+  ].filter(Boolean))];
+
+  let payload = null;
+  let okBase = '';
+  let lastErr = '';
+  for (const base of candidates) {
+    try {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 1600);
+      const r = await fetch(`${base}/connections`, { headers: authHeaders, signal: ac.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && Array.isArray(j.connections)) {
+          payload = j;
+          okBase = base;
+          break;
+        }
+      } else if (r.status === 401) {
+        lastErr = '控制器需填 Secret 密钥';
+      }
+    } catch {
+      lastErr = '未检测到本机 Mihomo/FlClash 外部控制器';
+    }
+  }
+
+  if (!payload) {
+    localTrafficState.connected = false;
+    localTrafficState.lastError = lastErr || '未连接本机控制器';
+    return;
+  }
+
+  localTrafficState.connected = true;
+  localTrafficState.controllerUrl = okBase;
+  localTrafficState.lastPollAt = new Date().toISOString();
+  localTrafficState.lastError = '';
+
+  const activeIds = new Set();
+  for (const c of payload.connections) {
+    const cid = String(c?.id || '');
+    if (!cid) continue;
+    const chains = Array.isArray(c.chains) ? c.chains : [];
+    let matchedApId = '';
+    for (const hop of chains) {
+      const m = String(hop || '').match(/^\[([^\]]+)\]/);
+      if (m && fallbackNameToId.has(m[1])) {
+        matchedApId = fallbackNameToId.get(m[1]);
+        break;
+      }
+    }
+    if (!matchedApId) continue;
+
+    activeIds.add(cid);
+    const up = Math.max(0, Number(c.upload || 0));
+    const down = Math.max(0, Number(c.download || 0));
+    const prev = localTrafficState.connSeen.get(cid);
+    if (!prev) {
+      localTrafficState.connSeen.set(cid, { apId: matchedApId, up, down });
+      // 首次启动建立基线时不把启动前已有长连接的历史流量重复塞入
+      if (localTrafficState.primed && (up > 0 || down > 0)) {
+        const acc = localTrafficState.pendingDeltas.get(matchedApId) || { up: 0, down: 0 };
+        acc.up += up;
+        acc.down += down;
+        localTrafficState.pendingDeltas.set(matchedApId, acc);
+      }
+    } else {
+      const dUp = Math.max(0, up - prev.up);
+      const dDown = Math.max(0, down - prev.down);
+      prev.up = up;
+      prev.down = down;
+      if (dUp > 0 || dDown > 0) {
+        const acc = localTrafficState.pendingDeltas.get(matchedApId) || { up: 0, down: 0 };
+        acc.up += dUp;
+        acc.down += dDown;
+        localTrafficState.pendingDeltas.set(matchedApId, acc);
+      }
+    }
+  }
+
+  // 清理已关闭连接，防止内存增长
+  for (const cid of localTrafficState.connSeen.keys()) {
+    if (!activeIds.has(cid)) localTrafficState.connSeen.delete(cid);
+  }
+  localTrafficState.primed = true;
+}
+
+function buildTrafficStatsResponse(state, queryStart, queryEnd, airportFilter = 'all') {
+  flushLocalTrafficDeltas();
+  seedTrafficBaselinesFromVault(state);
+  const hist = loadTrafficHistory();
+  const today = getLocalDateKey();
+  const defaultStart = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return getLocalDateKey(d);
+  })();
+  const dateKeys = enumerateDateKeys(queryStart || defaultStart, queryEnd || today);
+  const days = dateKeys.length;
+  const allHistoryDates = Object.keys(hist.daily || {}).sort();
+  const earliestDate = allHistoryDates[0] || today;
+  const sampledDays = dateKeys.filter((dk) => hist.daily[dk] && Object.keys(hist.daily[dk]).length > 0).length;
+
+  const warnDays = state.settings?.alerts?.expireWarnDays || 14;
+  const lowPct = state.settings?.alerts?.lowTrafficPercent || 10;
+
+  const airportsOut = [];
+  for (const ap of state.airports || []) {
+    if (!ap.enabled) continue;
+    const q = evaluateAirportQuota(ap.status?.userInfoHeader, ap.customExpireDate, warnDays, lowPct);
+    const unlimited = isUnlimitedAirport(ap, q);
+    let periodUsed = 0;
+    let periodUp = 0;
+    let periodDown = 0;
+    let seenSource = '';
+    for (const dk of dateKeys) {
+      const rec = hist.daily?.[dk]?.[ap.id];
+      if (rec) {
+        periodUsed += Number(rec.used || 0);
+        periodUp += Number(rec.up || 0);
+        periodDown += Number(rec.down || 0);
+        if (rec.source) seenSource = rec.source;
+      }
+    }
+    const base = hist.baselines?.[ap.id];
+    const hasOfficial = Boolean(q.used > 0 || (base?.hasOfficialCounter && (base?.lastUsed || 0) > 0));
+    const source = seenSource || (hasOfficial ? 'official' : (localTrafficState.connected ? 'local_mihomo' : 'none'));
+    const dailyAvgBytes = days > 0 ? periodUsed / days : 0;
+    const finiteTotal = unlimited ? 0 : Math.max(0, Number(q.total || 0));
+    const finiteRemain = unlimited ? null : Math.max(0, Number(q.remain ?? Math.max(0, finiteTotal - q.used)));
+    const remainPct = (!unlimited && finiteTotal > 0) ? Math.round((finiteRemain / finiteTotal) * 1000) / 10 : null;
+
+    let statusText = '消耗健康';
+    let statusTone = 'good';
+    if (unlimited) {
+      statusText = source === 'local_mihomo' ? '∞ 不限 · 本机实测' : (hasOfficial ? '∞ 真·不限流量' : '∞ 不限 · 待采样');
+      statusTone = 'accent';
+    } else if (q.isExpired) {
+      statusText = '已到期';
+      statusTone = 'danger';
+    } else if (q.isExhausted) {
+      statusText = '流量耗尽';
+      statusTone = 'danger';
+    } else if (q.isLowTraffic) {
+      statusText = `余量告急 (${remainPct}%)`;
+      statusTone = 'danger';
+    } else if (q.isExpiringSoon && remainPct !== null && remainPct >= 35) {
+      statusText = `临期余量多 · 剩${q.daysLeft}天`;
+      statusTone = 'warn';
+    } else if (q.daysLeft !== null && dailyAvgBytes > 0 && finiteRemain / dailyAvgBytes < q.daysLeft) {
+      statusText = '按现速可能提前用完';
+      statusTone = 'warn';
+    }
+
+    airportsOut.push({
+      id: ap.id,
+      name: ap.name,
+      isUnlimited: unlimited,
+      source,
+      totalBytes: finiteTotal,
+      cycleUsedBytes: Math.max(0, Number(q.used || 0)),
+      remainBytes: finiteRemain,
+      remainPct,
+      periodUsedBytes: Math.round(periodUsed),
+      periodUpBytes: Math.round(periodUp),
+      periodDownBytes: Math.round(periodDown),
+      dailyAvgBytes: Math.round(dailyAvgBytes),
+      daysLeft: q.daysLeft,
+      expireDateStr: q.expireDateStr || '',
+      statusText,
+      statusTone,
+    });
+  }
+
+  const activeList = airportFilter && airportFilter !== 'all'
+    ? airportsOut.filter((a) => a.id === airportFilter)
+    : airportsOut;
+
+  const finiteList = activeList.filter((a) => !a.isUnlimited && a.totalBytes > 0);
+  const unlimitedList = activeList.filter((a) => a.isUnlimited);
+
+  const finiteTotalBytes = finiteList.reduce((s, a) => s + a.totalBytes, 0);
+  const finiteRemainBytes = finiteList.reduce((s, a) => s + Number(a.remainBytes || 0), 0);
+  const finiteCycleUsedBytes = finiteList.reduce((s, a) => s + a.cycleUsedBytes, 0);
+  const finiteRemainPct = finiteTotalBytes > 0 ? Math.round((finiteRemainBytes / finiteTotalBytes) * 1000) / 10 : null;
+
+  const periodUsedBytes = activeList.reduce((s, a) => s + a.periodUsedBytes, 0);
+  const periodUpBytes = activeList.reduce((s, a) => s + a.periodUpBytes, 0);
+  const periodDownBytes = activeList.reduce((s, a) => s + a.periodDownBytes, 0);
+  const unlimitedPeriodUsedBytes = unlimitedList.reduce((s, a) => s + a.periodUsedBytes, 0);
+  const totalCycleUsedBytes = activeList.reduce((s, a) => s + a.cycleUsedBytes, 0);
+  const dailyAvgBytes = days > 0 ? Math.round(periodUsedBytes / days) : 0;
+
+  // 有限配额池单独的日均消耗（用于准确估算有限流量续航天数）
+  const finiteDailyAvg = days > 0
+    ? finiteList.reduce((s, a) => s + a.periodUsedBytes, 0) / days
+    : 0;
+  const runwayDays = finiteDailyAvg > 1024 * 1024
+    ? Math.round(finiteRemainBytes / finiteDailyAvg)
+    : null;
+
+  const isUnlimitedOnly = activeList.length > 0 && finiteList.length === 0 && unlimitedList.length > 0;
+
+  let modeBadge = 'ECO · 余量充裕';
+  let modeTone = 'good';
+  if (isUnlimitedOnly) {
+    modeBadge = '∞ UNLIMITED · 畅用模式';
+    modeTone = 'accent';
+  } else if (finiteRemainPct === null) {
+    modeBadge = '等待同步配额';
+    modeTone = 'muted';
+  } else if (finiteRemainPct < 18) {
+    modeBadge = 'REDLINE · 余量告急';
+    modeTone = 'danger';
+  } else if (finiteRemainPct < 45) {
+    modeBadge = 'SPORT · 适度消耗';
+    modeTone = 'warn';
+  }
+
+  return {
+    ok: true,
+    range: {
+      start: dateKeys[0],
+      end: dateKeys[dateKeys.length - 1],
+      days,
+      sampledDays,
+      earliestDate,
+      today,
+    },
+    finitePool: {
+      airportCount: finiteList.length,
+      totalBytes: finiteTotalBytes,
+      usedBytes: finiteCycleUsedBytes,
+      remainBytes: finiteRemainBytes,
+      remainPct: finiteRemainPct,
+    },
+    unlimitedPool: {
+      airportCount: unlimitedList.length,
+      periodUsedBytes: unlimitedPeriodUsedBytes,
+      cycleUsedBytes: unlimitedList.reduce((s, a) => s + a.cycleUsedBytes, 0),
+    },
+    selected: {
+      filter: airportFilter || 'all',
+      isUnlimitedOnly,
+      totalBytes: finiteTotalBytes,
+      remainBytes: finiteRemainBytes,
+      remainPct: finiteRemainPct,
+      cycleUsedBytes: totalCycleUsedBytes,
+      periodUsedBytes,
+      periodUpBytes,
+      periodDownBytes,
+      unlimitedPeriodUsedBytes,
+      dailyAvgBytes,
+      runwayDays,
+      modeBadge,
+      modeTone,
+    },
+    airports: airportsOut,
+    localTracker: {
+      enabled: state.settings?.trafficTracker?.enableLocalFallback !== false,
+      connected: localTrafficState.connected,
+      controllerUrl: localTrafficState.controllerUrl,
+      trackedCount: localTrafficState.trackedAirports,
+      lastPollAt: localTrafficState.lastPollAt,
+      error: localTrafficState.lastError,
+    },
   };
 }
 
@@ -3410,6 +3916,10 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
     error: '',
   };
 
+  try {
+    recordOfficialTrafficSnapshot(airport, quota);
+  } catch {}
+
   log(
     `✓ [${airport.name}] 同步成功：${nodes.length} 个节点 | ${quota.trafficText}${
       quota.expireDateStr ? ` | 到期: ${quota.expireDateStr} (${quota.daysLeft}天)` : ''
@@ -4315,6 +4825,20 @@ function startBackgroundWatchers() {
   setInterval(() => {
     activeLatencyWatchdog(pushLog).catch(() => {});
   }, 45 * 1000);
+
+  // 4. 流量统计基线初始化 + 不限流量无头机场的本机轻量计步器（每 12 秒采样内存增量，每 3 分钟落盘一次）
+  try {
+    seedTrafficBaselinesFromVault(loadVault());
+  } catch {}
+  setTimeout(() => {
+    pollLocalMihomoTrafficForUnlimited().catch(() => {});
+  }, 4000);
+  setInterval(() => {
+    pollLocalMihomoTrafficForUnlimited().catch(() => {});
+  }, 12 * 1000);
+  setInterval(() => {
+    flushLocalTrafficDeltas();
+  }, 3 * 60 * 1000);
 }
 
 // ==================== HTTP API ====================
@@ -4454,6 +4978,15 @@ function startServer() {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(html);
         return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/mascot.png') {
+        const mascotPath = path.join(PUBLIC_DIR, 'mascot.png');
+        if (fs.existsSync(mascotPath)) {
+          res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+          res.end(fs.readFileSync(mascotPath));
+          return;
+        }
       }
 
       if (req.method === 'GET' && url.pathname === '/sub') {
@@ -6680,6 +7213,33 @@ function startServer() {
       if (req.method === 'POST' && url.pathname === '/api/update/install') {
         const result = await downloadAndInstallUpdate();
         sendJson(res, result);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/traffic-stats') {
+        const state = loadVault();
+        const start = url.searchParams.get('start') || '';
+        const end = url.searchParams.get('end') || '';
+        const airportId = url.searchParams.get('airportId') || 'all';
+        sendJson(res, buildTrafficStatsResponse(state, start, end, airportId));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/traffic-tracker/config') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        if (!state.settings.trafficTracker) state.settings.trafficTracker = { enableLocalFallback: true };
+        if (body.enableLocalFallback !== undefined) {
+          state.settings.trafficTracker.enableLocalFallback = Boolean(body.enableLocalFallback);
+        }
+        saveVault(state);
+        if (state.settings.trafficTracker.enableLocalFallback) {
+          pollLocalMihomoTrafficForUnlimited().catch(() => {});
+        } else {
+          localTrafficState.connected = false;
+          localTrafficState.connSeen.clear();
+        }
+        sendJson(res, { ok: true, trafficTracker: state.settings.trafficTracker });
         return;
       }
 

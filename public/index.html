@@ -5,26 +5,343 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M32 10 L50 17 L48 36 L32 54 L16 36 L14 17 Z' fill='%23ffffff'/%3E%3Cpath d='M23 32 L30 39 L42 24' fill='none' stroke='%2316a34a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>多机场账号保险箱与全自动聚合管家</title>
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('am_skin_v1') || 'lavender';
+        var lightSet = { 'lavender': 1, 'ag-light': 1, 'latte': 1 };
+        document.documentElement.setAttribute('data-skin', s);
+        document.documentElement.setAttribute('data-theme-mode', lightSet[s] ? 'light' : 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       color-scheme: dark;
-      accent-color: #a78bfa;
-      --bg: #0d0e14;
-      --card: #161722;
-      --card-border: rgba(255, 255, 255, 0.08);
-      --input-bg: #11121a;
-      --text: #f3f4f6;
-      --muted: #8b90a0;
-      --blue: #60a5fa;
-      --blue-hover: #3b82f6;
+      accent-color: #38bdf8;
+      --bg: #0f1117;
+      --bg-dot: rgba(255, 255, 255, 0.04);
+      --bg-glow: rgba(56, 189, 248, 0.11);
+      --card: #161922;
+      --card-2: #1c202c;
+      --surface-soft: rgba(255, 255, 255, 0.045);
+      --surface-deep: #11141c;
+      --card-border: rgba(255, 255, 255, 0.09);
+      --input-bg: #11141c;
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #8b95a7;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --accent-fg: #082f49;
+      --accent-glow: rgba(56, 189, 248, 0.34);
+      --blue: #38bdf8;
+      --blue-hover: #0ea5e9;
       --green: #34d399;
       --green-btn: #10b981;
       --green-hover: #059669;
       --amber: #fbbf24;
       --danger: #fb7185;
+      --gray-btn: #232736;
+      --gray-hover: #2d3347;
+      --track: rgba(148, 163, 184, 0.16);
+      --needle: #38bdf8;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.32);
+      --radius: 16px;
+    }
+
+    /* 0. 🌸 萌宠薰衣草 (Lavender Cute · 清爽浅紫白) */
+    :root[data-skin="lavender"] {
+      color-scheme: light;
+      accent-color: #6d4aff;
+      --bg: #f6f3fd;
+      --bg-dot: rgba(109, 74, 255, 0.08);
+      --bg-glow: rgba(139, 92, 246, 0.14);
+      --card: #ffffff;
+      --card-2: #f8f6fe;
+      --surface-soft: #f2edfd;
+      --surface-deep: #ece6fc;
+      --card-border: rgba(109, 74, 255, 0.16);
+      --input-bg: #ffffff;
+      --text: #1e1b4b;
+      --text-soft: #433d6b;
+      --muted: #6b6394;
+      --accent: #6d4aff;
+      --accent2: #a78bfa;
+      --accent-fg: #ffffff;
+      --accent-glow: rgba(109, 74, 255, 0.24);
+      --blue: #5b42f3;
+      --blue-hover: #4c2de0;
+      --green: #059669;
+      --green-btn: #10b981;
+      --green-hover: #059669;
+      --amber: #d97706;
+      --danger: #e11d48;
+      --gray-btn: #ede8fb;
+      --gray-hover: #dfd7f7;
+      --track: rgba(109, 74, 255, 0.13);
+      --needle: #6d4aff;
+      --shadow-card: 0 8px 26px rgba(109, 74, 255, 0.08);
+    }
+
+    /* 1. 🪐 反重力深空 (Antigravity Dark) */
+    :root[data-skin="ag-dark"] {
+      color-scheme: dark;
+      accent-color: #38bdf8;
+      --bg: #0f1117;
+      --bg-dot: rgba(255, 255, 255, 0.04);
+      --bg-glow: rgba(56, 189, 248, 0.11);
+      --card: #161922;
+      --card-2: #1c202c;
+      --surface-soft: rgba(255, 255, 255, 0.045);
+      --surface-deep: #11141c;
+      --card-border: rgba(255, 255, 255, 0.09);
+      --input-bg: #11141c;
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #8b95a7;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --accent-fg: #082f49;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --blue: #38bdf8;
+      --blue-hover: #0ea5e9;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --gray-btn: #232736;
+      --gray-hover: #2d3347;
+      --track: rgba(148, 163, 184, 0.16);
+      --needle: #38bdf8;
+      --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.34);
+    }
+
+    /* 2. ☀️ 反重力晴空 (Antigravity Light) */
+    :root[data-skin="ag-light"] {
+      color-scheme: light;
+      accent-color: #2563eb;
+      --bg: #f3f6fb;
+      --bg-dot: rgba(15, 23, 42, 0.05);
+      --bg-glow: rgba(37, 99, 235, 0.07);
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --surface-soft: #f1f5f9;
+      --surface-deep: #eef2f8;
+      --card-border: rgba(15, 23, 42, 0.11);
+      --input-bg: #ffffff;
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent2: #0ea5e9;
+      --accent-fg: #ffffff;
+      --accent-glow: rgba(37, 99, 235, 0.22);
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --green: #059669;
+      --green-btn: #10b981;
+      --green-hover: #059669;
+      --amber: #d97706;
+      --danger: #e11d48;
+      --gray-btn: #e2e8f0;
+      --gray-hover: #cbd5e1;
+      --track: rgba(15, 23, 42, 0.10);
+      --needle: #2563eb;
+      --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    /* 3. 🌌 原版暗夜星云 (Classic Midnight) */
+    :root[data-skin="classic"] {
+      color-scheme: dark;
+      accent-color: #a78bfa;
+      --bg: #0d0e14;
+      --bg-dot: rgba(255, 255, 255, 0.045);
+      --bg-glow: rgba(139, 92, 246, 0.13);
+      --card: #161722;
+      --card-2: #1d1f2e;
+      --surface-soft: rgba(255, 255, 255, 0.04);
+      --surface-deep: #11121a;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: #11121a;
+      --text: #f3f4f6;
+      --text-soft: #d1d5db;
+      --muted: #8b90a0;
+      --accent: #a78bfa;
+      --accent2: #60a5fa;
+      --accent-fg: #1e1b4b;
+      --accent-glow: rgba(167, 139, 250, 0.36);
+      --blue: #60a5fa;
+      --blue-hover: #3b82f6;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
       --gray-btn: #232534;
       --gray-hover: #2e3144;
-      --radius: 16px;
+      --track: rgba(255, 255, 255, 0.10);
+      --needle: #c4b5fd;
+      --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    /* 4. 🌃 东京霓虹 (Tokyo Night) */
+    :root[data-skin="tokyo"] {
+      color-scheme: dark;
+      accent-color: #7aa2f7;
+      --bg: #1a1b26;
+      --bg-dot: rgba(122, 162, 247, 0.06);
+      --bg-glow: rgba(187, 154, 247, 0.13);
+      --card: #24283b;
+      --card-2: #1f2335;
+      --surface-soft: rgba(122, 162, 247, 0.08);
+      --surface-deep: #16161e;
+      --card-border: rgba(122, 162, 247, 0.18);
+      --input-bg: #16161e;
+      --text: #c0caf5;
+      --text-soft: #a9b1d6;
+      --muted: #7884b0;
+      --accent: #7aa2f7;
+      --accent2: #bb9af7;
+      --accent-fg: #15161e;
+      --accent-glow: rgba(125, 207, 255, 0.35);
+      --blue: #7dcfff;
+      --blue-hover: #7aa2f7;
+      --green: #9ece6a;
+      --amber: #e0af68;
+      --danger: #f7768e;
+      --gray-btn: #2f354d;
+      --gray-hover: #3b4261;
+      --track: rgba(192, 202, 245, 0.12);
+      --needle: #7dcfff;
+      --shadow-card: 0 12px 32px rgba(10, 12, 22, 0.45);
+    }
+
+    /* 5. ☕ 柔雾拿铁 (Catppuccin Mocha) */
+    :root[data-skin="mocha"] {
+      color-scheme: dark;
+      accent-color: #cba6f7;
+      --bg: #1e1e2e;
+      --bg-dot: rgba(203, 166, 247, 0.055);
+      --bg-glow: rgba(245, 194, 231, 0.09);
+      --card: #262638;
+      --card-2: #313244;
+      --surface-soft: rgba(205, 214, 244, 0.06);
+      --surface-deep: #181825;
+      --card-border: rgba(205, 214, 244, 0.11);
+      --input-bg: #181825;
+      --text: #cdd6f4;
+      --text-soft: #bac2de;
+      --muted: #9399b2;
+      --accent: #cba6f7;
+      --accent2: #89b4fa;
+      --accent-fg: #1e1e2e;
+      --accent-glow: rgba(203, 166, 247, 0.30);
+      --blue: #89b4fa;
+      --blue-hover: #74c7ec;
+      --green: #a6e3a1;
+      --amber: #f9e2af;
+      --danger: #f38ba8;
+      --gray-btn: #313244;
+      --gray-hover: #45475a;
+      --track: rgba(205, 214, 244, 0.12);
+      --needle: #f5c2e7;
+      --shadow-card: 0 12px 30px rgba(17, 17, 27, 0.40);
+    }
+
+    /* 6. 🥛 暖白奶霜 (Catppuccin Latte) */
+    :root[data-skin="latte"] {
+      color-scheme: light;
+      accent-color: #7287fd;
+      --bg: #eff1f5;
+      --bg-dot: rgba(76, 79, 105, 0.055);
+      --bg-glow: rgba(114, 135, 253, 0.08);
+      --card: #ffffff;
+      --card-2: #e6e9ef;
+      --surface-soft: #e6e9ef;
+      --surface-deep: #dce0e8;
+      --card-border: rgba(76, 79, 105, 0.13);
+      --input-bg: #ffffff;
+      --text: #4c4f69;
+      --text-soft: #5c5f77;
+      --muted: #6c6f85;
+      --accent: #7287fd;
+      --accent2: #209fb5;
+      --accent-fg: #ffffff;
+      --accent-glow: rgba(114, 135, 253, 0.24);
+      --blue: #1e66f5;
+      --blue-hover: #7287fd;
+      --green: #40a02b;
+      --green-btn: #40a02b;
+      --green-hover: #2d801c;
+      --amber: #df8e1d;
+      --danger: #d20f39;
+      --gray-btn: #dce0e8;
+      --gray-hover: #ccd0da;
+      --track: rgba(76, 79, 105, 0.11);
+      --needle: #8839ef;
+      --shadow-card: 0 8px 24px rgba(76, 79, 105, 0.08);
+    }
+
+    /* 7. 🏎️ 赛道碳纤红 (Porsche Carbon) */
+    :root[data-skin="racing"] {
+      color-scheme: dark;
+      accent-color: #ef4444;
+      --bg: #0a0a0c;
+      --bg-dot: rgba(239, 68, 68, 0.06);
+      --bg-glow: rgba(239, 68, 68, 0.13);
+      --card: #141418;
+      --card-2: #1c1c22;
+      --surface-soft: rgba(255, 255, 255, 0.04);
+      --surface-deep: #0e0e11;
+      --card-border: rgba(255, 255, 255, 0.10);
+      --input-bg: #0e0e11;
+      --text: #fafafa;
+      --text-soft: #d4d4d8;
+      --muted: #9ca3af;
+      --accent: #ef4444;
+      --accent2: #f59e0b;
+      --accent-fg: #ffffff;
+      --accent-glow: rgba(239, 68, 68, 0.44);
+      --blue: #f87171;
+      --blue-hover: #ef4444;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --gray-btn: #22222a;
+      --gray-hover: #2f2f39;
+      --track: rgba(255, 255, 255, 0.11);
+      --needle: #ff3b30;
+      --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 8. ❄️ 北欧冰川 (Nord Frost) */
+    :root[data-skin="nord"] {
+      color-scheme: dark;
+      accent-color: #88c0d0;
+      --bg: #2e3440;
+      --bg-dot: rgba(216, 222, 233, 0.045);
+      --bg-glow: rgba(136, 192, 208, 0.11);
+      --card: #3b4252;
+      --card-2: #434c5e;
+      --surface-soft: rgba(236, 239, 244, 0.06);
+      --surface-deep: #292e39;
+      --card-border: rgba(216, 222, 233, 0.12);
+      --input-bg: #292e39;
+      --text: #eceff4;
+      --text-soft: #d8dee9;
+      --muted: #aeb8c9;
+      --accent: #88c0d0;
+      --accent2: #81a1c1;
+      --accent-fg: #2e3440;
+      --accent-glow: rgba(136, 192, 208, 0.34);
+      --blue: #88c0d0;
+      --blue-hover: #81a1c1;
+      --green: #a3be8c;
+      --amber: #ebcb8b;
+      --danger: #bf616a;
+      --gray-btn: #434c5e;
+      --gray-hover: #4c566a;
+      --track: rgba(236, 239, 244, 0.12);
+      --needle: #8fbcbb;
+      --shadow-card: 0 12px 30px rgba(24, 28, 36, 0.42);
     }
 
     * { box-sizing: border-box; }
@@ -34,14 +351,14 @@
       min-height: 100vh;
       background-color: var(--bg);
       background-image:
-        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-        radial-gradient(ellipse at top, rgba(139, 92, 246, 0.12) 0%, transparent 55%);
+        radial-gradient(var(--bg-dot) 1px, transparent 1px),
+        radial-gradient(ellipse at top, var(--bg-glow) 0%, transparent 55%);
       background-size: 18px 18px, 100% 100%;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
       line-height: 1.5;
       padding: 20px 16px 56px;
-      scrollbar-color: #2e3144 #0d0e14;
+      scrollbar-color: var(--gray-hover) var(--bg);
       scrollbar-width: thin;
     }
 
@@ -1282,16 +1599,478 @@
       transform: translateY(-1px);
       box-shadow: 0 10px 26px rgba(56, 189, 248, 0.32);
     }
+    /* ========== 全站主题统一适配 + 浅色模式高对比度精细覆写 + 驾驶舱仪表盘样式 ========== */
+    .status-showcase {
+      background-color: var(--card) !important;
+      background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px) !important;
+      border-color: var(--card-border) !important;
+      box-shadow: var(--shadow-card);
+    }
+    .showcase-head { color: var(--muted) !important; }
+    .showcase-link { color: var(--accent) !important; }
+    .region-tile { background: var(--surface-soft) !important; border-color: var(--card-border) !important; }
+    .region-flag-wrap .live-dot { border-color: var(--card) !important; }
+    .svc-item { color: var(--text) !important; }
+    .hero-card {
+      background: linear-gradient(145deg, var(--card), var(--card-2)) !important;
+      border-color: var(--card-border) !important;
+      box-shadow: var(--shadow-card) !important;
+    }
+    .stat-box { background: var(--surface-deep) !important; border-color: var(--card-border) !important; }
+    .sub-bar { background: var(--surface-deep) !important; border-color: var(--card-border) !important; }
+    .sub-url { color: var(--accent) !important; }
+    .card, .ap-card { background: var(--card) !important; border-color: var(--card-border) !important; box-shadow: var(--shadow-card); }
+    .policy-box, .policy-group { background: var(--card-2) !important; border-color: var(--card-border) !important; }
+    .policy-title { color: var(--text) !important; }
+    .am-tabbar {
+      background: color-mix(in srgb, var(--card) 92%, transparent) !important;
+      border-color: var(--card-border) !important;
+      box-shadow: var(--shadow-card) !important;
+    }
+    .am-tab { color: var(--muted) !important; }
+    .am-tab:hover { color: var(--text) !important; background: var(--surface-soft) !important; }
+    .am-tab.active {
+      background: var(--accent) !important;
+      color: var(--accent-fg) !important;
+      border-color: var(--accent) !important;
+    }
+    .am-side-rail {
+      background: color-mix(in srgb, var(--card) 94%, transparent) !important;
+      border-color: var(--card-border) !important;
+    }
+    .am-rail-btn { background: var(--surface-soft) !important; color: var(--text-soft) !important; border-color: var(--card-border) !important; }
+    .am-rail-btn:hover { border-color: var(--accent) !important; color: var(--text) !important; }
+    .am-drawer { background: var(--card) !important; border-color: var(--card-border) !important; color: var(--text) !important; }
+    .am-drawer-head { background: var(--card-2) !important; border-color: var(--card-border) !important; }
+    dialog { background: var(--card) !important; color: var(--text) !important; border-color: var(--card-border) !important; }
+    .terminal { background: var(--surface-deep) !important; border-color: var(--card-border) !important; color: var(--text-soft) !important; }
+    .btn-blue { background: var(--accent) !important; color: var(--accent-fg) !important; }
+    .btn-blue:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-gray { background: var(--gray-btn) !important; color: var(--text) !important; }
+    .btn-gray:hover:not(:disabled) { background: var(--gray-hover) !important; }
+    .ul-modal-box, .ul-card, .ul-score-panel, .ul-advice-card, .ul-diag-banner {
+      background: var(--card) !important;
+      border-color: var(--card-border) !important;
+      color: var(--text) !important;
+    }
+    .ul-card { background: var(--card-2) !important; }
+    .ul-domain-pill { background: var(--surface-deep) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
+
+    /* 浅色皮肤（萌宠薰衣草 / 反重力晴空 / 暖白奶霜）全站高对比度精细保护 */
+    :root[data-theme-mode="light"] .brand h1 {
+      background: linear-gradient(90deg, var(--accent), #4f46e5, #0284c7) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+    }
+    :root[data-theme-mode="light"] #whats-new-dialog,
+    :root[data-theme-mode="light"] #card-alerts-drawer,
+    :root[data-theme-mode="light"] #quick-sub-form,
+    :root[data-theme-mode="light"] #card-adblock,
+    :root[data-theme-mode="light"] #card-social-ip,
+    :root[data-theme-mode="light"] #card-ai-audit,
+    :root[data-theme-mode="light"] #update-banner,
+    :root[data-theme-mode="light"] #unlock-check-dialog {
+      background: var(--card) !important;
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] select,
+    :root[data-theme-mode="light"] input[type="text"],
+    :root[data-theme-mode="light"] input[type="password"],
+    :root[data-theme-mode="light"] input[type="number"],
+    :root[data-theme-mode="light"] input[type="date"],
+    :root[data-theme-mode="light"] textarea {
+      background: var(--input-bg) !important;
+      color: var(--text) !important;
+      border-color: var(--card-border) !important;
+    }
+    :root[data-theme-mode="light"] table {
+      background: var(--card-2) !important;
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] .btn-unlock-hero {
+      background: linear-gradient(135deg, var(--accent), var(--accent2)) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+    :root[data-theme-mode="light"] #showcase-region-summary,
+    :root[data-theme-mode="light"] #am-drawer-title {
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker {
+      background: linear-gradient(90deg, #fff1f2 0%, #ffe4e6 50%, #fff1f2 100%) !important;
+      border-top-color: #e11d48 !important;
+      box-shadow: 0 -6px 24px rgba(225, 29, 72, 0.16) !important;
+      color: #9f1239 !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker-text {
+      color: #881337 !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker-act {
+      background: #fecdd3 !important;
+      border-left-color: rgba(225, 29, 72, 0.35) !important;
+      color: #881337 !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker.cloud-info {
+      background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 50%, #eef2ff 100%) !important;
+      border-top-color: var(--accent) !important;
+      box-shadow: 0 -6px 24px rgba(109, 74, 255, 0.14) !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker.cloud-info .kill-ticker-text {
+      color: #1e1b4b !important;
+    }
+    :root[data-theme-mode="light"] .kill-ticker.cloud-info .kill-ticker-act {
+      background: #e0e7ff !important;
+      border-left-color: rgba(99, 102, 241, 0.35) !important;
+      color: #312e81 !important;
+    }
+    :root[data-theme-mode="light"] .kill-alert-card {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%) !important;
+      border-color: #f43f5e !important;
+      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.12) !important;
+      color: #881337 !important;
+    }
+    :root[data-theme-mode="light"] .kill-alert-card * {
+      color: inherit;
+    }
+    :root[data-theme-mode="light"] .kill-alert-card .kill-bang {
+      color: #ffffff !important;
+    }
+    :root[data-theme-mode="light"] #alerts-drawer-list div[style*="color:#fecaca"],
+    :root[data-theme-mode="light"] #alerts-drawer-list div[style*="color:#f3f4f6"] {
+      color: #881337 !important;
+    }
+    :root[data-theme-mode="light"] #alerts-drawer-list div[style*="color:#fde68a"] {
+      color: #92400e !important;
+    }
+    :root[data-theme-mode="light"] #alerts-drawer-list div[style*="color:#6ee7b7"] {
+      color: #065f46 !important;
+      background: #ecfdf5 !important;
+      border-color: rgba(5, 150, 105, 0.35) !important;
+    }
+    :root[data-theme-mode="light"] #card-alerts-drawer > div > span {
+      color: #be123c !important;
+    }
+    :root[data-theme-mode="light"] .btn-amber {
+      background: #fef3c7 !important;
+      color: #78350f !important;
+      border: 1px solid #d97706 !important;
+    }
+    :root[data-theme-mode="light"] .btn-amber:hover:not(:disabled) {
+      background: #fde68a !important;
+    }
+    :root[data-theme-mode="light"] .btn-danger {
+      background: #ffe4e6 !important;
+      color: #9f1239 !important;
+      border: 1px solid #e11d48 !important;
+    }
+    :root[data-theme-mode="light"] .btn-danger:hover:not(:disabled) {
+      background: #fecdd3 !important;
+    }
+    /* 全站浅色兜底：修复抽屉/弹窗/提示条中遗留的暗色模式浅色内联文字 */
+    :root[data-theme-mode="light"] [style*="color:#cbd5e1"],
+    :root[data-theme-mode="light"] [style*="color:#d1d5db"],
+    :root[data-theme-mode="light"] [style*="color:#e2e8f0"],
+    :root[data-theme-mode="light"] [style*="color:#f3f4f6"],
+    :root[data-theme-mode="light"] [style*="color:#f8fafc"] {
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] [style*="color:#7dd3fc"],
+    :root[data-theme-mode="light"] [style*="color:#c4b5fd"] {
+      color: var(--accent) !important;
+    }
+    :root[data-theme-mode="light"] [style*="color:#fde68a"],
+    :root[data-theme-mode="light"] [style*="color:#fde047"] {
+      color: #92400e !important;
+    }
+    :root[data-theme-mode="light"] [style*="color:#fca5a5"],
+    :root[data-theme-mode="light"] [style*="color:#fda4af"],
+    :root[data-theme-mode="light"] [style*="color:#fecaca"] {
+      color: #be123c !important;
+    }
+    :root[data-theme-mode="light"] [style*="color:#6ee7b7"],
+    :root[data-theme-mode="light"] [style*="color:#a7f3d0"],
+    :root[data-theme-mode="light"] [style*="color:#4ade80"] {
+      color: #065f46 !important;
+    }
+    :root[data-theme-mode="light"] .ul-score-sub,
+    :root[data-theme-mode="light"] .ul-grade-big,
+    :root[data-theme-mode="light"] .ul-diag-banner,
+    :root[data-theme-mode="light"] .ul-advice-card,
+    :root[data-theme-mode="light"] .ul-fix-result-banner,
+    :root[data-theme-mode="light"] .alert-card {
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] .am-rail-btn:hover {
+      color: var(--text) !important;
+      background: var(--surface-deep) !important;
+    }
+    :root[data-theme-mode="light"] .am-rail-btn.active {
+      color: #ffffff !important;
+    }
+    .am-skin-group-label {
+      font-size: 0.72rem; font-weight: 800; color: var(--muted);
+      padding: 4px 2px 2px; display: flex; align-items: center; justify-content: space-between;
+    }
+    /* 修复浅色模式下角色标签 / 状态胶囊 / 进度条 / 保险箱行的可读性 */
+    :root[data-theme-mode="light"] .role-chip-btn {
+      background: var(--surface-soft) !important;
+      border-color: var(--card-border) !important;
+      color: var(--text-soft) !important;
+    }
+    :root[data-theme-mode="light"] .role-chip-btn:hover {
+      border-color: var(--accent) !important;
+      color: var(--text) !important;
+      background: var(--surface-deep) !important;
+    }
+    :root[data-theme-mode="light"] .role-chip-btn.on {
+      background: color-mix(in srgb, var(--accent) 13%, #ffffff) !important;
+      border-color: var(--accent) !important;
+      color: var(--accent) !important;
+      font-weight: 700 !important;
+    }
+    :root[data-theme-mode="light"] .role-chip-btn.on-backup {
+      background: #d1fae5 !important;
+      border-color: #059669 !important;
+      color: #065f46 !important;
+      font-weight: 700 !important;
+    }
+    :root[data-theme-mode="light"] .pill-ok {
+      background: #dcfce7 !important;
+      color: #065f46 !important;
+      border: 1px solid rgba(5, 150, 105, 0.25);
+    }
+    :root[data-theme-mode="light"] .pill-warn {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid rgba(217, 119, 6, 0.28);
+    }
+    :root[data-theme-mode="light"] .pill-err {
+      background: #ffe4e6 !important;
+      color: #be123c !important;
+      border: 1px solid rgba(225, 29, 72, 0.28);
+    }
+    :root[data-theme-mode="light"] .pill-muted {
+      background: var(--surface-soft) !important;
+      color: var(--text-soft) !important;
+    }
+    :root[data-theme-mode="light"] .progress-track {
+      background: var(--track) !important;
+    }
+    :root[data-theme-mode="light"] .vault-row,
+    :root[data-theme-mode="light"] .sub-panel {
+      background: var(--surface-soft) !important;
+      border-color: var(--card-border) !important;
+      color: var(--text) !important;
+    }
+    :root[data-theme-mode="light"] .am-rail-fab {
+      background: var(--card) !important;
+      color: var(--text) !important;
+      border-color: var(--accent) !important;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14) !important;
+    }
+    :root[data-theme-mode="light"] .ul-head,
+    :root[data-theme-mode="light"] .ul-tab,
+    :root[data-theme-mode="light"] .ul-score-tile,
+    :root[data-theme-mode="light"] .ul-advice-item {
+      background: var(--card-2) !important;
+      color: var(--text) !important;
+      border-color: var(--card-border) !important;
+    }
+    :root[data-theme-mode="light"] .ul-tab.active {
+      background: var(--accent) !important;
+      color: var(--accent-fg) !important;
+      border-color: var(--accent) !important;
+    }
+    :root[data-theme-mode="light"] .ul-name { color: var(--text) !important; }
+    :root[data-theme-mode="light"] .ul-dom-pill {
+      background: var(--surface-soft) !important;
+      color: var(--accent) !important;
+      border-color: var(--card-border) !important;
+    }
+    :root[data-theme-mode="light"] .btn-green { color: #ffffff !important; }
+
+    /* 🦊 可爱卡通吉祥物伴侣（主页互动气泡 + 轻弹动画） */
+    .am-brand-mascot {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: contain;
+      vertical-align: middle; margin-right: 6px;
+      filter: drop-shadow(0 3px 8px var(--accent-glow));
+    }
+    .am-mascot-companion {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--card)), var(--card));
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+    .am-mascot-avatar-btn {
+      background: none; border: none; padding: 0; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .am-mascot-avatar-btn:hover { transform: scale(1.08) rotate(-3deg); }
+    .am-mascot-avatar-btn.bounce { animation: amMascotBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .am-mascot-img {
+      width: 82px; height: 82px; object-fit: contain; display: block;
+      filter: drop-shadow(0 6px 14px var(--accent-glow));
+    }
+    .am-mascot-bubble {
+      position: relative; display: inline-block;
+      padding: 7px 13px; border-radius: 14px;
+      background: var(--card); border: 1.5px solid var(--accent);
+      color: var(--text); font-size: 0.82rem; font-weight: 700;
+      box-shadow: 0 4px 12px var(--accent-glow);
+      line-height: 1.45;
+    }
+    .am-mascot-bubble::before {
+      content: ""; position: absolute; left: -7px; top: 50%; transform: translateY(-50%);
+      border-width: 6px 7px 6px 0; border-style: solid;
+      border-color: transparent var(--accent) transparent transparent;
+    }
+    .am-mascot-hide {
+      position: absolute; top: 8px; right: 10px;
+      background: none; border: none; color: var(--muted); font-size: 0.78rem;
+      cursor: pointer; padding: 2px 6px; border-radius: 6px;
+    }
+    .am-mascot-hide:hover { background: var(--surface-soft); color: var(--text); }
+    @keyframes amMascotBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.13) translateY(-5px); }
+      70% { transform: scale(0.96) translateY(1px); }
+      100% { transform: scale(1); }
+    }
+
+    /* 顶栏 8 套皮肤切换弹窗 */
+    .am-skin-wrap { position: relative; display: inline-flex; }
+    .am-skin-dot {
+      width: 9px; height: 9px; border-radius: 999px; display: inline-block;
+      background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .am-skin-popover {
+      position: absolute; top: calc(100% + 8px); right: 0; z-index: 95;
+      width: 268px; padding: 10px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--card-border);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      display: none; flex-direction: column; gap: 6px;
+    }
+    .am-skin-popover.open { display: flex; }
+    .am-skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .am-skin-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 9px; border-radius: 10px;
+      border: 1px solid var(--card-border); background: var(--card-2);
+      color: var(--text-soft); font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; text-align: left; transition: all 0.16s ease;
+    }
+    .am-skin-item:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+    .am-skin-item.active {
+      border-color: var(--accent); color: var(--text);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    /* ========== 主页栏 · 多形态驾驶舱流量仪表盘 ========== */
+    .am-cockpit-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .am-cockpit-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border);
+    }
+    .am-cockpit-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 0.78rem;
+    }
+    .am-cockpit-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .am-cpill {
+      padding: 5px 10px; border-radius: 9px; font-size: 0.76rem; font-weight: 600;
+      border: 1px solid var(--card-border); background: var(--card-2); color: var(--muted);
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .am-cpill:hover { color: var(--text); border-color: var(--accent); }
+    .am-cpill.active {
+      background: var(--accent); border-color: var(--accent); color: var(--accent-fg);
+    }
+    .am-cselect, .am-cdate {
+      width: auto !important; min-width: 0; flex: 0 0 auto;
+      padding: 5px 9px; border-radius: 8px; font-size: 0.76rem;
+      border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .am-cdate { max-width: 136px; }
+    .am-cselect { max-width: 200px; }
+    .am-cockpit-stage {
+      background: var(--card-2);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    .am-cockpit-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;
+    }
+    .am-ap-chip {
+      background: var(--card-2); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.78rem;
+    }
+    .am-cockpit-collapsed-bar {
+      display: none; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 10px; font-size: 0.82rem; color: var(--text-soft);
+    }
+    .am-cockpit-card.is-collapsed .am-cockpit-body { display: none; }
+    .am-cockpit-card.is-collapsed .am-cockpit-head { padding-bottom: 0; border-bottom: none; }
+    .am-cockpit-card.is-collapsed .am-cockpit-collapsed-bar { display: flex; }
+
+    .gauge-arc { transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
+    .gauge-needle { transform-origin: 0px 0px; transition: transform 0.7s cubic-bezier(0.34, 1.35, 0.64, 1); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes amWaveA { 0% { transform: translateX(0); } 100% { transform: translateX(-160px); } }
+    @keyframes amWaveB { 0% { transform: translateX(-160px); } 100% { transform: translateX(0); } }
+    .am-wave-a { animation: amWaveA 5.5s linear infinite; }
+    .am-wave-b { animation: amWaveB 7.8s linear infinite; }
+    .am-cockpit-paused .am-wave-a, .am-cockpit-paused .am-wave-b { animation-play-state: paused !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .am-wave-a, .am-wave-b { animation: none !important; }
+    }
+    .am-cockpit-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: center; }
+    .am-cockpit-grid-5 { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; align-items: center; }
+    .am-cockpit-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .am-cockpit-mini-card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 3px;
+    }
+    @media (max-width: 760px) {
+      .am-cockpit-grid-3, .am-cockpit-grid-5 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <main class="container">
     <header>
       <div class="brand">
-        <h1>🛡️ 多机场账号保险箱 & 全自动聚合管家 <span id="app-version-badge" style="font-size:0.76rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:var(--blue);border:1px solid rgba(56,189,248,0.35);vertical-align:middle;margin-left:6px;">v1.4.0</span></h1>
+        <h1><img src="/mascot.png" alt="小航" class="am-brand-mascot" onerror="this.style.display='none'" />多机场账号保险箱 & 全自动聚合管家 <span id="app-version-badge" style="font-size:0.76rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:var(--blue);border:1px solid rgba(56,189,248,0.35);vertical-align:middle;margin-left:6px;">v1.4.0</span></h1>
         <p id="install-dir-label">独立目录运行 · AES-256 本地加密 · 多客户端通用 (Karing / Clash Verge / FlClash) · 到期与失效自动提醒</p>
       </div>
       <div class="btn-group">
+        <div class="am-skin-wrap" id="am-skin-wrap">
+          <button type="button" id="btn-skin-toggle" class="btn btn-gray" title="一键切换 8 套全站皮肤（深色/浅色）">
+            <span class="am-skin-dot"></span> <span id="skin-btn-label">🎨 皮肤</span>
+          </button>
+          <div class="am-skin-popover" id="am-skin-popover" role="menu" style="width:296px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:0.76rem;color:var(--muted);padding:0 2px 5px;border-bottom:1px solid var(--card-border);">
+              <strong style="color:var(--text);">🎨 皮肤主题（白天 / 黑暗）</strong>
+              <button type="button" id="btn-quick-daynight" class="am-cpill" style="padding:2px 8px;font-size:0.72rem;">🌙 切黑暗</button>
+            </div>
+            <div id="am-skin-grid" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray" style="text-decoration:none;" title="访问作者 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
@@ -1319,25 +2098,25 @@
     <div id="alert-container" class="alert-stack" aria-live="polite"></div>
 
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
-    <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
+    <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid var(--card-border);background:var(--card);color:var(--text);padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.42);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.5 · 成绩单分流建议 + 全地区精准流媒体</div>
+        <div style="font-size:1.12rem;font-weight:800;color:var(--accent);">🎉 已升级至 v3.1.6 · 驾驶舱流量仪表盘 + 9 套白天/黑夜皮肤 + 吉祥物小航</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
-      <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次重要功能更新后仅提醒一次，关掉后不再打扰：</div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;">每次重要功能更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
-        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">🏆 163 项全量解锁新增「成绩单 + 分流建议 + 图鉴 + 和上次比」</strong><br/>
-          <span style="color:#d1d5db;">自动给出总评/AI/流媒体/社交评级、按地区聚合精确域名建议与一键归位修复按钮，并记录本地历史变化；修复 X (Twitter) 显式高速分流，杜绝流媒体死绑脆弱单节点。</span>
+        <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
+          <strong style="color:var(--accent);">🏎️ 主页栏新增 4 形态「流量统计驾驶舱」+ 真·不限流量双轨统计</strong><br/>
+          <span style="color:var(--text-soft);">支持「驾驶舱三联表 / 液态能量球 / 赛博LED光环 / 多机场同心环」一键切换，支持自选起止日期、单机场筛选与一键脱敏；不限流量机场自动独立计步不拉歪总余量指针。</span>
         </div>
-        <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#a78bfa;">🌍 补全台湾 / 英国 / 德国 / 香港 / 日本 / 韩国 / 美区全部流媒体分流</strong><br/>
-          <span style="color:#d1d5db;">新增四季线上、LiTV、巴哈姆特、DocPlay、My5、Sky Go、RTL+、myTV SUPER、ViuTV、SoundCloud 等精准分流；导入新机场订阅后自动激活对应地区规则，无悬空报错。</span>
+        <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
+          <strong style="color:var(--green);">🎨 9 套「☀️ 白天模式 / 🌙 黑暗模式」全站皮肤 + 原创吉祥物「小航」</strong><br/>
+          <span style="color:var(--text-soft);">全新默认清爽「🌸 萌宠薰衣草（白天）」，并内置反重力晴空/深空、暖白奶霜、东京霓虹、赛道碳纤红等 9 套高对比皮肤，右上角一键秒切白天/黑夜，双端同步。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
-        <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.5</button>
+        <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:var(--accent);text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.6</button>
       </div>
     </dialog>
 
@@ -1429,6 +2208,71 @@
         <a id="link-import-verge" class="btn btn-gray btn-sm" style="text-decoration:none;" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 Clash Verge</a>
         <a id="link-import-flclash" class="btn btn-gray btn-sm" style="text-decoration:none;" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ FlClash</a>
         <button type="button" id="btn-copy-other-clients" class="btn btn-blue btn-sm">📋 复制通用链接</button>
+      </div>
+    </section>
+
+    <!-- 1.15 🦊 卡通吉祥物「小航」主页互动伴侣 -->
+    <section id="am-mascot-banner" class="am-mascot-companion" data-tab-section="home" aria-label="吉祥物状态提示">
+      <button type="button" id="btn-mascot-poke" class="am-mascot-avatar-btn" title="点我换一句小提示~">
+        <img src="/mascot.png" alt="AirportManager 吉祥物小航" class="am-mascot-img" />
+      </button>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:0;flex:1;padding-right:22px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="am-mascot-speech" class="am-mascot-bubble">你好呀，全自动多机场守护已就绪！</div>
+        </div>
+        <div id="am-mascot-sub" style="font-size:0.75rem;color:var(--muted);">点击小航切换提示 · 右上角 🎨 支持 9 套深/浅皮肤一键切换</div>
+      </div>
+      <button type="button" id="btn-mascot-hide" class="am-mascot-hide" title="隐藏吉祥物横幅">✕</button>
+    </section>
+
+    <!-- 1.25 🏎️ 主页栏嵌入式：多形态驾驶舱流量仪表盘（支持自选日期 & 真不限流量双轨统计） -->
+    <section id="traffic-cockpit-section" class="am-cockpit-card" data-tab-section="home" aria-label="流量统计驾驶舱仪表盘">
+      <div class="am-cockpit-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:0.96rem;">🏎️ 流量统计驾驶舱</strong>
+          <span id="cockpit-source-badge" style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--card-border);color:var(--muted);">官方快照 + 不限流兜底</span>
+        </div>
+        <div class="am-cockpit-pills">
+          <button type="button" class="am-cpill" data-gauge-style="cockpit">🏎️ 驾驶舱三联表</button>
+          <button type="button" class="am-cpill" data-gauge-style="liquid">🌊 液态能量球</button>
+          <button type="button" class="am-cpill" data-gauge-style="cyber">⚡ 赛博LED光环</button>
+          <button type="button" class="am-cpill" data-gauge-style="rings">🎯 多机场同心环</button>
+          <button type="button" id="btn-cockpit-collapse" class="am-cpill" title="折叠/展开流量仪表盘">▴ 收起</button>
+        </div>
+      </div>
+
+      <div id="cockpit-collapsed-bar" class="am-cockpit-collapsed-bar">
+        <span id="cockpit-collapsed-text">加载流量总览中...</span>
+        <button type="button" id="btn-cockpit-expand" class="am-cpill active">▾ 展开驾驶舱</button>
+      </div>
+
+      <div class="am-cockpit-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="am-cockpit-controls">
+          <div class="am-cockpit-pills">
+            <span style="color:var(--muted);font-weight:600;">⏱️ 统计时段：</span>
+            <button type="button" class="am-cpill" data-tr-range="today">今日</button>
+            <button type="button" class="am-cpill" data-tr-range="7d">近 7 天</button>
+            <button type="button" class="am-cpill" data-tr-range="30d">近 30 天</button>
+            <input type="date" id="cockpit-start-date" class="am-cdate" title="统计开始日期" />
+            <span style="color:var(--muted);">至</span>
+            <input type="date" id="cockpit-end-date" class="am-cdate" title="统计结束日期" />
+            <span id="cockpit-range-tag" style="color:var(--muted);font-size:0.74rem;padding-left:2px;" class="tabular-nums"></span>
+          </div>
+          <div class="am-cockpit-pills">
+            <select id="cockpit-airport-select" class="am-cselect" title="筛选全部或单个机场">
+              <option value="all">全部机场</option>
+            </select>
+            <button type="button" id="btn-cockpit-local-fallback" class="am-cpill" title="针对无官方流量头的不限流量机场，通过本机 FlClash/Mihomo 控制接口实测统计">⚡ 无限实测: 开</button>
+            <button type="button" id="btn-cockpit-mask" class="am-cpill" title="截图分享时一键隐藏机场名称">🙈 脱敏</button>
+            <button type="button" id="btn-cockpit-refresh" class="am-cpill" title="刷新统计数据">🔄</button>
+          </div>
+        </div>
+
+        <div id="cockpit-stage" class="am-cockpit-stage">
+          <div style="text-align:center;padding:28px 12px;color:var(--muted);font-size:0.84rem;">正在加载驾驶舱流量数据...</div>
+        </div>
+
+        <div id="cockpit-airport-strip" class="am-cockpit-strip"></div>
       </div>
     </section>
 
@@ -2371,6 +3215,7 @@
       }
       const rOrder = data.settings?.routing?.regionOrder || ['US', 'SG', 'JP', 'DE', 'GB', 'KR', 'TW'];
       renderShowcaseCard(rs);
+      if (typeof refreshTrafficCockpit === 'function') refreshTrafficCockpit();
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
       renderGeneralPrimaryPanel(
@@ -4141,7 +4986,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.5-scorecard-routing';
+      const WHATS_NEW_ID = 'v3.1.6-cockpit-skins-mascot';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
@@ -4708,8 +5553,8 @@
         <div class="region-tile">
           <div class="region-flag-wrap">${x.flag}<span class="live-dot"></span></div>
           <div>
-            <div style="font-size:0.86rem;font-weight:700;color:#f3f4f6;">${x.name}</div>
-            <div style="font-size:0.74rem;color:#9ca3af;">${x.cnt} 节点</div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--text);">${x.name}</div>
+            <div style="font-size:0.74rem;color:var(--muted);">${x.cnt} 节点</div>
           </div>
         </div>
       `).join('');
@@ -4721,7 +5566,713 @@
       $(id)?.addEventListener('change', () => saveRouting({}));
     });
 
+    // ==================== 🎨 全站 9 套皮肤主题切换系统（明确区分白天 / 黑暗模式） ====================
+    const AM_SKINS = [
+      { id: 'lavender', name: '🌸 萌宠薰衣草', short: '萌宠薰衣草', dot: '#6d4aff', mode: 'light', tag: '白天·默认' },
+      { id: 'ag-light', name: '☀️ 反重力晴空', short: '反重力晴空', dot: '#2563eb', mode: 'light', tag: '白天' },
+      { id: 'latte',    name: '🥛 暖白奶霜',   short: '暖白奶霜',   dot: '#7287fd', mode: 'light', tag: '白天' },
+      { id: 'ag-dark',  name: '🪐 反重力深空', short: '反重力深空', dot: '#38bdf8', mode: 'dark',  tag: '黑夜·推荐' },
+      { id: 'classic',  name: '🌌 原版暗夜',   short: '原版暗夜',   dot: '#a78bfa', mode: 'dark',  tag: '黑夜' },
+      { id: 'tokyo',    name: '🌃 东京霓虹',   short: '东京霓虹',   dot: '#7aa2f7', mode: 'dark',  tag: '黑夜' },
+      { id: 'mocha',    name: '☕ 柔雾拿铁',   short: '柔雾拿铁',   dot: '#cba6f7', mode: 'dark',  tag: '黑夜' },
+      { id: 'racing',   name: '🏎️ 赛道碳纤红', short: '赛道碳纤红', dot: '#ef4444', mode: 'dark',  tag: '黑夜' },
+      { id: 'nord',     name: '❄️ 北欧冰川',   short: '北欧冰川',   dot: '#88c0d0', mode: 'dark',  tag: '黑夜' },
+    ];
+    let currentSkinId = localStorage.getItem('am_skin_v1') || 'lavender';
+
+    function applySkin(skinId, silent = false) {
+      const skin = AM_SKINS.find((s) => s.id === skinId) || AM_SKINS[0];
+      currentSkinId = skin.id;
+      document.documentElement.setAttribute('data-skin', skin.id);
+      document.documentElement.setAttribute('data-theme-mode', skin.mode);
+      try { localStorage.setItem('am_skin_v1', skin.id); } catch {}
+      const modePrefix = skin.mode === 'light' ? '☀️ 白天' : '🌙 黑夜';
+      const lbl = $('skin-btn-label');
+      if (lbl) lbl.textContent = `${modePrefix} · ${skin.short}`;
+      const qBtn = $('btn-quick-daynight');
+      if (qBtn) qBtn.textContent = skin.mode === 'light' ? '🌙 一键切黑暗' : '☀️ 一键切白天';
+      const grid = $('am-skin-grid');
+      if (grid) {
+        const renderGroup = (title, items) => `
+          <div class="am-skin-group-label"><span>${title}</span><span>${items.length} 套</span></div>
+          <div class="am-skin-grid">
+            ${items.map((s) => `
+              <button type="button" class="am-skin-item ${s.id === skin.id ? 'active' : ''}" data-pick-skin="${s.id}" title="${s.name}（${s.mode === 'light' ? '白天模式' : '黑暗模式'}）">
+                <span style="width:9px;height:9px;border-radius:999px;background:${s.dot};flex-shrink:0;"></span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        grid.innerHTML =
+          renderGroup('☀️ 白天模式（浅色护眼）', AM_SKINS.filter((s) => s.mode === 'light')) +
+          renderGroup('🌙 黑暗模式（深色炫酷）', AM_SKINS.filter((s) => s.mode === 'dark'));
+        grid.querySelectorAll('[data-pick-skin]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applySkin(btn.dataset.pickSkin);
+            $('am-skin-popover')?.classList.remove('open');
+          });
+        });
+      }
+      if (!silent) showToast(`已切换：${modePrefix} · ${skin.name}`);
+    }
+
+    $('btn-quick-daynight')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = AM_SKINS.find((s) => s.id === currentSkinId) || AM_SKINS[0];
+      applySkin(cur.mode === 'light' ? 'ag-dark' : 'lavender');
+      $('am-skin-popover')?.classList.remove('open');
+    });
+
+    $('btn-skin-toggle')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('am-skin-popover');
+      const wrap = $('am-skin-wrap');
+      if (!pop || !wrap) return;
+      const willOpen = !pop.classList.contains('open');
+      if (willOpen) {
+        const rect = wrap.getBoundingClientRect();
+        if (rect.left < 280) {
+          pop.style.left = '0';
+          pop.style.right = 'auto';
+        } else {
+          pop.style.right = '0';
+          pop.style.left = 'auto';
+        }
+      }
+      pop.classList.toggle('open', willOpen);
+    });
+    document.addEventListener('click', (e) => {
+      const wrap = $('am-skin-wrap');
+      if (wrap && !wrap.contains(e.target)) $('am-skin-popover')?.classList.remove('open');
+    });
+    applySkin(currentSkinId, true);
+
+    // ==================== 🏎️ 主页栏多形态驾驶舱流量仪表盘 ====================
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtTrafficBytes(bytes) {
+      const n = Math.max(0, Number(bytes) || 0);
+      if (n >= 1024 ** 4) return `${(n / 1024 ** 4).toFixed(2)} TB`;
+      if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(n >= 100 * 1024 ** 3 ? 1 : 2).replace(/\.00$/, '')} GB`;
+      if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+      if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${Math.round(n)} B`;
+    }
+
+    const cockpitState = {
+      style: localStorage.getItem('am_gauge_style_v1') || 'cockpit',
+      range: localStorage.getItem('am_gauge_range_v1') || '7d',
+      startDate: getLocalDateStr(-6),
+      endDate: getLocalDateStr(0),
+      airportId: 'all',
+      masked: false,
+      collapsed: localStorage.getItem('am_gauge_collapsed_v1') === '1',
+      data: null,
+    };
+
+    function syncCockpitDatesFromPreset() {
+      if (cockpitState.range === 'today') {
+        cockpitState.startDate = getLocalDateStr(0);
+        cockpitState.endDate = getLocalDateStr(0);
+      } else if (cockpitState.range === '7d') {
+        cockpitState.startDate = getLocalDateStr(-6);
+        cockpitState.endDate = getLocalDateStr(0);
+      } else if (cockpitState.range === '30d') {
+        cockpitState.startDate = getLocalDateStr(-29);
+        cockpitState.endDate = getLocalDateStr(0);
+      }
+      if ($('cockpit-start-date')) $('cockpit-start-date').value = cockpitState.startDate;
+      if ($('cockpit-end-date')) $('cockpit-end-date').value = cockpitState.endDate;
+    }
+
+    function polarPt(cx, cy, r, deg) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+    function arcPath(cx, cy, r, startDeg, endDeg) {
+      const s = polarPt(cx, cy, r, startDeg);
+      const e = polarPt(cx, cy, r, endDeg);
+      const large = endDeg - startDeg <= 180 ? '0' : '1';
+      return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+    }
+
+    function toneToCssVar(tone) {
+      if (tone === 'danger') return 'var(--danger)';
+      if (tone === 'warn') return 'var(--amber)';
+      if (tone === 'accent') return 'var(--accent)';
+      if (tone === 'good') return 'var(--green)';
+      return 'var(--muted)';
+    }
+
+    function renderCockpitStyle1(d) {
+      const sel = d.selected;
+      const rangeDays = d.range.days;
+      const rangeTitle = cockpitState.range === 'today' ? '今日消耗' : cockpitState.range === '7d' ? '近 7 天消耗' : cockpitState.range === '30d' ? '近 30 天消耗' : `${rangeDays} 天自选消耗`;
+      const isUnl = sel.isUnlimitedOnly;
+
+      // 主大表：有限配额模式 -> 剩余%；真不限流量单选模式 -> 畅用里程表（本期已用或周期累计）
+      const mainR = 110;
+      const sweep = 260;
+      const mainLen = (sweep / 360) * 2 * Math.PI * mainR;
+      let mainPct = 0;
+      let mainBigText = '-';
+      let mainSubText = '';
+      if (isUnl) {
+        const showBytes = sel.periodUsedBytes > 0 ? sel.periodUsedBytes : sel.cycleUsedBytes;
+        const softScale = Math.max(50 * 1024 ** 3, showBytes * 1.4);
+        mainPct = Math.min(100, Math.max(8, (showBytes / softScale) * 100));
+        mainBigText = fmtTrafficBytes(showBytes);
+        mainSubText = sel.periodUsedBytes > 0
+          ? `∞ 不限流量 · ${rangeTitle}`
+          : (sel.cycleUsedBytes > 0 ? '∞ 不限流量 · 周期累计(今日起记增量)' : '∞ 真不限流量 · 正在实时采样');
+      } else if (sel.remainPct !== null) {
+        mainPct = Math.max(0, Math.min(100, sel.remainPct));
+        mainBigText = fmtTrafficBytes(sel.remainBytes);
+        mainSubText = `总剩余 ${mainPct.toFixed(1)}% · 总额 ${fmtTrafficBytes(sel.totalBytes)}`;
+      } else {
+        mainPct = 0;
+        mainBigText = '待同步';
+        mainSubText = '同步含流量头的机场后显示余量';
+      }
+      const mainOffset = mainLen * (1 - mainPct / 100);
+      const mainAngle = -130 + (mainPct / 100) * sweep;
+
+      // 左副表：所选区间消耗
+      const sideR = 66;
+      const sideLen = (240 / 360) * 2 * Math.PI * sideR;
+      const leftShowBytes = sel.periodUsedBytes;
+      const leftCap = Math.max(sel.totalBytes * 0.45, leftShowBytes * 1.35, 20 * 1024 ** 3);
+      const leftPct = leftShowBytes > 0 ? Math.min(100, Math.max(4, (leftShowBytes / leftCap) * 100)) : 0;
+      const leftOffset = sideLen * (1 - leftPct / 100);
+      const leftAngle = -120 + (leftPct / 100) * 240;
+      const leftSub = leftShowBytes > 0
+        ? `↓${fmtTrafficBytes(sel.periodDownBytes)} · ↑${fmtTrafficBytes(sel.periodUpBytes)}`
+        : (sel.cycleUsedBytes > 0 ? `周期累计 ${fmtTrafficBytes(sel.cycleUsedBytes)}` : '待产生新流量');
+
+      // 右副表：日均速率 & 续航
+      const rightPct = sel.dailyAvgBytes > 0 ? Math.min(100, Math.max(4, (sel.dailyAvgBytes / (25 * 1024 ** 3)) * 100)) : 0;
+      const rightOffset = sideLen * (1 - rightPct / 100);
+      const rightAngle = -120 + (rightPct / 100) * 240;
+      const runwayText = isUnl
+        ? '∞ 无限续航'
+        : (sel.runwayDays !== null ? `续航 ≈ ${sel.runwayDays > 365 ? '1年+' : sel.runwayDays + '天'}` : (d.unlimitedPool.airportCount > 0 ? `含 ${d.unlimitedPool.airportCount} 家无限流` : '待采样预测'));
+
+      let ticks = '';
+      for (let i = 0; i <= 40; i++) {
+        const ang = -130 + (i / 40) * 260;
+        const isMajor = i % 5 === 0;
+        const isRed = !isUnl && i <= 8;
+        const p1 = polarPt(0, 0, isMajor ? 94 : 99, ang);
+        const p2 = polarPt(0, 0, 105, ang);
+        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${isRed ? 'var(--danger)' : (isMajor ? 'var(--text)' : 'var(--muted)')}" stroke-width="${isMajor ? 2 : 1.1}" opacity="${isMajor ? 0.85 : 0.42}" stroke-linecap="round" />`;
+      }
+
+      const modeColor = toneToCssVar(sel.modeTone);
+      const unlNote = (!isUnl && sel.unlimitedPeriodUsedBytes > 0)
+        ? `含不限流 ${fmtTrafficBytes(sel.unlimitedPeriodUsedBytes)}`
+        : rangeTitle;
+
+      return `
+        <svg viewBox="0 0 860 300" style="width:100%;min-width:580px;height:auto;display:block;user-select:none;">
+          <defs>
+            <linearGradient id="amCockpitGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="${isUnl ? 'var(--accent2)' : 'var(--danger)'}" />
+              <stop offset="35%" stop-color="${isUnl ? 'var(--accent)' : 'var(--amber)'}" />
+              <stop offset="72%" stop-color="var(--accent)" />
+              <stop offset="100%" stop-color="var(--green)" />
+            </linearGradient>
+            <linearGradient id="amSideGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="var(--accent2)" />
+              <stop offset="100%" stop-color="var(--accent)" />
+            </linearGradient>
+          </defs>
+          <path d="M 225 156 L 296 156 M 564 156 L 635 156" stroke="var(--card-border)" stroke-width="1.5" stroke-dasharray="4 4" />
+
+          <!-- 左副表：所选时段已用 -->
+          <g transform="translate(150, 158)">
+            <circle cx="0" cy="0" r="80" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+            <path d="${arcPath(0, 0, sideR, -120, 120)}" fill="none" stroke="var(--track)" stroke-width="8.5" stroke-linecap="round" />
+            <path class="gauge-arc" d="${arcPath(0, 0, sideR, -120, 120)}" fill="none" stroke="url(#amSideGrad)" stroke-width="8.5" stroke-linecap="round"
+              stroke-dasharray="${sideLen.toFixed(1)}" stroke-dashoffset="${leftOffset.toFixed(1)}" />
+            <g class="gauge-needle" style="transform:rotate(${leftAngle.toFixed(1)}deg);">
+              <line x1="0" y1="6" x2="0" y2="-50" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <circle cx="0" cy="0" r="5" fill="var(--accent)" />
+            <text x="0" y="28" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="800" class="tabular-nums">${fmtTrafficBytes(leftShowBytes)}</text>
+            <text x="0" y="46" text-anchor="middle" fill="var(--muted)" font-size="11">${unlNote}</text>
+            <text x="0" y="63" text-anchor="middle" fill="var(--muted)" font-size="10" class="tabular-nums">${leftSub}</text>
+          </g>
+
+          <!-- 中主大表：总剩余 / 畅用里程表 -->
+          <g transform="translate(430, 155)">
+            <circle cx="0" cy="0" r="132" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+            <circle cx="0" cy="0" r="124" fill="none" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="2 6" opacity="0.7" />
+            <path d="${arcPath(0, 0, mainR, -130, 130)}" fill="none" stroke="var(--track)" stroke-width="13.5" stroke-linecap="round" />
+            <path class="gauge-arc" d="${arcPath(0, 0, mainR, -130, 130)}" fill="none" stroke="url(#amCockpitGrad)" stroke-width="13.5" stroke-linecap="round"
+              stroke-dasharray="${mainLen.toFixed(1)}" stroke-dashoffset="${mainOffset.toFixed(1)}" />
+            <g>${ticks}</g>
+            <text x="-80" y="74" text-anchor="middle" fill="${isUnl ? 'var(--muted)' : 'var(--danger)'}" font-size="10.5" font-weight="600">${isUnl ? '0G' : '0%'}</text>
+            <text x="0" y="-74" text-anchor="middle" fill="var(--muted)" font-size="10.5">${isUnl ? '畅用' : '50%'}</text>
+            <text x="80" y="74" text-anchor="middle" fill="var(--green)" font-size="10.5" font-weight="600">${isUnl ? '∞' : '100%'}</text>
+            <g class="gauge-needle" style="transform:rotate(${mainAngle.toFixed(1)}deg);">
+              <polygon points="-3,14 0,-88 3,14" fill="var(--needle)" opacity="0.92" />
+            </g>
+            <circle cx="0" cy="0" r="10" fill="var(--card-2)" stroke="var(--needle)" stroke-width="2.8" />
+            <text x="0" y="36" text-anchor="middle" fill="var(--text)" font-size="25" font-weight="800" class="tabular-nums">${mainBigText}</text>
+            <text x="0" y="55" text-anchor="middle" fill="var(--muted)" font-size="11" class="tabular-nums">${mainSubText}</text>
+            <rect x="-74" y="70" width="148" height="23" rx="11.5" fill="var(--card-2)" stroke="var(--card-border)" />
+            <text x="0" y="85.5" text-anchor="middle" fill="${modeColor}" font-size="10.8" font-weight="700">${sel.modeBadge}</text>
+          </g>
+
+          <!-- 右副表：日均速率 & 续航 -->
+          <g transform="translate(710, 158)">
+            <circle cx="0" cy="0" r="80" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+            <path d="${arcPath(0, 0, sideR, -120, 120)}" fill="none" stroke="var(--track)" stroke-width="8.5" stroke-linecap="round" />
+            <path class="gauge-arc" d="${arcPath(0, 0, sideR, -120, 120)}" fill="none" stroke="var(--amber)" stroke-width="8.5" stroke-linecap="round"
+              stroke-dasharray="${sideLen.toFixed(1)}" stroke-dashoffset="${rightOffset.toFixed(1)}" />
+            <g class="gauge-needle" style="transform:rotate(${rightAngle.toFixed(1)}deg);">
+              <line x1="0" y1="6" x2="0" y2="-50" stroke="var(--amber)" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <circle cx="0" cy="0" r="5" fill="var(--amber)" />
+            <text x="0" y="28" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="800" class="tabular-nums">${fmtTrafficBytes(sel.dailyAvgBytes)}/天</text>
+            <text x="0" y="46" text-anchor="middle" fill="var(--muted)" font-size="11">日均消耗速率</text>
+            <text x="0" y="63" text-anchor="middle" fill="var(--green)" font-size="10.5" font-weight="700" class="tabular-nums">${runwayText}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderCockpitStyle2(d) {
+      const sel = d.selected;
+      const isUnl = sel.isUnlimitedOnly;
+      const pct = isUnl ? 82 : Math.max(5, Math.min(95, sel.remainPct ?? 0));
+      const waterY = 200 - (pct / 100) * 180;
+      const centerTop = isUnl ? '∞ 畅用' : (sel.remainPct !== null ? `${sel.remainPct.toFixed(1)}%` : '--');
+      const centerMid = isUnl ? `已用 ${fmtTrafficBytes(sel.periodUsedBytes || sel.cycleUsedBytes)}` : `剩 ${fmtTrafficBytes(sel.remainBytes)}`;
+      return `
+        <div class="am-cockpit-grid-3">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">所选时段消耗 (${d.range.days} 天)</span>
+              <strong style="font-size:1.3rem;" class="tabular-nums">${fmtTrafficBytes(sel.periodUsedBytes)}</strong>
+              <span style="font-size:0.74rem;color:var(--muted);" class="tabular-nums">↓ ${fmtTrafficBytes(sel.periodDownBytes)} · ↑ ${fmtTrafficBytes(sel.periodUpBytes)}</span>
+            </div>
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">当前周期累计已用</span>
+              <strong style="font-size:1.05rem;" class="tabular-nums">${fmtTrafficBytes(sel.cycleUsedBytes)} ${sel.totalBytes > 0 ? `/ ${fmtTrafficBytes(sel.totalBytes)}` : '(∞ 不限)'}</strong>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:center;">
+            <svg viewBox="0 0 220 220" style="width:200px;height:200px;user-select:none;">
+              <defs>
+                <clipPath id="amOrbClip"><circle cx="110" cy="110" r="88" /></clipPath>
+                <linearGradient id="amOrbWater" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.80" />
+                  <stop offset="100%" stop-color="var(--accent2)" stop-opacity="0.95" />
+                </linearGradient>
+              </defs>
+              <circle cx="110" cy="110" r="98" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4" opacity="0.45" />
+              <circle cx="110" cy="110" r="91" fill="var(--card)" stroke="var(--accent)" stroke-width="2.8" />
+              <g clip-path="url(#amOrbClip)">
+                <g transform="translate(0, ${waterY.toFixed(1)})">
+                  <path class="am-wave-b" d="M 0 4 Q 40 -10 80 4 T 160 4 T 240 4 T 320 4 T 400 4 V 220 H 0 Z" fill="var(--accent2)" opacity="0.34" />
+                  <path class="am-wave-a" d="M 0 0 Q 40 12 80 0 T 160 0 T 240 0 T 320 0 T 400 0 V 220 H 0 Z" fill="url(#amOrbWater)" />
+                </g>
+              </g>
+              <text x="110" y="98" text-anchor="middle" fill="var(--text)" font-size="25" font-weight="800" class="tabular-nums">${centerTop}</text>
+              <text x="110" y="122" text-anchor="middle" fill="var(--text)" font-size="13.5" font-weight="700" class="tabular-nums">${centerMid}</text>
+              <text x="110" y="142" text-anchor="middle" fill="var(--text)" font-size="10.5" opacity="0.82">${isUnl ? '真不限流量能量池' : '有限配额能量池'}</text>
+            </svg>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">日均消耗速率</span>
+              <strong style="font-size:1.3rem;" class="tabular-nums">${fmtTrafficBytes(sel.dailyAvgBytes)}/天</strong>
+              <span style="font-size:0.74rem;color:var(--green);font-weight:700;" class="tabular-nums">${isUnl ? '∞ 畅用无上限' : (sel.runwayDays !== null ? `预计续航 ≈ ${sel.runwayDays > 365 ? '1年+' : sel.runwayDays + '天'}` : '待持续采样预测')}</span>
+            </div>
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">状态档位</span>
+              <strong style="font-size:0.95rem;color:${toneToCssVar(sel.modeTone)};">${sel.modeBadge}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCockpitStyle3(d) {
+      const sel = d.selected;
+      const isUnl = sel.isUnlimitedOnly;
+      const totalSegs = 40;
+      const pct = isUnl ? 100 : Math.max(0, Math.min(100, sel.remainPct ?? 0));
+      const lit = Math.round((pct / 100) * totalSegs);
+      let segs = '';
+      for (let i = 0; i < totalSegs; i++) {
+        const ang = -135 + (i / (totalSegs - 1)) * 270;
+        const on = i < lit;
+        let col = 'var(--track)';
+        if (on) {
+          const r = i / totalSegs;
+          col = isUnl ? (r < 0.5 ? 'var(--accent2)' : 'var(--accent)') : (r < 0.2 ? 'var(--danger)' : r < 0.45 ? 'var(--amber)' : r < 0.78 ? 'var(--accent)' : 'var(--green)');
+        }
+        const p1 = polarPt(130, 126, 86, ang);
+        const p2 = polarPt(130, 126, 108, ang);
+        segs += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${col}" stroke-width="5.2" stroke-linecap="round" opacity="${on ? 0.96 : 0.42}" />`;
+      }
+      const centerVal = isUnl ? fmtTrafficBytes(sel.periodUsedBytes || sel.cycleUsedBytes) : (sel.remainPct !== null ? fmtTrafficBytes(sel.remainBytes) : '待同步');
+      return `
+        <div class="am-cockpit-grid-5">
+          <div style="display:flex;justify-content:center;">
+            <svg viewBox="0 0 260 235" style="width:230px;height:auto;user-select:none;">
+              <circle cx="130" cy="126" r="74" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+              ${segs}
+              <text x="130" y="110" text-anchor="middle" fill="var(--muted)" font-size="10.5" letter-spacing="1.2">${isUnl ? 'UNLIMITED' : 'REMAINING'}</text>
+              <text x="130" y="140" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800" class="tabular-nums">${centerVal}</text>
+              <text x="130" y="160" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="700" class="tabular-nums">${isUnl ? '∞ 真不限流量' : `${pct.toFixed(1)}% · ${lit}/${totalSegs} 格`}</text>
+              <text x="130" y="216" text-anchor="middle" fill="${toneToCssVar(sel.modeTone)}" font-size="11.5" font-weight="700">${sel.modeBadge}</text>
+            </svg>
+          </div>
+          <div class="am-cockpit-stat-grid">
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">区间已用 (${d.range.days} 天)</span>
+              <strong style="font-size:1.2rem;color:var(--accent);" class="tabular-nums">${fmtTrafficBytes(sel.periodUsedBytes)}</strong>
+              <span style="font-size:0.73rem;color:var(--muted);" class="tabular-nums">↓ ${fmtTrafficBytes(sel.periodDownBytes)} / ↑ ${fmtTrafficBytes(sel.periodUpBytes)}</span>
+            </div>
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">日均速率</span>
+              <strong style="font-size:1.2rem;" class="tabular-nums">${fmtTrafficBytes(sel.dailyAvgBytes)}/天</strong>
+              <span style="font-size:0.73rem;color:var(--muted);">含无限流 ${fmtTrafficBytes(sel.unlimitedPeriodUsedBytes)}</span>
+            </div>
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">预计可用续航</span>
+              <strong style="font-size:1.2rem;color:var(--green);" class="tabular-nums">${isUnl ? '∞ 无限' : (sel.runwayDays !== null ? `≈ ${sel.runwayDays > 365 ? '1年+' : sel.runwayDays + '天'}` : '采样累积中')}</strong>
+              <span style="font-size:0.73rem;color:var(--muted);">基于有限配额池计算</span>
+            </div>
+            <div class="am-cockpit-mini-card">
+              <span style="font-size:0.75rem;color:var(--muted);">有限池总额 / 累计已用</span>
+              <strong style="font-size:1.15rem;" class="tabular-nums">${sel.totalBytes > 0 ? fmtTrafficBytes(sel.totalBytes) : '∞ 不限'}</strong>
+              <span style="font-size:0.73rem;color:var(--muted);" class="tabular-nums">周期累计 ${fmtTrafficBytes(sel.cycleUsedBytes)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCockpitStyle4(d) {
+      const list = (d.airports || []).slice(0, 4);
+      const colors = ['var(--accent)', 'var(--green)', 'var(--accent2)', 'var(--amber)'];
+      const radii = [98, 79, 60, 42];
+      let rings = '';
+      list.forEach((ap, i) => {
+        const r = radii[i] || 36;
+        const c = 2 * Math.PI * r;
+        const pct = ap.isUnlimited ? 100 : Math.max(3, Math.min(100, ap.remainPct ?? 0));
+        const off = c * (1 - pct / 100);
+        const dim = cockpitState.airportId !== 'all' && cockpitState.airportId !== ap.id ? 0.22 : 1;
+        rings += `
+          <g opacity="${dim}">
+            <circle cx="120" cy="120" r="${r}" fill="none" stroke="var(--track)" stroke-width="12" />
+            <circle class="gauge-arc" cx="120" cy="120" r="${r}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="12" stroke-linecap="round"
+              transform="rotate(-90 120 120)" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" />
+          </g>
+        `;
+      });
+      const rows = (d.airports || []).map((ap, i) => {
+        const col = colors[i % colors.length];
+        const name = cockpitState.masked ? `机场 #${i + 1}${ap.isUnlimited ? ' (∞不限)' : ''}` : ap.name;
+        const rightMain = ap.isUnlimited ? '∞ 不限总量' : `剩 ${fmtTrafficBytes(ap.remainBytes)}`;
+        const rightSub = ap.isUnlimited
+          ? (ap.source === 'local_mihomo' ? '⚡本机实测' : '📡官方计数')
+          : `${ap.remainPct !== null ? ap.remainPct.toFixed(1) + '%' : '-'}`;
+        return `
+          <div class="am-cockpit-mini-card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span style="width:10px;height:10px;border-radius:999px;background:${col};flex-shrink:0;"></span>
+              <div style="min-width:0;">
+                <div style="font-size:0.8rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);" class="tabular-nums">区间 ${fmtTrafficBytes(ap.periodUsedBytes)} · 周期 ${fmtTrafficBytes(ap.cycleUsedBytes)}</div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:0.84rem;font-weight:800;" class="tabular-nums">${rightMain}</div>
+              <div style="font-size:0.72rem;color:${col};font-weight:700;" class="tabular-nums">${rightSub}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      const centerPct = d.selected.isUnlimitedOnly ? '∞' : (d.selected.remainPct !== null ? `${d.selected.remainPct.toFixed(0)}%` : '--');
+      return `
+        <div class="am-cockpit-grid-5">
+          <div style="display:flex;justify-content:center;">
+            <svg viewBox="0 0 240 240" style="width:215px;height:215px;user-select:none;">
+              ${rings}
+              <text x="120" y="116" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="800" class="tabular-nums">${centerPct}</text>
+              <text x="120" y="134" text-anchor="middle" fill="var(--muted)" font-size="10.5">${d.selected.isUnlimitedOnly ? '不限流量' : '有限池余量'}</text>
+            </svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${rows || '<div style="color:var(--muted);font-size:0.82rem;">暂无已启用机场</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTrafficCockpit() {
+      const card = $('traffic-cockpit-section');
+      const d = cockpitState.data;
+      if (!card) return;
+      card.classList.toggle('is-collapsed', cockpitState.collapsed);
+      card.classList.toggle('am-cockpit-paused', cockpitState.collapsed);
+      if ($('btn-cockpit-collapse')) $('btn-cockpit-collapse').textContent = cockpitState.collapsed ? '▾ 展开' : '▴ 收起';
+
+      document.querySelectorAll('[data-gauge-style]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.gaugeStyle === cockpitState.style);
+      });
+      document.querySelectorAll('[data-tr-range]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.trRange === cockpitState.range);
+      });
+      if ($('btn-cockpit-mask')) $('btn-cockpit-mask').textContent = cockpitState.masked ? '👁️ 显名' : '🙈 脱敏';
+
+      if (!d) return;
+
+      // Update airport dropdown options preserving selection
+      const selEl = $('cockpit-airport-select');
+      if (selEl) {
+        const opts = [
+          `<option value="all">全部机场（${d.airports.length} 家）</option>`,
+          ...d.airports.map((a, idx) => {
+            const label = cockpitState.masked ? `机场 #${idx + 1}` : a.name;
+            const tag = a.isUnlimited ? ' [∞不限]' : (a.remainPct !== null ? ` [剩${a.remainPct}%]` : '');
+            return `<option value="${escapeHtml(a.id)}">${escapeHtml(label + tag)}</option>`;
+          }),
+        ].join('');
+        selEl.innerHTML = opts;
+        selEl.value = cockpitState.airportId;
+        if (selEl.value !== cockpitState.airportId) {
+          cockpitState.airportId = 'all';
+          selEl.value = 'all';
+        }
+      }
+
+      // Local fallback button & source badge
+      const lt = d.localTracker || {};
+      const fbBtn = $('btn-cockpit-local-fallback');
+      if (fbBtn) {
+        fbBtn.textContent = lt.enabled ? '⚡ 无限实测: 开' : '⚡ 无限实测: 关';
+        fbBtn.classList.toggle('active', Boolean(lt.enabled && lt.connected));
+        fbBtn.title = lt.error ? `状态: ${lt.error}` : (lt.connected ? `已连接本机控制器 ${lt.controllerUrl}` : '针对无官方流量头的无限流量机场自动启用');
+      }
+      const badgeEl = $('cockpit-source-badge');
+      if (badgeEl) {
+        const parts = [`历史起点 ${d.range.earliestDate}`];
+        if (d.unlimitedPool.airportCount > 0) {
+          parts.push(lt.connected ? `无限流⚡本机已连` : `含 ${d.unlimitedPool.airportCount} 家无限流`);
+        }
+        badgeEl.textContent = parts.join(' · ');
+      }
+
+      if ($('cockpit-range-tag')) {
+        const noSampleTip = d.range.sampledDays === 0 ? ' · 该时段暂无历史增量' : '';
+        $('cockpit-range-tag').textContent = `共 ${d.range.days} 天${noSampleTip}`;
+      }
+
+      // Collapsed summary bar
+      const colText = $('cockpit-collapsed-text');
+      if (colText) {
+        const remTxt = d.selected.isUnlimitedOnly
+          ? '∞ 不限流量畅用中'
+          : (d.selected.remainPct !== null ? `总剩余 ${fmtTrafficBytes(d.selected.remainBytes)} (${d.selected.remainPct}%)` : '等待同步配额');
+        colText.textContent = `🏎️ ${remTxt} · 近 ${d.range.days} 天已用 ${fmtTrafficBytes(d.selected.periodUsedBytes)} · 日均 ${fmtTrafficBytes(d.selected.dailyAvgBytes)}/天`;
+      }
+
+      // Render chosen gauge
+      const stage = $('cockpit-stage');
+      if (stage) {
+        if (cockpitState.style === 'liquid') stage.innerHTML = renderCockpitStyle2(d);
+        else if (cockpitState.style === 'cyber') stage.innerHTML = renderCockpitStyle3(d);
+        else if (cockpitState.style === 'rings') stage.innerHTML = renderCockpitStyle4(d);
+        else stage.innerHTML = renderCockpitStyle1(d);
+      }
+
+      // Bottom compact strip
+      const strip = $('cockpit-airport-strip');
+      if (strip) {
+        strip.innerHTML = (d.airports || []).map((ap, i) => {
+          const title = cockpitState.masked ? `机场 #${i + 1}` : ap.name;
+          const rightTop = ap.isUnlimited ? '∞ 不限流量' : `剩 ${fmtTrafficBytes(ap.remainBytes)}`;
+          const leftSub = ap.isUnlimited
+            ? `区间 ${fmtTrafficBytes(ap.periodUsedBytes)}${ap.cycleUsedBytes > 0 ? ` · 周期 ${fmtTrafficBytes(ap.cycleUsedBytes)}` : ''}`
+            : `${ap.daysLeft !== null ? `剩 ${ap.daysLeft} 天` : '长期有效'} · 区间 ${fmtTrafficBytes(ap.periodUsedBytes)}`;
+          return `
+            <div class="am-ap-chip">
+              <div style="min-width:0;">
+                <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(title)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);" class="tabular-nums">${leftSub}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <div style="font-weight:800;" class="tabular-nums">${rightTop}</div>
+                <div style="font-size:0.72rem;color:${toneToCssVar(ap.statusTone)};font-weight:600;">${escapeHtml(ap.statusText)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      if (typeof updateMascotSpeech === 'function') updateMascotSpeech(d);
+    }
+
+    // 🦊 吉祥物「小航」实时状态台词与点击互动
+    let mascotTipIdx = 0;
+    function updateMascotSpeech(d) {
+      const el = $('am-mascot-speech');
+      if (!el || !d) return;
+      const totalAps = (d.airports || []).length;
+      const finPct = d.finitePool?.remainPct;
+      const unlCnt = d.unlimitedPool?.airportCount || 0;
+      const lowAp = (d.airports || []).find((a) => !a.isUnlimited && a.remainPct !== null && a.remainPct <= 10);
+      if (lowAp) {
+        el.textContent = `留意一下哦~ 有机场余量偏低啦，快看看驾驶舱和保底预警！`;
+      } else if (finPct !== null) {
+        el.textContent = `你好呀，${totalAps} 家机场在线守护中！有限池还剩 ${finPct}%${unlCnt > 0 ? ` + ${unlCnt} 家不限流量畅用中` : ''}~`;
+      } else {
+        el.textContent = `你好呀，${totalAps} 家机场在线守护中，点右上角 🎨 可随时换 9 套皮肤哦~`;
+      }
+    }
+    const mascotTips = [
+      '驾驶舱支持 4 种仪表形态，点上方按钮就能秒切哦~',
+      '想截图分享？点一下「🙈 脱敏」就能把真实机场名全藏起来！',
+      '右上角 🎨 有 9 套深/浅皮肤，萌宠薰衣草和反重力深空超好看！',
+      '真·不限流量机场的消耗我也会帮你单独记账，绝不拉歪总指针~',
+      '想看任意几天用了多少流量？直接选起止日期就行啦！',
+    ];
+    $('btn-mascot-poke')?.addEventListener('click', () => {
+      const btn = $('btn-mascot-poke');
+      const el = $('am-mascot-speech');
+      if (btn) {
+        btn.classList.remove('bounce');
+        void btn.offsetWidth;
+        btn.classList.add('bounce');
+      }
+      if (el) {
+        el.textContent = mascotTips[mascotTipIdx % mascotTips.length];
+        mascotTipIdx += 1;
+      }
+    });
+    if (localStorage.getItem('am_mascot_hidden_v1') === '1') {
+      const b = $('am-mascot-banner');
+      if (b) b.style.display = 'none';
+    }
+    $('btn-mascot-hide')?.addEventListener('click', () => {
+      const b = $('am-mascot-banner');
+      if (b) b.style.display = 'none';
+      try { localStorage.setItem('am_mascot_hidden_v1', '1'); } catch {}
+      showToast('已收起吉祥物横幅（可在控制台清空本地缓存恢复）');
+    });
+
+    async function refreshTrafficCockpit() {
+      try {
+        const qs = new URLSearchParams({
+          start: cockpitState.startDate,
+          end: cockpitState.endDate,
+          airportId: cockpitState.airportId,
+        });
+        const resp = await fetch(`/api/traffic-stats?${qs.toString()}`);
+        const data = await resp.json();
+        if (data && data.ok) {
+          cockpitState.data = data;
+          renderTrafficCockpit();
+        }
+      } catch (err) {
+        const stage = $('cockpit-stage');
+        if (stage && !cockpitState.data) {
+          stage.innerHTML = `<div style="text-align:center;padding:24px;color:var(--danger);font-size:0.82rem;">加载流量统计失败：${escapeHtml(err.message || String(err))}</div>`;
+        }
+      }
+    }
+
+    // Bind cockpit controls
+    document.querySelectorAll('[data-gauge-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cockpitState.style = btn.dataset.gaugeStyle;
+        try { localStorage.setItem('am_gauge_style_v1', cockpitState.style); } catch {}
+        renderTrafficCockpit();
+      });
+    });
+    document.querySelectorAll('[data-tr-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cockpitState.range = btn.dataset.trRange;
+        try { localStorage.setItem('am_gauge_range_v1', cockpitState.range); } catch {}
+        syncCockpitDatesFromPreset();
+        refreshTrafficCockpit();
+      });
+    });
+    $('cockpit-start-date')?.addEventListener('change', (e) => {
+      cockpitState.range = 'custom';
+      cockpitState.startDate = e.target.value;
+      refreshTrafficCockpit();
+    });
+    $('cockpit-end-date')?.addEventListener('change', (e) => {
+      cockpitState.range = 'custom';
+      cockpitState.endDate = e.target.value;
+      refreshTrafficCockpit();
+    });
+    $('cockpit-airport-select')?.addEventListener('change', (e) => {
+      cockpitState.airportId = e.target.value || 'all';
+      refreshTrafficCockpit();
+    });
+    $('btn-cockpit-mask')?.addEventListener('click', () => {
+      cockpitState.masked = !cockpitState.masked;
+      renderTrafficCockpit();
+    });
+    $('btn-cockpit-refresh')?.addEventListener('click', () => refreshTrafficCockpit());
+    const toggleCockpitCollapse = () => {
+      cockpitState.collapsed = !cockpitState.collapsed;
+      try { localStorage.setItem('am_gauge_collapsed_v1', cockpitState.collapsed ? '1' : '0'); } catch {}
+      renderTrafficCockpit();
+    };
+    $('btn-cockpit-collapse')?.addEventListener('click', toggleCockpitCollapse);
+    $('btn-cockpit-expand')?.addEventListener('click', toggleCockpitCollapse);
+    $('btn-cockpit-local-fallback')?.addEventListener('click', async () => {
+      const next = !(cockpitState.data?.localTracker?.enabled !== false);
+      try {
+        const resp = await fetch('/api/traffic-tracker/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enableLocalFallback: next }),
+        });
+        const r = await resp.json();
+        if (!resp.ok || r.ok === false) throw new Error(r.error || `HTTP ${resp.status}`);
+        showToast(next ? '已开启不限流量机场本机实测兜底' : '已关闭本机实测兜底');
+        refreshTrafficCockpit();
+      } catch (err) {
+        showToast('切换失败: ' + err.message);
+      }
+    });
+
+    // 切换分栏时若离开主页则暂停水波动画，零空闲耗能
+    document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isHome = btn.dataset.tabBtn === 'home';
+        const card = $('traffic-cockpit-section');
+        if (card) card.classList.toggle('am-cockpit-paused', !isHome || cockpitState.collapsed);
+        if (isHome) refreshTrafficCockpit();
+      });
+    });
+
+    syncCockpitDatesFromPreset();
     refreshState();
+    refreshTrafficCockpit();
+    setInterval(() => {
+      const card = $('traffic-cockpit-section');
+      if (card && !card.classList.contains('am-tab-hidden') && !cockpitState.collapsed) {
+        refreshTrafficCockpit();
+      }
+    }, 60 * 1000);
   </script>
 </body>
 </html>
