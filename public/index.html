@@ -1115,6 +1115,48 @@
     .ul-st-warn { color: #fbbf24; font-weight: 700; }
     .ul-st-fail { color: #fb7185; font-weight: 700; }
     .ul-ms { color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .ul-reason {
+      margin-top: 2px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.16);
+      font-size: 0.7rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+    .ul-diag-banner {
+      padding: 12px 15px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(139, 92, 246, 0.1));
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .btn-unlock-hero {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 13px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.28));
+      color: #f0f9ff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.2);
+      transition: all 0.16s ease;
+    }
+    .btn-unlock-hero:hover {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(99, 102, 241, 0.42));
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.32);
+    }
   </style>
 </head>
 <body>
@@ -1278,14 +1320,11 @@
           <span id="showcase-region-summary">加载中...</span>
         </div>
       </div>
-      <div id="showcase-unlock-trigger" class="svc-clickable-box" style="display:flex;flex-direction:column;gap:14px;" title="点击弹出全网 150 项 AI 与流媒体真实解锁检测">
+      <div id="showcase-unlock-trigger" class="svc-clickable-box" style="display:flex;flex-direction:column;gap:14px;" title="点击弹出全网 152 项 AI 与流媒体真实解锁检测">
         <div>
           <div class="showcase-head" style="margin-bottom:6px;">
             <span>可用的 AI 服务</span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:0.74rem;color:#34d399;">洁净池已隔离港澳</span>
-              <button type="button" id="btn-open-unlock-modal" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.72rem;">🔍 实测 150 项解锁</button>
-            </div>
+            <span style="font-size:0.74rem;color:#34d399;">洁净池已隔离港澳</span>
           </div>
           <div class="svc-grid">
             <div class="svc-item" data-unlock-id="chatgpt"><span class="s-ico">🌀</span>ChatGPT<span class="svc-dot"></span></div>
@@ -1297,7 +1336,7 @@
           </div>
         </div>
         <div>
-          <div class="showcase-head" style="margin-bottom:6px;"><span>可看的流媒体</span><span style="font-size:0.74rem;color:#a78bfa;">美区专线 / 大带宽 · 点此实测</span></div>
+          <div class="showcase-head" style="margin-bottom:6px;"><span>可看的流媒体</span><span style="font-size:0.74rem;color:#a78bfa;">美区专线 / 日台英德韩分区</span></div>
           <div class="svc-grid">
             <div class="svc-item" data-unlock-id="youtube"><span class="s-ico">▶️</span>YouTube<span class="svc-dot"></span></div>
             <div class="svc-item" data-unlock-id="tiktok"><span class="s-ico">🎵</span>TikTok<span class="svc-dot"></span></div>
@@ -1307,19 +1346,29 @@
             <div class="svc-item" data-unlock-id="spotify"><span class="s-ico">🟢</span>Spotify<span class="svc-dot"></span></div>
           </div>
         </div>
+        <div style="margin-top:2px;display:flex;flex-direction:column;gap:6px;">
+          <button type="button" id="btn-open-unlock-modal" class="btn-unlock-hero">
+            <span>🚀 一键实测全网 152 项 AI 与流媒体解锁（支持聚合前后对比）</span>
+          </button>
+          <div style="font-size:0.74rem;color:#94a3b8;text-align:center;line-height:1.45;">
+            💡 推荐：导入本聚合规则<strong>前</strong>先测一次存基线，开启聚合<strong>后</strong>再测一次，直接对比新打通了多少平台并自动诊断打不开的真实原因
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 🌐 原生全量 150 项流媒体 & AI 解锁实测弹窗（100% 本地并发真测，无外部跳转） -->
+    <!-- 🌐 原生全量 152 项流媒体 & AI 解锁实测弹窗（100% 本地并发真测，无外部跳转） -->
     <dialog id="unlock-check-dialog" closedby="any">
       <div class="ul-shell">
         <div class="ul-head">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <div>
-              <div style="font-size:1.06rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（150 项 · 真实分流链路）</div>
+              <div style="font-size:1.08rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（152 项 · 真实分流对比诊断）</div>
               <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">走你本机当前代理分流并发直测，0 断流不切节点，耗时约 5~8 秒</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+              <button type="button" id="btn-save-ul-baseline" class="btn btn-amber btn-sm" title="把本次结果存为「聚合前基线」，导入聚合订阅后再测即可自动对比新打通了哪些平台">📸 存为「聚合前」基线</button>
+              <button type="button" id="btn-clear-ul-baseline" class="btn btn-gray btn-sm" style="display:none;">🗑️ 清空基线</button>
               <button type="button" id="btn-rerun-unlock" class="btn btn-green btn-sm">🔄 重新全量实测</button>
               <button type="button" id="btn-close-unlock" class="btn btn-gray btn-sm">✕ 关闭</button>
             </div>
@@ -3960,6 +4009,43 @@
       let lastReport = null;
       let activeCat = 'all';
       let isRunning = false;
+      const BASELINE_KEY = 'am_unlock_baseline_v1';
+
+      function loadBaseline() {
+        try { return JSON.parse(localStorage.getItem(BASELINE_KEY) || 'null'); } catch { return null; }
+      }
+      function updateBaselineButtons() {
+        const hasBase = Boolean(loadBaseline());
+        if ($('btn-clear-ul-baseline')) $('btn-clear-ul-baseline').style.display = hasBase ? 'inline-flex' : 'none';
+      }
+
+      function buildDiagnosticBannerHtml(report) {
+        const base = loadBaseline();
+        const parts = [];
+        if (base && base.statuses) {
+          const newlyFixed = (report.results || []).filter((r) => r.status === 'ok' && base.statuses[r.id] && base.statuses[r.id] !== 'ok');
+          const stillBad = (report.results || []).filter((r) => r.status !== 'ok').length;
+          const prevOk = Object.values(base.statuses).filter((s) => s === 'ok').length;
+          const curOk = report.summary?.ok || 0;
+          const delta = curOk - prevOk;
+          const deltaTxt = delta >= 0 ? `+${delta}` : `${delta}`;
+          parts.push(`<div><strong style="color:#34d399;">📊 聚合前 vs 聚合后对比战报</strong>（基线记录于 ${escapeHtml(base.savedAt || '-')}）：已解锁从 <strong>${prevOk}</strong> → <strong>${curOk}</strong>（<span style="color:${delta >= 0 ? '#34d399' : '#fbbf24'};font-weight:800;">${deltaTxt} 项</span>）${newlyFixed.length ? `<br/><span style="color:#a7f3d0;">🎉 新打通平台：${escapeHtml(newlyFixed.slice(0, 14).map((x) => x.name).join('、'))}${newlyFixed.length > 14 ? ` 等 ${newlyFixed.length} 项` : ''}</span>` : (stillBad > 0 ? '<br/><span style="color:#cbd5e1;">已保持高解锁状态；下方已为你逐项标出剩余异常的真实原因。</span>' : '')}</div>`);
+        } else {
+          parts.push(`<div><strong style="color:#7dd3fc;">💡 聚合前后对比玩法</strong>：如果你<strong>还没导入</strong>本聚合订阅，点右上角 <strong>「📸 存为聚合前基线」</strong>；等导入开启 AirportManager 聚合规则后再点「🔄 重新全量实测」，这里就会直接列出帮你新打通了哪几个平台！</div>`);
+        }
+        const c = report.summary?.causes || {};
+        const causeItems = [];
+        if (c.no_node > 0) causeItems.push(`<span style="color:#fcd34d;">📌 缺地区节点 (${c.no_node} 项)：订阅池暂无该国节点</span>`);
+        if (c.dirty_ip > 0) causeItems.push(`<span style="color:#fda4af;">🧹 脏 IP 风控 (${c.dirty_ip} 项)：分流正常但当前节点 IP 偏脏，去右侧「🩺 AI 体检」换洁净节点置顶</span>`);
+        if (c.server_no_unlock > 0) causeItems.push(`<span style="color:#c4b5fd;">🖥️ 机场服务器不支持原生解锁 (${c.server_no_unlock} 项)：已分流到该地区，但机场 IP 未购解锁</span>`);
+        if (c.timeout > 0) causeItems.push(`<span style="color:#94a3b8;">⏱️ 超时/拥堵 (${c.timeout} 项)</span>`);
+        if (causeItems.length) {
+          parts.push(`<div style="border-top:1px solid rgba(148,163,184,0.16);padding-top:6px;"><strong>🔍 为什么还有少数打不开？自动归因：</strong> ${causeItems.join('　|　')}</div>`);
+        } else {
+          parts.push(`<div style="color:#34d399;font-weight:700;">🏆 全部 152 项检测均畅通无阻！</div>`);
+        }
+        return `<div class="ul-diag-banner">${parts.join('')}</div>`;
+      }
 
       function syncHomeDots(results = []) {
         const byId = new Map(results.map((r) => [r.id, r]));
@@ -3977,7 +4063,8 @@
         const stFilter = $('ul-status-filter')?.value || 'all';
         const q = ($('ul-search')?.value || '').trim().toLowerCase();
         const cats = lastReport.categories || [];
-        const sections = [];
+        const base = loadBaseline();
+        const sections = [buildDiagnosticBannerHtml(lastReport)];
 
         for (const cat of cats) {
           if (activeCat !== 'all' && activeCat !== cat.id) continue;
@@ -3985,7 +4072,7 @@
             if (r.cat !== cat.id) return false;
             if (stFilter === 'ok' && r.status !== 'ok') return false;
             if (stFilter === 'issue' && r.status === 'ok') return false;
-            if (q && !r.name.toLowerCase().includes(q) && !String(r.tag || '').toLowerCase().includes(q) && !String(r.note || '').toLowerCase().includes(q)) return false;
+            if (q && !r.name.toLowerCase().includes(q) && !String(r.tag || '').toLowerCase().includes(q) && !String(r.note || '').toLowerCase().includes(q) && !String(r.reason || '').toLowerCase().includes(q)) return false;
             return true;
           });
           if (!items.length) continue;
@@ -3993,17 +4080,20 @@
           const cardsHtml = items.map((r) => {
             const stCls = r.status === 'ok' ? 'ul-st-ok' : r.status === 'warn' ? 'ul-st-warn' : 'ul-st-fail';
             const stIco = r.status === 'ok' ? '✅ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
-            const badge = r.region ? `${r.tag}·${r.region}` : r.tag;
+            const isNewlyFixed = base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
+            const badge = isNewlyFixed ? '🎉新打通' : (r.region ? `${r.tag}·${r.region}` : r.tag);
+            const reasonHtml = r.reason ? `<div class="ul-reason">${escapeHtml(r.reason)}</div>` : '';
             return `
               <div class="ul-card st-${r.status}">
                 <div class="ul-card-top">
                   <span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span>
-                  <span class="ul-tag">${escapeHtml(badge || '')}</span>
+                  <span class="ul-tag" style="${isNewlyFixed ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : ''}">${escapeHtml(badge || '')}</span>
                 </div>
                 <div class="ul-card-bot">
                   <span class="${stCls}">${stIco}${escapeHtml(r.note || '')}</span>
                   <span class="ul-ms">${r.ms}ms</span>
                 </div>
+                ${reasonHtml}
               </div>
             `;
           }).join('');
@@ -4018,9 +4108,9 @@
           `);
         }
 
-        bodyEl.innerHTML = sections.length
+        bodyEl.innerHTML = sections.length > 1
           ? sections.join('')
-          : '<div style="text-align:center;padding:36px 10px;color:#94a3b8;">当前筛选条件下暂无匹配项</div>';
+          : sections[0] + '<div style="text-align:center;padding:36px 10px;color:#94a3b8;">当前筛选条件下暂无匹配项</div>';
       }
 
       async function runFullUnlockCheck() {
@@ -4060,6 +4150,31 @@
         if (!dlg.open) dlg.showModal();
         if (!lastReport && !isRunning) runFullUnlockCheck();
       }
+
+      $('btn-save-ul-baseline')?.addEventListener('click', () => {
+        if (!lastReport || !Array.isArray(lastReport.results)) {
+          showToast('请先等待本次检测完成再保存基线');
+          return;
+        }
+        const statuses = {};
+        lastReport.results.forEach((r) => { statuses[r.id] = r.status; });
+        try {
+          localStorage.setItem(BASELINE_KEY, JSON.stringify({
+            savedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+            statuses,
+          }));
+        } catch {}
+        updateBaselineButtons();
+        renderUnlockGrid();
+        showToast('📸 已存为「聚合前基线」！导入聚合订阅后再测即可直观对比新打通了多少平台');
+      });
+      $('btn-clear-ul-baseline')?.addEventListener('click', () => {
+        try { localStorage.removeItem(BASELINE_KEY); } catch {}
+        updateBaselineButtons();
+        renderUnlockGrid();
+        showToast('🗑️ 已清空聚合前对比基线');
+      });
+      updateBaselineButtons();
 
       $('showcase-unlock-trigger')?.addEventListener('click', openUnlockModal);
       $('btn-open-unlock-modal')?.addEventListener('click', (e) => { e.stopPropagation(); openUnlockModal(); });

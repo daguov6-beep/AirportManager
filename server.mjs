@@ -2575,12 +2575,40 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     socialIpRuleLines.push(`  - DOMAIN-SUFFIX,${dom},${resolveLearnedTarget(tgt)}`);
   }
   const communityRuleLines = [
-    `  # === 众包社区共建规则库（用户一键反馈 -> GitHub 审核收录 -> 全网 24h 自动同步） ===`,
+    `  # === 众包社区共建规则库（用户一键反馈 -> GitHub 审核收录 -> 全网 30 分钟自动同步） ===`,
     `  - RULE-SET,community_direct,DIRECT`,
     `  - RULE-SET,community_ai,${aiTarget}`,
     `  - RULE-SET,community_us,${resolveLearnedTarget('US')}`,
     `  - RULE-SET,community_jp,${resolveLearnedTarget('JP')}`,
     `  - RULE-SET,community_sg,${resolveLearnedTarget('SG')}`,
+    // 按用户实际拥有的地区组智能补全 台/英/德/韩 专属流媒体精准分流（无该地区节点自动跳过，零悬空引用）
+    ...(activeRegionSet.has(regionLabelMap.TW) ? [
+      `  - DOMAIN-SUFFIX,kktv.me,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,hamivideo.hinet.net,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,myvideo.net.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,linetv.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,catchplay.com,${regionLabelMap.TW}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.GB) ? [
+      `  - DOMAIN-SUFFIX,bbc.co.uk,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,itv.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,channel4.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,channel5.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,nowtv.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,sky.com,${regionLabelMap.GB}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.DE) ? [
+      `  - DOMAIN-SUFFIX,zdf.de,${regionLabelMap.DE}`,
+      `  - DOMAIN-SUFFIX,joyn.de,${regionLabelMap.DE}`,
+      `  - DOMAIN-SUFFIX,rtl.de,${regionLabelMap.DE}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.KR) ? [
+      `  - DOMAIN-SUFFIX,wavve.com,${regionLabelMap.KR}`,
+      `  - DOMAIN-SUFFIX,tving.com,${regionLabelMap.KR}`,
+      `  - DOMAIN-SUFFIX,coupangplay.com,${regionLabelMap.KR}`,
+      `  - DOMAIN-SUFFIX,watcha.com,${regionLabelMap.KR}`,
+      `  - DOMAIN-SUFFIX,spotvnow.co.kr,${regionLabelMap.KR}`,
+    ] : []),
   ];
 
   const profileTitle =
@@ -4977,7 +5005,7 @@ function startServer() {
           ['hbomax', 'video', 'HBO Max', 'https://www.max.com', 'http', 'US'],
           ['hulu', 'video', 'Hulu', 'https://www.hulu.com', 'http', 'US'],
           ['primevideo', 'video', 'Prime Video', 'https://www.primevideo.com', 'http', 'Global'],
-          ['appletv', 'video', 'Apple TV+', 'https://tv.apple.com', 'http', 'Global'],
+          ['appletv', 'video', 'Apple TV+', 'https://tv.apple.com/us', 'http', 'Global'],
           ['paramount', 'video', 'Paramount+', 'https://www.paramountplus.com', 'http', 'US'],
           ['peacock', 'video', 'Peacock', 'https://www.peacocktv.com', 'http', 'US'],
           ['crunchyroll', 'video', 'Crunchyroll', 'https://www.crunchyroll.com', 'http', 'Global'],
@@ -5013,10 +5041,10 @@ function startServer() {
           ['x', 'social', 'X (Twitter)', 'https://x.com', 'http', 'Global'],
           ['instagram', 'social', 'Instagram', 'https://www.instagram.com', 'http', 'Global'],
           ['telegram', 'social', 'Telegram', 'https://telegram.org', 'http', 'Global'],
-          ['whatsapp', 'social', 'WhatsApp', 'https://web.whatsapp.com', 'http', 'Global'],
+          ['whatsapp', 'social', 'WhatsApp', 'https://www.whatsapp.com', 'http', 'Global'],
           ['discord', 'social', 'Discord', 'https://discord.com', 'http', 'Global'],
           ['reddit', 'social', 'Reddit', 'https://www.reddit.com', 'reddit', 'Global'],
-          ['facebook', 'social', 'Facebook', 'https://www.facebook.com', 'http', 'Global'],
+          ['facebook', 'social', 'Facebook', 'https://m.facebook.com', 'http', 'Global'],
           ['messenger', 'social', 'Messenger', 'https://www.messenger.com', 'http', 'Global'],
           ['threads', 'social', 'Threads', 'https://www.threads.com', 'http', 'Global'],
           ['signal', 'social', 'Signal', 'https://signal.org', 'http', 'Global'],
@@ -5115,6 +5143,72 @@ function startServer() {
         const aiDeniedLocs = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY']);
         const geoBlockRe = /unavailable|not-available|geo-?block|unsupported|restricted|country-not-supported|out-of-region|error=region/i;
         const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        const vaultState = loadVault();
+        const regionStats = vaultState.lastAggregation?.regionStats || {};
+        const tagToRegionNeed = {
+          US: { key: 'US', cn: '美国' },
+          JP: { key: 'JP', cn: '日本' },
+          TW: { key: 'TW', cn: '台湾' },
+          HK: { key: 'HK', cn: '香港' },
+          KR: { key: 'KR', cn: '韩国' },
+          SG: { key: 'SG', cn: '新加坡' },
+          UK: { key: 'GB', cn: '英国' },
+          DE: { key: 'DE', cn: '德国' },
+          AU: { key: null, cn: '澳大利亚' },
+          NZ: { key: null, cn: '新西兰' },
+          CA: { key: null, cn: '加拿大' },
+          IN: { key: null, cn: '印度' },
+          FR: { key: null, cn: '法国' },
+          IT: { key: null, cn: '意大利' },
+          ES: { key: null, cn: '西班牙' },
+          NL: { key: null, cn: '荷兰' },
+          EU: { key: null, cn: '欧洲专属' },
+          ID: { key: null, cn: '印尼' },
+          TH: { key: null, cn: '泰国' },
+          MY: { key: null, cn: '马来西亚' },
+          VN: { key: null, cn: '越南' },
+        };
+        const diagnoseReason = (item) => {
+          if (item.status === 'ok') return { cause: 'ok', reason: '' };
+          if (item.note.includes('验证码') || item.note.includes('脏IP')) {
+            return {
+              cause: 'dirty_ip',
+              reason: '分流规则正常，但当前节点 IP 偏脏触发官方风控；点右侧「🩺 AI 体检」换一条洁净节点置顶即可解决',
+            };
+          }
+          if (item.note.includes('地区受限')) {
+            return {
+              cause: 'region_blocked',
+              reason: `当前出口 (${item.region || '?'}) 在官方封锁名单内，请确认已在客户端刷新本聚合订阅并开启 AI 港澳隔离`,
+            };
+          }
+          const need = tagToRegionNeed[item.tag];
+          if (need) {
+            const cnt = need.key ? Number(regionStats[need.key] || 0) : 0;
+            if (cnt === 0) {
+              return {
+                cause: 'no_node',
+                reason: `你的机场订阅池暂无「${need.cn}」地区节点，导入含该地区节点的机场即可解锁`,
+              };
+            }
+            if (item.status === 'blocked') {
+              return {
+                cause: 'server_no_unlock',
+                reason: `已按规则分流至「${need.cn}」组，但机场该服务器本身未提供原生/DNS 流媒体解锁`,
+              };
+            }
+          }
+          if (item.note === '超时' || item.note === '连接失败') {
+            return {
+              cause: 'timeout',
+              reason: '当前线路拥堵超时或代理客户端未开启，请稍后重试或切换更快节点',
+            };
+          }
+          return {
+            cause: 'server_no_unlock',
+            reason: '当前出口服务器 IP 被目标网站限流或未提供原生解锁，可尝试更换机场节点',
+          };
+        };
 
         const probeOne = async ([id, cat, name, probeUrl, mode, tag]) => {
           const t0 = Date.now();
@@ -5124,11 +5218,13 @@ function startServer() {
             const r = await fetch(probeUrl, {
               method: 'GET',
               redirect: 'manual',
-              headers: { 'User-Agent': ua, Accept: 'text/html,application/json,*/*' },
+              headers: { 'User-Agent': ua, Accept: 'text/html,application/json,*/*', 'Accept-Language': 'en-US,en;q=0.9' },
               signal: ac.signal,
             });
             const ms = Date.now() - t0;
             const locHdr = r.headers.get('location') || '';
+            const cfMitigated = (r.headers.get('cf-mitigated') || '').toLowerCase();
+            const serverHdr = (r.headers.get('server') || '').toLowerCase();
             let status = 'ok';
             let region = '';
             let note = '已解锁';
@@ -5144,6 +5240,9 @@ function startServer() {
               } else if (loc && aiDeniedLocs.has(loc)) {
                 status = 'blocked';
                 note = `地区受限 (${loc})`;
+              } else if (r.status === 403 && (cfMitigated === 'challenge' || serverHdr.includes('cloudflare'))) {
+                status = 'ok';
+                note = '可达 (浏览器过CF盾)';
               } else if (r.status === 403) {
                 status = 'blocked';
                 note = '风控拦截 (403)';
@@ -5206,7 +5305,10 @@ function startServer() {
             } else {
               clearTimeout(timer);
               r.body?.cancel?.().catch?.(() => {});
-              if (r.status === 451 || r.status === 403) {
+              if (r.status === 403 && cfMitigated === 'challenge') {
+                status = 'ok';
+                note = '可达 (浏览器过CF盾)';
+              } else if (r.status === 451 || r.status === 403) {
                 status = 'blocked';
                 note = r.status === 451 ? '地区封锁 (451)' : '拦截/限区 (403)';
               } else if (r.status >= 300 && r.status < 400 && geoBlockRe.test(locHdr)) {
@@ -5223,15 +5325,17 @@ function startServer() {
                 note = `HTTP ${r.status}`;
               }
             }
-            return { id, cat, name, tag, status, region, note, ms };
+            const base = { id, cat, name, tag, status, region, note, ms };
+            return { ...base, ...diagnoseReason(base) };
           } catch (err) {
-            return {
+            const base = {
               id, cat, name, tag,
               status: 'fail',
               region: '',
               note: err?.name === 'AbortError' ? '超时' : '连接失败',
               ms: Date.now() - t0,
             };
+            return { ...base, ...diagnoseReason(base) };
           }
         };
 
@@ -5261,6 +5365,13 @@ function startServer() {
           ok: results.filter((r) => r.status === 'ok').length,
           warn: results.filter((r) => r.status === 'warn').length,
           fail: results.filter((r) => r.status === 'blocked' || r.status === 'fail').length,
+          causes: {
+            no_node: results.filter((r) => r.cause === 'no_node').length,
+            dirty_ip: results.filter((r) => r.cause === 'dirty_ip').length,
+            server_no_unlock: results.filter((r) => r.cause === 'server_no_unlock').length,
+            region_blocked: results.filter((r) => r.cause === 'region_blocked').length,
+            timeout: results.filter((r) => r.cause === 'timeout').length,
+          },
         };
         sendJson(res, {
           ok: true,
@@ -5269,6 +5380,7 @@ function startServer() {
           total: results.length,
           summary,
           exitInfo,
+          regionStats,
           categories: UNLOCK_CATS,
           results,
         });

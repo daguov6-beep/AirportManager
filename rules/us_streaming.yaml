@@ -63,6 +63,13 @@ payload:
   - DOMAIN-SUFFIX,shudder.com
   - DOMAIN-SUFFIX,acorn.tv
   - DOMAIN-SUFFIX,viki.com
+  - DOMAIN-SUFFIX,directv.com
+  - DOMAIN-SUFFIX,mgmplus.com
+  - DOMAIN-SUFFIX,fxnetworks.com
+  - DOMAIN-SUFFIX,aetv.com
+  - DOMAIN-SUFFIX,cwtv.com
+  - DOMAIN-SUFFIX,nfl.com
+  - DOMAIN-SUFFIX,tlc.com
   # US Voice & TikTok (avoid HK black-screen)
   - DOMAIN-SUFFIX,voice.google.com
   - DOMAIN-SUFFIX,tiktok.com
