@@ -2524,14 +2524,23 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .filter((r) => r && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(String(r.domain || '').trim()))
     .map((r) => `  - DOMAIN-SUFFIX,${String(r.domain).trim().toLowerCase()},${resolveLearnedTarget(r.target)}`);
 
-  // 5.94 🔧 解锁实测一键修复单平台精准覆盖（自动校验节点存活防悬空报错，严禁覆盖任何国内软件/直连域）
+  // 5.94 🔧 解锁实测一键修复单平台精准覆盖（支持绑定健康地区策略组或洁净单节点 · 自动校验存活防悬空报错 · 严禁覆盖国内域）
   const rawUnlockOverrides = routingCfg.unlockFixOverrides && typeof routingCfg.unlockFixOverrides === 'object' ? routingCfg.unlockFixOverrides : {};
   const allNodeNameSet = new Set(allNodes.map((n) => n.name));
-  const blockedDomesticFixRe = /(^|\.)(cn|qq\.com|weixin\.qq\.com|wechat\.com|baidu\.com|taobao\.com|tmall\.com|jd\.com|alipay\.com|bilibili\.com|douyin\.com|xiaohongshu\.com|weibo\.com|zhihu\.com|163\.com|126\.com|alipan\.com|aliyundrive\.com|115\.com|quark\.cn)$/i;
+  const validGroupTargetSet = new Set([
+    DAILY_FAST_GROUP,
+    AI_MASTER_GROUP,
+    MEDIA_GROUP,
+    US_MEDIA_GROUP,
+    GITHUB_GROUP,
+    ...activeRegionGroupNames,
+  ]);
+  const blockedDomesticFixRe = /(^|\.)(cn|qq\.com|weixin\.qq\.com|wechat\.com|baidu\.com|taobao\.com|tmall\.com|jd\.com|alipay\.com|bilibili\.com|douyin\.com|xiaohongshu\.com|weibo\.com|zhihu\.com|163\.com|126\.com|alipan\.com|aliyundrive\.com|115\.com|quark\.cn|mgtv\.com)$/i;
   const unlockFixRuleLines = [];
   const seenFixDom = new Set();
   for (const entry of Object.values(rawUnlockOverrides)) {
-    if (!entry || !entry.nodeName || !allNodeNameSet.has(entry.nodeName)) continue;
+    const tgt = String(entry?.targetGroup || entry?.nodeName || '').trim();
+    if (!entry || !tgt || (!allNodeNameSet.has(tgt) && !validGroupTargetSet.has(tgt))) continue;
     const doms = Array.isArray(entry.domains) && entry.domains.length > 0
       ? entry.domains
       : (entry.domain ? [entry.domain] : []);
@@ -2539,7 +2548,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       const d = String(rawD || '').trim().toLowerCase().replace(/^www\./, '');
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || blockedDomesticFixRe.test(d) || seenFixDom.has(d)) continue;
       seenFixDom.add(d);
-      unlockFixRuleLines.push(`  - DOMAIN-SUFFIX,${d},${entry.nodeName}`);
+      unlockFixRuleLines.push(`  - DOMAIN-SUFFIX,${d},${tgt}`);
     }
   }
 
@@ -2644,26 +2653,66 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - RULE-SET,community_us,${resolveLearnedTarget('US')}`,
     `  - RULE-SET,community_jp,${resolveLearnedTarget('JP')}`,
     `  - RULE-SET,community_sg,${resolveLearnedTarget('SG')}`,
-    // 按用户实际拥有的地区组智能补全 台/英/德/韩 专属流媒体精准分流（无该地区节点自动跳过，零悬空引用）
+    // 按用户实际拥有的地区组智能补全 台/英/德/港/日/韩/新 专属流媒体精准分流（有新地区订阅自动激活，无该地区节点自动跳过，零悬空引用）
     ...(activeRegionSet.has(regionLabelMap.TW) ? [
       `  - DOMAIN-SUFFIX,kktv.me,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,4gtv.tv,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,litv.tv,${regionLabelMap.TW}`,
       `  - DOMAIN-SUFFIX,hamivideo.hinet.net,${regionLabelMap.TW}`,
       `  - DOMAIN-SUFFIX,myvideo.net.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,video.friday.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,friday.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,ofiii.com,${regionLabelMap.TW}`,
       `  - DOMAIN-SUFFIX,linetv.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,gamer.com.tw,${regionLabelMap.TW}`,
+      `  - DOMAIN-SUFFIX,bahamut.com.tw,${regionLabelMap.TW}`,
       `  - DOMAIN-SUFFIX,catchplay.com,${regionLabelMap.TW}`,
     ] : []),
     ...(activeRegionSet.has(regionLabelMap.GB) ? [
       `  - DOMAIN-SUFFIX,bbc.co.uk,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,bbc.com,${regionLabelMap.GB}`,
       `  - DOMAIN-SUFFIX,itv.com,${regionLabelMap.GB}`,
       `  - DOMAIN-SUFFIX,channel4.com,${regionLabelMap.GB}`,
       `  - DOMAIN-SUFFIX,channel5.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,my5.tv,${regionLabelMap.GB}`,
       `  - DOMAIN-SUFFIX,nowtv.com,${regionLabelMap.GB}`,
       `  - DOMAIN-SUFFIX,sky.com,${regionLabelMap.GB}`,
+      `  - DOMAIN-SUFFIX,docplay.com,${regionLabelMap.GB}`,
     ] : []),
     ...(activeRegionSet.has(regionLabelMap.DE) ? [
       `  - DOMAIN-SUFFIX,zdf.de,${regionLabelMap.DE}`,
       `  - DOMAIN-SUFFIX,joyn.de,${regionLabelMap.DE}`,
       `  - DOMAIN-SUFFIX,rtl.de,${regionLabelMap.DE}`,
+      `  - DOMAIN-SUFFIX,rtlplus.com,${regionLabelMap.DE}`,
+      `  - DOMAIN-SUFFIX,sky.de,${regionLabelMap.DE}`,
+      `  - DOMAIN-SUFFIX,ardmediathek.de,${regionLabelMap.DE}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.HK_MO) ? [
+      `  - DOMAIN-SUFFIX,mytvsuper.com,${regionLabelMap.HK_MO}`,
+      `  - DOMAIN-SUFFIX,nowe.com,${regionLabelMap.HK_MO}`,
+      `  - DOMAIN-SUFFIX,viu.tv,${regionLabelMap.HK_MO}`,
+      `  - DOMAIN-SUFFIX,hoy.tv,${regionLabelMap.HK_MO}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.JP) ? [
+      `  - DOMAIN-SUFFIX,abema.tv,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,abema-tv.com,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,tver.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,unext.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,dmm.com,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,dmm.co.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,hulu.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,nicovideo.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,fod.fujitv.co.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,nhk.or.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,telasa.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,linkvod.myjcom.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,lemino.docomo.ne.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,animestore.docomo.ne.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,wowow.co.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,radiko.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,videomarket.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,tv.rakuten.co.jp,${regionLabelMap.JP}`,
+      `  - DOMAIN-SUFFIX,mora.jp,${regionLabelMap.JP}`,
     ] : []),
     ...(activeRegionSet.has(regionLabelMap.KR) ? [
       `  - DOMAIN-SUFFIX,wavve.com,${regionLabelMap.KR}`,
@@ -2671,6 +2720,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,coupangplay.com,${regionLabelMap.KR}`,
       `  - DOMAIN-SUFFIX,watcha.com,${regionLabelMap.KR}`,
       `  - DOMAIN-SUFFIX,spotvnow.co.kr,${regionLabelMap.KR}`,
+    ] : []),
+    ...(activeRegionSet.has(regionLabelMap.SG) ? [
+      `  - DOMAIN-SUFFIX,mewatch.sg,${regionLabelMap.SG}`,
+      `  - DOMAIN-SUFFIX,starhubtvplus.com,${regionLabelMap.SG}`,
     ] : []),
   ];
 
@@ -2877,10 +2930,29 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,discoveryplus.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,crunchyroll.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,voice.google.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,soundcloud.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,pandora.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,acorn.tv,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,shudder.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,nbc.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,fubo.tv,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,philo.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,starz.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,aetv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,cwtv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,directv.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,mgmplus.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,fxnetworks.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,nfl.com,${US_MEDIA_GROUP}`,
+    `  - DOMAIN-SUFFIX,tlc.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,tiktok.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,tiktokcdn.com,${US_MEDIA_GROUP}`,
     `  - DOMAIN-SUFFIX,tiktokv.com,${US_MEDIA_GROUP}`,
-    `  # === 0.5 Google Play 商店全家桶统一走高速日常出口（排在 googleapis/cn_direct 之前，不耗 AI 专享流量、防美港分裂与 dl.google.com 卡死） ===`,
+    `  # === 0.5 Google Play 与 X (Twitter) 显式高速稳定通道（排在 QUIC 拦截与国内直连之前，防推特白屏转圈与 Google Play 卡死） ===`,
+    `  - DOMAIN-SUFFIX,x.com,${DAILY_FAST_GROUP}`,
+    `  - DOMAIN-SUFFIX,twitter.com,${DAILY_FAST_GROUP}`,
+    `  - DOMAIN-SUFFIX,twimg.com,${DAILY_FAST_GROUP}`,
+    `  - DOMAIN-SUFFIX,t.co,${DAILY_FAST_GROUP}`,
     `  - RULE-SET,am_daily_fast,${DAILY_FAST_GROUP}`,
     `  - DOMAIN-SUFFIX,play.google.com,${DAILY_FAST_GROUP}`,
     `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${DAILY_FAST_GROUP}`,
@@ -5068,8 +5140,8 @@ function startServer() {
           ['midjourney', 'ai', 'Midjourney', 'https://www.midjourney.com', 'http', 'AI'],
           ['manus', 'ai', 'Manus', 'https://manus.im', 'http', 'AI'],
           // === 🎬 全球流媒体与音乐 (34) ===
-          ['netflix', 'video', 'Netflix', 'https://www.netflix.com/title/80018499', 'netflix', 'Global'],
-          ['disney', 'video', 'Disney+', 'https://www.disneyplus.com', 'http', 'Global'],
+          ['netflix', 'video', 'Netflix', 'https://www.netflix.com/title/81280792', 'netflix', 'Global'],
+          ['disney', 'video', 'Disney+', 'https://www.disneyplus.com', 'disney', 'Global'],
           ['youtube_p', 'video', 'YouTube Premium', 'https://www.youtube.com/premium', 'http', 'Global'],
           ['hbomax', 'video', 'HBO Max', 'https://www.max.com', 'http', 'US'],
           ['hulu', 'video', 'Hulu', 'https://www.hulu.com', 'http', 'US'],
@@ -5095,8 +5167,8 @@ function startServer() {
           ['viaplay', 'video', 'Viaplay', 'https://viaplay.com', 'http', 'EU'],
           ['skyshowtime', 'video', 'SkyShowtime', 'https://www.skyshowtime.com', 'http', 'EU'],
           ['acorntv', 'video', 'Acorn TV', 'https://acorn.tv', 'http', 'US'],
-          ['catchplay', 'video', 'CATCHPLAY+', 'https://www.catchplay.com', 'http', 'TW/SG'],
-          ['docplay', 'video', 'DocPlay', 'https://www.docplay.com', 'http', 'AU'],
+          ['catchplay', 'video', 'CATCHPLAY+', 'https://www.catchplay.com', 'http', 'TW'],
+          ['docplay', 'video', 'DocPlay', 'https://www.docplay.com', 'http', 'UK'],
           ['nowtv', 'video', 'NOW', 'https://www.nowtv.com', 'http', 'UK'],
           ['spotify', 'video', 'Spotify', 'https://open.spotify.com', 'http', 'Global'],
           ['pandora', 'video', 'Pandora', 'https://www.pandora.com', 'http', 'US'],
@@ -5138,6 +5210,7 @@ function startServer() {
           ['wowow', 'local_jp', 'WOWOW', 'https://www.wowow.co.jp', 'http', 'JP'],
           ['radiko', 'local_jp', 'radiko', 'https://radiko.jp', 'http', 'JP'],
           ['videomarket', 'local_jp', 'VideoMarket', 'https://www.videomarket.jp', 'http', 'JP'],
+          ['rakutentv_jp', 'local_jp', '乐天 TV 日本', 'https://tv.rakuten.co.jp', 'http', 'JP'],
           ['mora', 'local_jp', 'mora', 'https://mora.jp', 'http', 'JP'],
           // === 🇺🇸 北美地区流媒体 (12) ===
           ['sling', 'local_us_ca', 'Sling TV', 'https://www.sling.com', 'http', 'US'],
@@ -5152,16 +5225,23 @@ function startServer() {
           ['xumo', 'local_us_ca', 'Xumo Play', 'https://play.xumo.com', 'http', 'US'],
           ['cbcgem', 'local_us_ca', 'CBC Gem', 'https://gem.cbc.ca', 'http', 'CA'],
           ['crave', 'local_us_ca', 'Crave', 'https://www.crave.ca', 'http', 'CA'],
-          // === 🌏 港台韩新与东南亚 (27) ===
+          // === 🌏 港台韩新与东南亚 (34) ===
           ['kktv', 'local_asia', 'KKTV', 'https://www.kktv.me', 'http', 'TW'],
+          ['4gtv', 'local_asia', '四季线上', 'https://www.4gtv.tv', 'http', 'TW'],
+          ['litv', 'local_asia', 'LiTV 立视', 'https://www.litv.tv', 'http', 'TW'],
+          ['bahamut', 'local_asia', '巴哈姆特动画疯', 'https://ani.gamer.com.tw', 'http', 'TW'],
           ['hamivideo', 'local_asia', 'Hami Video', 'https://hamivideo.hinet.net', 'http', 'TW'],
           ['myvideo', 'local_asia', 'myVideo', 'https://www.myvideo.net.tw', 'http', 'TW'],
+          ['friday', 'local_asia', 'friDay影音', 'https://video.friday.tw', 'http', 'TW'],
+          ['ofiii', 'local_asia', '欧飞', 'https://www.ofiii.com', 'http', 'TW'],
           ['linetv', 'local_asia', 'LINE TV', 'https://www.linetv.tw', 'http', 'TW'],
-          ['tvbanywhere', 'local_asia', 'TVB Anywhere+', 'https://www.tvbanywhere.com', 'http', 'SG/HK'],
+          ['tvbanywhere', 'local_asia', 'TVB Anywhere+', 'https://www.tvbanywhere.com', 'http', 'HK'],
           ['mytvsuper', 'local_asia', 'myTV SUPER', 'https://www.mytvsuper.com', 'http', 'HK'],
           ['nowe', 'local_asia', 'Now E', 'https://www.nowe.com', 'http', 'HK'],
           ['viutv', 'local_asia', 'ViuTV', 'https://viu.tv', 'http', 'HK'],
           ['hoytv', 'local_asia', 'HOY TV', 'https://hoy.tv', 'http', 'HK'],
+          ['mangotv', 'local_asia', '芒果TV', 'https://www.mgtv.com', 'http', 'CN'],
+          ['tencentv', 'local_asia', '腾讯视频', 'https://v.qq.com', 'http', 'CN'],
           ['wavve', 'local_asia', 'Wavve', 'https://www.wavve.com', 'http', 'KR'],
           ['tving', 'local_asia', 'TVING', 'https://www.tving.com', 'http', 'KR'],
           ['coupangplay', 'local_asia', 'Coupang Play', 'https://www.coupangplay.com', 'http', 'KR'],
@@ -5189,6 +5269,8 @@ function startServer() {
           ['zdf', 'local_eu_au', 'ZDF', 'https://www.zdf.de', 'http', 'DE'],
           ['joyn', 'local_eu_au', 'Joyn', 'https://www.joyn.de', 'http', 'DE'],
           ['rtlplus', 'local_eu_au', 'RTL+', 'https://plus.rtl.de', 'http', 'DE'],
+          ['skygode', 'local_eu_au', 'Sky Go Germany', 'https://www.sky.de', 'http', 'DE'],
+          ['skych', 'local_eu_au', 'Sky Switzerland', 'https://www.sky.ch', 'http', 'CH'],
           ['molotov', 'local_eu_au', 'Molotov', 'https://www.molotov.tv', 'http', 'FR'],
           ['francetv', 'local_eu_au', 'france.tv', 'https://www.france.tv', 'http', 'FR'],
           ['raiplay', 'local_eu_au', 'RaiPlay', 'https://www.raiplay.it', 'http', 'IT'],
@@ -5196,6 +5278,7 @@ function startServer() {
           ['npostart', 'local_eu_au', 'NPO Start', 'https://npo.nl', 'http', 'NL'],
           ['videoland', 'local_eu_au', 'Videoland', 'https://www.videoland.com', 'http', 'NL'],
           ['nlziet', 'local_eu_au', 'NLZIET', 'https://www.nlziet.nl', 'http', 'NL'],
+          ['amediateka', 'local_eu_au', 'Amediateka', 'https://www.amediateka.ru', 'http', 'RU'],
           ['sbs', 'local_eu_au', 'SBS On Demand', 'https://www.sbs.com.au', 'http', 'AU'],
           ['10play', 'local_eu_au', '10 Play', 'https://10play.com.au', 'http', 'AU'],
           ['stan', 'local_eu_au', 'Stan', 'https://www.stan.com.au', 'http', 'AU'],
@@ -5242,27 +5325,30 @@ function startServer() {
           }
         };
         const tagToRegionNeed = {
-          US: { key: 'US', cn: '美国' },
-          JP: { key: 'JP', cn: '日本' },
-          TW: { key: 'TW', cn: '台湾' },
-          HK: { key: 'HK_MO', cn: '香港' },
-          KR: { key: 'KR', cn: '韩国' },
-          SG: { key: 'SG', cn: '新加坡' },
-          UK: { key: 'GB', cn: '英国' },
-          DE: { key: 'DE', cn: '德国' },
-          AU: { key: null, cn: '澳大利亚' },
-          NZ: { key: null, cn: '新西兰' },
-          CA: { key: null, cn: '加拿大' },
-          IN: { key: null, cn: '印度' },
-          FR: { key: null, cn: '法国' },
-          IT: { key: null, cn: '意大利' },
-          ES: { key: null, cn: '西班牙' },
-          NL: { key: null, cn: '荷兰' },
-          EU: { key: null, cn: '欧洲专属' },
-          ID: { key: null, cn: '印尼' },
-          TH: { key: null, cn: '泰国' },
-          MY: { key: null, cn: '马来西亚' },
-          VN: { key: null, cn: '越南' },
+          US: { key: 'US', cn: '美国', flag: '🇺🇸', group: '🇺🇸 美区电视/流媒体' },
+          JP: { key: 'JP', cn: '日本', flag: '🇯🇵', group: '🇯🇵 日本测速组' },
+          TW: { key: 'TW', cn: '中国台湾', flag: '🇹🇼', group: '🇹🇼 台湾测速组' },
+          HK: { key: 'HK_MO', cn: '中国香港', flag: '🇭🇰', group: '🇭🇰 港澳极速组 (AI已隔离)' },
+          KR: { key: 'KR', cn: '韩国', flag: '🇰🇷', group: '🇰🇷 韩国测速组' },
+          SG: { key: 'SG', cn: '新加坡', flag: '🇸🇬', group: '🇸🇬 新加坡测速组' },
+          UK: { key: 'GB', cn: '英国', flag: '🇬🇧', group: '🇬🇧 英国测速组' },
+          DE: { key: 'DE', cn: '德国', flag: '🇩🇪', group: '🇩🇪 德国测速组' },
+          CN: { key: 'DIRECT', cn: '中国直连', flag: '🇨🇳', group: 'DIRECT' },
+          AU: { key: null, cn: '澳大利亚', flag: '🇦🇺' },
+          NZ: { key: null, cn: '新西兰', flag: '🇳🇿' },
+          CA: { key: null, cn: '加拿大', flag: '🇨🇦' },
+          IN: { key: null, cn: '印度', flag: '🇮🇳' },
+          FR: { key: null, cn: '法国', flag: '🇫🇷' },
+          IT: { key: null, cn: '意大利', flag: '🇮🇹' },
+          ES: { key: null, cn: '西班牙', flag: '🇪🇸' },
+          NL: { key: null, cn: '荷兰', flag: '🇳🇱' },
+          CH: { key: null, cn: '瑞士', flag: '🇨🇭' },
+          RU: { key: null, cn: '俄罗斯', flag: '🇷🇺' },
+          EU: { key: null, cn: '欧洲专属', flag: '🇪🇺' },
+          ID: { key: null, cn: '印尼', flag: '🇮🇩' },
+          TH: { key: null, cn: '泰国', flag: '🇹🇭' },
+          MY: { key: null, cn: '马来西亚', flag: '🇲🇾' },
+          VN: { key: null, cn: '越南', flag: '🇻🇳' },
         };
 
         // 🗑️ 撤销一键修复覆盖规则
@@ -5289,16 +5375,101 @@ function startServer() {
           return;
         }
 
-        // 🔧 智能一键修复引擎（通过本机 Mihomo 单节点真测，0 切换不断流，尊重贵价省流与备用池权重）
+        // 🔧 智能一键修复引擎（策略组优先容灾 + 脏IP单节点救火 · 0 切换不断流 · 杜绝流媒体死绑脆弱单节点）
         if (url.pathname === '/api/unlock-fix') {
           const reqBody = await readJsonBody(req).catch(() => ({}));
+          const strategy = String(reqBody.strategy || 'auto').trim();
           const rawIds = Array.isArray(reqBody.ids) ? reqBody.ids : (reqBody.id ? [reqBody.id] : []);
-          const targetIds = [...new Set(rawIds.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 12);
+          const targetIds = [...new Set(rawIds.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 24);
+          const state = loadVault();
+          const catalogById = new Map(UNLOCK_CATALOG.map((row) => [row[0], row]));
+          const overrides = state.settings.routing.unlockFixOverrides && typeof state.settings.routing.unlockFixOverrides === 'object'
+            ? { ...state.settings.routing.unlockFixOverrides }
+            : {};
+
+          // 快捷模式 A：一键恢复走健康策略组（清理被脆弱单节点卡死的流媒体覆盖，无需外部控制器！）
+          if (strategy === 'reset_to_group') {
+            const cleanedNames = [];
+            const idsToClear = targetIds.length > 0 ? targetIds : Object.keys(overrides).filter((k) => {
+              const row = catalogById.get(k);
+              return row && (row[1] === 'video' || row[1].startsWith('local_'));
+            });
+            for (const id of idsToClear) {
+              if (overrides[id]) {
+                cleanedNames.push(overrides[id].name || id);
+                delete overrides[id];
+              }
+            }
+            state.settings.routing.unlockFixOverrides = overrides;
+            saveVault(state);
+            await rebuildMasterAggregation(state, pushLog);
+            pushLog(`🔧 已恢复「${cleanedNames.join('、') || '全部流媒体'}」走健康测速容灾组并重建 /sub！`);
+            return sendJson(res, {
+              ok: true,
+              fixedCount: Math.max(1, cleanedNames.length),
+              failedCount: 0,
+              needClientRefresh: true,
+              overrides,
+              results: [{
+                id: 'reset_to_group',
+                name: cleanedNames.length ? cleanedNames.join('、') : '流媒体健康组',
+                ok: true,
+                status: 'fixed',
+                action: 'reset_to_group',
+                message: '已清除失效单节点硬绑定，全部恢复走健康测速容灾组（🎬 视频流媒体 / 🇺🇸 美区电视 / 各地区测速组）',
+              }],
+            });
+          }
+
+          // 快捷模式 B：一键按分流建议归位到对应健康地区测速组（无需外部控制器，绝对不会把流媒体绑死在单节点上！）
+          if (strategy === 'route_region' && targetIds.length > 0) {
+            const regionStatsNow = state.lastAggregation?.regionStats || {};
+            const fixResults = [];
+            let mutated = false;
+            for (const id of targetIds) {
+              const row = catalogById.get(id);
+              if (!row) continue;
+              const [, , name, probeUrl, , tag] = row;
+              const domain = extractIconDomain(id, probeUrl);
+              const need = tagToRegionNeed[tag];
+              if (!need || !need.key || need.key === 'DIRECT' || !need.group) {
+                fixResults.push({ id, name, ok: false, status: 'no_node', message: `缺少「${need?.cn || tag}」地区节点` });
+                continue;
+              }
+              if (Number(regionStatsNow[need.key] || 0) <= 0) {
+                fixResults.push({ id, name, ok: false, status: 'no_node', message: `订阅池暂无「${need.cn}」节点` });
+                continue;
+              }
+              const domains = SERVICE_EXTRA_DOMAINS[id] || (domain ? [domain] : []);
+              overrides[id] = {
+                id, name, domain, domains,
+                targetGroup: need.group,
+                nodeName: need.group,
+                fixedAt: new Date().toISOString(),
+              };
+              mutated = true;
+              fixResults.push({ id, name, ok: true, status: 'fixed', action: 'group_route', nodeName: need.group, message: `已精准分流至健康容灾组 → ${need.group}` });
+            }
+            if (mutated) {
+              state.settings.routing.unlockFixOverrides = overrides;
+              saveVault(state);
+              await rebuildMasterAggregation(state, pushLog);
+              pushLog(`🔧 按分流建议批量归位 ${fixResults.filter((x) => x.ok).length} 项到对应地区测速组并重建 /sub！`);
+            }
+            return sendJson(res, {
+              ok: true,
+              fixedCount: fixResults.filter((x) => x.ok).length,
+              failedCount: fixResults.filter((x) => !x.ok).length,
+              needClientRefresh: mutated,
+              overrides: state.settings.routing.unlockFixOverrides || {},
+              results: fixResults,
+            });
+          }
+
           if (targetIds.length === 0) {
             return sendJson(res, { ok: false, error: '未指定需要修复的服务项' }, 400);
           }
 
-          const state = loadVault();
           const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
           const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
           const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
@@ -5373,10 +5544,6 @@ function startServer() {
             }
           };
 
-          const catalogById = new Map(UNLOCK_CATALOG.map((row) => [row[0], row]));
-          const overrides = state.settings.routing.unlockFixOverrides && typeof state.settings.routing.unlockFixOverrides === 'object'
-            ? { ...state.settings.routing.unlockFixOverrides }
-            : {};
           const pinnedAi = Array.isArray(state.settings.routing.pinnedAiNodes) ? [...state.settings.routing.pinnedAiNodes] : [];
           let mutated = false;
           const fixResults = [];
@@ -5413,10 +5580,11 @@ function startServer() {
             const passed = [];
             for (let i = 0; i < sampled.length; i += 6) {
               const batch = sampled.slice(i, i + 6);
-              const delays = await Promise.all(batch.map((n) => probeNodeDelay(n, targetUrl, expected, 3400)));
+              const delays = await Promise.all(batch.map((n) => probeNodeDelay(n, targetUrl, expected, 2400)));
               tested += batch.length;
               batch.forEach((n, idx) => {
-                if (delays[idx] > 0) passed.push({ node: n, ms: delays[idx] });
+                // 严格拒绝 >2000ms 龟速拥堵节点（如 4237ms 的慢节点绝不入选）
+                if (delays[idx] > 0 && delays[idx] <= 2000) passed.push({ node: n, ms: delays[idx] });
               });
               if (passed.length >= 2) break;
             }
@@ -5434,6 +5602,23 @@ function startServer() {
             const domain = extractIconDomain(id, probeUrl);
             const isAiOrGoogle = cat === 'ai' || id === 'google';
             const need = tagToRegionNeed[tag];
+            const globalStreamingSafeSet = new Set(['netflix', 'disney', 'primevideo', 'appletv', 'twitch', 'spotify', 'youtube_p', 'crunchyroll', 'dazn', 'viki', 'deezer', 'soundcloud', 'pandora']);
+            // 保护大流媒体：若之前误绑了脆弱单节点导致打不开，优先清除单节点锁死、恢复走健康测速容灾组！
+            if (globalStreamingSafeSet.has(id) && overrides[id] && !overrides[id].targetGroup) {
+              delete overrides[id];
+              state.settings.routing.unlockFixOverrides = overrides;
+              mutated = true;
+              fixResults.push({
+                id, name, ok: true, status: 'fixed', action: 'reset_to_group',
+                nodeName: tag === 'US' ? '🇺🇸 美区电视/流媒体' : '🎬 视频流媒体大带宽',
+                message: `已解除失效单节点硬绑定，恢复走健康测速容灾组（${tag === 'US' ? '🇺🇸 美区电视/流媒体' : '🎬 视频流媒体大带宽'}）`,
+              });
+              continue;
+            }
+            if (need && need.key === 'DIRECT') {
+              fixResults.push({ id, name, ok: true, status: 'fixed', action: 'direct', message: '国内视频平台已默认直连 DIRECT，不走代理' });
+              continue;
+            }
             if (need && !need.key) {
               fixResults.push({ id, name, ok: false, status: 'no_node', message: `缺少「${need.cn}」地区节点，软件无法无中生有，请先导入含该地区节点的机场` });
               continue;
@@ -5478,11 +5663,18 @@ function startServer() {
                   ? '200,301,302'
                   : '200-399';
 
-            let found = await searchWorkingNode(tier1, probeUrl, expected, 12);
+            // 对 Disney+ / Netflix 选用严格反封禁探测 URL（防止首页 200 假放行实际 IP 被封禁）
+            const effectiveProbeUrl = id === 'disney'
+              ? 'https://www.netflix.com/title/81280792'
+              : probeUrl;
+            const effectiveExpected = id === 'disney'
+              ? '200,301,302'
+              : expected;
+            let found = await searchWorkingNode(tier1, effectiveProbeUrl, effectiveExpected, 12);
             let usedProtected = false;
             let totalTested = found.tested;
             if (!found.node && tier2.length > 0) {
-              const fb = await searchWorkingNode(tier2, probeUrl, expected, 6);
+              const fb = await searchWorkingNode(tier2, effectiveProbeUrl, effectiveExpected, 6);
               totalTested += fb.tested;
               if (fb.node) {
                 found = fb;
@@ -5629,8 +5821,52 @@ function startServer() {
           const t0 = Date.now();
           const domain = extractIconDomain(id, probeUrl);
           try {
+            if (mode === 'disney') {
+              // 真反封禁探测：直击 Disney+ BAMGrid GraphQL registerDevice，彻底揭穿「首页 200 但 IP 实际已被封禁」假象！
+              const ac = new AbortController();
+              const timer = setTimeout(() => ac.abort(), 4500);
+              const r = await fetch('https://disney.api.edge.bamgrid.com/graph/v1/device/graphql', {
+                method: 'POST',
+                headers: {
+                  'User-Agent': ua,
+                  'Content-Type': 'application/json',
+                  Authorization: 'ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84',
+                },
+                body: JSON.stringify({
+                  query: 'mutation registerDevice($input: RegisterDeviceInput!) { registerDevice(registerDevice: $input) { grant { grantType assertion } } }',
+                  variables: {
+                    input: {
+                      applicationRuntime: 'chrome',
+                      attributes: { browserName: 'chrome', browserVersion: '131.0', manufacturer: 'apple', model: null, operatingSystem: 'macintosh', operatingSystemVersion: '10.15.7', osDeviceIds: [] },
+                      deviceFamily: 'browser',
+                      deviceLanguage: 'en',
+                      deviceProfile: 'macosx',
+                    },
+                  },
+                }),
+                signal: ac.signal,
+              });
+              const txt = await r.text();
+              clearTimeout(timer);
+              const ms = Date.now() - t0;
+              const ov = activeOverrides[id] || null;
+              let status = 'ok';
+              let note = '原生解锁';
+              if (r.status === 403 || r.status === 451 || /Forbidden|unauthorized|not-supported|errors/i.test(txt)) {
+                status = 'blocked';
+                note = 'IP已被封禁 (脏IP)';
+              } else if (txt.includes('assertion')) {
+                status = ms >= 2500 ? 'warn' : 'ok';
+                note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : '原生解锁';
+              } else {
+                status = 'warn';
+                note = `HTTP ${r.status}`;
+              }
+              const base = { id, cat, name, tag, domain, status, region: '', note, ms, overrideNode: ov?.nodeName || '' };
+              return { ...base, ...diagnoseReason(base) };
+            }
             const ac = new AbortController();
-            const timer = setTimeout(() => ac.abort(), 3600);
+            const timer = setTimeout(() => ac.abort(), 3800);
             const r = await fetch(probeUrl, {
               method: 'GET',
               redirect: 'manual',
@@ -5672,11 +5908,14 @@ function startServer() {
               const mReg = locHdr.match(/netflix\.com\/([a-z]{2})\//i);
               region = mReg ? mReg[1].toUpperCase() : (r.status === 200 ? 'US' : '');
               if (r.status === 200 || r.status === 301 || r.status === 302) {
-                status = 'ok';
-                note = region ? `完整解锁 (${region})` : '完整解锁';
+                status = ms >= 2500 ? 'warn' : 'ok';
+                note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : (region ? `完整解锁 (${region})` : '完整解锁');
               } else if (r.status === 404) {
                 status = 'warn';
-                note = '仅自制剧';
+                note = '仅自制剧 (非原生)';
+              } else if (r.status === 403) {
+                status = 'blocked';
+                note = 'IP已被封禁 (脏IP)';
               } else {
                 status = 'blocked';
                 note = `不可用 (${r.status})`;
@@ -5731,8 +5970,13 @@ function startServer() {
                 status = 'blocked';
                 note = '地区不可用';
               } else if (r.status >= 200 && r.status < 400) {
-                status = 'ok';
-                note = '可访问';
+                if ((cat === 'video' || cat === 'ai') && ms >= 2500) {
+                  status = 'warn';
+                  note = `极慢/拥堵 (${ms}ms)`;
+                } else {
+                  status = 'ok';
+                  note = '可访问';
+                }
               } else if (r.status === 429) {
                 status = 'warn';
                 note = '限流 (429)';
@@ -5792,12 +6036,138 @@ function startServer() {
             timeout: results.filter((r) => r.cause === 'timeout').length,
           },
         };
+
+        // 🏆 计算成绩单（总评 / AI / 流媒体 / 社交 / 解锁地区电视）、分流建议 & 国旗图鉴（对齐 unlock.1ms.dog）
+        const calcGrade = (ok, total) => {
+          if (!total) return 'A';
+          const p = ok / total;
+          if (p >= 0.92) return 'S';
+          if (p >= 0.8) return 'A';
+          if (p >= 0.65) return 'B';
+          if (p >= 0.45) return 'C';
+          return 'D';
+        };
+        const aiItems = results.filter((r) => r.cat === 'ai');
+        const videoItems = results.filter((r) => r.cat === 'video');
+        const socialItems = results.filter((r) => r.cat === 'social');
+        const regionalItems = results.filter((r) => r.cat.startsWith('local_'));
+        const aiOk = aiItems.filter((r) => r.status === 'ok').length;
+        const videoOk = videoItems.filter((r) => r.status === 'ok').length;
+        const socialOk = socialItems.filter((r) => r.status === 'ok').length;
+        const regionalOkItems = regionalItems.filter((r) => r.status === 'ok');
+        const coreRatio = ((aiOk / Math.max(1, aiItems.length)) * 0.4)
+          + ((videoOk / Math.max(1, videoItems.length)) * 0.35)
+          + ((socialOk / Math.max(1, socialItems.length)) * 0.25);
+        const overallGrade = coreRatio >= 0.92 ? 'S' : coreRatio >= 0.8 ? 'A' : coreRatio >= 0.65 ? 'B' : coreRatio >= 0.45 ? 'C' : 'D';
+
+        const flagByTag = { US: '🇺🇸', JP: '🇯🇵', TW: '🇹🇼', HK: '🇭🇰', KR: '🇰🇷', SG: '🇸🇬', UK: '🇬🇧', DE: '🇩🇪', CN: '🇨🇳', AU: '🇦🇺', NZ: '🇳🇿', CA: '🇨🇦', FR: '🇫🇷', IT: '🇮🇹', ES: '🇪🇸', NL: '🇳🇱', IN: '🇮🇳', ID: '🇮🇩', TH: '🇹🇭', MY: '🇲🇾', VN: '🇻🇳', CH: '🇨🇭', RU: '🇷🇺' };
+        const unlockedRegFlags = [...new Set(regionalOkItems.map((r) => flagByTag[r.tag] || '').filter(Boolean))];
+        const nfItem = results.find((r) => r.id === 'netflix');
+        const nfFlag = nfItem?.region ? (flagByTag[nfItem.region] || `🌐${nfItem.region}`) : (nfItem?.status === 'ok' ? (flagByTag[exitInfo.loc] || '🌐') : '');
+        const exitFlags = [...new Set([exitInfo.loc, ...results.map((r) => r.region)].filter(Boolean).map((c) => flagByTag[c === 'GB' ? 'UK' : c] || '').filter(Boolean))];
+
+        const scorecard = {
+          overall: overallGrade,
+          ai: { grade: calcGrade(aiOk, aiItems.length), ok: aiOk, total: aiItems.length },
+          video: { grade: calcGrade(videoOk, videoItems.length), ok: videoOk, total: videoItems.length },
+          social: { grade: calcGrade(socialOk, socialItems.length), ok: socialOk, total: socialItems.length },
+          regional: { count: regionalOkItems.length, total: regionalItems.length, flags: unlockedRegFlags },
+        };
+        const atlas = {
+          netflixCount: nfItem?.status === 'ok' ? 1 : 0,
+          netflixFlags: nfFlag ? [nfFlag] : [],
+          exitCount: exitFlags.length || (exitInfo.loc ? 1 : 0),
+          exitFlags: exitFlags.length ? exitFlags : (exitInfo.loc ? [exitInfo.loc] : []),
+          regionalCount: regionalOkItems.length,
+          regionalFlags: unlockedRegFlags,
+        };
+
+        // 生成与截图同款结构的「分流建议」数组（按地区聚合 + 精确域名徽章 + 可一键修复参数）
+        const advices = [];
+        const exitCnName = (tagToRegionNeed[exitInfo.loc === 'GB' ? 'UK' : exitInfo.loc]?.cn) || exitInfo.loc || '当前出口';
+        const exitFlag = flagByTag[exitInfo.loc === 'GB' ? 'UK' : exitInfo.loc] || '🌐';
+        const byTargetRegion = new Map();
+        const missingNodeList = [];
+        const unreachableList = [];
+        const dirtyIpList = [];
+
+        for (const r of results) {
+          if (r.status === 'ok') continue;
+          if (r.cause === 'dirty_ip' || r.cause === 'region_blocked') {
+            dirtyIpList.push(r);
+            continue;
+          }
+          const need = tagToRegionNeed[r.tag];
+          if (need && need.key && need.key !== 'DIRECT' && Number(regionStats[need.key] || 0) > 0) {
+            if (!byTargetRegion.has(r.tag)) byTargetRegion.set(r.tag, []);
+            byTargetRegion.get(r.tag).push(r);
+          } else if (need && (!need.key || Number(regionStats[need.key] || 0) === 0)) {
+            missingNodeList.push(r);
+          } else {
+            unreachableList.push(r);
+          }
+        }
+
+        for (const [tag, list] of byTargetRegion) {
+          const need = tagToRegionNeed[tag];
+          advices.push({
+            type: 'route_region',
+            strategy: 'route_region',
+            tag,
+            targetFlag: need.flag || '🌐',
+            targetCn: need.cn,
+            targetGroup: need.group || '',
+            exitFlag,
+            exitCn: exitCnName,
+            names: list.map((x) => x.name),
+            domains: [...new Set(list.map((x) => x.domain).filter(Boolean))],
+            ids: list.map((x) => x.id),
+            fixable: true,
+          });
+        }
+        if (dirtyIpList.length > 0) {
+          advices.push({
+            type: 'dirty_ip',
+            strategy: 'auto',
+            names: dirtyIpList.map((x) => x.name),
+            domains: [...new Set(dirtyIpList.map((x) => x.domain).filter(Boolean))],
+            ids: dirtyIpList.map((x) => x.id),
+            fixable: true,
+          });
+        }
+        if (unreachableList.length > 0) {
+          const hasStaleOv = unreachableList.some((x) => Boolean(activeOverrides[x.id] && !activeOverrides[x.id].targetGroup));
+          advices.push({
+            type: 'unreachable',
+            strategy: hasStaleOv ? 'reset_to_group' : 'auto',
+            hasStaleOv,
+            names: unreachableList.map((x) => x.name),
+            domains: [...new Set(unreachableList.map((x) => x.domain).filter(Boolean))],
+            ids: unreachableList.map((x) => x.id),
+            fixable: true,
+          });
+        }
+        if (missingNodeList.length > 0) {
+          advices.push({
+            type: 'missing_region',
+            exitFlag,
+            exitCn: exitCnName,
+            names: missingNodeList.map((x) => x.name),
+            domains: [...new Set(missingNodeList.map((x) => x.domain).filter(Boolean))],
+            ids: missingNodeList.map((x) => x.id),
+            fixable: false,
+          });
+        }
+
         sendJson(res, {
           ok: true,
           testedAt: new Date().toISOString(),
           durationMs: Date.now() - startedAt,
           total: results.length,
           summary,
+          scorecard,
+          atlas,
+          advices,
           exitInfo,
           regionStats,
           overrides: activeOverrides,

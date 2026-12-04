@@ -1185,6 +1185,69 @@
       line-height: 1.6;
       color: #e2e8f0;
     }
+    /* 🏆 成绩单 + 分流建议 + 图鉴 + 和上次比（对齐 unlock.1ms.dog 高颜值结构） */
+    .ul-score-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .ul-score-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 780px) { .ul-score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ul-score-tile {
+      padding: 11px 13px;
+      border-radius: 13px;
+      background: rgba(18, 23, 38, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ul-score-tile.primary {
+      border-color: rgba(129, 140, 248, 0.65);
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.16), rgba(18, 23, 38, 0.96));
+    }
+    .ul-grade-big { font-size: 1.48rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .ul-grade-S { color: #34d399; }
+    .ul-grade-A { color: #38bdf8; }
+    .ul-grade-B { color: #a78bfa; }
+    .ul-grade-C { color: #fbbf24; }
+    .ul-grade-D { color: #fb7185; }
+    .ul-score-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ul-score-label { font-size: 0.76rem; color: #94a3b8; font-weight: 700; }
+    .ul-score-sub { font-size: 0.74rem; color: #cbd5e1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ul-intel-cols { display: grid; grid-template-columns: 1.38fr 1fr; gap: 12px; }
+    @media (max-width: 780px) { .ul-intel-cols { grid-template-columns: 1fr; } }
+    .ul-intel-card {
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: rgba(17, 22, 36, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.79rem;
+      line-height: 1.65;
+      color: #cbd5e1;
+    }
+    .ul-intel-title { font-size: 0.84rem; font-weight: 800; color: #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ul-advice-row {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ul-dom-pill {
+      display: inline-block;
+      padding: 0 5px;
+      margin: 1px 2px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #7dd3fc;
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+    }
+    .ul-atlas-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
+    .ul-diff-list { display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow-y: auto; font-size: 0.76rem; }
     .ul-diag-banner {
       padding: 12px 15px;
       border-radius: 13px;
@@ -1258,23 +1321,23 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.4 · 解锁一键修复 &amp; 智能省流权重解绑</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.5 · 成绩单分流建议 + 全地区精准流媒体</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
-      <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
+      <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次重要功能更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#38bdf8;">🔧 152 项解锁检测新增「一键智能修复」+ 真实品牌 LOGO</strong><br/>
-          <span style="color:#d1d5db;">碰到脏 IP（如 Reddit 403 / Gemini 验证码）或地区流媒体无解锁，点卡片「🔧 一键修复」或顶部批量修复即可 0 断流并发实测池内洁净节点并自动生成精准单平台规则（同时修复 WhatsApp/Telegram 探测误报）。</span>
+          <strong style="color:#38bdf8;">🏆 163 项全量解锁新增「成绩单 + 分流建议 + 图鉴 + 和上次比」</strong><br/>
+          <span style="color:#d1d5db;">自动给出总评/AI/流媒体/社交评级、按地区聚合精确域名建议与一键归位修复按钮，并记录本地历史变化；修复 X (Twitter) 显式高速分流，杜绝流媒体死绑脆弱单节点。</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#a78bfa;">💎「AI 洁净」与「💰 贵价省流保护」权重彻底解绑</strong><br/>
-          <span style="color:#d1d5db;">AI 洁净机场不再一刀切当“贵价省用”：大流量 AI 机场自动释放流媒体/解锁修复算力；真正贵价的小流量机场一键点亮「💰 贵价省流」即可严格保护不被大流量刷爆。</span>
+          <strong style="color:#a78bfa;">🌍 补全台湾 / 英国 / 德国 / 香港 / 日本 / 韩国 / 美区全部流媒体分流</strong><br/>
+          <span style="color:#d1d5db;">新增四季线上、LiTV、巴哈姆特、DocPlay、My5、Sky Go、RTL+、myTV SUPER、ViuTV、SoundCloud 等精准分流；导入新机场订阅后自动激活对应地区规则，无悬空报错。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.4</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.5</button>
       </div>
     </dialog>
 
@@ -1410,7 +1473,7 @@
         </div>
         <div style="margin-top:2px;display:flex;flex-direction:column;gap:6px;">
           <button type="button" id="btn-open-unlock-modal" class="btn-unlock-hero">
-            <span>🚀 一键实测全网 152 项 AI 与流媒体解锁（支持聚合前后对比）</span>
+            <span>🚀 一键实测全网 163 项 AI 与流媒体解锁（含成绩单 / 分流建议 / 一键修复）</span>
           </button>
           <div style="font-size:0.74rem;color:#94a3b8;text-align:center;line-height:1.45;">
             💡 推荐：导入本聚合规则<strong>前</strong>先测一次存基线，开启聚合<strong>后</strong>再测一次，直接对比新打通了多少平台并自动诊断打不开的真实原因
@@ -1425,7 +1488,7 @@
         <div class="ul-head">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <div>
-              <div style="font-size:1.08rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（152 项 · 真实分流对比诊断）</div>
+              <div style="font-size:1.08rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（163 项 · 成绩单 + 分流建议 + 一键修复）</div>
               <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">走你本机当前代理分流并发直测，0 断流不切节点，耗时约 5~8 秒</div>
             </div>
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
@@ -4078,7 +4141,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.4-unlock-fix';
+      const WHATS_NEW_ID = 'v3.1.5-scorecard-routing';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
@@ -4103,14 +4166,29 @@
       if (!dlg || !bodyEl) return;
 
       let lastReport = null;
+      let prevSnapshot = null;
       let lastFixFeedbackHtml = '';
       let activeCat = 'all';
       let isRunning = false;
       let isFixing = false;
       const BASELINE_KEY = 'am_unlock_baseline_v1';
+      const PREV_RUN_KEY = 'am_unlock_prev_run_v1';
 
       function loadBaseline() {
         try { return JSON.parse(localStorage.getItem(BASELINE_KEY) || 'null'); } catch { return null; }
+      }
+      function loadPrevRun() {
+        try { return JSON.parse(localStorage.getItem(PREV_RUN_KEY) || 'null'); } catch { return null; }
+      }
+      function formatAgo(isoStr) {
+        const ts = Date.parse(isoStr || '');
+        if (!Number.isFinite(ts)) return '';
+        const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+        if (mins < 1) return '刚刚';
+        if (mins < 60) return `${mins}分钟前`;
+        const hrs = Math.round(mins / 60);
+        if (hrs < 48) return `${hrs}小时前`;
+        return `${Math.round(hrs / 24)}天前`;
       }
       function updateBaselineButtons() {
         const hasBase = Boolean(loadBaseline());
@@ -4132,32 +4210,128 @@
       }
 
       function buildDiagnosticBannerHtml(report) {
+        const sc = report.scorecard || {};
+        const at = report.atlas || {};
+        const advices = Array.isArray(report.advices) ? report.advices : [];
         const base = loadBaseline();
-        const parts = [];
-        if (base && base.statuses) {
-          const newlyFixed = (report.results || []).filter((r) => r.status === 'ok' && base.statuses[r.id] && base.statuses[r.id] !== 'ok');
-          const stillBad = (report.results || []).filter((r) => r.status !== 'ok').length;
+
+        // 1. 🏆 成绩单 5 张评级大卡（一模一样复刻）
+        const scoreHtml = `
+          <div>
+            <div style="font-size:0.78rem;color:#94a3b8;font-weight:700;margin-bottom:6px;">成绩单</div>
+            <div class="ul-score-grid">
+              <div class="ul-score-tile primary">
+                <span class="ul-grade-big ul-grade-${escapeAttr(sc.overall || 'A')}">${escapeHtml(sc.overall || '-')}</span>
+                <div class="ul-score-meta"><span class="ul-score-label">总评</span><span class="ul-score-sub">${report.summary?.ok || 0}/${report.total || 0}</span></div>
+              </div>
+              <div class="ul-score-tile">
+                <span class="ul-grade-big ul-grade-${escapeAttr(sc.ai?.grade || 'A')}">${escapeHtml(sc.ai?.grade || '-')}</span>
+                <div class="ul-score-meta"><span class="ul-score-label">AI</span><span class="ul-score-sub">${sc.ai?.ok ?? 0}/${sc.ai?.total ?? 0}</span></div>
+              </div>
+              <div class="ul-score-tile">
+                <span class="ul-grade-big ul-grade-${escapeAttr(sc.video?.grade || 'A')}">${escapeHtml(sc.video?.grade || '-')}</span>
+                <div class="ul-score-meta"><span class="ul-score-label">流媒体</span><span class="ul-score-sub">${sc.video?.ok ?? 0}/${sc.video?.total ?? 0}</span></div>
+              </div>
+              <div class="ul-score-tile">
+                <span class="ul-grade-big ul-grade-${escapeAttr(sc.social?.grade || 'A')}">${escapeHtml(sc.social?.grade || '-')}</span>
+                <div class="ul-score-meta"><span class="ul-score-label">社交</span><span class="ul-score-sub">${sc.social?.ok ?? 0}/${sc.social?.total ?? 0}</span></div>
+              </div>
+              <div class="ul-score-tile">
+                <span class="ul-grade-big" style="color:#f8fafc;">${sc.regional?.count ?? 0}</span>
+                <div class="ul-score-meta"><span class="ul-score-label">解锁的地区电视</span><span class="ul-score-sub" title="${escapeAttr((sc.regional?.flags || []).join(' '))}">${escapeHtml((sc.regional?.flags || []).slice(0, 8).join(' ') || '-')}</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // 2. 左栏：分流建议（按地区聚合 + 精确域名徽章 + 行内一键按建议修复）
+        const fmtList = (arr, limit = 5) => {
+          const shown = arr.slice(0, limit).map((x) => escapeHtml(x)).join('、');
+          return arr.length > limit ? `${shown} <span style="color:#94a3b8;">+${arr.length - limit}</span>` : shown;
+        };
+        const fmtDoms = (arr, limit = 5) => {
+          const shown = arr.slice(0, limit).map((d) => `<span class="ul-dom-pill">${escapeHtml(d)}</span>`).join(' ');
+          return arr.length > limit ? `${shown} <span style="color:#94a3b8;">+${arr.length - limit}</span>` : shown;
+        };
+        let adviceRowsHtml = '';
+        if (advices.length === 0) {
+          adviceRowsHtml = `<div style="color:#34d399;font-weight:700;padding:8px 0;">🏆 当前全部分流精准畅通，没有任何异常需要处理！</div>`;
+        } else {
+          adviceRowsHtml = advices.map((adv, idx) => {
+            let text = '';
+            let btnTxt = '';
+            if (adv.type === 'route_region') {
+              text = `<strong>${fmtList(adv.names)}</strong> 在 ${escapeHtml(adv.exitFlag)} ${escapeHtml(adv.exitCn)} 用不了，你已有 <strong>${escapeHtml(adv.targetFlag)} ${escapeHtml(adv.targetCn)}</strong> 线路（<code>${escapeHtml(adv.targetGroup)}</code>）可以：把 ${fmtDoms(adv.domains)} 分过去。`;
+              btnTxt = `🔧 一键分去 ${adv.targetFlag} ${adv.targetCn}`;
+            } else if (adv.type === 'dirty_ip') {
+              text = `<strong>${fmtList(adv.names)}</strong> 分流正常但当前节点 IP 偏脏触发风控（403/验证码）：${fmtDoms(adv.domains)}。`;
+              btnTxt = '🧹 一键实测换洁净节点';
+            } else if (adv.type === 'unreachable') {
+              text = `<strong>${fmtList(adv.names)}</strong> ${adv.hasStaleOv ? '之前被单节点硬绑定卡死或打不开' : '完全打不开/超时'}：检查 ${fmtDoms(adv.domains)} 是否走健康策略组。`;
+              btnTxt = adv.hasStaleOv ? '⚡ 一键解除单节点、恢复走健康测速组' : '🔧 一键智能修复';
+            } else {
+              text = `<strong>${fmtList(adv.names)}</strong> 在 ${escapeHtml(adv.exitFlag)} ${escapeHtml(adv.exitCn)} 用不了，你的节点池里目前没有它们支持的国家：需导入对应地区节点的新机场。`;
+            }
+            const btnHtml = adv.fixable
+              ? `<div><button type="button" class="btn-ul-fix" data-ul-advice-idx="${idx}">${escapeHtml(btnTxt)}</button></div>`
+              : '';
+            return `<div class="ul-advice-row"><div>${text}</div>${btnHtml}</div>`;
+          }).join('');
+        }
+
+        // 3. 右栏：图鉴 + 和上次比（自动对比本地上一次实测）
+        const prev = prevSnapshot;
+        let diffHtml = '';
+        const diffLines = [];
+        if (prev && prev.items) {
+          for (const r of (report.results || [])) {
+            const old = prev.items[r.id];
+            if (!old) continue;
+            const oldOk = old.status === 'ok';
+            const newOk = r.status === 'ok';
+            if (oldOk !== newOk || (newOk && old.region !== r.region && r.region)) {
+              const oldLbl = oldOk ? (old.region || '可用') : (old.status === 'fail' ? '打不开' : '不可用');
+              const newLbl = newOk ? (r.region ? `${r.region} 可用` : '可用') : (r.status === 'fail' ? '打不开' : '不可用');
+              const clr = newOk ? '#34d399' : '#fbbf24';
+              diffLines.push(`<div><strong>${escapeHtml(r.name)}</strong>：<span style="color:#94a3b8;">${escapeHtml(oldLbl)}</span> → <span style="color:${clr};font-weight:700;">${escapeHtml(newLbl)}</span></div>`);
+            }
+          }
+        }
+        const agoTxt = prev?.testedAt ? `（${formatAgo(prev.testedAt)}）` : '';
+        if (!prev) {
+          diffHtml = `<div style="color:#94a3b8;font-size:0.75rem;">首次记录已保存在本机；换节点或导入新订阅后再测，这里会自动逐行列出点亮变化。</div>`;
+        } else if (diffLines.length === 0) {
+          diffHtml = `<div style="color:#94a3b8;font-size:0.75rem;">和上次${agoTxt}相比状态一致，暂无变化。</div>`;
+        } else {
+          diffHtml = `<div class="ul-diff-list">${diffLines.slice(0, 18).join('')}${diffLines.length > 18 ? `<div style="color:#94a3b8;">… 共 ${diffLines.length} 项变化</div>` : ''}</div>`;
+        }
+
+        const baseHtml = base && base.statuses ? (() => {
           const prevOk = Object.values(base.statuses).filter((s) => s === 'ok').length;
           const curOk = report.summary?.ok || 0;
           const delta = curOk - prevOk;
-          const deltaTxt = delta >= 0 ? `+${delta}` : `${delta}`;
-          parts.push(`<div><strong style="color:#34d399;">📊 聚合前 vs 聚合后对比战报</strong>（基线记录于 ${escapeHtml(base.savedAt || '-')}）：已解锁从 <strong>${prevOk}</strong> → <strong>${curOk}</strong>（<span style="color:${delta >= 0 ? '#34d399' : '#fbbf24'};font-weight:800;">${deltaTxt} 项</span>）${newlyFixed.length ? `<br/><span style="color:#a7f3d0;">🎉 新打通平台：${escapeHtml(newlyFixed.slice(0, 14).map((x) => x.name).join('、'))}${newlyFixed.length > 14 ? ` 等 ${newlyFixed.length} 项` : ''}</span>` : (stillBad > 0 ? '<br/><span style="color:#cbd5e1;">已保持高解锁状态；下方可修的异常卡片已自带「🔧 一键修复」按钮。</span>' : '')}</div>`);
-        } else {
-          parts.push(`<div><strong style="color:#7dd3fc;">💡 聚合前后对比 + 一键自愈</strong>：异常卡片可直接点 <strong>「🔧 一键修复」</strong> 或顶部 <strong>「🛠️ 一键修复可修项」</strong>，系统将 0 断流并发实测池内洁净节点并自动生成精准单平台修复规则！</div>`);
-        }
-        const c = report.summary?.causes || {};
-        const causeItems = [];
-        if (c.no_node > 0) causeItems.push(`<span style="color:#fcd34d;">📌 缺地区节点 (${c.no_node} 项 · 需导入该国机场)</span>`);
-        if (c.dirty_ip > 0) causeItems.push(`<span style="color:#fda4af;">🧹 脏 IP 风控 (${c.dirty_ip} 项 · 可一键修复)</span>`);
-        if (c.region_blocked > 0) causeItems.push(`<span style="color:#fb923c;">🚫 地区受限 (${c.region_blocked} 项 · 可一键修复)</span>`);
-        if (c.server_no_unlock > 0) causeItems.push(`<span style="color:#c4b5fd;">🖥️ 服务器无原生解锁 (${c.server_no_unlock} 项 · 可一键筛选解锁节点)</span>`);
-        if (c.timeout > 0) causeItems.push(`<span style="color:#94a3b8;">⏱️ 超时/拥堵 (${c.timeout} 项 · 可一键换快节点)</span>`);
-        if (causeItems.length) {
-          parts.push(`<div style="border-top:1px solid rgba(148,163,184,0.16);padding-top:6px;"><strong>🔍 自动归因：</strong> ${causeItems.join('　|　')}</div>`);
-        } else {
-          parts.push(`<div style="color:#34d399;font-weight:700;">🏆 全部 152 项检测均畅通无阻！</div>`);
-        }
-        return `<div class="ul-diag-banner">${parts.join('')}</div>${lastFixFeedbackHtml}`;
+          return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.2);font-size:0.74rem;color:#a7f3d0;">📸 对比「聚合前基线」：<strong>${prevOk}</strong> → <strong>${curOk}</strong>（${delta >= 0 ? '+' + delta : delta} 项）</div>`;
+        })() : '';
+
+        const intelHtml = `
+          <div class="ul-intel-cols">
+            <div class="ul-intel-card">
+              <div class="ul-intel-title"><span>🧭 分流建议</span><span style="font-size:0.71rem;color:#94a3b8;font-weight:500;">导入新机场后重测自动激活新地区</span></div>
+              ${adviceRowsHtml}
+            </div>
+            <div class="ul-intel-card">
+              <div class="ul-intel-title"><span>🗺️ 图鉴</span></div>
+              <div class="ul-atlas-row"><span style="color:#94a3b8;">Netflix 地区</span><strong>${at.netflixCount ?? 0}</strong><span>${escapeHtml((at.netflixFlags || []).join(' '))}</span></div>
+              <div class="ul-atlas-row"><span style="color:#94a3b8;">出口国家</span><strong>${at.exitCount ?? 0}</strong><span>${escapeHtml((at.exitFlags || []).join(' '))}</span></div>
+              <div class="ul-atlas-row"><span style="color:#94a3b8;">地区电视</span><strong>${at.regionalCount ?? 0}</strong><span>${escapeHtml((at.regionalFlags || []).slice(0, 10).join(' '))}</span></div>
+              <div class="ul-intel-title" style="margin-top:6px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);"><span>🕒 和上次比${escapeHtml(agoTxt)}</span></div>
+              ${diffHtml}
+              ${baseHtml}
+              <div style="font-size:0.7rem;color:#64748b;margin-top:auto;">换个节点或导入新订阅再测，就能点亮更多。记录仅保存在本机。</div>
+            </div>
+          </div>
+        `;
+        return `<div class="ul-score-wrap">${scoreHtml}${intelHtml}</div>${lastFixFeedbackHtml}`;
       }
 
       function syncHomeDots(results = []) {
@@ -4240,16 +4414,16 @@
           : sections[0] + '<div style="text-align:center;padding:36px 10px;color:#94a3b8;">当前筛选条件下暂无匹配项</div>';
       }
 
-      async function runUnlockFix(ids, triggerBtn) {
-        if (isFixing || !ids || !ids.length) return;
+      async function runUnlockFix(ids, triggerBtn, strategy = 'auto') {
+        if (isFixing || ((!ids || !ids.length) && strategy !== 'reset_to_group')) return;
         isFixing = true;
         const origTxt = triggerBtn ? triggerBtn.textContent : '';
-        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '⏳ 正在 0 断流真测池内洁净节点...'; }
+        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = strategy === 'route_region' || strategy === 'reset_to_group' ? '⏳ 正在更新分流策略组...' : '⏳ 正在 0 断流真测池内洁净节点...'; }
         try {
           const res = await fetch('/api/unlock-fix', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids }),
+            body: JSON.stringify({ ids, strategy }),
           });
           const data = await res.json();
           if (!data.ok) {
@@ -4306,6 +4480,14 @@
       });
       $('btn-clear-ul-fixes')?.addEventListener('click', () => clearUnlockFix(null));
       bodyEl.addEventListener('click', (e) => {
+        const advBtn = e.target.closest('button[data-ul-advice-idx]');
+        if (advBtn) {
+          const adv = (lastReport?.advices || [])[Number(advBtn.dataset.ulAdviceIdx)];
+          if (adv && adv.fixable) {
+            runUnlockFix(adv.ids || [], advBtn, adv.strategy || 'auto');
+          }
+          return;
+        }
         const fixBtn = e.target.closest('button[data-ul-fix-id]');
         if (fixBtn) {
           runUnlockFix([fixBtn.dataset.ulFixId], fixBtn);
@@ -4333,7 +4515,13 @@
           if (!data.ok) {
             bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 检测失败：${escapeHtml(data.error || '未知错误')}</div>`;
           } else {
+            prevSnapshot = loadPrevRun();
             lastReport = data;
+            try {
+              const itemsSnap = {};
+              (data.results || []).forEach((r) => { itemsSnap[r.id] = { status: r.status, region: r.region || '' }; });
+              localStorage.setItem(PREV_RUN_KEY, JSON.stringify({ testedAt: data.testedAt || new Date().toISOString(), items: itemsSnap }));
+            } catch {}
             const sec = (Number(data.durationMs || 0) / 1000).toFixed(1);
             const exitTxt = data.exitInfo?.loc ? ` · 当前日常出口: ${data.exitInfo.loc}${data.exitInfo.colo ? '/' + data.exitInfo.colo : ''}` : '';
             if (sumEl) {
