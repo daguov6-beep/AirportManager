@@ -1,7 +1,21 @@
-# AirportManager Community Crowdsourced Ruleset — Japan Unlock (Auto-updated every 24h)
+# AirportManager Community Crowdsourced Ruleset — Japan Unlock (Auto-updated every 30m)
 # Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
 payload:
   - DOMAIN-SUFFIX,abema.tv
   - DOMAIN-SUFFIX,tver.jp
   - DOMAIN-SUFFIX,nicovideo.jp
   - DOMAIN-SUFFIX,dmm.co.jp
+  - DOMAIN-SUFFIX,dmm.com
+  - DOMAIN-SUFFIX,unext.jp
+  - DOMAIN-SUFFIX,hulu.jp
+  - DOMAIN-SUFFIX,nhk.or.jp
+  - DOMAIN-SUFFIX,nhk.jp
+  - DOMAIN-SUFFIX,telasa.jp
+  - DOMAIN-SUFFIX,kddi-video.com
+  - DOMAIN-SUFFIX,radiko.jp
+  - DOMAIN-SUFFIX,lemino.docomo.ne.jp
+  - DOMAIN-SUFFIX,animestore.docomo.ne.jp
+  - DOMAIN-SUFFIX,videomarket.jp
+  - DOMAIN-SUFFIX,mora.jp
+  - DOMAIN-SUFFIX,myjcom.jp
+  - DOMAIN-SUFFIX,zaq.ne.jp

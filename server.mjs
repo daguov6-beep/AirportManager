@@ -4557,7 +4557,7 @@ function startServer() {
         if (!ctrlBase || !proxiesData) {
           return sendJson(res, {
             ok: false,
-            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。若客户端设置了控制密钥 (Secret)，请在主页底部高级设置中填入控制地址与密钥后重试。',
+            error: '未检测到运行中的 Clash / Mihomo 外部控制接口（如 127.0.0.1:9090）。FlClash 用户请先在 FlClash 设置中开启「外部控制器」，若设了密钥请填进主页底部高级设置「Mihomo 控制密钥 Secret」后重试。',
           }, 400);
         }
 
@@ -4635,7 +4635,8 @@ function startServer() {
             const [gptMs, claudeMs, geminiMs, cfMs] = await Promise.all([
               testDelay(item.name, 'https://chatgpt.com/cdn-cgi/trace', 3200, '200'),
               testDelay(item.name, 'https://claude.ai/cdn-cgi/trace', 3200, '200'),
-              testDelay(item.name, 'https://gemini.google.com', 3200, '200-399'),
+              // 严格要求 HTTP 200：自动识别并淘汰 302 跳转 google.com/sorry 人机验证的脏机房 IP！
+              testDelay(item.name, 'https://gemini.google.com', 3200, '200'),
               testDelay(item.name, 'https://www.cloudflare.com/cdn-cgi/trace', 3000, '200'),
             ]);
             return {

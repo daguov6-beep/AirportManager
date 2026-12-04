@@ -55,8 +55,14 @@ payload:
   - DOMAIN-SUFFIX,amcplus.com
   - DOMAIN-SUFFIX,fox.com
   - DOMAIN-SUFFIX,nbc.com
+  - DOMAIN-SUFFIX,nbcuni.com
   - DOMAIN-SUFFIX,abc.com
   - DOMAIN-SUFFIX,pbs.org
+  - DOMAIN-SUFFIX,dazn.com
+  - DOMAIN-SUFFIX,indazn.com
+  - DOMAIN-SUFFIX,shudder.com
+  - DOMAIN-SUFFIX,acorn.tv
+  - DOMAIN-SUFFIX,viki.com
   # US Voice & TikTok (avoid HK black-screen)
   - DOMAIN-SUFFIX,voice.google.com
   - DOMAIN-SUFFIX,tiktok.com

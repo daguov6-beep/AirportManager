@@ -1,4 +1,6 @@
-# AirportManager Community Crowdsourced Ruleset — Singapore / Asia Unlock (Auto-updated every 24h)
+# AirportManager Community Crowdsourced Ruleset — Singapore / Asia Unlock (Auto-updated every 30m)
 # Submit new sites via GitHub Issues (label: rule-submission) -> approved -> auto-synced to all users!
 payload:
   - DOMAIN-SUFFIX,mewatch.sg
+  - DOMAIN-SUFFIX,tvbanywhere.com
+  - DOMAIN-SUFFIX,tvbanywhere.com.sg
