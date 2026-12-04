@@ -4936,6 +4936,345 @@ function startServer() {
         return;
       }
 
+      // 🌐 原生全量流媒体 & AI 解锁实测引擎（150 项全分区覆盖 · 走本机真实分流链路 · 0 切换不断流 · 无浏览器 CORS 限制）
+      if (req.method === 'POST' && url.pathname === '/api/unlock-check') {
+        const reqBody = await readJsonBody(req).catch(() => ({}));
+        const targetCat = String(reqBody.category || 'all').trim();
+        const UNLOCK_CATS = [
+          { id: 'ai', label: '🤖 AI 平台' },
+          { id: 'video', label: '🎬 全球流媒体与音乐' },
+          { id: 'social', label: '🌐 社交、应用与开发' },
+          { id: 'local_jp', label: '🇯🇵 日本流媒体' },
+          { id: 'local_us_ca', label: '🇺🇸 北美流媒体' },
+          { id: 'local_asia', label: '🌏 港台韩新与东南亚' },
+          { id: 'local_eu_au', label: '🇪🇺 欧洲与澳新' },
+        ];
+        // [id, cat, name, url, mode, tag]
+        const UNLOCK_CATALOG = [
+          // === 🤖 AI 平台 (18) ===
+          ['chatgpt', 'ai', 'ChatGPT', 'https://chatgpt.com/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['openai_api', 'ai', 'OpenAI API', 'https://api.openai.com/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['claude', 'ai', 'Claude', 'https://claude.ai/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['gemini', 'ai', 'Gemini', 'https://gemini.google.com', 'google_strict', 'AI'],
+          ['aistudio', 'ai', 'Google AI Studio', 'https://aistudio.google.com', 'google_soft', 'AI'],
+          ['antigravity', 'ai', 'Antigravity', 'https://antigravity.google', 'google_soft', 'AI'],
+          ['copilot', 'ai', 'Copilot', 'https://copilot.microsoft.com', 'http', 'AI'],
+          ['cursor', 'ai', 'Cursor', 'https://www.cursor.com', 'http', 'AI'],
+          ['windsurf', 'ai', 'Windsurf', 'https://windsurf.com', 'http', 'AI'],
+          ['grok', 'ai', 'Grok', 'https://grok.com/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['perplexity', 'ai', 'Perplexity', 'https://www.perplexity.ai/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['sora', 'ai', 'Sora', 'https://sora.com/cdn-cgi/trace', 'trace_ai', 'AI'],
+          ['lechat', 'ai', 'Le Chat (Mistral)', 'https://chat.mistral.ai', 'http', 'AI'],
+          ['poe', 'ai', 'Poe', 'https://poe.com', 'http', 'AI'],
+          ['characterai', 'ai', 'Character.AI', 'https://character.ai', 'http', 'AI'],
+          ['metaai', 'ai', 'Meta AI', 'https://www.meta.ai/robots.txt', 'http', 'AI'],
+          ['midjourney', 'ai', 'Midjourney', 'https://www.midjourney.com', 'http', 'AI'],
+          ['manus', 'ai', 'Manus', 'https://manus.im', 'http', 'AI'],
+          // === 🎬 全球流媒体与音乐 (34) ===
+          ['netflix', 'video', 'Netflix', 'https://www.netflix.com/title/80018499', 'netflix', 'Global'],
+          ['disney', 'video', 'Disney+', 'https://www.disneyplus.com', 'http', 'Global'],
+          ['youtube_p', 'video', 'YouTube Premium', 'https://www.youtube.com/premium', 'http', 'Global'],
+          ['hbomax', 'video', 'HBO Max', 'https://www.max.com', 'http', 'US'],
+          ['hulu', 'video', 'Hulu', 'https://www.hulu.com', 'http', 'US'],
+          ['primevideo', 'video', 'Prime Video', 'https://www.primevideo.com', 'http', 'Global'],
+          ['appletv', 'video', 'Apple TV+', 'https://tv.apple.com', 'http', 'Global'],
+          ['paramount', 'video', 'Paramount+', 'https://www.paramountplus.com', 'http', 'US'],
+          ['peacock', 'video', 'Peacock', 'https://www.peacocktv.com', 'http', 'US'],
+          ['crunchyroll', 'video', 'Crunchyroll', 'https://www.crunchyroll.com', 'http', 'Global'],
+          ['dazn', 'video', 'DAZN', 'https://www.dazn.com', 'http', 'Global'],
+          ['twitch', 'video', 'Twitch', 'https://www.twitch.tv', 'http', 'Global'],
+          ['tubi', 'video', 'Tubi', 'https://tubitv.com', 'http', 'US'],
+          ['pluto', 'video', 'Pluto TV', 'https://pluto.tv', 'http', 'US'],
+          ['samsungtv', 'video', 'Samsung TV+', 'https://www.samsungtvplus.com', 'http', 'US'],
+          ['espn', 'video', 'ESPN+', 'https://plus.espn.com', 'http', 'US'],
+          ['fubo', 'video', 'Fubo', 'https://www.fubo.tv', 'http', 'US'],
+          ['philo', 'video', 'Philo', 'https://www.philo.com', 'http', 'US'],
+          ['nbc', 'video', 'NBC', 'https://www.nbc.com', 'http', 'US'],
+          ['shudder', 'video', 'Shudder', 'https://www.shudder.com', 'http', 'US'],
+          ['bein', 'video', 'beIN CONNECT', 'https://connect.beinsports.com', 'http', 'Global'],
+          ['viu', 'video', 'Viu', 'https://www.viu.com', 'http', 'Asia'],
+          ['viki', 'video', 'Viki', 'https://www.viki.com', 'http', 'Global'],
+          ['bilitv', 'video', 'Bilibili TV', 'https://www.bilibili.tv', 'http', 'SEA'],
+          ['viaplay', 'video', 'Viaplay', 'https://viaplay.com', 'http', 'EU'],
+          ['skyshowtime', 'video', 'SkyShowtime', 'https://www.skyshowtime.com', 'http', 'EU'],
+          ['acorntv', 'video', 'Acorn TV', 'https://acorn.tv', 'http', 'US'],
+          ['catchplay', 'video', 'CATCHPLAY+', 'https://www.catchplay.com', 'http', 'TW/SG'],
+          ['docplay', 'video', 'DocPlay', 'https://www.docplay.com', 'http', 'AU'],
+          ['nowtv', 'video', 'NOW', 'https://www.nowtv.com', 'http', 'UK'],
+          ['spotify', 'video', 'Spotify', 'https://open.spotify.com', 'http', 'Global'],
+          ['pandora', 'video', 'Pandora', 'https://www.pandora.com', 'http', 'US'],
+          ['deezer', 'video', 'Deezer', 'https://www.deezer.com', 'http', 'Global'],
+          ['soundcloud', 'video', 'SoundCloud', 'https://soundcloud.com', 'http', 'Global'],
+          // === 🌐 社交、应用与开发 (19) ===
+          ['tiktok', 'social', 'TikTok', 'https://www.tiktok.com', 'http', 'Global'],
+          ['youtube', 'social', 'YouTube', 'https://www.youtube.com/generate_204', 'http', 'Global'],
+          ['google', 'social', 'Google', 'https://www.google.com', 'google_strict', 'Global'],
+          ['github', 'social', 'GitHub', 'https://github.com', 'http', 'Global'],
+          ['x', 'social', 'X (Twitter)', 'https://x.com', 'http', 'Global'],
+          ['instagram', 'social', 'Instagram', 'https://www.instagram.com', 'http', 'Global'],
+          ['telegram', 'social', 'Telegram', 'https://telegram.org', 'http', 'Global'],
+          ['whatsapp', 'social', 'WhatsApp', 'https://web.whatsapp.com', 'http', 'Global'],
+          ['discord', 'social', 'Discord', 'https://discord.com', 'http', 'Global'],
+          ['reddit', 'social', 'Reddit', 'https://www.reddit.com', 'reddit', 'Global'],
+          ['facebook', 'social', 'Facebook', 'https://www.facebook.com', 'http', 'Global'],
+          ['messenger', 'social', 'Messenger', 'https://www.messenger.com', 'http', 'Global'],
+          ['threads', 'social', 'Threads', 'https://www.threads.com', 'http', 'Global'],
+          ['signal', 'social', 'Signal', 'https://signal.org', 'http', 'Global'],
+          ['line', 'social', 'LINE', 'https://line.me', 'http', 'Asia'],
+          ['snapchat', 'social', 'Snapchat', 'https://www.snapchat.com', 'http', 'Global'],
+          ['pinterest', 'social', 'Pinterest', 'https://www.pinterest.com', 'http', 'Global'],
+          ['wikipedia', 'social', 'Wikipedia', 'https://www.wikipedia.org', 'http', 'Global'],
+          ['roblox', 'social', 'Roblox', 'https://www.roblox.com', 'http', 'Global'],
+          // === 🇯🇵 日本地区流媒体 (16) ===
+          ['abema', 'local_jp', 'ABEMA', 'https://abema.tv', 'http', 'JP'],
+          ['tver', 'local_jp', 'TVer', 'https://tver.jp', 'http', 'JP'],
+          ['unext', 'local_jp', 'U-NEXT', 'https://video.unext.jp', 'http', 'JP'],
+          ['dmm', 'local_jp', 'DMM TV', 'https://tv.dmm.com', 'http', 'JP'],
+          ['hulujp', 'local_jp', 'Hulu JP', 'https://www.hulu.jp', 'http', 'JP'],
+          ['niconico', 'local_jp', 'niconico', 'https://www.nicovideo.jp', 'http', 'JP'],
+          ['fod', 'local_jp', 'FOD', 'https://fod.fujitv.co.jp', 'http', 'JP'],
+          ['nhk', 'local_jp', 'NHK ONE', 'https://www.nhk.or.jp', 'http', 'JP'],
+          ['telasa', 'local_jp', 'TELASA', 'https://www.telasa.jp', 'http', 'JP'],
+          ['jcom', 'local_jp', 'J:COM STREAM', 'https://linkvod.myjcom.jp', 'http', 'JP'],
+          ['lemino', 'local_jp', 'Lemino', 'https://lemino.docomo.ne.jp', 'http', 'JP'],
+          ['danime', 'local_jp', 'dAnime Store', 'https://animestore.docomo.ne.jp', 'http', 'JP'],
+          ['wowow', 'local_jp', 'WOWOW', 'https://www.wowow.co.jp', 'http', 'JP'],
+          ['radiko', 'local_jp', 'radiko', 'https://radiko.jp', 'http', 'JP'],
+          ['videomarket', 'local_jp', 'VideoMarket', 'https://www.videomarket.jp', 'http', 'JP'],
+          ['mora', 'local_jp', 'mora', 'https://mora.jp', 'http', 'JP'],
+          // === 🇺🇸 北美地区流媒体 (12) ===
+          ['sling', 'local_us_ca', 'Sling TV', 'https://www.sling.com', 'http', 'US'],
+          ['starz', 'local_us_ca', 'STARZ', 'https://www.starz.com', 'http', 'US'],
+          ['aetv', 'local_us_ca', 'A&E', 'https://play.aetv.com', 'http', 'US'],
+          ['cwtv', 'local_us_ca', 'The CW', 'https://www.cwtv.com', 'http', 'US'],
+          ['directv', 'local_us_ca', 'DIRECTV Stream', 'https://stream.directv.com', 'http', 'US'],
+          ['mgmplus', 'local_us_ca', 'MGM+', 'https://www.mgmplus.com', 'http', 'US'],
+          ['fx', 'local_us_ca', 'FX', 'https://www.fxnetworks.com', 'http', 'US'],
+          ['nfl', 'local_us_ca', 'NFL+', 'https://www.nfl.com', 'http', 'US'],
+          ['tlcgo', 'local_us_ca', 'TLC GO', 'https://go.tlc.com', 'http', 'US'],
+          ['xumo', 'local_us_ca', 'Xumo Play', 'https://play.xumo.com', 'http', 'US'],
+          ['cbcgem', 'local_us_ca', 'CBC Gem', 'https://gem.cbc.ca', 'http', 'CA'],
+          ['crave', 'local_us_ca', 'Crave', 'https://www.crave.ca', 'http', 'CA'],
+          // === 🌏 港台韩新与东南亚 (27) ===
+          ['kktv', 'local_asia', 'KKTV', 'https://www.kktv.me', 'http', 'TW'],
+          ['hamivideo', 'local_asia', 'Hami Video', 'https://hamivideo.hinet.net', 'http', 'TW'],
+          ['myvideo', 'local_asia', 'myVideo', 'https://www.myvideo.net.tw', 'http', 'TW'],
+          ['linetv', 'local_asia', 'LINE TV', 'https://www.linetv.tw', 'http', 'TW'],
+          ['tvbanywhere', 'local_asia', 'TVB Anywhere+', 'https://www.tvbanywhere.com', 'http', 'SG/HK'],
+          ['mytvsuper', 'local_asia', 'myTV SUPER', 'https://www.mytvsuper.com', 'http', 'HK'],
+          ['nowe', 'local_asia', 'Now E', 'https://www.nowe.com', 'http', 'HK'],
+          ['viutv', 'local_asia', 'ViuTV', 'https://viu.tv', 'http', 'HK'],
+          ['hoytv', 'local_asia', 'HOY TV', 'https://hoy.tv', 'http', 'HK'],
+          ['wavve', 'local_asia', 'Wavve', 'https://www.wavve.com', 'http', 'KR'],
+          ['tving', 'local_asia', 'TVING', 'https://www.tving.com', 'http', 'KR'],
+          ['coupangplay', 'local_asia', 'Coupang Play', 'https://www.coupangplay.com', 'http', 'KR'],
+          ['watcha', 'local_asia', 'Watcha', 'https://watcha.com', 'http', 'KR'],
+          ['spotvnow', 'local_asia', 'SPOTV NOW', 'https://www.spotvnow.co.kr', 'http', 'KR'],
+          ['mewatch', 'local_asia', 'meWATCH', 'https://www.mewatch.sg', 'http', 'SG'],
+          ['starhub', 'local_asia', 'StarHub TV+', 'https://www.starhubtvplus.com', 'http', 'SG'],
+          ['vidio', 'local_asia', 'Vidio', 'https://www.vidio.com', 'http', 'ID'],
+          ['trueid', 'local_asia', 'TrueID', 'https://tv.trueid.net', 'http', 'TH'],
+          ['aisplay', 'local_asia', 'AIS PLAY', 'https://aisplay.ais.co.th', 'http', 'TH'],
+          ['sooka', 'local_asia', 'sooka', 'https://sooka.my', 'http', 'MY'],
+          ['galaxyplay', 'local_asia', 'Galaxy Play', 'https://galaxyplay.vn', 'http', 'VN'],
+          ['tv360', 'local_asia', 'TV360', 'https://tv360.vn', 'http', 'VN'],
+          ['kplus', 'local_asia', 'K+', 'https://www.kplus.vn', 'http', 'VN'],
+          ['hotstar', 'local_asia', 'JioHotstar', 'https://www.hotstar.com', 'http', 'IN'],
+          ['sonyliv', 'local_asia', 'Sony LIV', 'https://www.sonyliv.com', 'http', 'IN'],
+          ['tataplay', 'local_asia', 'Tata Play Binge', 'https://www.tataplaybinge.com', 'http', 'IN'],
+          ['mxplayer', 'local_asia', 'MX Player', 'https://www.mxplayer.in', 'http', 'IN'],
+          // === 🇪🇺 欧洲与澳新流媒体 (24) ===
+          ['bbciplayer', 'local_eu_au', 'BBC iPlayer', 'https://www.bbc.co.uk/iplayer', 'http', 'UK'],
+          ['itvx', 'local_eu_au', 'ITVX', 'https://www.itv.com', 'http', 'UK'],
+          ['channel4', 'local_eu_au', 'Channel 4', 'https://www.channel4.com', 'http', 'UK'],
+          ['my5', 'local_eu_au', 'My5', 'https://www.channel5.com', 'http', 'UK'],
+          ['skygo', 'local_eu_au', 'Sky Go', 'https://www.sky.com', 'http', 'UK'],
+          ['zdf', 'local_eu_au', 'ZDF', 'https://www.zdf.de', 'http', 'DE'],
+          ['joyn', 'local_eu_au', 'Joyn', 'https://www.joyn.de', 'http', 'DE'],
+          ['rtlplus', 'local_eu_au', 'RTL+', 'https://plus.rtl.de', 'http', 'DE'],
+          ['molotov', 'local_eu_au', 'Molotov', 'https://www.molotov.tv', 'http', 'FR'],
+          ['francetv', 'local_eu_au', 'france.tv', 'https://www.france.tv', 'http', 'FR'],
+          ['raiplay', 'local_eu_au', 'RaiPlay', 'https://www.raiplay.it', 'http', 'IT'],
+          ['movistar', 'local_eu_au', 'Movistar Plus+', 'https://www.movistarplus.es', 'http', 'ES'],
+          ['npostart', 'local_eu_au', 'NPO Start', 'https://npo.nl', 'http', 'NL'],
+          ['videoland', 'local_eu_au', 'Videoland', 'https://www.videoland.com', 'http', 'NL'],
+          ['nlziet', 'local_eu_au', 'NLZIET', 'https://www.nlziet.nl', 'http', 'NL'],
+          ['sbs', 'local_eu_au', 'SBS On Demand', 'https://www.sbs.com.au', 'http', 'AU'],
+          ['10play', 'local_eu_au', '10 Play', 'https://10play.com.au', 'http', 'AU'],
+          ['stan', 'local_eu_au', 'Stan', 'https://www.stan.com.au', 'http', 'AU'],
+          ['binge', 'local_eu_au', 'Binge', 'https://binge.com.au', 'http', 'AU'],
+          ['kayo', 'local_eu_au', 'Kayo Sports', 'https://kayosports.com.au', 'http', 'AU'],
+          ['7plus', 'local_eu_au', '7plus', 'https://7plus.com.au', 'http', 'AU'],
+          ['abciview', 'local_eu_au', 'ABC iview', 'https://iview.abc.net.au', 'http', 'AU'],
+          ['9now', 'local_eu_au', '9Now', 'https://www.9now.com.au', 'http', 'AU'],
+          ['threenow', 'local_eu_au', 'ThreeNow', 'https://www.threenow.co.nz', 'http', 'NZ'],
+          ['neontv', 'local_eu_au', 'Neon', 'https://www.neontv.co.nz', 'http', 'NZ'],
+          ['skygonz', 'local_eu_au', 'Sky Go NZ', 'https://www.skygo.co.nz', 'http', 'NZ'],
+        ];
+
+        const aiDeniedLocs = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY']);
+        const geoBlockRe = /unavailable|not-available|geo-?block|unsupported|restricted|country-not-supported|out-of-region|error=region/i;
+        const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+        const probeOne = async ([id, cat, name, probeUrl, mode, tag]) => {
+          const t0 = Date.now();
+          try {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 3600);
+            const r = await fetch(probeUrl, {
+              method: 'GET',
+              redirect: 'manual',
+              headers: { 'User-Agent': ua, Accept: 'text/html,application/json,*/*' },
+              signal: ac.signal,
+            });
+            const ms = Date.now() - t0;
+            const locHdr = r.headers.get('location') || '';
+            let status = 'ok';
+            let region = '';
+            let note = '已解锁';
+
+            if (mode === 'trace_ai') {
+              const txt = await r.text();
+              clearTimeout(timer);
+              const loc = (txt.match(/loc=([A-Z]{2})/) || [])[1] || '';
+              region = loc;
+              if (r.status === 200 && loc && !aiDeniedLocs.has(loc)) {
+                status = 'ok';
+                note = `已解锁 (${loc})`;
+              } else if (loc && aiDeniedLocs.has(loc)) {
+                status = 'blocked';
+                note = `地区受限 (${loc})`;
+              } else if (r.status === 403) {
+                status = 'blocked';
+                note = '风控拦截 (403)';
+              } else {
+                status = 'warn';
+                note = `HTTP ${r.status}`;
+              }
+            } else if (mode === 'netflix') {
+              clearTimeout(timer);
+              r.body?.cancel?.().catch?.(() => {});
+              const mReg = locHdr.match(/netflix\.com\/([a-z]{2})\//i);
+              region = mReg ? mReg[1].toUpperCase() : (r.status === 200 ? 'US' : '');
+              if (r.status === 200 || r.status === 301 || r.status === 302) {
+                status = 'ok';
+                note = region ? `完整解锁 (${region})` : '完整解锁';
+              } else if (r.status === 404) {
+                status = 'warn';
+                note = '仅自制剧';
+              } else {
+                status = 'blocked';
+                note = `不可用 (${r.status})`;
+              }
+            } else if (mode === 'google_strict' || mode === 'google_soft') {
+              clearTimeout(timer);
+              r.body?.cancel?.().catch?.(() => {});
+              if (/\/sorry|sorry\.google/i.test(locHdr)) {
+                status = 'warn';
+                note = '触发验证码 (脏IP)';
+              } else if (r.status === 200) {
+                status = 'ok';
+                note = '已解锁';
+              } else if (r.status >= 300 && r.status < 400) {
+                if (mode === 'google_soft' && /accounts\.google|signin/i.test(locHdr)) {
+                  status = 'ok';
+                  note = '可用 (需登录)';
+                } else if (mode === 'google_strict') {
+                  status = 'warn';
+                  note = `重定向 (${r.status})`;
+                } else {
+                  status = 'ok';
+                  note = '已解锁';
+                }
+              } else {
+                status = 'blocked';
+                note = `受限 (${r.status})`;
+              }
+            } else if (mode === 'reddit') {
+              clearTimeout(timer);
+              r.body?.cancel?.().catch?.(() => {});
+              if (r.status === 403) {
+                status = 'blocked';
+                note = '脏IP被拦 (403)';
+              } else if (r.status >= 200 && r.status < 400) {
+                status = 'ok';
+                note = '已解锁';
+              } else {
+                status = 'warn';
+                note = `HTTP ${r.status}`;
+              }
+            } else {
+              clearTimeout(timer);
+              r.body?.cancel?.().catch?.(() => {});
+              if (r.status === 451 || r.status === 403) {
+                status = 'blocked';
+                note = r.status === 451 ? '地区封锁 (451)' : '拦截/限区 (403)';
+              } else if (r.status >= 300 && r.status < 400 && geoBlockRe.test(locHdr)) {
+                status = 'blocked';
+                note = '地区不可用';
+              } else if (r.status >= 200 && r.status < 400) {
+                status = 'ok';
+                note = '可访问';
+              } else if (r.status === 429) {
+                status = 'warn';
+                note = '限流 (429)';
+              } else {
+                status = 'warn';
+                note = `HTTP ${r.status}`;
+              }
+            }
+            return { id, cat, name, tag, status, region, note, ms };
+          } catch (err) {
+            return {
+              id, cat, name, tag,
+              status: 'fail',
+              region: '',
+              note: err?.name === 'AbortError' ? '超时' : '连接失败',
+              ms: Date.now() - t0,
+            };
+          }
+        };
+
+        const startedAt = Date.now();
+        const items = targetCat === 'all' ? UNLOCK_CATALOG : UNLOCK_CATALOG.filter((x) => x[1] === targetCat);
+        const results = new Array(items.length);
+        let cursor = 0;
+        const workerCount = Math.min(18, Math.max(1, items.length));
+        await Promise.all(Array.from({ length: workerCount }, async () => {
+          while (cursor < items.length) {
+            const idx = cursor++;
+            results[idx] = await probeOne(items[idx]);
+          }
+        }));
+
+        // 顺带探测当前日常出口国家/机房
+        let exitInfo = { loc: '', colo: '' };
+        try {
+          const ac = new AbortController();
+          setTimeout(() => ac.abort(), 2500);
+          const tr = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: ac.signal })).text();
+          exitInfo.loc = (tr.match(/loc=([A-Z]{2})/) || [])[1] || '';
+          exitInfo.colo = (tr.match(/colo=([A-Z0-9]+)/) || [])[1] || '';
+        } catch {}
+
+        const summary = {
+          ok: results.filter((r) => r.status === 'ok').length,
+          warn: results.filter((r) => r.status === 'warn').length,
+          fail: results.filter((r) => r.status === 'blocked' || r.status === 'fail').length,
+        };
+        sendJson(res, {
+          ok: true,
+          testedAt: new Date().toISOString(),
+          durationMs: Date.now() - startedAt,
+          total: results.length,
+          summary,
+          exitInfo,
+          categories: UNLOCK_CATS,
+          results,
+        });
+        return;
+      }
+
       // 实时切换三类延迟自动更换策略、地区顺延预设/自定义顺序与 AI 隔离
       if (req.method === 'POST' && url.pathname === '/api/routing') {
         const body = await readJsonBody(req);

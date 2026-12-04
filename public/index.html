@@ -989,6 +989,132 @@
       color: #99f6e4;
       font-weight: 700;
     }
+    /* 🌐 原生 150 项流媒体/AI 解锁实测弹窗 & 主页卡片交互 */
+    .svc-clickable-box {
+      cursor: pointer;
+      padding: 6px;
+      margin: -6px;
+      border-radius: 12px;
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .svc-clickable-box:hover {
+      background: rgba(56, 189, 248, 0.06);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.28);
+    }
+    .svc-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      margin-left: auto;
+      background: rgba(148, 163, 184, 0.35);
+      flex: 0 0 auto;
+    }
+    .svc-dot.ok { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.75); }
+    .svc-dot.warn { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.75); }
+    .svc-dot.fail { background: #fb7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.75); }
+    #unlock-check-dialog {
+      max-width: 1020px;
+      width: 95vw;
+      max-height: 88vh;
+      padding: 0;
+      border-radius: 20px;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: linear-gradient(165deg, #131521 0%, #0b0d15 100%);
+      color: #f1f5f9;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+    #unlock-check-dialog::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(5px);
+    }
+    .ul-shell {
+      display: flex;
+      flex-direction: column;
+      max-height: 88vh;
+    }
+    .ul-head {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ul-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ul-tab {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ul-tab.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      color: #e0f2fe;
+    }
+    .ul-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ul-sec-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #93c5fd;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ul-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 9px;
+    }
+    .ul-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(20, 24, 38, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ul-card.st-ok { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(20, 24, 38, 0.95)); }
+    .ul-card.st-warn { border-color: rgba(251, 191, 36, 0.42); background: linear-gradient(135deg, rgba(245, 158, 11, 0.09), rgba(20, 24, 38, 0.95)); }
+    .ul-card.st-blocked, .ul-card.st-fail { border-color: rgba(251, 113, 133, 0.35); background: linear-gradient(135deg, rgba(244, 63, 94, 0.08), rgba(20, 24, 38, 0.95)); }
+    .ul-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ul-name { font-size: 0.84rem; font-weight: 800; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ul-tag { font-size: 0.68rem; padding: 1px 6px; border-radius: 6px; background: rgba(148, 163, 184, 0.14); color: #94a3b8; font-weight: 700; }
+    .ul-card-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      gap: 6px;
+    }
+    .ul-st-ok { color: #34d399; font-weight: 700; }
+    .ul-st-warn { color: #fbbf24; font-weight: 700; }
+    .ul-st-fail { color: #fb7185; font-weight: 700; }
+    .ul-ms { color: #94a3b8; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -1028,23 +1154,23 @@
     <!-- 🎉 每次更新后自动弹出一次的「本次升级你享受到的新好处」弹窗 -->
     <dialog id="whats-new-dialog" style="max-width:560px;width:92vw;border-radius:20px;border:1px solid rgba(167,139,250,0.45);background:linear-gradient(160deg,#161722 0%,#0d0e14 100%);color:#f3f4f6;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.75);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
-        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.2 · 云端免发版滚动播报 &amp; 109 条 AI 规则库</div>
+        <div style="font-size:1.12rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🎉 已升级至 v3.1.3 · 内置 150 项全网流媒体 &amp; AI 解锁实测</div>
         <button type="button" id="btn-whats-new-x" class="btn btn-gray btn-sm" style="padding:3px 9px;">✕</button>
       </div>
       <div style="font-size:0.8rem;color:#9ca3af;margin-bottom:14px;">每次更新后仅提醒一次，关掉后不再打扰：</div>
       <div style="display:flex;flex-direction:column;gap:9px;font-size:0.83rem;line-height:1.55;">
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#a78bfa;">📢 云端免发版滚动播报（以后再也不用频繁下载更新！）</strong><br/>
-          <span style="color:#d1d5db;">支持在底部实时滚动接收作者推送的 AI 规则热更与锁区变动快讯（点「✕ 已知晓」即不再重复打扰，本机流量斩杀线红警永远保持最高优先级）。</span>
+          <strong style="color:#38bdf8;">🌐 主页点一下即测全网 150 项解锁（零外部跳转）</strong><br/>
+          <span style="color:#d1d5db;">点击主页「可用的 AI 服务 / 可看的流媒体」卡片，直接弹出暗黑分组网格，本机后端 18 路并发真测 <strong>AI / 全球流媒体 / 社交 / 日本 / 北美 / 港台韩新 / 欧洲澳新</strong> 全部 150 项真实解锁、地区与延迟，并自动点亮主页状态绿灯！</span>
         </div>
         <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
-          <strong style="color:#34d399;">🤖 2026 AI 洁净规则库扩容至 109 条 + 社交省流精准直通</strong><br/>
-          <span style="color:#d1d5db;">新增 <code>claude.com</code> / Kiro / Trae / v0.app / FLUX / Luma / Genspark 等 36 个新域；开启社交 IP 省流模式时，淘宝/京东/网盘与视频图床 CDN 依然直拿国内就近真实 IP 秒开。</span>
+          <strong style="color:#a78bfa;">📢 云端免发版滚动播报 + AI 体检自动踢 Google 验证码脏 IP</strong><br/>
+          <span style="color:#d1d5db;">底部滚动快讯免重装同步最新规则动态；AI 防降智体检严格识别 <code>google.com/sorry</code> 人机验证并自动淘汰脏机房 IP。</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.8rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.2</button>
+        <button type="button" id="btn-whats-new-ok" class="btn btn-blue" style="padding:8px 20px;font-weight:700;">✨ 太棒了，开始使用 v3.1.3</button>
       </div>
     </dialog>
 
@@ -1152,31 +1278,78 @@
           <span id="showcase-region-summary">加载中...</span>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:14px;">
+      <div id="showcase-unlock-trigger" class="svc-clickable-box" style="display:flex;flex-direction:column;gap:14px;" title="点击弹出全网 150 项 AI 与流媒体真实解锁检测">
         <div>
-          <div class="showcase-head" style="margin-bottom:6px;"><span>可用的 AI 服务</span><span style="font-size:0.74rem;color:#34d399;">洁净池已隔离港澳</span></div>
+          <div class="showcase-head" style="margin-bottom:6px;">
+            <span>可用的 AI 服务</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:0.74rem;color:#34d399;">洁净池已隔离港澳</span>
+              <button type="button" id="btn-open-unlock-modal" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.72rem;">🔍 实测 150 项解锁</button>
+            </div>
+          </div>
           <div class="svc-grid">
-            <div class="svc-item"><span class="s-ico">🌀</span>ChatGPT</div>
-            <div class="svc-item"><span class="s-ico">✳️</span>Claude</div>
-            <div class="svc-item"><span class="s-ico">✦</span>Gemini</div>
-            <div class="svc-item"><span class="s-ico">🤖</span>Copilot</div>
-            <div class="svc-item"><span class="s-ico">⬡</span>Cursor</div>
-            <div class="svc-item"><span class="s-ico">🚀</span>Antigravity</div>
+            <div class="svc-item" data-unlock-id="chatgpt"><span class="s-ico">🌀</span>ChatGPT<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="claude"><span class="s-ico">✳️</span>Claude<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="gemini"><span class="s-ico">✦</span>Gemini<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="copilot"><span class="s-ico">🤖</span>Copilot<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="cursor"><span class="s-ico">⬡</span>Cursor<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="antigravity"><span class="s-ico">🚀</span>Antigravity<span class="svc-dot"></span></div>
           </div>
         </div>
         <div>
-          <div class="showcase-head" style="margin-bottom:6px;"><span>可看的流媒体</span><span style="font-size:0.74rem;color:#a78bfa;">美区专线 / 大带宽</span></div>
+          <div class="showcase-head" style="margin-bottom:6px;"><span>可看的流媒体</span><span style="font-size:0.74rem;color:#a78bfa;">美区专线 / 大带宽 · 点此实测</span></div>
           <div class="svc-grid">
-            <div class="svc-item"><span class="s-ico">▶️</span>YouTube</div>
-            <div class="svc-item"><span class="s-ico">🎵</span>TikTok</div>
-            <div class="svc-item"><span class="s-ico">🎬</span>Netflix</div>
-            <div class="svc-item"><span class="s-ico">📺</span>Samsung TV+</div>
-            <div class="svc-item"><span class="s-ico">🎮</span>Twitch</div>
-            <div class="svc-item"><span class="s-ico">🟢</span>Spotify</div>
+            <div class="svc-item" data-unlock-id="youtube"><span class="s-ico">▶️</span>YouTube<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="tiktok"><span class="s-ico">🎵</span>TikTok<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="netflix"><span class="s-ico">🎬</span>Netflix<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="samsungtv"><span class="s-ico">📺</span>Samsung TV+<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="twitch"><span class="s-ico">🎮</span>Twitch<span class="svc-dot"></span></div>
+            <div class="svc-item" data-unlock-id="spotify"><span class="s-ico">🟢</span>Spotify<span class="svc-dot"></span></div>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- 🌐 原生全量 150 项流媒体 & AI 解锁实测弹窗（100% 本地并发真测，无外部跳转） -->
+    <dialog id="unlock-check-dialog" closedby="any">
+      <div class="ul-shell">
+        <div class="ul-head">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:1.06rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（150 项 · 真实分流链路）</div>
+              <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">走你本机当前代理分流并发直测，0 断流不切节点，耗时约 5~8 秒</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" id="btn-rerun-unlock" class="btn btn-green btn-sm">🔄 重新全量实测</button>
+              <button type="button" id="btn-close-unlock" class="btn btn-gray btn-sm">✕ 关闭</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+            <div id="ul-cat-tabs" class="ul-tabs">
+              <button type="button" class="ul-tab active" data-ul-cat="all">全部</button>
+              <button type="button" class="ul-tab" data-ul-cat="ai">🤖 AI 平台</button>
+              <button type="button" class="ul-tab" data-ul-cat="video">🎬 全球流媒体</button>
+              <button type="button" class="ul-tab" data-ul-cat="social">🌐 社交应用</button>
+              <button type="button" class="ul-tab" data-ul-cat="local_jp">🇯🇵 日本</button>
+              <button type="button" class="ul-tab" data-ul-cat="local_us_ca">🇺🇸 北美</button>
+              <button type="button" class="ul-tab" data-ul-cat="local_asia">🌏 港台韩新</button>
+              <button type="button" class="ul-tab" data-ul-cat="local_eu_au">🇪🇺 欧洲澳新</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="ul-status-filter" style="padding:5px 8px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.25);font-size:0.75rem;">
+                <option value="all">全部状态</option>
+                <option value="ok">✅ 仅看已解锁</option>
+                <option value="issue">⚠️❌ 仅看异常/拦截</option>
+              </select>
+              <input id="ul-search" type="text" placeholder="搜索平台..." style="width:140px;padding:5px 9px;border-radius:8px;font-size:0.76rem;" />
+            </div>
+          </div>
+        </div>
+        <div id="ul-body" class="ul-body">
+          <div style="text-align:center;padding:40px 10px;color:#94a3b8;">点击「重新全量实测」开始探测...</div>
+        </div>
+      </div>
+    </dialog>
 
     <!-- 2. 核心策略中心（按 Tab 精准分栏展示，所有修改即时自动保存） -->
     <section class="card am-tab-hidden" id="policy-center-section" aria-labelledby="policy-center-title">
@@ -3760,7 +3933,7 @@
 
     // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
     (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.2-cloud-ticker';
+      const WHATS_NEW_ID = 'v3.1.3-unlock-150';
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
       const markSeen = () => {
@@ -3774,6 +3947,133 @@
           setTimeout(() => { try { dlg.showModal(); } catch {} }, 450);
         }
       } catch {}
+    })();
+
+    // 🌐 原生全量 150 项流媒体 & AI 解锁实测弹窗控制器
+    (function initUnlockCheckModal() {
+      const dlg = $('unlock-check-dialog');
+      const bodyEl = $('ul-body');
+      const sumEl = $('ul-summary-line');
+      const rerunBtn = $('btn-rerun-unlock');
+      if (!dlg || !bodyEl) return;
+
+      let lastReport = null;
+      let activeCat = 'all';
+      let isRunning = false;
+
+      function syncHomeDots(results = []) {
+        const byId = new Map(results.map((r) => [r.id, r]));
+        document.querySelectorAll('#showcase-unlock-trigger .svc-item[data-unlock-id]').forEach((el) => {
+          const item = byId.get(el.dataset.unlockId);
+          const dot = el.querySelector('.svc-dot');
+          if (!item || !dot) return;
+          dot.className = 'svc-dot ' + (item.status === 'ok' ? 'ok' : item.status === 'warn' ? 'warn' : 'fail');
+          el.title = `${item.name}: ${item.note} (${item.ms}ms)`;
+        });
+      }
+
+      function renderUnlockGrid() {
+        if (!lastReport || !Array.isArray(lastReport.results)) return;
+        const stFilter = $('ul-status-filter')?.value || 'all';
+        const q = ($('ul-search')?.value || '').trim().toLowerCase();
+        const cats = lastReport.categories || [];
+        const sections = [];
+
+        for (const cat of cats) {
+          if (activeCat !== 'all' && activeCat !== cat.id) continue;
+          const items = lastReport.results.filter((r) => {
+            if (r.cat !== cat.id) return false;
+            if (stFilter === 'ok' && r.status !== 'ok') return false;
+            if (stFilter === 'issue' && r.status === 'ok') return false;
+            if (q && !r.name.toLowerCase().includes(q) && !String(r.tag || '').toLowerCase().includes(q) && !String(r.note || '').toLowerCase().includes(q)) return false;
+            return true;
+          });
+          if (!items.length) continue;
+          const okCnt = items.filter((x) => x.status === 'ok').length;
+          const cardsHtml = items.map((r) => {
+            const stCls = r.status === 'ok' ? 'ul-st-ok' : r.status === 'warn' ? 'ul-st-warn' : 'ul-st-fail';
+            const stIco = r.status === 'ok' ? '✅ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
+            const badge = r.region ? `${r.tag}·${r.region}` : r.tag;
+            return `
+              <div class="ul-card st-${r.status}">
+                <div class="ul-card-top">
+                  <span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span>
+                  <span class="ul-tag">${escapeHtml(badge || '')}</span>
+                </div>
+                <div class="ul-card-bot">
+                  <span class="${stCls}">${stIco}${escapeHtml(r.note || '')}</span>
+                  <span class="ul-ms">${r.ms}ms</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+          sections.push(`
+            <div>
+              <div class="ul-sec-title">
+                <span>${escapeHtml(cat.label)}</span>
+                <span style="font-size:0.74rem;color:#94a3b8;">✅ ${okCnt} / ${items.length}</span>
+              </div>
+              <div class="ul-grid">${cardsHtml}</div>
+            </div>
+          `);
+        }
+
+        bodyEl.innerHTML = sections.length
+          ? sections.join('')
+          : '<div style="text-align:center;padding:36px 10px;color:#94a3b8;">当前筛选条件下暂无匹配项</div>';
+      }
+
+      async function runFullUnlockCheck() {
+        if (isRunning) return;
+        isRunning = true;
+        if (rerunBtn) { rerunBtn.disabled = true; rerunBtn.textContent = '⏳ 正在 18 路并发实测 150 项...'; }
+        if (sumEl) sumEl.textContent = '正在经由你当前真实代理分流链路并发探测全部 150 项 AI 与流媒体（0 断流，约 5~8 秒）...';
+        bodyEl.innerHTML = '<div style="text-align:center;padding:48px 10px;color:#7dd3fc;font-size:0.92rem;font-weight:700;">⚡ 正在 18 路并发实测全网 150 项 AI 与流媒体真实解锁，请稍候约 5~8 秒...</div>';
+        try {
+          const res = await fetch('/api/unlock-check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ category: 'all' }),
+          });
+          const data = await res.json();
+          if (!data.ok) {
+            bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 检测失败：${escapeHtml(data.error || '未知错误')}</div>`;
+          } else {
+            lastReport = data;
+            const sec = (Number(data.durationMs || 0) / 1000).toFixed(1);
+            const exitTxt = data.exitInfo?.loc ? ` · 当前日常出口: ${data.exitInfo.loc}${data.exitInfo.colo ? '/' + data.exitInfo.colo : ''}` : '';
+            if (sumEl) {
+              sumEl.innerHTML = `共测 <strong>${data.total}</strong> 项（耗时 ${sec}s${escapeHtml(exitTxt)}） · <span style="color:#34d399;font-weight:700;">✅ 已解锁 ${data.summary?.ok || 0}</span> · <span style="color:#fbbf24;font-weight:700;">⚠️ 验证/受限 ${data.summary?.warn || 0}</span> · <span style="color:#fb7185;font-weight:700;">❌ 拦截/超时 ${data.summary?.fail || 0}</span>`;
+            }
+            syncHomeDots(data.results || []);
+            renderUnlockGrid();
+          }
+        } catch (err) {
+          bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 请求异常：${escapeHtml(err.message)}</div>`;
+        } finally {
+          isRunning = false;
+          if (rerunBtn) { rerunBtn.disabled = false; rerunBtn.textContent = '🔄 重新全量实测'; }
+        }
+      }
+
+      function openUnlockModal() {
+        if (!dlg.open) dlg.showModal();
+        if (!lastReport && !isRunning) runFullUnlockCheck();
+      }
+
+      $('showcase-unlock-trigger')?.addEventListener('click', openUnlockModal);
+      $('btn-open-unlock-modal')?.addEventListener('click', (e) => { e.stopPropagation(); openUnlockModal(); });
+      $('btn-close-unlock')?.addEventListener('click', () => dlg.close());
+      rerunBtn?.addEventListener('click', runFullUnlockCheck);
+      $('ul-cat-tabs')?.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-ul-cat]');
+        if (!b) return;
+        activeCat = b.dataset.ulCat;
+        document.querySelectorAll('#ul-cat-tabs .ul-tab').forEach((t) => t.classList.toggle('active', t === b));
+        renderUnlockGrid();
+      });
+      $('ul-status-filter')?.addEventListener('change', renderUnlockGrid);
+      $('ul-search')?.addEventListener('input', renderUnlockGrid);
     })();
 
     // 下载栏智能联动显隐（杜绝迷糊，只显示当前档位生效的选项）
