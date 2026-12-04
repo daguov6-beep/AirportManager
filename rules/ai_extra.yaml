@@ -1,6 +1,7 @@
-# AirportManager Official AI Extra & Clean-IP Academic Ruleset (2026 Full Coverage)
-# Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
+# AirportManager Official AI Extra & Clean-IP Academic Ruleset (2026 Full Coverage · 105 Domains)
+# Auto-updated by Mihomo rule-providers every 30m (via rules/config.json) without re-importing YAML.
 # Note: Intentionally excludes challenges.cloudflare.com / auth0.com to prevent exit-IP split on non-AI sites.
+# Note: Intentionally excludes domestic direct-accessible AI sites (DeepSeek / Kimi / Doubao / Yuanbao).
 payload:
   # === OpenAI / ChatGPT / Sora ===
   - DOMAIN-SUFFIX,openai.com
@@ -12,14 +13,19 @@ payload:
   # === Anthropic / Claude ===
   - DOMAIN-SUFFIX,anthropic.com
   - DOMAIN-SUFFIX,claude.ai
+  - DOMAIN-SUFFIX,claude.com
   - DOMAIN-SUFFIX,claudeusercontent.com
-  # === Google Gemini / Antigravity / NotebookLM / Jules / Firebase Studio ===
+  # === Google Gemini / Antigravity / NotebookLM / Jules / Stitch / Opal / Firebase Studio ===
   - DOMAIN-SUFFIX,antigravity.google
   - DOMAIN-SUFFIX,gemini.google.com
   - DOMAIN-SUFFIX,notebooklm.google.com
+  - DOMAIN-SUFFIX,notebooklm.google
   - DOMAIN-SUFFIX,jules.google.com
   - DOMAIN-SUFFIX,idx.google.com
   - DOMAIN-SUFFIX,studio.firebase.google.com
+  - DOMAIN-SUFFIX,stitch.withgoogle.com
+  - DOMAIN-SUFFIX,opal.withgoogle.com
+  - DOMAIN-SUFFIX,flow.google
   - DOMAIN-SUFFIX,labs.google
   - DOMAIN-SUFFIX,deepmind.google
   - DOMAIN-SUFFIX,deepmind.com
@@ -35,38 +41,74 @@ payload:
   - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com
   - DOMAIN-SUFFIX,chrome.google.com
   - DOMAIN,www.google.com
-  # === AI Coding IDEs & Agents (Cursor / Windsurf / Augment / Devin / Lovable / Manus / v0 / Bolt) ===
+  # === AI Coding IDEs & Agents (Cursor / Windsurf / Augment / Kiro / Trae / Devin / Lovable / Manus / v0 / Amp / Factory / Replit) ===
   - DOMAIN-SUFFIX,cursor.sh
   - DOMAIN-SUFFIX,cursor.com
   - DOMAIN-SUFFIX,codeium.com
   - DOMAIN-SUFFIX,exafunction.com
   - DOMAIN-SUFFIX,windsurf.com
   - DOMAIN-SUFFIX,augmentcode.com
+  - DOMAIN-SUFFIX,kiro.dev
+  - DOMAIN-SUFFIX,trae.ai
+  - DOMAIN-SUFFIX,ampcode.com
+  - DOMAIN-SUFFIX,factory.ai
+  - DOMAIN-SUFFIX,replit.com
   - DOMAIN-SUFFIX,cognition.ai
   - DOMAIN-SUFFIX,devin.ai
   - DOMAIN-SUFFIX,lovable.dev
+  - DOMAIN-SUFFIX,v0.app
   - DOMAIN-SUFFIX,manus.im
+  - DOMAIN-SUFFIX,genspark.ai
+  - DOMAIN-SUFFIX,phind.com
   - DOMAIN-SUFFIX,githubcopilot.com
-  # === Major AI Models, Inference & Creative Studios ===
+  # === Major AI Models, Benchmarks, Inference Clouds & Overseas Editions ===
   - DOMAIN-SUFFIX,perplexity.ai
   - DOMAIN-SUFFIX,x.ai
   - DOMAIN-SUFFIX,grok.com
   - DOMAIN-SUFFIX,poe.com
   - DOMAIN-SUFFIX,mistral.ai
   - DOMAIN-SUFFIX,cohere.ai
+  - DOMAIN-SUFFIX,cohere.com
   - DOMAIN-SUFFIX,meta.ai
+  - DOMAIN-SUFFIX,lmarena.ai
+  - DOMAIN-SUFFIX,arena.lmsys.org
   - DOMAIN-SUFFIX,openrouter.ai
   - DOMAIN-SUFFIX,groq.com
   - DOMAIN-SUFFIX,together.ai
+  - DOMAIN-SUFFIX,together.xyz
   - DOMAIN-SUFFIX,fireworks.ai
+  - DOMAIN-SUFFIX,deepinfra.com
+  - DOMAIN-SUFFIX,replicate.com
   - DOMAIN-SUFFIX,cerebras.ai
-  - DOMAIN-SUFFIX,midjourney.com
-  - DOMAIN-SUFFIX,runwayml.com
-  - DOMAIN-SUFFIX,suno.com
-  - DOMAIN-SUFFIX,elevenlabs.io
-  - DOMAIN-SUFFIX,ideogram.ai
+  - DOMAIN-SUFFIX,sambanova.ai
+  - DOMAIN-SUFFIX,hyperbolic.xyz
+  - DOMAIN-SUFFIX,fal.ai
+  - DOMAIN-SUFFIX,novita.ai
+  - DOMAIN-SUFFIX,qwen.ai
+  - DOMAIN-SUFFIX,z.ai
+  - DOMAIN-SUFFIX,minimax.io
   - DOMAIN-SUFFIX,character.ai
+  # === AI Video, Image, Audio, 3D & Creative Studios ===
+  - DOMAIN-SUFFIX,midjourney.com
+  - DOMAIN-SUFFIX,bfl.ai
+  - DOMAIN-SUFFIX,bfl.ml
+  - DOMAIN-SUFFIX,recraft.ai
+  - DOMAIN-SUFFIX,krea.ai
+  - DOMAIN-SUFFIX,ideogram.ai
+  - DOMAIN-SUFFIX,runwayml.com
+  - DOMAIN-SUFFIX,lumalabs.ai
+  - DOMAIN-SUFFIX,pika.art
   - DOMAIN-SUFFIX,klingai.com
+  - DOMAIN-SUFFIX,hailuoai.video
+  - DOMAIN-SUFFIX,heygen.com
+  - DOMAIN-SUFFIX,hedra.com
+  - DOMAIN-SUFFIX,suno.com
+  - DOMAIN-SUFFIX,suno.ai
+  - DOMAIN-SUFFIX,udio.com
+  - DOMAIN-SUFFIX,elevenlabs.io
+  - DOMAIN-SUFFIX,meshy.ai
+  - DOMAIN-SUFFIX,tripo3d.ai
+  - DOMAIN-SUFFIX,gamma.app
   # === Clean-IP Academic (prevents infinite CAPTCHA on dirty low-rate IPs) ===
   - DOMAIN-SUFFIX,scholar.google.com
   - DOMAIN-SUFFIX,scholar.google.com.hk
