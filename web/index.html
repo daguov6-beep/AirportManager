@@ -4,143 +4,186 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager 在线网页版 — 断网自动换稳节点 · 零存储无后门</title>
+  <title>AirportManager v3.1.4 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
   <style>
-    :root { --bg:#0b1220; --card:#1e293b; --border:#334155; --blue:#38bdf8; --green:#22c55e; --amber:#fbbf24; --text:#f1f5f9; --muted:#94a3b8; }
+    :root { --bg:#0a0d16; --card:#131826; --card2:#181e30; --border:rgba(148,163,184,0.16); --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --purple:#a78bfa; --text:#f1f5f9; --muted:#94a3b8; }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; background:radial-gradient(circle at top,#13203d,#0b1220 65%); color:var(--text); line-height:1.55; padding:16px; }
-    .wrap { max-width:840px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
-    .card { background:rgba(30,41,59,0.92); border:1px solid var(--border); border-radius:15px; padding:16px 18px; }
-    h1 { margin:0 0 6px; font-size:1.32rem; color:var(--blue); display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    h2 { margin:0 0 8px; font-size:1.05rem; color:#e2e8f0; }
-    code { background:#0f172a; padding:1px 6px; border-radius:5px; color:#7dd3fc; font-family:Consolas,monospace; font-size:0.84em; }
-    .badge { font-size:0.74rem; padding:2px 9px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.4); }
-    textarea, select, input[type="text"], input[type="url"] { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:0.88rem; font-family:inherit; }
-    .row3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:10px; }
-    .btn { border:none; border-radius:9px; padding:10px 15px; font-size:0.88rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-    .btn-blue { background:var(--blue); color:#082f49; }
-    .btn-green { background:var(--green); color:#052e16; }
-    .btn-gray { background:#334155; color:var(--text); }
+    body { margin:0; font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; background:radial-gradient(ellipse at top,#162040 0%,#0a0d16 58%); color:var(--text); line-height:1.5; padding:16px 14px 66px; min-height:100vh; }
+    .wrap { max-width:920px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:4px 2px; }
+    .brand { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .brand h1 { margin:0; font-size:1.22rem; font-weight:900; background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .pill { font-size:0.72rem; font-weight:700; padding:2px 9px; border-radius:999px; background:rgba(56,189,248,0.14); color:#7dd3fc; border:1px solid rgba(56,189,248,0.32); }
+    .pill-green { background:rgba(52,211,153,0.14); color:#6ee7b7; border-color:rgba(52,211,153,0.34); }
+    .card { background:rgba(19,24,38,0.92); border:1px solid var(--border); border-radius:16px; padding:16px 18px; box-shadow:0 12px 36px rgba(0,0,0,0.28); }
+    h2 { margin:0 0 8px; font-size:0.98rem; color:#e2e8f0; }
+    code { background:#090d18; padding:1px 6px; border-radius:5px; color:#7dd3fc; font-family:Consolas,monospace; font-size:0.84em; }
+    textarea, select, input[type="text"], input[type="url"] { width:100%; background:#0b1020; color:var(--text); border:1px solid rgba(148,163,184,0.22); border-radius:9px; padding:8px 11px; font-size:0.85rem; font-family:inherit; }
+    textarea:focus, select:focus, input:focus { outline:none; border-color:rgba(56,189,248,0.6); }
+    .row3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:10px; }
+    .btn { border:none; border-radius:10px; padding:9px 14px; font-size:0.84rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:all 0.15s ease; }
+    .btn:hover { filter:brightness(1.08); transform:translateY(-1px); }
+    .btn-blue { background:linear-gradient(135deg,#0ea5e9,#38bdf8); color:#041e2e; }
+    .btn-green { background:linear-gradient(135deg,#10b981,#34d399); color:#042419; }
+    .btn-gray { background:rgba(51,65,85,0.75); color:#e2e8f0; border:1px solid rgba(148,163,184,0.2); }
+    .btn-sm { padding:6px 11px; font-size:0.78rem; border-radius:8px; }
     .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-    .sub-box { background:#020617; border:1px solid rgba(56,189,248,0.45); border-radius:9px; padding:10px 12px; word-break:break-all; font-family:Consolas,monospace; color:#7dd3fc; font-size:0.82rem; margin-top:8px; }
-    .chk { display:flex; align-items:center; gap:7px; font-size:0.86rem; cursor:pointer; }
+    .sub-box { background:#060913; border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:10px 12px; word-break:break-all; font-family:Consolas,monospace; color:#7dd3fc; font-size:0.82rem; margin-top:8px; }
+    .chk { display:flex; align-items:center; gap:7px; font-size:0.84rem; cursor:pointer; }
     .chk input { width:auto; }
-    .cmp { width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:8px; }
-    .cmp th, .cmp td { border:1px solid var(--border); padding:7px 10px; text-align:left; }
-    .cmp th { background:#0f172a; color:#7dd3fc; }
-    .sell-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:10px; margin-top:12px; }
-    .sell-item { background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); border-radius:11px; padding:10px 12px; font-size:0.8rem; color:#cbd5e1; }
-    .sell-item strong { display:block; color:#7dd3fc; font-size:0.86rem; margin-bottom:3px; }
-    .sub-rows { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
-    .sub-row { display:grid; grid-template-columns:auto 110px 1fr 165px auto; gap:8px; align-items:center; background:rgba(15,23,42,0.78); border:1px solid rgba(56,189,248,0.35); border-radius:11px; padding:10px; }
-    @media (max-width:720px) { .sub-row { grid-template-columns:auto 1fr auto; } .sub-row .col-url { grid-column:1 / -1; } .sub-row .col-role { grid-column:1 / -1; } }
-    .prio-tag { background:rgba(56,189,248,0.18); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); border-radius:7px; padding:4px 8px; font-weight:800; font-size:0.78rem; white-space:nowrap; }
+    /* 视觉化品牌能力条（无大段文字墙） */
+    .hero-visual { display:grid; grid-template-columns:1.55fr 1fr; gap:14px; align-items:stretch; }
+    @media (max-width:740px) { .hero-visual { grid-template-columns:1fr; } }
+    .logo-showcase { background:rgba(12,16,28,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+    .logo-row-head { display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; color:var(--muted); font-weight:700; }
+    .logo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    @media (max-width:460px) { .logo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .logo-chip { display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid rgba(148,163,184,0.11); font-size:0.78rem; font-weight:700; color:#e2e8f0; white-space:nowrap; overflow:hidden; }
+    .brand-ico { width:20px; height:20px; border-radius:5px; background:rgba(255,255,255,0.95); padding:2px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+    .brand-ico img { width:100%; height:100%; object-fit:contain; display:block; }
+    .brand-ico.fb { background:rgba(56,189,248,0.22); color:#fff; font-size:0.62rem; font-weight:800; padding:0; }
+    .exit-panel { background:linear-gradient(155deg,rgba(14,165,233,0.12),rgba(99,102,241,0.12)); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:13px 14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
+    .exit-ip-val { font-size:1.08rem; font-weight:900; color:#f8fafc; display:flex; align-items:center; gap:7px; }
+    .live-dot { width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow:0 0 8px #34d399; display:inline-block; }
+    .mini-tags { display:flex; flex-wrap:wrap; gap:6px; }
+    .mini-tag { font-size:0.71rem; padding:3px 8px; border-radius:7px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.18); color:#cbd5e1; font-weight:600; }
+    /* 订阅行 */
+    .sub-rows { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .sub-row { display:grid; grid-template-columns:auto 96px 1fr 158px auto auto; gap:7px; align-items:center; background:rgba(11,16,32,0.82); border:1px solid rgba(56,189,248,0.26); border-radius:12px; padding:8px 10px; }
+    @media (max-width:740px) { .sub-row { grid-template-columns:auto 1fr auto; } .sub-row .col-url, .sub-row .col-role { grid-column:1 / -1; } }
+    .prio-tag { background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.38); border-radius:7px; padding:4px 7px; font-weight:800; font-size:0.76rem; white-space:nowrap; }
+    .cost-btn { background:rgba(51,65,85,0.55); color:#94a3b8; border:1px solid rgba(148,163,184,0.22); border-radius:7px; padding:6px 8px; font-size:0.74rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .cost-btn.on { background:rgba(245,158,11,0.22); color:#fcd34d; border-color:rgba(251,191,36,0.5); }
     .row-acts { display:flex; gap:4px; }
-    .icon-btn { background:#334155; color:var(--text); border:none; border-radius:7px; padding:6px 8px; font-size:0.8rem; cursor:pointer; font-weight:700; }
-    .icon-btn:hover { background:#475569; }
-    .icon-btn.del { background:rgba(244,63,94,0.22); color:#fda4af; }
-    dialog { width:min(580px, calc(100vw - 24px)); max-height:88vh; overflow-y:auto; background:#0f172a; color:var(--text); border:1px solid rgba(56,189,248,0.45); border-radius:16px; padding:18px 20px; box-shadow:0 24px 60px rgba(0,0,0,0.65); }
-    dialog::backdrop { background:rgba(2,6,23,0.76); backdrop-filter:blur(4px); }
-    .dlg-title { margin:0 0 10px; font-size:1.12rem; color:var(--blue); }
-    .opt-list { display:flex; flex-direction:column; gap:9px; margin:10px 0 12px; }
-    .opt-card { background:rgba(30,41,59,0.75); border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
-    .step-box { background:rgba(30,41,59,0.8); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.84rem; color:#cbd5e1; margin-top:8px; }
-    .step-box strong { color:#4ade80; }
+    .icon-btn { background:#273247; color:var(--text); border:none; border-radius:7px; padding:6px 8px; font-size:0.78rem; cursor:pointer; font-weight:700; }
+    .icon-btn:hover { background:#3b4b68; }
+    .icon-btn.del { background:rgba(244,63,94,0.2); color:#fda4af; }
+    /* 分页 Tab 抽屉 */
+    .tab-bar { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; }
+    .tab-btn { background:rgba(15,23,42,0.65); color:#94a3b8; border:1px solid rgba(148,163,184,0.18); border-radius:9px; padding:7px 13px; font-size:0.81rem; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:rgba(56,189,248,0.18); color:#7dd3fc; border-color:rgba(56,189,248,0.5); }
+    .tab-pane { display:none; }
+    .tab-pane.active { display:block; }
+    dialog { width:min(580px, calc(100vw - 24px)); max-height:88vh; overflow-y:auto; background:#0f1422; color:var(--text); border:1px solid rgba(56,189,248,0.4); border-radius:16px; padding:18px 20px; box-shadow:0 24px 60px rgba(0,0,0,0.7); }
+    dialog::backdrop { background:rgba(2,6,23,0.78); backdrop-filter:blur(5px); }
+    .dlg-title { margin:0 0 10px; font-size:1.1rem; color:var(--blue); }
+    .opt-list { display:flex; flex-direction:column; gap:8px; margin:10px 0 12px; }
+    .opt-card { background:rgba(24,30,48,0.85); border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
+    .step-box { background:rgba(24,30,48,0.85); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.84rem; color:#cbd5e1; margin-top:8px; }
+    .step-box strong { color:#34d399; }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <!-- 顶部核心卖点区 -->
-    <section class="card">
-      <h1>🛡️ AirportManager 在线网页版 <span class="badge">纯浏览器本地运算 · 零服务器后门</span></h1>
-      <div style="font-size:0.86rem;color:#cbd5e1;">
-        把多家机场合成一份<b>不断流、不锁区、省流量</b>的通用配置！手机（苹果/安卓）与电脑免安装即用，所有链接仅在你的浏览器本地处理，绝不上传。
+    <!-- 1. 极简单行顶栏（零文字墙） -->
+    <header class="topbar">
+      <div class="brand">
+        <h1>🛡️ AirportManager</h1>
+        <span class="pill">v3.1.4</span>
+        <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
-      <div class="sell-grid">
-        <div class="sell-item">
-          <strong>🔄 导入一次 · 不断流自动更新</strong>
-          动态模式下保持当前连接不断开，每小时后台自动同步原机场最新节点、每天同步最新规则，0 跨域报错。
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载桌面版</a>
+        <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub</a>
+      </div>
+    </header>
+
+    <!-- 2. 首屏视觉能力条：12 个真实官方 LOGO + 当前出口实时状态 -->
+    <section class="hero-visual">
+      <div class="logo-showcase">
+        <div class="logo-row-head"><span>🤖 AI 洁净池（自动隔离港澳）</span><span style="color:#34d399;">109+ AI 域名热更</span></div>
+        <div class="logo-grid">
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/chatgpt.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CG'"/></span>ChatGPT</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/claude.ai.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CL'"/></span>Claude</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/gemini.google.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='GM'"/></span>Gemini</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/copilot.microsoft.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CP'"/></span>Copilot</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/cursor.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CU'"/></span>Cursor</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/antigravity.google.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='AG'"/></span>Antigravity</div>
         </div>
-        <div class="sell-item">
-          <strong>🤖 AI 洁净池 · 专治 Retry</strong>
-          ChatGPT / Claude / Gemini / Antigravity / 谷歌学术自动避开香港锁区与脏 IP，日常网页照跑香港极速。
-        </div>
-        <div class="sell-item">
-          <strong>🇺🇸 美区电视 & TikTok 避港</strong>
-          内置美区专线（Samsung TV Plus / Roku / Sling / Xumo / Hulu / TikTok 防黑屏）与亚太 4K 视频大带宽。
-        </div>
-        <div class="sell-item">
-          <strong>🧠 自学习分流 & 社区共建</strong>
-          不知名网站一键绑定低延迟地区；可一键反馈收录进社区规则库，全网老用户 24h 自动同步。
-        </div>
-        <div class="sell-item">
-          <strong>🛡️ 防 DNS / IPv6 泄露护盾</strong>
-          内置 fake-ip + 加密 DoH 分流与防 IPv6 泄露，海外解析绝不走运营商 DNS，彻底防送中。
-        </div>
-        <div class="sell-item">
-          <strong>🔋 4 大角色 · 不限时 0 消耗</strong>
-          一键给机场分角色：不限时备用平时 0 消耗兜底，大文件/游戏走低倍率，国内 App 与网盘强制直连。
+        <div class="logo-row-head" style="margin-top:2px;"><span>🎬 全球流媒体 &amp; 美/日/台/英/德/韩分区</span><span style="color:#a78bfa;">国内直连满速</span></div>
+        <div class="logo-grid">
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/youtube.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='YT'"/></span>YouTube</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/tiktok.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='TT'"/></span>TikTok</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/netflix.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='NF'"/></span>Netflix</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/samsungtvplus.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='ST'"/></span>Samsung TV+</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/twitch.tv.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='TW'"/></span>Twitch</div>
+          <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/spotify.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='SP'"/></span>Spotify</div>
         </div>
       </div>
-      <div class="btns" style="margin-top:12px;">
-        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载 Windows .exe 完整桌面版（支持自动重登换链）</a>
-        <a class="btn btn-gray" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub 开源主页</a>
+
+      <div class="exit-panel">
+        <div>
+          <div style="font-size:0.74rem;color:#7dd3fc;font-weight:700;margin-bottom:5px;">🌐 当前浏览器网络出口</div>
+          <div id="webExitRegion" class="exit-ip-val"><span class="live-dot"></span><span>探测中...</span></div>
+          <div id="webExitMeta" style="font-size:0.74rem;color:var(--muted);margin-top:4px;">仅用于展示你当前代理生效地区</div>
+        </div>
+        <div class="mini-tags">
+          <span class="mini-tag">🔄 不断流热更</span>
+          <span class="mini-tag">🛡️ 防DNS泄露</span>
+          <span class="mini-tag">⚡ UDP443防抖</span>
+          <span class="mini-tag">💰 贵价省流隔离</span>
+        </div>
+        <a href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener" class="btn btn-blue btn-sm" style="width:100%;">
+          🔧 152 项真机检测 &amp; 一键修复（桌面版）↗
+        </a>
       </div>
     </section>
 
-    <!-- 主操作区：一行一行醒目导入订阅链接 -->
-    <section class="card" style="border-color:rgba(56,189,248,0.45);">
+    <!-- 3. 主操作区：首屏直接贴链接 & 一键导出 -->
+    <section class="card" style="border-color:rgba(56,189,248,0.38);">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-        <h2 style="margin:0;color:#7dd3fc;">📥 第 1 步：导入机场订阅链接（一行一个，顺序即 P1→P4 优先级）</h2>
-        <button type="button" id="btnAddRow" class="btn btn-blue" style="padding:7px 12px;font-size:0.82rem;">➕ 再加一条机场订阅</button>
-      </div>
-      <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
-        把你的机场订阅链接一条条贴进下方输入框（支持一次粘贴多行，会自动拆成多行）；右侧可顺手选每家机场的用途角色：
+        <h2 style="margin:0;color:#7dd3fc;">📥 导入机场订阅（按 P1→P4 优先 · 支持一次贴多行）</h2>
+        <button type="button" id="btnAddRow" class="btn btn-blue btn-sm">➕ 添加一条机场</button>
       </div>
 
       <div id="subRows" class="sub-rows"></div>
 
-      <details style="margin-top:12px;background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
-        <summary style="cursor:pointer;font-size:0.84rem;color:#94a3b8;font-weight:600;">📂 或者：上传本地原机场 .yaml 文件 / 粘贴节点文本（可选进阶） ▾</summary>
-        <div style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <label class="btn btn-gray" style="padding:7px 12px;font-size:0.82rem;">
-            📂 选择本地 .yaml / .txt 文件（可多选）
+      <details style="margin-top:10px;background:rgba(11,16,32,0.6);border:1px solid var(--border);border-radius:10px;padding:8px 12px;">
+        <summary style="cursor:pointer;font-size:0.8rem;color:#94a3b8;font-weight:600;">📂 进阶：上传本地 .yaml 文件 / 粘贴单节点链接（hy2 / vless / trojan / ss） ▾</summary>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <label class="btn btn-gray btn-sm">
+            📂 选择本地文件
             <input type="file" id="fileInput" multiple accept=".yaml,.yml,.txt,.conf" hidden />
           </label>
-          <span id="fileHint" style="font-size:0.8rem;color:#4ade80;"></span>
+          <span id="fileHint" style="font-size:0.78rem;color:#34d399;"></span>
         </div>
-        <textarea id="rawInput" rows="3" style="margin-top:8px;" placeholder="如需手动粘贴节点链接（hy2:// vless:// trojan:// vmess:// ss:// / Base64 / Clash YAML），可贴在这里..."></textarea>
+        <textarea id="rawInput" rows="3" style="margin-top:8px;" placeholder="粘贴节点链接或 Clash YAML..."></textarea>
       </details>
 
-      <h2 style="margin-top:16px;">🚀 第 2 步：点击下方按钮，确认分流选项并导出配置</h2>
-      <div class="btns">
-        <button type="button" id="btnBuildDynamic" class="btn btn-green" style="flex:1;min-width:240px;padding:12px 16px;font-size:0.94rem;">🔄 导出「动态自更新 .yaml」（推荐 · 不断流自动更新）</button>
-        <button type="button" id="btnBuildLocal" class="btn btn-blue" style="padding:12px 16px;">📦 导出「静态兼容 .yaml」（小火箭 / 本地文件用）</button>
+      <div class="btns" style="margin-top:14px;">
+        <button type="button" id="btnBuildDynamic" class="btn btn-green" style="flex:1.4;min-width:230px;padding:12px 16px;font-size:0.94rem;">🔄 导出动态自更新 .yaml（FlClash / Karing / Verge 推荐）</button>
+        <button type="button" id="btnBuildLocal" class="btn btn-blue" style="flex:1;min-width:190px;padding:12px 16px;">📦 导出静态 .yaml（小火箭 / 离线）</button>
       </div>
-      <div style="font-size:0.78rem;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);line-height:1.55;">
-        <div><b>💡 选哪个？</b> <b>FlClash / Karing / Clash Verge / Mihomo Party / ClashBox / Stash</b> 强烈建议选绿色 <b>「动态自更新 .yaml」</b>（0 跨域、导入一次后不断流自动更新节点与规则）；<b>Shadowrocket（小火箭）</b> 或上传本地文件请选蓝色 <b>「静态兼容 .yaml」</b>。</div>
+      <div id="statusMsg" style="font-size:0.82rem;margin-top:8px;color:#34d399;"></div>
+    </section>
+
+    <!-- 4. 清爽 3 分页工具栏（按需展开，不再堆满屏长文） -->
+    <section class="card">
+      <div class="tab-bar" id="webToolTabs">
+        <button type="button" class="tab-btn active" data-tab="social">📍 社交 IP 属地</button>
+        <button type="button" class="tab-btn" data-tab="worker">🔗 Worker 在线订阅</button>
+        <button type="button" class="tab-btn" data-tab="feedback">🧠 社区规则反馈</button>
       </div>
-      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);">
-        <div style="font-size:0.84rem;color:#f472b6;font-weight:700;margin-bottom:8px;">📍 国内网站 / 社交平台 IP 属地自定义（支持全设备通用一键同区 · 或按平台分设）</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:7px;">
-          <span style="font-size:0.8rem;color:#fbcfe8;font-weight:600;">🌐 社交平台一键同区（正常下载与 QQ 仍走国内直连）：</span>
-          <select id="webSocialGlobal" style="flex:1;min-width:200px;padding:6px 8px;font-size:0.8rem;">
-            <option value="DIRECT">🟢 关闭（默认国内直连 · 仅下方单独设定的平台走代理）</option>
-            <option value="HK">🇭🇰 港澳高速组</option>
-            <option value="JP">🇯🇵 日本稳态组</option>
-            <option value="SG">🇸🇬 新加坡稳态组</option>
-            <option value="US">🇺🇸 美国稳态组</option>
-            <option value="TW">🇹🇼 台湾稳态组</option>
-            <option value="DE">🇩🇪 德国稳态组</option>
+
+      <div class="tab-pane active" data-pane="social">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+          <select id="webSocialGlobal" style="flex:1;min-width:210px;">
+            <option value="DIRECT">🟢 社交平台默认国内直连（仅下方单独设定的走代理）</option>
+            <option value="HK">🇭🇰 社交平台一键同区：港澳高速组</option>
+            <option value="JP">🇯🇵 社交平台一键同区：日本稳态组</option>
+            <option value="SG">🇸🇬 社交平台一键同区：新加坡稳态组</option>
+            <option value="US">🇺🇸 社交平台一键同区：美国稳态组</option>
+            <option value="TW">🇹🇼 社交平台一键同区：台湾稳态组</option>
+            <option value="DE">🇩🇪 社交平台一键同区：德国稳态组</option>
           </select>
-          <label class="chk" style="font-size:0.78rem;margin:0;">
+          <label class="chk" style="font-size:0.8rem;margin:0;">
             <input type="checkbox" id="webSocialSaveTraffic" checked />
-            <span>🍃 省流模式（仅接口改 IP，视频/图片 CDN 仍直连）</span>
+            <span>🍃 省流模式（视频/图片 CDN 仍直连）</span>
           </label>
         </div>
         <details style="font-size:0.78rem;color:var(--muted);">
-          <summary style="cursor:pointer;color:#fbcfe8;font-weight:600;">展开按平台单独指定地区（抖音 / 小红书 / 小黑盒 / 微博 / B 站 / 知乎，优先级高于通用模式）</summary>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:8px;">
+          <summary style="cursor:pointer;color:#f9a8d4;font-weight:600;">按平台单独指定地区（抖音 / 小红书 / 小黑盒 / 微博 / B 站 / 知乎 / 公众号） ▾</summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-top:8px;">
             <label style="display:flex;flex-direction:column;gap:3px;"><span>🎵 抖音</span><select class="web-social-plat" data-plat="douyin" style="padding:5px;font-size:0.78rem;"></select></label>
             <label style="display:flex;flex-direction:column;gap:3px;"><span>📕 小红书</span><select class="web-social-plat" data-plat="xiaohongshu" style="padding:5px;font-size:0.78rem;"></select></label>
             <label style="display:flex;flex-direction:column;gap:3px;"><span>🎮 小黑盒</span><select class="web-social-plat" data-plat="xiaoheihe" style="padding:5px;font-size:0.78rem;"></select></label>
@@ -151,47 +194,48 @@
           </div>
         </details>
       </div>
-      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.32);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <span style="font-size:0.82rem;color:#4ade80;font-weight:700;">🧠 遇到打不开的小众网站？反馈收录进社区规则库（24h 全网自动同步）：</span>
-        <input id="webFeedbackDomain" type="text" placeholder="输入域名 (如 abema.tv)" style="width:180px;padding:6px 9px;font-size:0.82rem;" />
-        <select id="webFeedbackTarget" style="width:125px;padding:6px 8px;font-size:0.82rem;">
-          <option value="US">🇺🇸 需走美国</option>
-          <option value="JP">🇯🇵 需走日本</option>
-          <option value="SG">🇸🇬 需走新加坡</option>
-          <option value="AI">🤖 需走 AI 池</option>
-          <option value="DIRECT">🟢 应国内直连</option>
-        </select>
-        <button type="button" id="btnWebFeedback" class="btn btn-green" style="padding:6px 12px;font-size:0.8rem;">📤 一键提交收录</button>
-        <label class="chk" style="font-size:0.76rem;color:var(--muted);width:100%;margin-top:2px;">
-          <input type="checkbox" id="chkWebAutoShare" />
-          <span>🤝 我同意匿名共享我提交的域名与地区码（默认不勾选；达多人共识后自动收录并 24h 同步全网，绝不收集任何隐私）</span>
-        </label>
-      </div>
-      <div id="statusMsg" style="font-size:0.84rem;margin-top:8px;color:#4ade80;"></div>
-    </section>
 
-    <section class="card">
-      <h2>进阶可选：连接你自己的免费 Cloudflare Worker 生成永久在线 <code>/sub</code> 链接</h2>
-      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
-        如果你想生成一条能随时下拉刷新的在线链接（给小火箭 / Karing 填「链接」导入），只需把本仓库里的 <a href="https://github.com/daguov6-beep/AirportManager/blob/main/worker/worker.mjs" target="_blank" style="color:var(--blue);"><code>worker/worker.mjs</code></a> 粘贴到你自己的免费 Cloudflare Workers（0 成本、零数据库），在下方填入你的 Worker 域名即可：
-      </div>
-      <input type="url" id="workerOrigin" placeholder="填写你的私人 Worker 地址，例如 https://my-sub.xxx.workers.dev" />
-      <div class="btns">
-        <button type="button" id="btnBuildWorkerUrl" class="btn btn-blue">🔗 生成专属在线订阅链接</button>
-      </div>
-      <div id="workerOutWrap" hidden>
-        <div id="workerOutUrl" class="sub-box"></div>
-        <div class="btns">
-          <button type="button" id="btnCopyWorkerUrl" class="btn btn-blue">📋 复制通用订阅链接</button>
-          <a id="wShadow" class="btn btn-green" href="#">🚀 导入小火箭</a>
-          <a id="wKaring" class="btn btn-gray" href="#">🦋 导入 Karing</a>
-          <a id="wFlClash" class="btn btn-gray" href="#">⚡ 导入 FlClash</a>
+      <div class="tab-pane" data-pane="worker">
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
+          部署 <a href="https://github.com/daguov6-beep/AirportManager/blob/main/worker/worker.mjs" target="_blank" style="color:var(--blue);"><code>worker/worker.mjs</code></a> 到你的免费 Cloudflare Workers 后，填入域名即可生成在线 <code>/sub</code> 链接：
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="url" id="workerOrigin" style="flex:1;min-width:220px;" placeholder="https://my-sub.xxx.workers.dev" />
+          <button type="button" id="btnBuildWorkerUrl" class="btn btn-blue btn-sm">🔗 生成在线链接</button>
+        </div>
+        <div id="workerOutWrap" hidden>
+          <div id="workerOutUrl" class="sub-box"></div>
+          <div class="btns">
+            <button type="button" id="btnCopyWorkerUrl" class="btn btn-blue btn-sm">📋 复制链接</button>
+            <a id="wShadow" class="btn btn-green btn-sm" href="#">🚀 导入小火箭</a>
+            <a id="wKaring" class="btn btn-gray btn-sm" href="#">🦋 导入 Karing</a>
+            <a id="wFlClash" class="btn btn-gray btn-sm" href="#">⚡ 导入 FlClash</a>
+          </div>
         </div>
       </div>
-      <div style="text-align:center;font-size:0.76rem;color:var(--muted);padding:4px 0 10px;">
-        AirportManager © 2026 <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>（禁止闭源套壳，二次修改或部署须同步开源并保留署名）
+
+      <div class="tab-pane" data-pane="feedback">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="webFeedbackDomain" type="text" placeholder="输入打不开的域名 (如 abema.tv)" style="flex:1;min-width:180px;" />
+          <select id="webFeedbackTarget" style="width:130px;">
+            <option value="US">🇺🇸 需走美国</option>
+            <option value="JP">🇯🇵 需走日本</option>
+            <option value="SG">🇸🇬 需走新加坡</option>
+            <option value="AI">🤖 需走 AI 池</option>
+            <option value="DIRECT">🟢 应国内直连</option>
+          </select>
+          <button type="button" id="btnWebFeedback" class="btn btn-green btn-sm">📤 提交收录</button>
+        </div>
+        <label class="chk" style="font-size:0.76rem;color:var(--muted);margin-top:8px;">
+          <input type="checkbox" id="chkWebAutoShare" />
+          <span>🤝 同意匿名共享该域名与地区码（达共识后收录至社区规则库，30 分钟同步全网）</span>
+        </label>
       </div>
     </section>
+
+    <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
+      AirportManager v3.1.4 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+    </div>
   </main>
 
   <!-- 📢 云端免发版底部全宽滚动播报栏（读取 rules/config.json，支持点 ✕ 已知晓关闭） -->
@@ -206,16 +250,16 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.2 · 云端免发版滚动播报</h2>
+    <h2 class="dlg-title" style="color:#38bdf8;">🎉 在线网页版已同步升级至 v3.1.4 · 全新清爽 UI &amp; 权重解绑</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
-      <li><b>📢 云端免发版滚动播报</b>：页面底部自动同步最新 AI 规则热更与锁区变动快讯（点「✕ 已知晓」即不再重复打扰）；</li>
-      <li><b>🤖 2026 AI 洁净库扩容至 109 条</b>：新增 <code>claude.com</code> / Kiro / Trae / v0.app / FLUX / Luma / Genspark 等 36 个主流及新兴 AI 域名；</li>
-      <li><b>🚀 内核级极速低延迟</b>：海外 UDP 443 拦截、<code>GEOIP,CN,no-resolve</code>、热连接保活与社交省流精准直通全量同步。</li>
+      <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
+      <li><b>💎「AI 洁净」与「💰 贵价省流」解绑</b>：每条机场订阅新增独立 <code>💰 省流</code> 开关，大流量 AI 机场不再被误扣流媒体权重；</li>
+      <li><b>🌍 多地区流媒体全量同步</b>：新增美区 Hulu/Max/Peacock/Paramount+/ESPN+ 及台/英/德/韩专属流媒体规则，并同步桌面端最新内核低延迟优化。</li>
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.2</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.1.4</button>
     </div>
   </dialog>
 
@@ -582,12 +626,23 @@
       return { url: m[1], role: m[2] ? map[m[2].toLowerCase()] : 'monthly_main' };
     }
 
-    function roleSceneBonus(role, priority, scene) {
+    function roleSceneBonus(role, priority, scene, costProtect = false) {
       const pBonus = priority <= 1 ? 15 : priority === 2 ? 8 : priority === 3 ? 2 : -4;
+      const cpPen = costProtect && (scene === 'media' || scene === 'download') ? -32 : 0;
       if (scene === 'ai') return (role === 'ai_vip' ? 35 : role === 'unlimited_main' ? 14 : role === 'bulk_download' ? -35 : role === 'backup_never_expire' ? -12 : 6) + pBonus;
-      if (scene === 'media') return role === 'unlimited_main' ? 55 + pBonus : role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? -18 : -45;
-      if (scene === 'download') return role === 'unlimited_main' ? 65 + pBonus : role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? -30 : -50;
-      return role === 'unlimited_main' ? 55 + pBonus : role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? -6 + pBonus : -40;
+      if (scene === 'media') return (role === 'unlimited_main' ? 55 + pBonus : role === 'bulk_download' ? 22 + pBonus : role === 'monthly_main' ? 14 + pBonus : role === 'ai_vip' ? (costProtect ? -28 : 8 + pBonus) : -45) + cpPen;
+      if (scene === 'download') return (role === 'unlimited_main' ? 65 + pBonus : role === 'bulk_download' ? 40 + pBonus : role === 'monthly_main' ? 15 + pBonus : role === 'ai_vip' ? (costProtect ? -40 : 4) : -50) + cpPen;
+      return role === 'unlimited_main' ? 55 + pBonus : role === 'monthly_main' ? 12 + pBonus : role === 'bulk_download' ? 4 + pBonus : role === 'ai_vip' ? (costProtect ? -22 : 10 + pBonus) : -40;
+    }
+
+    function buildWebRegionalStreamingRules(rgs) {
+      const has = (code) => REGION_MAP[code] && rgs.some((x) => x.name === REGION_MAP[code].name);
+      const out = [];
+      if (has('TW')) ['gamer.com.tw', 'bahamut.com.tw', 'kktv.me', 'video.friday.tw', 'litv.tv', 'linetv.tw', 'hamivideo.hinet.net', 'myvideo.net.tw'].forEach((d) => out.push(`  - DOMAIN-SUFFIX,${d},${REGION_MAP.TW.name}`));
+      if (has('GB')) ['bbc.co.uk', 'bbc.com', 'itv.com', 'channel4.com', 'sky.com', 'nowtv.com'].forEach((d) => out.push(`  - DOMAIN-SUFFIX,${d},${REGION_MAP.GB.name}`));
+      if (has('DE')) ['joyn.de', 'zdf.de', 'ardmediathek.de', 'rtlplus.com'].forEach((d) => out.push(`  - DOMAIN-SUFFIX,${d},${REGION_MAP.DE.name}`));
+      if (has('KR')) ['tving.com', 'wavve.com', 'coupangplay.com', 'watcha.com', 'tv.naver.com'].forEach((d) => out.push(`  - DOMAIN-SUFFIX,${d},${REGION_MAP.KR.name}`));
+      return out;
     }
 
     function compileAggregatedYaml(sources, opts) {
@@ -610,7 +665,7 @@
           used.add(uniq);
           srcNames.push(uniq);
           const base = (HIGH_BW_REGEX.test(p.rawName) ? 20 : 0) - (LOW_RATE_REGEX.test(p.rawName) ? 25 : 0);
-          valid.push({ ...p, uniqName: uniq, role, priority, baseScore: base, score: base + roleSceneBonus(role, priority, 'daily') });
+          valid.push({ ...p, uniqName: uniq, role, costProtect: Boolean(src.costProtect), priority, baseScore: base, score: base + roleSceneBonus(role, priority, 'daily', Boolean(src.costProtect)) });
         }
         if (srcNames.length) perSource.push({ name: `📦 [P${priority}·${roleIcons[role] || '📅'}] ${label} (${srcNames.length}节点)`, proxies: srcNames, role });
       });
@@ -844,8 +899,17 @@
         `  - DOMAIN-SUFFIX,xumo.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,pluto.tv,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tubitv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,hulu.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,peacocktv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,paramountplus.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,max.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,espn.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,discoveryplus.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,crunchyroll.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,voice.google.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tiktok.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tiktokcdn.com,${usMediaGroupName}`,
+        ...buildWebRegionalStreamingRules(rgs),
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
         `  - RULE-SET,ai_openai,${aiGroupName}`,
@@ -953,6 +1017,7 @@
         `  - RULE-SET,cn_cncidr,${sd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
         `  - GEOIP,CN,${sd},no-resolve`,
+        ...(sd === 'DIRECT' ? ['  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'] : []),
         `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
@@ -1263,8 +1328,17 @@
         `  - DOMAIN-SUFFIX,xumo.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,pluto.tv,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tubitv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,hulu.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,peacocktv.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,paramountplus.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,max.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,espn.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,discoveryplus.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,crunchyroll.com,${usMediaGroupName}`,
+        `  - DOMAIN-SUFFIX,voice.google.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tiktok.com,${usMediaGroupName}`,
         `  - DOMAIN-SUFFIX,tiktokcdn.com,${usMediaGroupName}`,
+        ...buildWebRegionalStreamingRules(rgs),
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
         `  - RULE-SET,ai_openai,${aiGroupName}`,
@@ -1342,7 +1416,7 @@
 
     // ==================== 一行一行机场导入列表管理 ====================
     const subRowsEl = document.getElementById('subRows');
-    let subRowsData = [{ label: '机场1', url: '', role: 'monthly_main' }];
+    let subRowsData = [{ label: '机场1', url: '', role: 'monthly_main', costProtect: false }];
 
     function renderSubRows() {
       subRowsEl.innerHTML = '';
@@ -1351,15 +1425,16 @@
         row.className = 'sub-row';
         row.innerHTML = `
           <span class="prio-tag" title="第 ${idx + 1} 优先级">P${idx + 1}</span>
-          <input type="text" class="col-name" data-k="label" value="${item.label.replace(/"/g, '&quot;')}" placeholder="名称(如机场${idx + 1})" />
-          <input type="url" class="col-url" data-k="url" value="${item.url.replace(/"/g, '&quot;')}" placeholder="🔗 粘贴导入链接 (https://...)，支持一次贴多行自动拆分" />
+          <input type="text" class="col-name" data-k="label" value="${item.label.replace(/"/g, '&quot;')}" placeholder="机场${idx + 1}" />
+          <input type="url" class="col-url" data-k="url" value="${item.url.replace(/"/g, '&quot;')}" placeholder="🔗 粘贴订阅链接 (https://...)，支持一次贴多行自动拆分" />
           <select class="col-role" data-k="role" title="该机场的流量分配角色">
-            <option value="monthly_main" ${item.role === 'monthly_main' ? 'selected' : ''}>📅 月付主力·优先耗</option>
-            <option value="unlimited_main" ${item.role === 'unlimited_main' ? 'selected' : ''}>♾️ 无限流量·海外单出口</option>
-            <option value="ai_vip" ${item.role === 'ai_vip' ? 'selected' : ''}>💎 AI专享·精品省用</option>
-            <option value="bulk_download" ${item.role === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗·下载/视频</option>
-            <option value="backup_never_expire" ${item.role === 'backup_never_expire' ? 'selected' : ''}>🔋 不限时备用·0消耗</option>
+            <option value="monthly_main" ${item.role === 'monthly_main' ? 'selected' : ''}>📅 月付主力</option>
+            <option value="unlimited_main" ${item.role === 'unlimited_main' ? 'selected' : ''}>♾️ 无限流量</option>
+            <option value="ai_vip" ${item.role === 'ai_vip' ? 'selected' : ''}>💎 AI洁净</option>
+            <option value="bulk_download" ${item.role === 'bulk_download' ? 'selected' : ''}>⬇️ 便宜大碗</option>
+            <option value="backup_never_expire" ${item.role === 'backup_never_expire' ? 'selected' : ''}>🔋 不限时备用</option>
           </select>
+          <button type="button" class="cost-btn ${item.costProtect ? 'on' : ''}" data-act="cost" title="独立省流开关：AI洁净不等于贵价；真正贵价小流量机场点亮此项可避免大流量视频/下载消耗">${item.costProtect ? '💰 省流中' : '💰 省流'}</button>
           <div class="row-acts">
             <button type="button" class="icon-btn" data-act="up" title="上移优先级">↑</button>
             <button type="button" class="icon-btn" data-act="down" title="下移优先级">↓</button>
@@ -1376,13 +1451,17 @@
             e.preventDefault();
             const parsed = lines.map((l, i) => {
               const p = parseLineRoleTag(l);
-              return { label: `机场${idx + i + 1}`, url: p ? p.url : l, role: p ? p.role : 'monthly_main' };
+              return { label: `机场${idx + i + 1}`, url: p ? p.url : l, role: p ? p.role : 'monthly_main', costProtect: false };
             });
             subRowsData.splice(idx, 1, ...parsed);
             renderSubRows();
           }
         });
         row.querySelector('[data-k="role"]').addEventListener('change', (e) => { subRowsData[idx].role = e.target.value; });
+        row.querySelector('[data-act="cost"]').addEventListener('click', () => {
+          subRowsData[idx].costProtect = !Boolean(subRowsData[idx].costProtect);
+          renderSubRows();
+        });
         row.querySelector('[data-act="up"]').addEventListener('click', () => {
           if (idx > 0) { [subRowsData[idx - 1], subRowsData[idx]] = [subRowsData[idx], subRowsData[idx - 1]]; renderSubRows(); }
         });
@@ -1390,7 +1469,7 @@
           if (idx < subRowsData.length - 1) { [subRowsData[idx + 1], subRowsData[idx]] = [subRowsData[idx], subRowsData[idx + 1]]; renderSubRows(); }
         });
         row.querySelector('[data-act="del"]').addEventListener('click', () => {
-          if (subRowsData.length <= 1) { subRowsData[0] = { label: '机场1', url: '', role: 'monthly_main' }; }
+          if (subRowsData.length <= 1) { subRowsData[0] = { label: '机场1', url: '', role: 'monthly_main', costProtect: false }; }
           else { subRowsData.splice(idx, 1); }
           renderSubRows();
         });
@@ -1399,8 +1478,36 @@
     }
     renderSubRows();
 
+    // 底部 3 分页工具抽屉切换
+    document.getElementById('webToolTabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-tab]');
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('#webToolTabs .tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === tab));
+    });
+
+    // 首屏当前浏览器出口地区实时探测（纯只读 CORS 友好接口，不碰 Google/AI 池）
+    (async () => {
+      const regEl = document.getElementById('webExitRegion');
+      const metaEl = document.getElementById('webExitMeta');
+      if (!regEl || !metaEl) return;
+      const t0 = Date.now();
+      try {
+        const r = await fetch('https://api.ip.sb/geoip', { signal: AbortSignal.timeout(4500) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        const ms = Date.now() - t0;
+        regEl.innerHTML = `<span class="live-dot"></span><span>${j.country || j.country_code || 'Unknown'} (${j.country_code || '-'})</span>`;
+        metaEl.textContent = `${j.organization || j.isp || ''} · ${ms}ms`;
+      } catch {
+        regEl.innerHTML = `<span class="live-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24;"></span><span>本地直连 / 隐私拦截</span>`;
+        metaEl.textContent = '浏览器拦截了第三方 IP 查询，不影响本地生成配置';
+      }
+    })();
+
     document.getElementById('btnAddRow').addEventListener('click', () => {
-      subRowsData.push({ label: `机场${subRowsData.length + 1}`, url: '', role: 'monthly_main' });
+      subRowsData.push({ label: `机场${subRowsData.length + 1}`, url: '', role: 'monthly_main', costProtect: false });
       renderSubRows();
     });
 
@@ -1428,6 +1535,7 @@
             label: (r.label || '').trim() || `机场${idx + 1}`,
             url: parsed.url,
             role: r.role || parsed.role || 'monthly_main',
+            costProtect: Boolean(r.costProtect),
           });
         }
       });
@@ -1464,7 +1572,7 @@
     document.getElementById('btnCancelExport').addEventListener('click', () => confirmDialog.close());
 
     (function maybeShowWebWhatsNew() {
-      const ID = 'web-v3.1.2-cloud-ticker';
+      const ID = 'web-v3.1.4-ui-sync';
       const dlg = document.getElementById('webWhatsNewDialog');
       if (!dlg) return;
       document.getElementById('btnWebWhatsNewOk')?.addEventListener('click', () => {
@@ -1560,7 +1668,7 @@
         for (let i = 0; i < entries.length; i++) {
           const resp = await fetch(entries[i].url);
           if (!resp.ok) throw new Error(`拉取「${entries[i].label}」返回 HTTP ${resp.status}`);
-          sources.push({ label: entries[i].label, role: entries[i].role, content: await resp.text() });
+          sources.push({ label: entries[i].label, role: entries[i].role, costProtect: Boolean(entries[i].costProtect), content: await resp.text() });
         }
         const raw = document.getElementById('rawInput').value.trim();
         if (raw) sources.push({ label: '手动粘贴', content: raw });

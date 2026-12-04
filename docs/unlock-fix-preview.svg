@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="'Microsoft YaHei UI','PingFang SC','Segoe UI',system-ui,sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f1d"/>
+      <stop offset="100%" stop-color="#070a12"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="diagBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0e2239"/>
+      <stop offset="100%" stop-color="#191636"/>
+    </linearGradient>
+    <linearGradient id="fixBannerBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0a2923"/>
+      <stop offset="100%" stop-color="#0c2238"/>
+    </linearGradient>
+    <linearGradient id="btnBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="btnGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect width="1120" height="640" rx="22" fill="url(#bg)"/>
+  <rect x="20" y="20" width="1080" height="600" rx="18" fill="#0f1423" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2" filter="url(#shadow)"/>
+
+  <!-- Header Bar -->
+  <text x="44" y="58" font-size="21" font-weight="900" fill="url(#titleGrad)">🌐 全网流媒体 &amp; AI 解锁实测（152 项 · 聚合前后对比 + 🔧 一键智能修复）</text>
+  <text x="44" y="82" font-size="13" fill="#94a3b8">共测 152 项（耗时 8.2s · 0 断流） · </text>
+  <text x="275" y="82" font-size="13" font-weight="700" fill="#34d399">✅ 已解锁 142</text>
+  <text x="380" y="82" font-size="13" font-weight="700" fill="#fbbf24">⚠️ 验证/受限 2</text>
+  <text x="492" y="82" font-size="13" font-weight="700" fill="#fb7185">❌ 拦截/缺节点 8</text>
+
+  <!-- Action Buttons Top Right -->
+  <rect x="688" y="38" width="152" height="32" rx="9" fill="url(#btnBlue)"/>
+  <text x="764" y="59" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">🛠️ 一键修复可修项 (3)</text>
+
+  <rect x="850" y="38" width="122" height="32" rx="9" fill="#2c2210" stroke="#fbbf24" stroke-opacity="0.55"/>
+  <text x="911" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#fde68a">📸 存为聚合前基线</text>
+
+  <rect x="982" y="38" width="96" height="32" rx="9" fill="url(#btnGreen)"/>
+  <text x="1030" y="59" text-anchor="middle" font-size="12" font-weight="800" fill="#042419">🔄 重新实测</text>
+
+  <!-- Category Tabs -->
+  <g font-size="12" font-weight="700">
+    <rect x="44" y="98" width="66" height="28" rx="14" fill="#173352" stroke="#38bdf8" stroke-opacity="0.65"/>
+    <text x="77" y="116" text-anchor="middle" fill="#7dd3fc">全部 152</text>
+    <rect x="118" y="98" width="84" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="160" y="116" text-anchor="middle" fill="#cbd5e1">🤖 AI 平台</text>
+    <rect x="210" y="98" width="104" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="262" y="116" text-anchor="middle" fill="#cbd5e1">🎬 全球流媒体</text>
+    <rect x="322" y="98" width="92" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="368" y="116" text-anchor="middle" fill="#cbd5e1">🌐 社交应用</text>
+    <rect x="422" y="98" width="76" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="460" y="116" text-anchor="middle" fill="#cbd5e1">🇯🇵 日本</text>
+    <rect x="506" y="98" width="76" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="544" y="116" text-anchor="middle" fill="#cbd5e1">🇺🇸 北美</text>
+    <rect x="590" y="98" width="98" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="639" y="116" text-anchor="middle" fill="#cbd5e1">🌏 港台韩新</text>
+    <rect x="696" y="98" width="98" height="28" rx="14" fill="#182035" stroke="#475569" stroke-opacity="0.4"/>
+    <text x="745" y="116" text-anchor="middle" fill="#cbd5e1">🇪🇺 欧洲澳新</text>
+  </g>
+
+  <!-- Diagnostic Before/After Comparison Banner -->
+  <rect x="44" y="138" width="1034" height="62" rx="12" fill="url(#diagBg)" stroke="#6366f1" stroke-opacity="0.45"/>
+  <text x="62" y="162" font-size="13" font-weight="800" fill="#34d399">📊 聚合前 vs 聚合后对比战报：已解锁从 96 → 142（+46 项新打通！）</text>
+  <text x="62" y="185" font-size="12" fill="#cbd5e1">🎉 新打通：ChatGPT、Claude、Gemini、Perplexity、TikTok、Hulu、HBO Max、ABEMA、巴哈姆特、BBC iPlayer、TVING 等 46 项</text>
+
+  <!-- One-Click Fix Result Banner -->
+  <rect x="44" y="210" width="1034" height="62" rx="12" fill="url(#fixBannerBg)" stroke="#34d399" stroke-opacity="0.5"/>
+  <text x="62" y="233" font-size="13" font-weight="800" fill="#7dd3fc">🔧 一键智能修复完成（0 断流单节点实测 · 自动避让「💰 贵价省流」与「🔋 不限时备用」机场）</text>
+  <text x="62" y="256" font-size="12" fill="#a7f3d0">✅ Reddit (396ms) 已自动绑定洁净放行节点并写入精准单平台规则　|　✅ Gemini (292ms) 严格 HTTP 200 置顶 AI 洁净池</text>
+
+  <!-- Cards Grid (3 rows x 4 cols = 12 cards) -->
+  <!-- Row 1: AI -->
+  <!-- Card 1: ChatGPT -->
+  <g transform="translate(44,288)">
+    <rect width="248" height="92" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="7" fill="none" stroke="#111827" stroke-width="2.2"/>
+    <circle cx="24" cy="24" r="2.2" fill="#111827"/>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">ChatGPT</text>
+    <rect x="180" y="14" width="56" height="19" rx="6" fill="#064e3b"/>
+    <text x="208" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6ee7b7">🎉新打通</text>
+    <text x="12" y="58" font-size="12.5" font-weight="700" fill="#34d399">✅ 已解锁 (US)</text>
+    <text x="236" y="58" text-anchor="end" font-size="12" fill="#94a3b8">218ms</text>
+    <text x="12" y="79" font-size="11" fill="#64748b">🤖 AI洁净池 · 已隔离港澳</text>
+  </g>
+
+  <!-- Card 2: Claude -->
+  <g transform="translate(306,288)">
+    <rect width="248" height="92" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="8" fill="#d97757"/>
+    <text x="24" y="28" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">✳</text>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">Claude</text>
+    <rect x="180" y="14" width="56" height="19" rx="6" fill="#064e3b"/>
+    <text x="208" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6ee7b7">🎉新打通</text>
+    <text x="12" y="58" font-size="12.5" font-weight="700" fill="#34d399">✅ 已解锁 (US)</text>
+    <text x="236" y="58" text-anchor="end" font-size="12" fill="#94a3b8">241ms</text>
+    <text x="12" y="79" font-size="11" fill="#64748b">🤖 AI洁净池 · 0 Retry</text>
+  </g>
+
+  <!-- Card 3: Gemini -->
+  <g transform="translate(568,288)">
+    <rect width="248" height="92" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <polygon points="24,15 26.8,21.2 33,24 26.8,26.8 24,33 21.2,26.8 15,24 21.2,21.2" fill="#4f46e5"/>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">Gemini</text>
+    <rect x="176" y="14" width="60" height="19" rx="6" fill="#0c3a5e"/>
+    <text x="206" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7dd3fc">🔧已置顶</text>
+    <text x="12" y="58" font-size="12.5" font-weight="700" fill="#34d399">✅ 严格 200 无验证</text>
+    <text x="236" y="58" text-anchor="end" font-size="12" fill="#94a3b8">292ms</text>
+    <text x="12" y="79" font-size="11" fill="#7dd3fc">自动淘汰 /sorry 脏机房 IP</text>
+  </g>
+
+  <!-- Card 4: Perplexity -->
+  <g transform="translate(830,288)">
+    <rect width="248" height="92" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <rect x="15" y="15" width="18" height="18" rx="4" fill="#111827"/>
+    <path d="M24 17v14M18 24h12M19 19l10 10M29 19l-10 10" stroke="#fff" stroke-width="1.4"/>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">Perplexity</text>
+    <rect x="196" y="14" width="40" height="19" rx="6" fill="#1e293b"/>
+    <text x="216" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">AI·SG</text>
+    <text x="12" y="58" font-size="12.5" font-weight="700" fill="#34d399">✅ 已解锁 (SG)</text>
+    <text x="236" y="58" text-anchor="end" font-size="12" fill="#94a3b8">184ms</text>
+    <text x="12" y="79" font-size="11" fill="#64748b">真实官方品牌 LOGO 展示</text>
+  </g>
+
+  <!-- Row 2: Fixable Demo + Streaming -->
+  <!-- Card 5: Reddit (Fixable Highlight!) -->
+  <g transform="translate(44,394)">
+    <rect width="248" height="104" rx="12" fill="#231422" stroke="#fb7185" stroke-opacity="0.55"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="9" fill="#ff4500"/>
+    <circle cx="21" cy="24" r="1.5" fill="#fff"/>
+    <circle cx="27" cy="24" r="1.5" fill="#fff"/>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">Reddit</text>
+    <rect x="188" y="14" width="48" height="19" rx="6" fill="#2b1925"/>
+    <text x="212" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fda4af">Global</text>
+    <text x="12" y="54" font-size="12" font-weight="700" fill="#fb7185">❌ 脏IP被拦 (403)</text>
+    <text x="236" y="54" text-anchor="end" font-size="12" fill="#94a3b8">450ms</text>
+    <rect x="12" y="66" width="96" height="26" rx="7" fill="url(#btnBlue)"/>
+    <text x="60" y="83" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">🔧 一键修复</text>
+    <text x="116" y="83" font-size="10.5" fill="#cbd5e1">实测换洁净节点</text>
+  </g>
+
+  <!-- Card 6: Netflix -->
+  <g transform="translate(306,394)">
+    <rect width="248" height="104" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <text x="24" y="29" text-anchor="middle" font-size="15" font-weight="900" fill="#e50914">N</text>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">Netflix</text>
+    <rect x="176" y="14" width="60" height="19" rx="6" fill="#1e293b"/>
+    <text x="206" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">Global·US</text>
+    <text x="12" y="56" font-size="12.5" font-weight="700" fill="#34d399">✅ 完整解锁 (US)</text>
+    <text x="236" y="56" text-anchor="end" font-size="12" fill="#94a3b8">312ms</text>
+    <text x="12" y="84" font-size="11" fill="#64748b">🎬 亚太/美区大带宽专线</text>
+  </g>
+
+  <!-- Card 7: ABEMA -->
+  <g transform="translate(568,394)">
+    <rect width="248" height="104" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <rect x="15" y="15" width="18" height="18" rx="4" fill="#111827"/>
+    <text x="24" y="28" text-anchor="middle" font-size="10" font-weight="900" fill="#22c55e">AB</text>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">ABEMA</text>
+    <rect x="206" y="14" width="30" height="19" rx="6" fill="#1e293b"/>
+    <text x="221" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">JP</text>
+    <text x="12" y="56" font-size="12.5" font-weight="700" fill="#34d399">✅ 可访问</text>
+    <text x="236" y="56" text-anchor="end" font-size="12" fill="#94a3b8">165ms</text>
+    <text x="12" y="84" font-size="11" fill="#64748b">🇯🇵 日本测速组精准分流</text>
+  </g>
+
+  <!-- Card 8: Bahamut -->
+  <g transform="translate(830,394)">
+    <rect width="248" height="104" rx="12" fill="#131c2e" stroke="#34d399" stroke-opacity="0.4"/>
+    <rect x="12" y="12" width="24" height="24" rx="6" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="9" fill="#0ea5e9"/>
+    <text x="24" y="28" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">巴</text>
+    <text x="44" y="29" font-size="14" font-weight="800" fill="#f8fafc">巴哈姆特动画疯</text>
+    <rect x="206" y="14" width="30" height="19" rx="6" fill="#1e293b"/>
+    <text x="221" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">TW</text>
+    <text x="12" y="56" font-size="12.5" font-weight="700" fill="#34d399">✅ 可访问</text>
+    <text x="236" y="56" text-anchor="end" font-size="12" fill="#94a3b8">142ms</text>
+    <text x="12" y="84" font-size="11" fill="#64748b">🇹🇼 台湾测速组精准分流</text>
+  </g>
+
+  <!-- Bottom Feature Strip -->
+  <rect x="44" y="514" width="1034" height="84" rx="14" fill="#141a2e" stroke="#475569" stroke-opacity="0.35"/>
+  <text x="64" y="544" font-size="14" font-weight="800" fill="#e2e8f0">💎 v3.1.4 同步升级：「AI 洁净」与「💰 贵价省流保护」权重解绑</text>
+  <text x="64" y="568" font-size="12.5" fill="#94a3b8">• 大流量 AI 洁净机场自动参与流媒体与一键解锁修复，不再被误扣分；真正贵价小流量机场一键点亮「💰 贵价省流」即可严格保护。</text>
+  <text x="64" y="588" font-size="12.5" fill="#94a3b8">• 单平台修复规则自动校验目标节点存活，节点下线/改名自动跳过 0 报错；严禁覆盖国内 .cn / 微信 / QQ / 网盘域名。</text>
+</svg>
