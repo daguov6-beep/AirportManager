@@ -45,6 +45,7 @@ const US_MEDIA_GROUP = '🇺🇸 美区电视/流媒体';
 const GITHUB_GROUP = '🐙 GitHub高速直通';
 const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
+const HIGH_RATE_REGEX = /(?:(?:[*×✕✖⨯⨉]|(?<![A-Za-z0-9])x)\s*(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)(?![A-Za-z0-9.]))|(?:(?<![A-Za-z0-9.])(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)\s*(?:倍|[*×✕✖⨯⨉]|x(?![A-Za-z0-9])))/i;
 const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
 const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
 
@@ -181,6 +182,10 @@ function createDefaultState() {
         // 开关 1：过滤订阅里的广告/流量提示假节点（默认开启）
         filterJunkNodes: true,
         customFilterKeywords: '',
+        // 开关 1.5：高倍率节点自动防烧流量（默认开启：自动排除 1.5x/2x/3倍/5x/10x 节点出极速/流媒体/下载池）
+        excludeHighRateNodes: true,
+        // 开关 1.6：Mihomo .mrs 二进制规则集加速（默认关闭以保持全客户端 100% 兼容，推荐 FlClash / Clash Verge Rev / Mihomo Party / Karing 开启）
+        useMrsRules: false,
         // 开关 2：代理层去广告分流 REJECT（默认关闭，支持知名开源规则源与用户自定义导入）
         adBlock: {
           enabled: false,
@@ -2508,9 +2513,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     dailyFastYaml = makeFallback(DAILY_FAST_GROUP, chain, fastInterval);
   } else if (mode === 'same_region' && activeRegionGroupNames.length > 1) {
     // 1 层平铺直测极速叶子节点（彻底消灭 3 层嵌套 Fallback->URLTest->URLTest 导致误判超时跌入备用池的 Bug！）
-    // 自动避开「🔋不限时备用」与「💰贵价省流」机场，挑出 Top 35 最快亚太/主力叶子节点 1 层直测；不限时备用锁在外层兜底 0 消耗
+    // 自动避开「🔋不限时备用」、「💰贵价省流」机场与高倍率节点，挑出 Top 35 最快亚太/主力叶子节点 1 层直测；不限时备用锁在外层兜底 0 消耗
     const asiaFastSet = new Set(['HK_MO', 'JP', 'SG', 'TW', 'KR']);
-    const flatPoolObjs = (primaryNodes.length > 0 ? primaryNodes : allNodes).filter((n) => !nodeMetaMap.get(n.name)?.costProtect);
+    const excludeHighRate = routingCfg.excludeHighRateNodes !== false;
+    const baseFlatPool = (primaryNodes.length > 0 ? primaryNodes : allNodes).filter((n) => !nodeMetaMap.get(n.name)?.costProtect);
+    const nonHighRateFlat = excludeHighRate ? baseFlatPool.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)) : baseFlatPool;
+    const flatPoolObjs = nonHighRateFlat.length > 0 ? nonHighRateFlat : baseFlatPool;
     const flatPoolUse = flatPoolObjs.length > 0 ? flatPoolObjs : (primaryNodes.length > 0 ? primaryNodes : allNodes);
     const flatLeafNames = [...flatPoolUse]
       .sort((a, b) => {
@@ -2689,7 +2697,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     return s;
   };
   const unlimitedAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('unlimited_main')).map((ap) => ap.name);
-  const mediaSortedNames = [...activePoolNodes]
+  const excludeHighRateMedia = routingCfg.excludeHighRateNodes !== false;
+  const mediaBasePool = excludeHighRateMedia ? activePoolNodes.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)) : activePoolNodes;
+  const mediaPoolUse = mediaBasePool.length > 0 ? mediaBasePool : activePoolNodes;
+  const mediaSortedNames = [...mediaPoolUse]
     .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
@@ -2708,7 +2719,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
-  let usMediaPool = activePoolNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
+  let usMediaPool = mediaPoolUse.filter((n) => classifyNodeRegion(n.rawName) === 'US');
+  if (usMediaPool.length === 0) usMediaPool = activePoolNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
   if (usMediaPool.length === 0) usMediaPool = allNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
   if (usMediaPool.length === 0) usMediaPool = activePoolNodes.filter((n) => !aiIsolatedNodes.includes(n.name));
   if (usMediaPool.length === 0) usMediaPool = activePoolNodes;
@@ -2754,6 +2766,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
       return matchRegion;
     });
+
+    if (routingCfg.excludeHighRateNodes !== false) {
+      const dlNonHigh = dlCandidates.filter((n) => !HIGH_RATE_REGEX.test(n.rawName));
+      if (dlNonHigh.length > 0) dlCandidates = dlNonHigh;
+    }
 
     if (dlStrategy === 'smart_save' && dlCfg.preferLowRate !== false) {
       const lowRatePool = dlCandidates.filter((n) => LOW_RATE_REGEX.test(n.rawName));
@@ -2940,43 +2957,96 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/community_direct.yaml"`,
     `    path: ./ruleset/community_direct.yaml`,
     `    interval: ${amRuleInterval}`,
-    `  # 成熟开源国内直连规则集来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars)`,
-    `  cn_private:`,
-    `    type: http`,
-    `    behavior: domain`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,
-    `    path: ./ruleset/cn_private.yaml`,
-    `    interval: 86400`,
-    `  cn_lancidr:`,
-    `    type: http`,
-    `    behavior: ipcidr`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"`,
-    `    path: ./ruleset/cn_lancidr.yaml`,
-    `    interval: 86400`,
-    `  cn_apple:`,
-    `    type: http`,
-    `    behavior: domain`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"`,
-    `    path: ./ruleset/cn_apple.yaml`,
-    `    interval: 86400`,
-    `  cn_icloud:`,
-    `    type: http`,
-    `    behavior: domain`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"`,
-    `    path: ./ruleset/cn_icloud.yaml`,
-    `    interval: 86400`,
-    `  cn_direct:`,
-    `    type: http`,
-    `    behavior: domain`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"`,
-    `    path: ./ruleset/cn_direct.yaml`,
-    `    interval: 86400`,
-    `  cn_cncidr:`,
-    `    type: http`,
-    `    behavior: ipcidr`,
-    `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"`,
-    `    path: ./ruleset/cn_cncidr.yaml`,
-    `    interval: 86400`,
+    `  # 成熟开源国内直连规则集（支持一键切换 MetaCubeX 官方 .mrs 二进制规则集，体积小 10 倍、内存更低）`,
+    ...(routingCfg.useMrsRules ? [
+      `  cn_private:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs"`,
+      `    path: ./ruleset/cn_private.mrs`,
+      `    interval: 86400`,
+      `  cn_lancidr:`,
+      `    type: http`,
+      `    behavior: ipcidr`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs"`,
+      `    path: ./ruleset/cn_lancidr.mrs`,
+      `    interval: 86400`,
+      `  cn_apple:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-cn.mrs"`,
+      `    path: ./ruleset/cn_apple.mrs`,
+      `    interval: 86400`,
+      `  cn_icloud:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/icloud.mrs"`,
+      `    path: ./ruleset/cn_icloud.mrs`,
+      `    interval: 86400`,
+      `  cn_direct:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"`,
+      `    path: ./ruleset/cn_direct.mrs`,
+      `    interval: 86400`,
+      `  cn_cncidr:`,
+      `    type: http`,
+      `    behavior: ipcidr`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs"`,
+      `    path: ./ruleset/cn_cncidr.mrs`,
+      `    interval: 86400`,
+      `  games_download_cn:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: mrs`,
+      `    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-game-platforms-download@cn.mrs"`,
+      `    path: ./ruleset/games_download_cn.mrs`,
+      `    interval: 86400`,
+    ] : [
+      `  # 来源: https://github.com/Loyalsoldier/clash-rules (35k+ Stars · 全客户端 100% 兼容文本模式)`,
+      `  cn_private:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,
+      `    path: ./ruleset/cn_private.yaml`,
+      `    interval: 86400`,
+      `  cn_lancidr:`,
+      `    type: http`,
+      `    behavior: ipcidr`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"`,
+      `    path: ./ruleset/cn_lancidr.yaml`,
+      `    interval: 86400`,
+      `  cn_apple:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"`,
+      `    path: ./ruleset/cn_apple.yaml`,
+      `    interval: 86400`,
+      `  cn_icloud:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"`,
+      `    path: ./ruleset/cn_icloud.yaml`,
+      `    interval: 86400`,
+      `  cn_direct:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"`,
+      `    path: ./ruleset/cn_direct.yaml`,
+      `    interval: 86400`,
+      `  cn_cncidr:`,
+      `    type: http`,
+      `    behavior: ipcidr`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"`,
+      `    path: ./ruleset/cn_cncidr.yaml`,
+      `    interval: 86400`,
+    ]),
   ];
 
   // 可选：代理层去广告 rule-providers（标明开源规则来源，支持用户自定义导入）
@@ -3338,6 +3408,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `profile:`,
     `  store-selected: true`,
     `  store-fake-ip: true`,
+    `hosts:`,
+    `  "services.googleapis.cn": services.googleapis.com`,
+    `  "dns.alidns.com": [223.5.5.5, 223.6.6.6]`,
+    `  "doh.pub": [120.53.53.53, 1.12.12.12]`,
     `dns:`,
     `  enable: true`,
     `  cache-algorithm: arc`,
@@ -3426,6 +3500,28 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    - "+.push.apple.com"`,
     `    - "+.apple.com"`,
     `    - "+.stun.*.*"`,
+    `  skip-dst-address:`,
+    `    - "91.105.192.0/23"`,
+    `    - "91.108.4.0/22"`,
+    `    - "91.108.8.0/21"`,
+    `    - "91.108.16.0/21"`,
+    `    - "91.108.56.0/22"`,
+    `    - "95.161.64.0/20"`,
+    `    - "149.154.160.0/20"`,
+    `    - "185.76.151.0/24"`,
+    `    - "194.221.250.50/32"`,
+    `    - "2001:67c:4e0::/44"`,
+    `    - "2001:b28:f230::/44"`,
+    `    - "2a0a:f280::/29"`,
+    `    - "127.0.0.0/8"`,
+    `    - "10.0.0.0/8"`,
+    `    - "172.16.0.0/12"`,
+    `    - "192.168.0.0/16"`,
+    `    - "100.64.0.0/10"`,
+    `    - "169.254.0.0/16"`,
+    `    - "::1/128"`,
+    `    - "fc00::/7"`,
+    `    - "fe80::/10"`,
     ``,
     `proxies:`,
     ...allNodes.map((n) => n.yamlBlock),
@@ -3606,6 +3702,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,icloud.com,DIRECT`,
     `  - DOMAIN-SUFFIX,mzstatic.com,DIRECT`,
     `  - DOMAIN-SUFFIX,cdn-apple.com,DIRECT`,
+    ...(routingCfg.useMrsRules
+      ? [`  - RULE-SET,games_download_cn,DIRECT`]
+      : [
+          `  # Steam / Epic / 战网国内 CDN 下载直连（不浪费代理流量）`,
+          `  - DOMAIN-SUFFIX,steamserver.net,DIRECT`,
+          `  - DOMAIN-SUFFIX,dl.steam.clngaa.com,DIRECT`,
+          `  - DOMAIN-SUFFIX,dl.steam.ksyna.com,DIRECT`,
+          `  - DOMAIN-SUFFIX,st.dl.eccdnx.com,DIRECT`,
+          `  - DOMAIN-SUFFIX,st.dl.bscstorage.net,DIRECT`,
+          `  - DOMAIN-SUFFIX,cdn.mileweb.cs.steampowered.com,DIRECT`,
+          `  - DOMAIN-SUFFIX,blzddist1-a.akamaihd.net,DIRECT`,
+        ]),
     `  - RULE-SET,cn_private,DIRECT`,
     `  - RULE-SET,cn_lancidr,DIRECT,no-resolve`,
     `  - RULE-SET,cn_apple,DIRECT`,
@@ -3615,6 +3723,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - GEOIP,CN,DIRECT,no-resolve`,
     `  # === 0.9 海外 HTTP/3 (QUIC UDP 443) 极速拦截（仅针对走代理的海外流量，逼浏览器 1ms 秒走 TCP 443，砍掉 1~2 秒首屏超时；绝不伤国内 UDP 与 Hysteria2 隧道） ===`,
     `  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT`,
+    `  # === 0.95 Cloudflare Turnstile 人机验证防 IP 分裂（防止上游 OpenAI.yaml 劫持全局网站验证到 AI 组） ===`,
+    `  - DOMAIN,challenges.cloudflare.com,${MAIN_SELECT_GROUP}`,
     `  # === 1. AI 专属洁净分流（最高优先级！成熟开源规则集 + 离线兜底，保证绝不被误送进香港！） ===`,
     `  - RULE-SET,ai_openai,${aiTarget}`,
     `  - RULE-SET,ai_claude,${aiTarget}`,
@@ -5874,9 +5984,9 @@ function startServer() {
           ['midjourney', 'ai', 'Midjourney', 'https://www.midjourney.com', 'http', 'AI'],
           ['manus', 'ai', 'Manus', 'https://manus.im', 'http', 'AI'],
           // === 🎬 全球流媒体与音乐 (34) ===
-          ['netflix', 'video', 'Netflix', 'https://www.netflix.com/title/81280792', 'netflix', 'Global'],
+          ['netflix', 'video', 'Netflix', 'https://www.netflix.com/title/70143836', 'netflix', 'Global'],
           ['disney', 'video', 'Disney+', 'https://www.disneyplus.com', 'disney', 'Global'],
-          ['youtube_p', 'video', 'YouTube Premium', 'https://www.youtube.com/premium', 'http', 'Global'],
+          ['youtube_p', 'video', 'YouTube Premium', 'https://www.youtube.com/premium', 'youtube', 'Global'],
           ['hbomax', 'video', 'HBO Max', 'https://www.max.com', 'http', 'US'],
           ['hulu', 'video', 'Hulu', 'https://www.hulu.com', 'http', 'US'],
           ['primevideo', 'video', 'Prime Video', 'https://www.primevideo.com', 'http', 'Global'],
@@ -6610,6 +6720,8 @@ function startServer() {
             const ms = Date.now() - t0;
             const locHdr = r.headers.get('location') || '';
             const cfMitigated = (r.headers.get('cf-mitigated') || '').toLowerCase();
+            const cfRay = r.headers.get('cf-ray') || '';
+            const colo = cfRay.includes('-') ? cfRay.split('-').pop().toUpperCase() : '';
             const serverHdr = (r.headers.get('server') || '').toLowerCase();
             let status = 'ok';
             let region = '';
@@ -6619,16 +6731,17 @@ function startServer() {
               const txt = await r.text();
               clearTimeout(timer);
               const loc = (txt.match(/loc=([A-Z]{2})/) || [])[1] || '';
+              const traceColo = (txt.match(/colo=([A-Z0-9]+)/) || [])[1] || colo;
               region = loc;
               if (r.status === 200 && loc && !aiDeniedLocs.has(loc)) {
                 status = 'ok';
-                note = `已解锁 (${loc})`;
+                note = `已解锁 (${loc}${traceColo ? '·' + traceColo : ''})`;
               } else if (loc && aiDeniedLocs.has(loc)) {
                 status = 'blocked';
                 note = `地区受限 (${loc})`;
-              } else if (r.status === 403 && (cfMitigated === 'challenge' || serverHdr.includes('cloudflare'))) {
-                status = 'ok';
-                note = '可达 (浏览器过CF盾)';
+              } else if (cfMitigated === 'challenge' || /cf-chl-|cf-turnstile|challenges\.cloudflare\.com/i.test(txt)) {
+                status = 'flagged';
+                note = `CF风控/验证码${traceColo ? ' (' + traceColo + ')' : ''}`;
               } else if (r.status === 403) {
                 status = 'blocked';
                 note = '风控拦截 (403)';
@@ -6639,20 +6752,66 @@ function startServer() {
             } else if (mode === 'netflix') {
               clearTimeout(timer);
               r.body?.cancel?.().catch?.(() => {});
-              const mReg = locHdr.match(/netflix\.com\/([a-z]{2})\//i);
+              const mReg = locHdr.match(/netflix\.com\/([a-z]{2})(?:-[a-z]{2})?\/title\//i);
               region = mReg ? mReg[1].toUpperCase() : (r.status === 200 ? 'US' : '');
-              if (r.status === 200 || r.status === 301 || r.status === 302) {
+              if ((r.status === 200) || ((r.status === 301 || r.status === 302) && locHdr.includes('/title/70143836'))) {
                 status = ms >= 2500 ? 'warn' : 'ok';
-                note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : (region ? `完整解锁 (${region})` : '完整解锁');
-              } else if (r.status === 404) {
-                status = 'warn';
-                note = '仅自制剧 (非原生)';
+                note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : (region ? `原生全解锁 (${region})` : '原生全解锁');
               } else if (r.status === 403) {
                 status = 'blocked';
                 note = 'IP已被封禁 (脏IP)';
               } else {
+                // 二次探测 Netflix 自制剧 (81280792) 区分「仅自制剧」与「完全封禁」
+                try {
+                  const ac2 = new AbortController();
+                  const t2 = setTimeout(() => ac2.abort(), 3500);
+                  const r2 = await fetch('https://www.netflix.com/title/81280792', {
+                    method: 'GET',
+                    redirect: 'manual',
+                    headers: { 'User-Agent': ua, 'Accept-Language': 'en-US,en;q=0.9' },
+                    signal: ac2.signal,
+                  });
+                  clearTimeout(t2);
+                  r2.body?.cancel?.().catch?.(() => {});
+                  const loc2 = r2.headers.get('location') || '';
+                  const mReg2 = loc2.match(/netflix\.com\/([a-z]{2})(?:-[a-z]{2})?\/title\//i);
+                  if (mReg2 && !region) region = mReg2[1].toUpperCase();
+                  if (r2.status === 200 || ((r2.status === 301 || r2.status === 302) && loc2.includes('/title/81280792'))) {
+                    status = 'warn';
+                    note = `仅自制剧${region ? ' (' + region + ')' : ''}`;
+                  } else {
+                    status = 'blocked';
+                    note = r2.status === 403 ? 'IP已被封禁 (脏IP)' : `不可用 (${r2.status})`;
+                  }
+                } catch {
+                  status = 'blocked';
+                  note = `不可用 (${r.status})`;
+                }
+              }
+            } else if (mode === 'youtube') {
+              clearTimeout(timer);
+              if (/sorry\.google/i.test(locHdr)) {
+                r.body?.cancel?.().catch?.(() => {});
+                status = 'flagged';
+                note = '触发谷歌验证码 (脏IP)';
+              } else if (r.status >= 200 && r.status < 400) {
+                const txt = (await r.text()).slice(0, 140000);
+                const gl = (txt.match(/"INNERTUBE_CONTEXT_GL"\s*:\s*"([A-Z]{2})"/) || txt.match(/"countryCode"\s*:\s*"([A-Z]{2})"/) || [])[1] || '';
+                region = gl;
+                if (gl === 'CN') {
+                  status = 'flagged';
+                  note = 'IP已送中 (CN)';
+                } else if (/Premium is not available in your country|unavailable in your country/i.test(txt)) {
+                  status = 'flagged';
+                  note = `Premium 受限${gl ? ' (' + gl + ')' : ''}`;
+                } else {
+                  status = ms >= 2500 ? 'warn' : 'ok';
+                  note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : (gl ? `已解锁 (${gl})` : '已解锁');
+                }
+              } else {
+                r.body?.cancel?.().catch?.(() => {});
                 status = 'blocked';
-                note = `不可用 (${r.status})`;
+                note = `受限 (${r.status})`;
               }
             } else if (mode === 'google_strict' || mode === 'google_soft') {
               clearTimeout(timer);
@@ -6695,8 +6854,8 @@ function startServer() {
               clearTimeout(timer);
               r.body?.cancel?.().catch?.(() => {});
               if (r.status === 403 && cfMitigated === 'challenge') {
-                status = 'ok';
-                note = '可达 (浏览器过CF盾)';
+                status = 'flagged';
+                note = `CF风控/验证码${colo ? ' (' + colo + ')' : ''}`;
               } else if (r.status === 451 || r.status === 403) {
                 status = 'blocked';
                 note = r.status === 451 ? '地区封锁 (451)' : '拦截/限区 (403)';
@@ -6709,7 +6868,7 @@ function startServer() {
                   note = `极慢/拥堵 (${ms}ms)`;
                 } else {
                   status = 'ok';
-                  note = '可访问';
+                  note = colo ? `可访问 (${colo})` : '可访问';
                 }
               } else if (r.status === 429) {
                 status = 'warn';
@@ -6720,7 +6879,7 @@ function startServer() {
               }
             }
             const ov = activeOverrides[id] || null;
-            const base = { id, cat, name, tag, domain, status, region, note, ms, overrideNode: ov?.nodeName || '' };
+            const base = { id, cat, name, tag, domain, status, region, colo, note, ms, overrideNode: ov?.nodeName || '' };
             return { ...base, ...diagnoseReason(base) };
           } catch (err) {
             const ov = activeOverrides[id] || null;
@@ -6760,7 +6919,8 @@ function startServer() {
 
         const summary = {
           ok: results.filter((r) => r.status === 'ok').length,
-          warn: results.filter((r) => r.status === 'warn').length,
+          flagged: results.filter((r) => r.status === 'flagged').length,
+          warn: results.filter((r) => r.status === 'warn' || r.status === 'flagged').length,
           fail: results.filter((r) => r.status === 'blocked' || r.status === 'fail').length,
           causes: {
             no_node: results.filter((r) => r.cause === 'no_node').length,
@@ -6911,6 +7071,155 @@ function startServer() {
         return;
       }
 
+      // 🔍 分流命中追踪器（Route Trace · 借鉴 Bettbox：输入域名秒查命中哪条真实规则、走哪个策略组与实时物理节点）
+      if (req.method === 'POST' && url.pathname === '/api/route-trace') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        let rawInput = String(body.domain || body.host || '').trim().toLowerCase();
+        rawInput = rawInput.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#]/, 1)[0].replace(/:\d+$/, '').trim();
+        if (!rawInput || !/^[a-z0-9._-]+$/.test(rawInput)) {
+          return sendJson(res, { ok: false, error: '请输入有效的域名或 IPv4 地址（例如 challenges.cloudflare.com 或 x.com）' }, 400);
+        }
+        const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(rawInput);
+        if (!fs.existsSync(OUTPUT_YAML_PATH)) {
+          return sendJson(res, { ok: false, error: '尚未生成聚合订阅文件，请先同步至少一个机场' }, 400);
+        }
+        const yamlText = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+        const rulesIdx = yamlText.indexOf('\nrules:\n');
+        const rulesSection = rulesIdx >= 0 ? yamlText.slice(rulesIdx + 8) : '';
+        const ruleLines = rulesSection
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l.startsWith('- '))
+          .map((l) => l.slice(2).trim());
+
+        const ipToInt = (ip) => ip.split('.').reduce((acc, oct) => ((acc << 8) | (Number(oct) & 255)) >>> 0, 0);
+        const matchCidr = (ip, cidr) => {
+          const [net, bitsStr] = cidr.split('/');
+          if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(net)) return false;
+          const bits = Number(bitsStr);
+          if (!Number.isFinite(bits) || bits < 0 || bits > 32) return false;
+          const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+          return (ipToInt(ip) & mask) === (ipToInt(net) & mask);
+        };
+        const matchRuleSetHint = (rsName, dom) => {
+          const hints = {
+            ai_openai: ['openai.com', 'chatgpt.com', 'oaistatic.com', 'oaiusercontent.com', 'sora.com'],
+            ai_claude: ['anthropic.com', 'claude.ai', 'claude.com'],
+            ai_gemini: ['gemini.google.com', 'aistudio.google.com', 'ai.google.dev', 'notebooklm.google.com', 'deepmind.google'],
+            ai_copilot: ['copilot.microsoft.com', 'githubcopilot.com'],
+            am_ai_extra: ['perplexity.ai', 'cursor.com', 'windsurf.com', 'grok.com', 'x.ai', 'poe.com', 'manus.im', 'mistral.ai'],
+            am_daily_fast: ['x.com', 'twitter.com', 'twimg.com', 't.co', 'telegram.org', 't.me', 'discord.com', 'reddit.com'],
+            am_media: ['youtube.com', 'youtu.be', 'googlevideo.com', 'netflix.com', 'disneyplus.com', 'twitch.tv', 'spotify.com', 'primevideo.com'],
+            am_us_streaming: ['hulu.com', 'max.com', 'peacocktv.com', 'paramountplus.com', 'tubitv.com', 'pluto.tv', 'sling.com', 'tiktok.com'],
+            am_download: ['huggingface.co', 'docker.io', 'registry-1.docker.io', 'pypi.org', 'npmjs.org', 'steamcontent.com'],
+            games_download_cn: ['steamserver.net', 'dl.steam.clngaa.com', 'dl.steam.ksyna.com', 'st.dl.eccdnx.com'],
+            cn_private: ['localhost', 'local', 'lan', 'home.arpa'],
+            cn_apple: ['apple.com', 'mzstatic.com', 'cdn-apple.com'],
+            cn_icloud: ['icloud.com', 'icloud-content.com'],
+            cn_direct: ['cn', 'qq.com', 'baidu.com', 'taobao.com', 'jd.com', 'bilibili.com', 'douyin.com', 'xiaohongshu.com', 'weibo.com', 'zhihu.com', '163.com', 'alipay.com'],
+          };
+          const list = hints[rsName];
+          if (!list) return false;
+          return list.some((s) => dom === s || dom.endsWith('.' + s));
+        };
+
+        let matched = null;
+        for (let i = 0; i < ruleLines.length; i++) {
+          const line = ruleLines[i];
+          const parts = line.split(',');
+          const type = (parts[0] || '').trim().toUpperCase();
+          if (type === 'MATCH') {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: 'MATCH', targetGroup: (parts[1] || '').trim(), note: '兜底默认分流' };
+            break;
+          }
+          if (parts.length < 3) continue;
+          const val = (parts[1] || '').trim().toLowerCase();
+          const target = (parts[2] || '').trim();
+          if (!isIp && type === 'DOMAIN' && rawInput === val) {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: type, targetGroup: target, note: '精确域名命中' };
+            break;
+          }
+          if (!isIp && type === 'DOMAIN-SUFFIX' && (rawInput === val || rawInput.endsWith('.' + val))) {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: type, targetGroup: target, note: '域名后缀命中' };
+            break;
+          }
+          if (!isIp && type === 'DOMAIN-KEYWORD' && rawInput.includes(val)) {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: type, targetGroup: target, note: '域名关键字命中' };
+            break;
+          }
+          if (isIp && type === 'IP-CIDR' && matchCidr(rawInput, val)) {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: type, targetGroup: target, note: 'IP 网段命中' };
+            break;
+          }
+          if (!isIp && type === 'RULE-SET' && matchRuleSetHint(val, rawInput)) {
+            matched = { lineNumber: i + 1, ruleLine: line, ruleType: type, targetGroup: target, note: `规则集 (${val}) 命中` };
+            break;
+          }
+        }
+        if (!matched) {
+          matched = { lineNumber: ruleLines.length, ruleLine: 'MATCH,🚀 日常上网主选', ruleType: 'MATCH', targetGroup: '🚀 日常上网主选', note: '兜底默认分流' };
+        }
+
+        // 若本机 Mihomo Controller 在线，实时解析策略组当前实际落地的物理节点链路与延迟
+        const state = loadVault();
+        const ctrlCandidates = [
+          String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, ''),
+          'http://127.0.0.1:9090',
+          'http://127.0.0.1:9097',
+          'http://127.0.0.1:53411',
+        ].filter(Boolean);
+        const secret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHdr = secret ? { Authorization: `Bearer ${secret}` } : {};
+        let liveChain = [matched.targetGroup];
+        let finalNode = matched.targetGroup;
+        let finalDelayMs = null;
+        let mihomoOnline = false;
+        if (!['DIRECT', 'REJECT', 'REJECT-DROP'].includes(matched.targetGroup.toUpperCase())) {
+          for (const base of ctrlCandidates) {
+            try {
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 1400);
+              const r = await fetch(`${base}/proxies`, { headers: authHdr, signal: ac.signal });
+              clearTimeout(t);
+              if (r.ok) {
+                const j = await r.json();
+                if (j && j.proxies) {
+                  mihomoOnline = true;
+                  const seen = new Set();
+                  let cur = matched.targetGroup;
+                  while (cur && !seen.has(cur) && j.proxies[cur]) {
+                    seen.add(cur);
+                    const info = j.proxies[cur];
+                    if (info.now && info.now !== cur) {
+                      liveChain.push(info.now);
+                      cur = info.now;
+                    } else {
+                      const hist = Array.isArray(info.history) ? info.history : [];
+                      if (hist.length > 0) finalDelayMs = Number(hist[hist.length - 1]?.delay || 0) || null;
+                      break;
+                    }
+                  }
+                  finalNode = cur || matched.targetGroup;
+                  break;
+                }
+              }
+            } catch {}
+          }
+        }
+
+        sendJson(res, {
+          ok: true,
+          query: rawInput,
+          totalRules: ruleLines.length,
+          ...matched,
+          mihomoOnline,
+          chain: liveChain,
+          finalNode,
+          finalDelayMs,
+        });
+        return;
+      }
+
       // 实时切换三类延迟自动更换策略、地区顺延预设/自定义顺序与 AI 隔离
       if (req.method === 'POST' && url.pathname === '/api/routing') {
         const body = await readJsonBody(req);
@@ -6937,6 +7246,8 @@ function startServer() {
           state.settings.routing.ispFilter = body.ispFilter;
         }
         if (body.useAiIsolation !== undefined) state.settings.routing.useAiIsolation = Boolean(body.useAiIsolation);
+        if (body.useMrsRules !== undefined) state.settings.routing.useMrsRules = Boolean(body.useMrsRules);
+        if (body.excludeHighRateNodes !== undefined) state.settings.routing.excludeHighRateNodes = Boolean(body.excludeHighRateNodes);
         if (body.communityAutoShare !== undefined) state.settings.routing.communityAutoShare = Boolean(body.communityAutoShare);
         if (body.communityEndpoint !== undefined) state.settings.routing.communityEndpoint = String(body.communityEndpoint).trim();
         if (body.defaultWebsiteTarget !== undefined) {

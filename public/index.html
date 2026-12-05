@@ -2074,6 +2074,7 @@
         <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" class="btn btn-gray" style="text-decoration:none;" title="访问作者 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" id="btn-check-update" class="btn btn-gray" title="立即检查 GitHub 是否有新版本发布">🔄 检查更新</button>
         <button type="button" id="btn-open-guide" class="btn btn-gray">📖 使用说明</button>
+        <button type="button" id="btn-route-trace" class="btn btn-gray" title="输入任意域名或 IP，秒查命中哪条真实分流规则与当前实时落地物理节点">🔍 分流追踪</button>
         <button type="button" id="btn-speed-boost" class="btn btn-amber" title="0断流实测全池延迟，仅踢彻底失联的 0ms 死节点、清理失效流媒体单节点覆盖并热切客户端回 1 层极速直测">⚡ 一键降延迟</button>
         <button type="button" id="btn-sync-all" class="btn btn-green">🔄 一键全量同步并聚合</button>
         <button type="button" id="btn-add-airport" class="btn btn-blue">➕ 新增机场</button>
@@ -2487,6 +2488,14 @@
                 <span><strong>🧹 过滤订阅广告 / 流量假节点</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认开)</span></span>
               </label>
               <input id="inp-custom-filter" type="text" placeholder="补充自定义屏蔽节点词（逗号分隔，可选）" style="padding:8px 12px;font-size:0.86rem;" />
+              <label class="checkbox-row" style="margin:4px 0 0;font-size:0.9rem;">
+                <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.12);" />
+                <span><strong>💰 自动避开高倍率节点 (1.5x/2x/3倍+)</strong> <span style="color:var(--muted);font-size:0.78rem;">(不进极速/视频/下载池)</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="需 Mihomo 内核 (FlClash / Clash Verge Rev / Mihomo Party / Karing)；老内核或 Stash/Shadowrocket 请保持关闭">
+                <input type="checkbox" id="chk-use-mrs" style="transform:scale(1.12);" />
+                <span><strong>⚡ 启用 Mihomo .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.78rem;">(体积降10倍 · 仅Mihomo内核)</span></span>
+              </label>
             </div>
 
             <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
@@ -3239,6 +3248,8 @@
         b.className = b.dataset.isp === curIsp ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       });
       $('chk-filter-junk').checked = data.settings?.routing?.filterJunkNodes !== false;
+      if ($('chk-exclude-high-rate')) $('chk-exclude-high-rate').checked = data.settings?.routing?.excludeHighRateNodes !== false;
+      if ($('chk-use-mrs')) $('chk-use-mrs').checked = Boolean(data.settings?.routing?.useMrsRules);
       $('inp-custom-filter').value = data.settings?.routing?.customFilterKeywords || '';
       const ad = data.settings?.routing?.adBlock || {};
       $('chk-adblock').checked = Boolean(ad.enabled);
@@ -4400,6 +4411,8 @@
         clientViewMode: opts.clientViewMode || (appState?.settings?.routing?.clientViewMode || 'region_compact'),
         autoPruneDeadNodes: $('chk-auto-prune').checked,
         filterJunkNodes: $('chk-filter-junk').checked,
+        excludeHighRateNodes: $('chk-exclude-high-rate') ? $('chk-exclude-high-rate').checked : true,
+        useMrsRules: $('chk-use-mrs') ? $('chk-use-mrs').checked : false,
         customFilterKeywords: $('inp-custom-filter').value,
         adBlock: {
           enabled: $('chk-adblock').checked,
@@ -4484,6 +4497,8 @@
       }
     });
     $('chk-filter-junk').addEventListener('change', () => saveRouting({}));
+    $('chk-exclude-high-rate')?.addEventListener('change', () => saveRouting({}));
+    $('chk-use-mrs')?.addEventListener('change', () => saveRouting({}));
     $('chk-adblock').addEventListener('change', () => saveRouting({}));
     $('sel-adblock-source').addEventListener('change', () => {
       updateAdBlockSourceUi();
@@ -5236,8 +5251,8 @@
           if (!items.length) continue;
           const okCnt = items.filter((x) => x.status === 'ok').length;
           const cardsHtml = items.map((r) => {
-            const stCls = r.status === 'ok' ? 'ul-st-ok' : r.status === 'warn' ? 'ul-st-warn' : 'ul-st-fail';
-            const stIco = r.status === 'ok' ? '✅ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
+            const stCls = r.status === 'ok' ? 'ul-st-ok' : (r.status === 'warn' || r.status === 'flagged') ? 'ul-st-warn' : 'ul-st-fail';
+            const stIco = r.status === 'ok' ? '✅ ' : r.status === 'flagged' ? '🛡️ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
             const isNewlyFixed = base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
             const ovInfo = activeOv[r.id] || null;
             const badge = isNewlyFixed ? '🎉新打通' : (ovInfo ? '🔧已定向' : (r.region ? `${r.tag}·${r.region}` : r.tag));
@@ -6231,7 +6246,78 @@
       btn.addEventListener('click', () => {
         cockpitState.range = btn.dataset.trRange;
         try { localStorage.setItem('am_gauge_range_v1', cockpitState.range); } catch {}
-        syncCockpitDatesFromPreset();
+        // 🔍 分流命中追踪器弹窗（Route Trace）
+    (() => {
+      const modalHtml = `
+      <div id="route-trace-modal" class="modal-backdrop" hidden style="z-index:1250;">
+        <div class="modal" style="max-width:660px;width:94vw;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:1.08rem;">🔍 分流命中追踪器 <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">(输入域名/IP 秒查真实命中规则与实时物理节点)</span></h3>
+            <button type="button" id="btn-close-trace" class="btn btn-gray btn-sm">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input id="inp-trace-domain" type="text" placeholder="输入域名或 IP，如 challenges.cloudflare.com / x.com / chatgpt.com" style="flex:1;padding:10px 12px;font-size:0.9rem;" />
+            <button type="button" id="btn-run-trace" class="btn btn-blue" style="white-space:nowrap;">⚡ 追踪命中</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;font-size:0.76rem;">
+            <span style="color:var(--muted);line-height:24px;">快捷测试：</span>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="challenges.cloudflare.com">challenges.cloudflare.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="x.com">x.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="chatgpt.com">chatgpt.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="youtube.com">youtube.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="steamserver.net">steamserver.net</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="bilibili.com">bilibili.com</button>
+          </div>
+          <div id="trace-result-box" style="background:rgba(2,6,23,0.55);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;min-height:110px;font-size:0.86rem;line-height:1.7;">
+            <div style="color:var(--muted);">输入任意域名点击「追踪命中」，将直接按本机当前生效的聚合规则顺序匹配，并联动 Mihomo 内核查出此刻真实落地节点与延迟。</div>
+          </div>
+        </div>
+      </div>`;
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+      const modal = $('route-trace-modal');
+      const inp = $('inp-trace-domain');
+      const box = $('trace-result-box');
+      const runTrace = async (dom) => {
+        const q = String(dom ?? inp.value).trim();
+        if (!q) return;
+        inp.value = q;
+        box.innerHTML = '<div style="color:var(--blue);">⏳ 正在按当前真实 rules: 顺序匹配并查询 Mihomo 实时落地链路...</div>';
+        try {
+          const resp = await fetch('/api/route-trace', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain: q }),
+          });
+          const d = await resp.json();
+          if (!resp.ok || !d.ok) throw new Error(d.error || '查询失败');
+          const chainHtml = (d.chain || [d.targetGroup]).map((step, idx) =>
+            `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${idx === (d.chain.length - 1) ? 'rgba(34,197,94,0.2)' : 'rgba(56,189,248,0.16)'};color:${idx === (d.chain.length - 1) ? '#4ade80' : '#7dd3fc'};font-weight:600;">${escapeHtml(step)}</span>`
+          ).join(' <span style="color:var(--muted);">→</span> ');
+          const delayBadge = d.finalDelayMs ? `<span style="margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
+          box.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <div><strong>🎯 目标域名：</strong><code style="color:#f8fafc;">${escapeHtml(d.query)}</code></div>
+              <div style="color:var(--muted);font-size:0.78rem;">第 ${d.lineNumber} / ${d.totalRules} 条规则 · ${escapeHtml(d.note || '')}</div>
+            </div>
+            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(148,163,184,0.15);color:#e2e8f0;">${escapeHtml(d.ruleLine)}</code></div>
+            <div style="margin-bottom:6px;"><strong>🛰️ 实时落地链路：</strong>${chainHtml}${delayBadge}</div>
+            <div style="font-size:0.76rem;color:var(--muted);">${d.mihomoOnline ? '✅ 已联动本机 Mihomo 内核解析实时物理节点' : (d.targetGroup === 'DIRECT' || d.targetGroup === 'REJECT' ? '✅ 本地直连 / 拦截动作，无需经过代理节点' : 'ℹ️ 未检测到本机 Mihomo 外部控制器，仅展示静态策略组命中结果')}</div>
+          `;
+        } catch (err) {
+          box.innerHTML = `<div style="color:#f87171;">❌ ${escapeHtml(err.message)}</div>`;
+        }
+      };
+      $('btn-route-trace')?.addEventListener('click', () => { modal.hidden = false; inp.focus(); });
+      $('btn-close-trace')?.addEventListener('click', () => { modal.hidden = true; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+      $('btn-run-trace')?.addEventListener('click', () => runTrace());
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') runTrace(); });
+      modal.querySelectorAll('.trace-chip').forEach((btn) => {
+        btn.addEventListener('click', () => runTrace(btn.dataset.domain));
+      });
+    })();
+
+    syncCockpitDatesFromPreset();
         refreshTrafficCockpit();
       });
     });
@@ -6287,6 +6373,77 @@
         if (isHome) refreshTrafficCockpit();
       });
     });
+
+    // 🔍 分流命中追踪器弹窗（Route Trace）
+    (() => {
+      const modalHtml = `
+      <div id="route-trace-modal" class="modal-backdrop" hidden style="z-index:1250;">
+        <div class="modal" style="max-width:660px;width:94vw;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:1.08rem;">🔍 分流命中追踪器 <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">(输入域名/IP 秒查真实命中规则与实时物理节点)</span></h3>
+            <button type="button" id="btn-close-trace" class="btn btn-gray btn-sm">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input id="inp-trace-domain" type="text" placeholder="输入域名或 IP，如 challenges.cloudflare.com / x.com / chatgpt.com" style="flex:1;padding:10px 12px;font-size:0.9rem;" />
+            <button type="button" id="btn-run-trace" class="btn btn-blue" style="white-space:nowrap;">⚡ 追踪命中</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;font-size:0.76rem;">
+            <span style="color:var(--muted);line-height:24px;">快捷测试：</span>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="challenges.cloudflare.com">challenges.cloudflare.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="x.com">x.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="chatgpt.com">chatgpt.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="youtube.com">youtube.com</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="steamserver.net">steamserver.net</button>
+            <button type="button" class="btn btn-gray btn-sm trace-chip" data-domain="bilibili.com">bilibili.com</button>
+          </div>
+          <div id="trace-result-box" style="background:rgba(2,6,23,0.55);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;min-height:110px;font-size:0.86rem;line-height:1.7;">
+            <div style="color:var(--muted);">输入任意域名点击「追踪命中」，将直接按本机当前生效的聚合规则顺序匹配，并联动 Mihomo 内核查出此刻真实落地节点与延迟。</div>
+          </div>
+        </div>
+      </div>`;
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+      const modal = $('route-trace-modal');
+      const inp = $('inp-trace-domain');
+      const box = $('trace-result-box');
+      const runTrace = async (dom) => {
+        const q = String(dom ?? inp.value).trim();
+        if (!q) return;
+        inp.value = q;
+        box.innerHTML = '<div style="color:var(--blue);">⏳ 正在按当前真实 rules: 顺序匹配并查询 Mihomo 实时落地链路...</div>';
+        try {
+          const resp = await fetch('/api/route-trace', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain: q }),
+          });
+          const d = await resp.json();
+          if (!resp.ok || !d.ok) throw new Error(d.error || '查询失败');
+          const chainHtml = (d.chain || [d.targetGroup]).map((step, idx) =>
+            `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${idx === (d.chain.length - 1) ? 'rgba(34,197,94,0.2)' : 'rgba(56,189,248,0.16)'};color:${idx === (d.chain.length - 1) ? '#4ade80' : '#7dd3fc'};font-weight:600;">${escapeHtml(step)}</span>`
+          ).join(' <span style="color:var(--muted);">→</span> ');
+          const delayBadge = d.finalDelayMs ? `<span style="margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
+          box.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <div><strong>🎯 目标域名：</strong><code style="color:#f8fafc;">${escapeHtml(d.query)}</code></div>
+              <div style="color:var(--muted);font-size:0.78rem;">第 ${d.lineNumber} / ${d.totalRules} 条规则 · ${escapeHtml(d.note || '')}</div>
+            </div>
+            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(148,163,184,0.15);color:#e2e8f0;">${escapeHtml(d.ruleLine)}</code></div>
+            <div style="margin-bottom:6px;"><strong>🛰️ 实时落地链路：</strong>${chainHtml}${delayBadge}</div>
+            <div style="font-size:0.76rem;color:var(--muted);">${d.mihomoOnline ? '✅ 已联动本机 Mihomo 内核解析实时物理节点' : (d.targetGroup === 'DIRECT' || d.targetGroup === 'REJECT' ? '✅ 本地直连 / 拦截动作，无需经过代理节点' : 'ℹ️ 未检测到本机 Mihomo 外部控制器，仅展示静态策略组命中结果')}</div>
+          `;
+        } catch (err) {
+          box.innerHTML = `<div style="color:#f87171;">❌ ${escapeHtml(err.message)}</div>`;
+        }
+      };
+      $('btn-route-trace')?.addEventListener('click', () => { modal.hidden = false; inp.focus(); });
+      $('btn-close-trace')?.addEventListener('click', () => { modal.hidden = true; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+      $('btn-run-trace')?.addEventListener('click', () => runTrace());
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') runTrace(); });
+      modal.querySelectorAll('.trace-chip').forEach((btn) => {
+        btn.addEventListener('click', () => runTrace(btn.dataset.domain));
+      });
+    })();
 
     syncCockpitDatesFromPreset();
     refreshState();
