@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-04T02:15:00Z",
-  "note": "默认 1800 秒（30 分钟）同步全部 10 个自有规则库；可在作者专属独立后台 admin.html 自由调节（安全范围 600~86400 秒）。",
+  "updatedAt": "2026-12-08T14:35:00Z",
+  "note": "默认 1800 秒（30 分钟）同步全部自有规则库；用户打开即自动收到最新热更新播报，无需手动检测。",
   "broadcast": {
-    "id": "2026-12-04-ai-stream-hotfix",
+    "id": "2026-12-08-golden5-hotfix",
     "enabled": true,
     "level": "info",
-    "badge": "📢 云端热更快讯",
-    "text": "免发版云端规则已热更：2026 AI 洁净库扩充至 109 条，并对照 unlock.1ms.dog 补齐美区 DAZN/NBC/Shudder 与日区 12 大流媒体（U-NEXT/Hulu JP/NHK/DMM/Radiko 等），无需重装，30 分钟内全网自动生效！",
-    "updatedAt": "2026-12-04T02:15:00Z"
+    "badge": "🚀 最新热更已生效",
+    "text": "已全网热更新：补齐 Google Play 海外 DoH 防卡等待中、TikTok 19 域防撕裂规则、升级黄金 5 轨零冲突分流、新增「🌍 全局锁定单地区」与右侧「🔧 打不开换线」抽屉；一键修复结果现已置顶醒目展示，地区节点全面升级彩色矢量小国旗！",
+    "updatedAt": "2026-12-08T14:35:00Z"
   }
 }
