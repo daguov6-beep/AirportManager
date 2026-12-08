@@ -70,11 +70,24 @@ payload:
   - DOMAIN-SUFFIX,cwtv.com
   - DOMAIN-SUFFIX,nfl.com
   - DOMAIN-SUFFIX,tlc.com
-  # US Voice & TikTok (avoid HK black-screen)
+  # US Voice & TikTok Full Suite (API + all regional video CDNs together to prevent IP-bound signature 403 & HK black-screen)
   - DOMAIN-SUFFIX,voice.google.com
   - DOMAIN-SUFFIX,tiktok.com
   - DOMAIN-SUFFIX,tiktokcdn.com
+  - DOMAIN-SUFFIX,tiktokcdn-us.com
+  - DOMAIN-SUFFIX,tiktokcdn-eu.com
   - DOMAIN-SUFFIX,tiktokv.com
+  - DOMAIN-SUFFIX,tiktokv.us
+  - DOMAIN-SUFFIX,tiktokw.us
+  - DOMAIN-SUFFIX,ttwstatic.com
+  - DOMAIN-SUFFIX,tik-tokapi.com
   - DOMAIN-SUFFIX,musical.ly
+  - DOMAIN-SUFFIX,muscdn.com
   - DOMAIN-SUFFIX,byteoversea.com
   - DOMAIN-SUFFIX,ibytedtos.com
+  - DOMAIN-SUFFIX,ibyteimg.com
+  - DOMAIN-SUFFIX,ipstatp.com
+  - DOMAIN-SUFFIX,byteintl.net
+  - DOMAIN-SUFFIX,byteintlapi.com
+  - DOMAIN-SUFFIX,sgsnssdk.com
+  - DOMAIN-SUFFIX,isnssdk.com
