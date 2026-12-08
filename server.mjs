@@ -2386,32 +2386,36 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   // - 日常/地区/视频/下载组即使在默认粘性档位下也采用高容忍度 url-test (tolerance: 150ms, timeout: 2500)，
   //   平时小幅波动稳如粘性不跳线，一旦晚高峰节点假活拥堵飙到 800ms~2500ms 立即自动踢掉换快节点！
   // - 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
-  const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP;
+  const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP || name === MEDIA_GROUP || name.includes('AI洁净优选');
   const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily', maxMembers = 0) => {
     let ordered = [...new Set(sortNodesByStability(nodeNames, nodeMetaMap, scene))];
     if (maxMembers > 0 && ordered.length > maxMembers) ordered = ordered.slice(0, maxMembers);
     const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
-    if (isStickyFallback && scene === 'ai') {
+    if (scene === 'ai') {
+      // 大容差防抖 url-test（tolerance: 200ms, timeout: 1500ms, lazy: false）：
+      // 平时 150~300ms 正常波动绝不换 IP 防 AI 降智；一旦节点变慢/卡成 500ms~3000ms 僵尸节点立即自动踢掉换快节点！
       return [
         `  - name: ${JSON.stringify(groupName)}`,
-        `    type: fallback`,
+        `    type: url-test`,
         `    url: ${JSON.stringify(testUrl)}`,
-        `    interval: ${interval}`,
-        `    timeout: 2200`,
+        `    interval: ${Math.max(120, interval)}`,
+        `    tolerance: 200`,
+        `    timeout: 1500`,
         `    lazy: ${lazyVal}`,
         `    proxies:`,
         ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
       ].join('\n');
     }
     const effInterval = isStickyFallback ? Math.min(120, Math.max(90, interval)) : interval;
-    const effTolerance = Math.max(40, Math.min(60, tolerance));
+    const effTolerance = scene === 'media' ? 80 : Math.max(40, Math.min(60, tolerance));
+    const effTimeout = scene === 'media' ? 1800 : 1800;
     return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: url-test`,
       `    url: ${JSON.stringify(testUrl)}`,
       `    interval: ${effInterval}`,
       `    tolerance: ${effTolerance}`,
-      `    timeout: 2000`,
+      `    timeout: ${effTimeout}`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
@@ -2631,6 +2635,32 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     extraGroupsYaml.unshift(makeUrlTest(aiPureFastGroupName, aiSafeAll, fastInterval, 25, 'ai'));
   }
 
+  // 4.5 ⚡ AI 洁净极速直测（全池非港 AI 洁净 Top 25 节点 1 层大容差防抖直测：就算用户把主选切在 AI 组看网页/视频也绝不卡在 3000ms 僵尸节点！）
+  const AI_FAST_DIRECT_GROUP = '⚡ AI洁净极速直测';
+  const aiFastCandidatesRaw = (aiPrefAirports.length > 0
+    ? allNodes.filter((n) => aiPrefAirports.includes(n.airportTag))
+    : activePoolNodes
+  )
+    .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name))
+    .filter((n) => routingCfg.excludeHighRateNodes === false || !HIGH_RATE_REGEX.test(n.rawName));
+  const aiFastCandidates = aiFastCandidatesRaw.length > 0
+    ? aiFastCandidatesRaw
+    : activePoolNodes.filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+  const aiFastLeafNames = sortNodesByStability(aiFastCandidates.map((n) => n.name), nodeMetaMap, 'ai').slice(0, 25);
+  if (aiFastLeafNames.length > 0) {
+    extraGroupsYaml.push([
+      `  - name: ${JSON.stringify(AI_FAST_DIRECT_GROUP)}`,
+      `    type: url-test`,
+      `    url: ${JSON.stringify(testUrl)}`,
+      `    interval: 120`,
+      `    tolerance: 200`,
+      `    timeout: 1500`,
+      `    lazy: false`,
+      `    proxies:`,
+      ...aiFastLeafNames.map((n) => `      - ${JSON.stringify(n)}`),
+    ].join('\n'));
+  }
+
   if (aiPrefAirports.length > 0) {
     // 用户指定了 AI 专属优质机场（或标记为 💎 AI专享角色，自动踢出脏 IP，专治 Antigravity / Claude / Cursor 反复 Retry！）
     // 严格隔离锁区：若指定机场里只有香港等锁区节点（过滤后为空），绝不把香港节点塞回 AI 池，而是自动回退到其他机场的非港 AI 可用节点！
@@ -2647,46 +2677,46 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       aiPreferredObjs = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag));
     }
     if (clientViewMode === 'region_compact' && aiPreferredObjs.length > 0) {
-      // 极简地区视图：AI 组内也只按国家地区分组显示（美国 / 新加坡 / 日本...），不铺满几十个杂乱单节点！
-      const aiCompactGroups = [];
+      // 极简地区视图：顶部内置 ⚡ AI洁净极速直测（自动选最快非港节点），下方保留各国家 AI 分组兜底！
+      const aiCompactGroups = aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : [];
       for (const code of normalizedOrder) {
         if (useAiIsolation && code === 'HK_MO') continue;
         const matched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
         if (matched.length > 0) {
           const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
           aiCompactGroups.push(cleanLabel);
-          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 30, 'ai'));
+          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 200, 'ai'));
         }
       }
       if (backupAiSafeNodes.length > 0) aiCompactGroups.push(BACKUP_AI_POOL_GROUP);
       aiMasterYaml =
         aiCompactGroups.length > 0
           ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, fastInterval)
-          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 30, 'ai');
+          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 200, 'ai');
     } else {
       const aiPreferredPool = aiPreferredObjs.length > 0 ? aiPreferredObjs.map((n) => n.name) : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name));
-      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 30, 'ai');
+      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 200, 'ai');
     }
   } else if (!useAiIsolation) {
     const chain = hasBackupSplit ? [...activeRegionGroupNames, BACKUP_POOL_GROUP] : activeRegionGroupNames;
     aiMasterYaml =
       clientViewMode === 'region_compact' && activeRegionGroupNames.length > 0
         ? makeFallback(AI_MASTER_GROUP, chain, fastInterval)
-        : makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 30, 'ai');
+        : makeUrlTest(AI_MASTER_GROUP, activePoolNodes.map((n) => n.name), fastInterval, 200, 'ai');
   } else if (mode === 'same_airport' && airportAiGroupNames.length > 0) {
-    const chain = [...airportAiGroupNames];
+    const chain = [...(aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : []), ...airportAiGroupNames];
     if (backupAiSafeNodes.length > 0) chain.push(BACKUP_AI_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else if (mode === 'global_fastest' && aiSafeAll.length > 0 && clientViewMode === 'detailed') {
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 25, 'ai');
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiSafeAll, fastInterval, 200, 'ai');
   } else if (aiRegionChain.length > 0) {
-    // 极简地区视图 / 同地区优先：打开 AI 组干净清爽，只显示 美国 / 新加坡 / 日本 / 德国 等国家分组（严格不含香港）！
-    const chain = [...aiRegionChain];
+    // 极简地区视图 / 同地区优先：顶部优先 ⚡ AI洁净极速直测，顺延 美国/新加坡/日本/德国 等非港分组！
+    const chain = [...(aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : []), ...aiRegionChain];
     if (backupAiSafeNodes.length > 0) chain.push(BACKUP_AI_POOL_GROUP);
     aiMasterYaml = makeFallback(AI_MASTER_GROUP, chain, fastInterval);
   } else {
     const safeFallback = aiSafeAll.length > 0 ? aiSafeAll : activePoolNodes.map((n) => n.name);
-    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 30, 'ai');
+    aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 200, 'ai');
   }
 
   // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点（或勾选了「连 AI 也优先用通用主力」），将其插入 AI 专属解锁组最前
@@ -2751,12 +2781,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
-  // 若手动指定了流媒体主力或已有真实带宽实测榜首，用 fallback (timeout: 2500) 锁死；否则用高容忍防拥堵 url-test (tolerance: 150ms) 自动踢掉晚高峰假活拥堵节点！
+  // 若手动指定了流媒体主力则锁死主力+备用；否则统一采用 1 层大带宽 url-test (tolerance: 80ms, timeout: 1800ms, lazy: false) 自动避开晚高峰拥堵节点！
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
-    : hasMeasuredBw
-      ? makeFallback(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval)
-      : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 150, 'media');
+    : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 80, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
@@ -2885,11 +2913,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ];
   }
 
-  // 6. 顶层日常主选择组（极简模式仿原机场仅保留核心 3 轨零撕裂；专业模式含完整多轨通道）
+  // 6. 顶层日常主选择组（默认黄金 5 轨零冲突分流；可选极简 3 轨模式；默认不强杀 UDP 443 保护手机端视频流）
   const isSimpleMode = routingCfg.routingProfile === 'simple';
-  const effectiveBlockQuic = routingCfg.blockQuic !== undefined && routingCfg.blockQuic !== null
-    ? Boolean(routingCfg.blockQuic)
-    : !isSimpleMode;
+  const effectiveBlockQuic = routingCfg.blockQuic === true;
   const mainSelectOptions = isSimpleMode
     ? [
         DAILY_FAST_GROUP,
@@ -2928,35 +2954,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         : '同地区节点优先';
 
   const amRuleInterval = Math.max(600, Math.min(86400, Number(routingCfg._amRuleInterval) || 1800));
-  // 成熟开源基础分流规则集（极简模式仅挂 7 个最核心规则集杜绝黑盒打架；专业模式挂完整 20 个规则集）
+  // 黄金零冲突规则集（移除容易夹带 challenges.cloudflare.com 等通用域的第三方 blackmatrix7 黑盒，采用干净可控的本仓库 30 分钟热更库 + 权威国内直连库）
   const baseRuleProviders = [
     ...(isSimpleMode ? [] : [
-      `  # 成熟开源 AI 规则集来源: https://github.com/blackmatrix7/ios_rule_script (每日维护，防止 AI 厂商换新 API 域名漏网)`,
-      `  ai_openai:`,
-      `    type: http`,
-      `    behavior: classical`,
-      `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
-      `    path: ./ruleset/ai_openai.yaml`,
-      `    interval: 86400`,
-      `  ai_claude:`,
-      `    type: http`,
-      `    behavior: classical`,
-      `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
-      `    path: ./ruleset/ai_claude.yaml`,
-      `    interval: 86400`,
-      `  ai_gemini:`,
-      `    type: http`,
-      `    behavior: classical`,
-      `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
-      `    path: ./ruleset/ai_gemini.yaml`,
-      `    interval: 86400`,
-      `  ai_copilot:`,
-      `    type: http`,
-      `    behavior: classical`,
-      `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
-      `    path: ./ruleset/ai_copilot.yaml`,
-      `    interval: 86400`,
-      `  # 本仓库轻量自有热更规则库（默认 ${Math.round(amRuleInterval / 60)} 分钟自动同步）`,
+      `  # 本仓库轻量自有热更规则库（默认 ${Math.round(amRuleInterval / 60)} 分钟自动同步，零黑盒夹带）`,
       `  am_us_streaming:`,
       `    type: http`,
       `    behavior: classical`,
@@ -3725,11 +3726,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,byteintlapi.com,${US_MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,sgsnssdk.com,${US_MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,isnssdk.com,${US_MEDIA_GROUP}`,
-      `  # === 0.5 Google Play 与 X (Twitter) 显式高速稳定通道（排在 QUIC 拦截与国内直连之前，防推特白屏转圈与 Google Play 卡死） ===`,
+      `  # === 0.5 X (Twitter) 与 Google Play 强制极速通道（就算主选切在美国/AI节点，刷推特和下 Play 依然 65ms 秒开！） ===`,
       `  - DOMAIN-SUFFIX,x.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,twitter.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,twimg.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,t.co,${DAILY_FAST_GROUP}`,
+      `  - DOMAIN-SUFFIX,twttr.com,${DAILY_FAST_GROUP}`,
       `  - RULE-SET,am_daily_fast,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,play.google.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${DAILY_FAST_GROUP}`,
@@ -3897,17 +3899,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  # === 🧘 原生极简模式：其余全部海外流量统一走单一主出口（零出口撕裂 · 与原机场一样稳） ===`,
       `  - MATCH,${MAIN_SELECT_GROUP}`,
     ] : [
-      `  - RULE-SET,ai_openai,${aiTarget}`,
-      `  - RULE-SET,ai_claude,${aiTarget}`,
-      `  - RULE-SET,ai_gemini,${aiTarget}`,
-      `  - RULE-SET,ai_copilot,${aiTarget}`,
+      `  # === 1. 纯 AI 核心洁净分流（零第三方黑盒劫持，绝不抢占推特 / Cloudflare验证 / 普通 Google 服务！） ===`,
       `  - RULE-SET,am_ai_extra,${aiTarget}`,
       `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,oaistatic.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,oaiusercontent.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,sora.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,anthropic.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,claude.ai,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,claude.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,gemini.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,aistudio.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,ai.google.dev,${aiTarget}`,
@@ -3916,30 +3917,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,labs.google,${aiTarget}`,
       `  - DOMAIN-SUFFIX,deepmind.google,${aiTarget}`,
       `  - DOMAIN-SUFFIX,makersuite.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,geller-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,clients4.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,clients6.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,ogs.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,accounts.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,chrome.google.com,${aiTarget}`,
-      `  - DOMAIN,www.google.com,${aiTarget}`,
-      `  - DOMAIN-SUFFIX,googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,windsurf.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,githubcopilot.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,scholar.google.com,${aiTarget}`,
-      `  # === 2. 视频流媒体大带宽分流 ===`,
+      `  # === 2. 全球视频流媒体大带宽专线（就算主选点在 AI/美国节点，看 YouTube/Netflix/Disney+/Twitch/Spotify 依然自动走大带宽高速池！） ===`,
       `  - RULE-SET,am_media,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
@@ -3947,9 +3939,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,ytimg.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,netflix.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,nflxvideo.net,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,nflximg.net,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,nflxso.net,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,disneyplus.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,bamgrid.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,twitch.tv,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,ttvnw.net,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,primevideo.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,spotify.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,scdn.co,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,vimeo.com,${MEDIA_GROUP}`,
       ...downloadRuleLines,
       `  # === GitHub 全家桶高速直通 ===`,

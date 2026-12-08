@@ -245,7 +245,7 @@
       </details>
 
             <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;font-size:0.78rem;color:var(--muted);">
-        <label class="chk" style="margin:0;" title="仿原机场订阅：不拦截 UDP 443，减少多出口分裂"><input type="checkbox" id="chkWebSimpleMode" /><span>🧘 原生极简模式 (不拦UDP443·零撕裂)</span></label>
+        <label class="chk" style="margin:0;" title="仿原机场订阅：不拦截 UDP 443，减少多出口分裂"><input type="checkbox" id="chkWebSimpleMode" /><span>🎯 黄金5轨零冲突 (默认已关UDP443拦截)</span></label>
         <label class="chk" style="margin:0;"><input type="checkbox" id="chkWebExcludeHighRate" checked /><span>💰 自动避开高倍率节点 (1.5x/2x/3倍+)</span></label>
         <label class="chk" style="margin:0;" title="仅 Mihomo 内核 (FlClash / Clash Verge Rev / Mihomo Party / Karing) 支持"><input type="checkbox" id="chkWebUseMrs" /><span>⚡ 启用 Mihomo .mrs 二进制规则集 (体积降10倍)</span></label>
       </div>
@@ -1120,7 +1120,7 @@
         `  - DOMAIN-SUFFIX,clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,ogs.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,accounts.google.com,${aiGroupName}`,
-        `  - DOMAIN-SUFFIX,googleapis.com,${aiGroupName}`,
+        
         `  - DOMAIN-SUFFIX,cursor.sh,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
