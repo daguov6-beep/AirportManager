@@ -1,11 +1,15 @@
 # AirportManager Official High-Speed Daily Ruleset (Google Play Store & Core Services)
-# Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
-# Placed above googleapis.com & cn_direct to prevent dl.google.com hang and HK/US split while protecting AI VIP quota.
+# Auto-updated by Mihomo rule-providers every 30m without re-importing YAML.
+# Placed above googleapis.com, DOMAIN-KEYWORD,-cn & cn_direct to prevent Play Store "Pending" hang and DNS leak.
 payload:
   - DOMAIN-SUFFIX,play.google.com
   - DOMAIN-SUFFIX,play-fe.googleapis.com
   - DOMAIN-SUFFIX,play.googleapis.com
+  - DOMAIN-SUFFIX,playatoms-pa.googleapis.com
+  - DOMAIN-SUFFIX,android.googleapis.com
   - DOMAIN-SUFFIX,android.clients.google.com
+  - DOMAIN-SUFFIX,fcm.googleapis.com
+  - DOMAIN-SUFFIX,firebaseinstallations.googleapis.com
   - DOMAIN-SUFFIX,dl.google.com
   - DOMAIN-SUFFIX,dl.l.google.com
   - DOMAIN-SUFFIX,xn--ngstr-lra8j.com
@@ -14,7 +18,12 @@ payload:
   - DOMAIN-SUFFIX,gvt1.com
   - DOMAIN-SUFFIX,gvt2.com
   - DOMAIN-SUFFIX,gvt3.com
+  - DOMAIN-SUFFIX,gvt1-cn.com
+  - DOMAIN-SUFFIX,gvt2-cn.com
   - DOMAIN-SUFFIX,googleapis.cn
+  - DOMAIN-SUFFIX,googleapis-cn.com
+  - DOMAIN-SUFFIX,gstatic-cn.com
+  - DOMAIN-SUFFIX,ota.googlezip.net
   - DOMAIN-SUFFIX,googleusercontent.com
   - DOMAIN-SUFFIX,ggpht.com
   - DOMAIN-SUFFIX,android.com
