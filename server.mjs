@@ -188,8 +188,10 @@ function createDefaultState() {
         useMrsRules: false,
         // 开关 1.7：分流复杂度架构（'simple' = 🧘 原生极简模式：仿原机场仅 3 轨零撕裂零怪病 | 'pro' = 🎛️ 专业多轨分流模式）
         routingProfile: 'pro',
-        // 开关 1.8：是否拦截海外 HTTP/3 (QUIC UDP 443)（极简模式默认关闭，避免影响 TikTok / Google Play 手机端视频流）
+        // 开关 1.8：是否拦截海外 HTTP/3 (QUIC UDP 443)（默认关闭，避免影响 TikTok / Google Play 手机端视频流）
         blockQuic: null,
+        // 开关 1.9：🌍 全局锁定单地区（'AUTO' = 默认黄金5轨分流 | 'US'/'JP'/'SG'/'TW'/'GB'/'DE'/'KR'/'HK_MO' = 全部海外流量从全机场该国节点中统一优选）
+        lockedRegion: 'AUTO',
         // 开关 2：代理层去广告分流 REJECT（默认关闭，支持知名开源规则源与用户自定义导入）
         adBlock: {
           enabled: false,
@@ -2837,9 +2839,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
 
     let dlCandidates = effectiveDlPool.filter((n) => {
+      if (dlStrategy === 'follow_primary' && unlimitedAirports.includes(n.airportTag)) return true;
       const matchRegion = prefRegions.length === 0 || prefRegions.includes(classifyNodeRegion(n.rawName));
       return matchRegion;
     });
+    // 若无限流量机场存在多条协议节点（如 🇺🇸 Hysteria2 30Mbps vs Reality 2Mbps），按稳定性与实测带宽排序，确保最快的排在最前
+    dlCandidates = [...dlCandidates].sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a));
 
     if (routingCfg.excludeHighRateNodes !== false) {
       const dlNonHigh = dlCandidates.filter((n) => !HIGH_RATE_REGEX.test(n.rawName));
@@ -2913,10 +2918,64 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ];
   }
 
-  // 6. 顶层日常主选择组（默认黄金 5 轨零冲突分流；可选极简 3 轨模式；默认不强杀 UDP 443 保护手机端视频流）
+  // 6. 顶层日常主选择组（默认黄金 5 轨零冲突分流；支持 🌍 全局锁定单地区；可选极简 3 轨模式；默认不强杀 UDP 443）
   const isSimpleMode = routingCfg.routingProfile === 'simple';
   const effectiveBlockQuic = routingCfg.blockQuic === true;
-  const mainSelectOptions = isSimpleMode
+  const rawLockedRegion = String(routingCfg.lockedRegion || 'AUTO').trim().toUpperCase();
+  const normLockedCode = rawLockedRegion === 'HK' ? 'HK_MO' : rawLockedRegion;
+  const LOCKED_REGION_LABELS = {
+    US: '🇺🇸 美国',
+    JP: '🇯🇵 日本',
+    SG: '🇸🇬 新加坡',
+    TW: '🇹🇼 台湾',
+    GB: '🇬🇧 英国',
+    DE: '🇩🇪 德国',
+    KR: '🇰🇷 韩国',
+    HK_MO: '🇭🇰 港澳',
+  };
+  let LOCKED_REGION_GROUP = '';
+  let lockedRegionActive = false;
+  if (LOCKED_REGION_LABELS[normLockedCode]) {
+    const allInRegion = allNodes.filter((n) => classifyNodeRegion(n.rawName) === normLockedCode);
+    const primaryInRegion = allInRegion.filter((n) => n.airportRole !== 'backup_never_expire');
+    const poolStep1 = primaryInRegion.length > 0 ? primaryInRegion : allInRegion;
+    const nonHighInRegion = routingCfg.excludeHighRateNodes !== false
+      ? poolStep1.filter((n) => !HIGH_RATE_REGEX.test(n.rawName))
+      : poolStep1;
+    const lockedLeafObjs = nonHighInRegion.length > 0 ? nonHighInRegion : poolStep1;
+    if (lockedLeafObjs.length > 0) {
+      lockedRegionActive = true;
+      const lockedRaceName = `⚡ ${LOCKED_REGION_LABELS[normLockedCode]}全池优选`;
+      LOCKED_REGION_GROUP = `🎯 全局锁定·${LOCKED_REGION_LABELS[normLockedCode]}`;
+      const lockedLeafNames = sortNodesByStability(lockedLeafObjs.map((n) => n.name), nodeMetaMap, 'media');
+      extraGroupsYaml.unshift(
+        [
+          `  - name: ${JSON.stringify(lockedRaceName)}`,
+          `    type: url-test`,
+          `    url: ${JSON.stringify(testUrl)}`,
+          `    interval: 120`,
+          `    tolerance: 80`,
+          `    timeout: 1800`,
+          `    lazy: false`,
+          `    proxies:`,
+          ...lockedLeafNames.map((n) => `      - ${JSON.stringify(n)}`),
+        ].join('\n'),
+        makeFallback(LOCKED_REGION_GROUP, [lockedRaceName, DAILY_FAST_GROUP], 120)
+      );
+    }
+  }
+
+  const mainSelectOptions = lockedRegionActive
+    ? [
+        LOCKED_REGION_GROUP,
+        DAILY_FAST_GROUP,
+        AI_MASTER_GROUP,
+        ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
+        ...airportAllGroupNames,
+        ...activeRegionGroupNames,
+        'DIRECT',
+      ]
+    : isSimpleMode
     ? [
         DAILY_FAST_GROUP,
         AI_MASTER_GROUP,
@@ -2944,7 +3003,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...mainSelectOptions.map((o) => `      - ${JSON.stringify(o)}`),
   ].join('\n');
 
-  const aiTarget = useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP;
+  const aiTarget = lockedRegionActive
+    ? (normLockedCode === 'HK_MO' ? (useAiIsolation ? AI_MASTER_GROUP : LOCKED_REGION_GROUP) : LOCKED_REGION_GROUP)
+    : (useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP);
 
   const modeTitle =
     mode === 'same_airport'
@@ -3155,9 +3216,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (c === 'DIRECT') return 'DIRECT';
     if (c === 'MAIN') return MAIN_SELECT_GROUP;
     if (c === 'DAILY') return DAILY_FAST_GROUP;
-    if (c === 'DOWNLOAD' || c === 'DL') return isSimpleMode ? MAIN_SELECT_GROUP : dlTarget;
+    if (c === 'DOWNLOAD' || c === 'DL') return lockedRegionActive ? LOCKED_REGION_GROUP : (isSimpleMode ? MAIN_SELECT_GROUP : dlTarget);
     if (c === 'AI') return aiTarget;
-    if (c === 'US_MEDIA') return isSimpleMode ? MAIN_SELECT_GROUP : US_MEDIA_GROUP;
+    if (c === 'US_MEDIA') return lockedRegionActive ? LOCKED_REGION_GROUP : (isSimpleMode ? MAIN_SELECT_GROUP : US_MEDIA_GROUP);
     const mapped = regionLabelMap[c === 'HK' ? 'HK_MO' : c];
     if (mapped && activeRegionSet.has(mapped)) return mapped;
     return DAILY_FAST_GROUP;
@@ -3593,7 +3654,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     mainSelectYaml,
     dailyFastYaml,
     aiMasterYaml,
-    ...(isSimpleMode ? [] : [
+    ...(isSimpleMode || lockedRegionActive ? [] : [
       mediaGroupYaml,
       usMediaGroupYaml,
       githubGroupYaml,
@@ -3622,55 +3683,55 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流 ===`, ...appRuleLines] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流 ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
-    ...(!isSimpleMode && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
-    ...(!isSimpleMode ? communityRuleLines : []),
-    ...(isSimpleMode ? [
-      `  # === 🧘 原生极简模式：TikTok 与 Google Play 全域统一走主出口（排在 -cn 与国内直连之前，100% 同出口零撕裂！） ===`,
-      `  - DOMAIN-SUFFIX,tiktok.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn-us.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn-eu.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokv.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokv.us,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokw.us,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ttwstatic.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,tik-tokapi.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,musical.ly,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,muscdn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteoversea.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ibytedtos.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ibyteimg.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ipstatp.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintl.net,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintlapi.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,sgsnssdk.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,isnssdk.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,play.google.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,play.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,playatoms-pa.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,android.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,android.clients.google.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,fcm.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,firebaseinstallations.googleapis.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,dl.google.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,dl.l.google.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,mtalk.google.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,checkin.gstatic.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gvt1.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gvt2.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gvt3.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gvt1-cn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gvt2-cn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,googleapis.cn,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,googleapis-cn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,gstatic-cn.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ota.googlezip.net,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,googleusercontent.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,ggpht.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,android.com,${MAIN_SELECT_GROUP}`,
-      `  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,${MAIN_SELECT_GROUP}`,
+    ...(!isSimpleMode && !lockedRegionActive && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
+    ...(!isSimpleMode && !lockedRegionActive ? communityRuleLines : []),
+    ...(isSimpleMode || lockedRegionActive ? [
+      `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})` : '🧘 原生极简模式'}：TikTok 与 Google Play 全域统一走主出口（排在 -cn 与国内直连之前，100% 同出口零撕裂！） ===`,
+      `  - DOMAIN-SUFFIX,tiktok.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn-us.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn-eu.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokv.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokv.us,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tiktokw.us,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ttwstatic.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,tik-tokapi.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,musical.ly,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,muscdn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,byteoversea.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ibytedtos.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ibyteimg.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ipstatp.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,byteintl.net,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,byteintlapi.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,sgsnssdk.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,isnssdk.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,play.google.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,play.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,playatoms-pa.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,android.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,android.clients.google.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,fcm.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,firebaseinstallations.googleapis.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,dl.google.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,dl.l.google.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,mtalk.google.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,checkin.gstatic.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gvt1.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gvt2.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gvt3.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gvt1-cn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gvt2-cn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,googleapis.cn,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,googleapis-cn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,gstatic-cn.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ota.googlezip.net,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,googleusercontent.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,ggpht.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,android.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      `  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     ] : [
       `  # === 0. 美区专属电视/流媒体 & TikTok 全家桶避港（排在去广告与国内直连之前，防 IP 签名分裂与黑屏！） ===`,
       `  - RULE-SET,am_us_streaming,${US_MEDIA_GROUP}`,
@@ -3866,9 +3927,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT`,
     ] : []),
     `  # === 0.95 Cloudflare Turnstile 人机验证防 IP 分裂 ===`,
-    `  - DOMAIN,challenges.cloudflare.com,${MAIN_SELECT_GROUP}`,
+    `  - DOMAIN,challenges.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     `  # === 1. AI 专属洁净分流（自动隔离港澳锁区） ===`,
-    ...(isSimpleMode ? [
+    ...(isSimpleMode || lockedRegionActive ? [
       `  - RULE-SET,am_ai_extra,${aiTarget}`,
       `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
@@ -3896,8 +3957,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
-      `  # === 🧘 原生极简模式：其余全部海外流量统一走单一主出口（零出口撕裂 · 与原机场一样稳） ===`,
-      `  - MATCH,${MAIN_SELECT_GROUP}`,
+      `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})：全部海外流量统一从该国节点优选` : '🧘 原生极简模式：其余全部海外流量统一走单一主出口'} ===`,
+      `  - MATCH,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     ] : [
       `  # === 1. 纯 AI 核心洁净分流（零第三方黑盒劫持，绝不抢占推特 / Cloudflare验证 / 普通 Google 服务！） ===`,
       `  - RULE-SET,am_ai_extra,${aiTarget}`,
@@ -5560,7 +5621,64 @@ function startServer() {
           }
         };
 
-        // 并发测本地直连 + 当前代理 + 各地区代表节点 TCP 延迟
+        // 优先通过本机 Mihomo Controller 0 断流实测各地区真实访问 https://<domain>/ 是否能打开（HTTP 200-399）！
+        const mihomoRegionGroups = [
+          ['US', '🇺🇸 美国测速组'],
+          ['JP', '🇯🇵 日本测速组'],
+          ['SG', '🇸🇬 新加坡测速组'],
+          ['TW', '🇹🇼 台湾测速组'],
+          ['HK', '🇭🇰 港澳极速组 (AI已隔离)'],
+          ['GB', '🇬🇧 英国测速组'],
+          ['DE', '🇩🇪 德国测速组'],
+          ['KR', '🇰🇷 韩国测速组'],
+        ];
+        const ctrlCandidates = [
+          String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, ''),
+          'http://127.0.0.1:9090',
+          'http://127.0.0.1:9097',
+          'http://127.0.0.1:53411',
+        ].filter(Boolean);
+        const secret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHdr = secret ? { Authorization: `Bearer ${secret}` } : {};
+        let liveCtrl = '';
+        let liveProxies = null;
+        for (const base of [...new Set(ctrlCandidates)]) {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 1200);
+            const r = await fetch(`${base}/proxies`, { headers: authHdr, signal: ac.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.proxies) { liveCtrl = base; liveProxies = j.proxies; break; }
+            }
+          } catch {}
+        }
+
+        const probeRegionsViaMihomo = async () => {
+          if (!liveCtrl || !liveProxies) return null;
+          const targetUrl = `https://${domain}/`;
+          const activeGroups = mihomoRegionGroups.filter(([, gName]) => Boolean(liveProxies[gName]));
+          if (activeGroups.length === 0) return null;
+          const rows = await Promise.all(activeGroups.map(async ([code, gName]) => {
+            try {
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 4000);
+              const u = `${liveCtrl}/proxies/${encodeURIComponent(gName)}/delay?url=${encodeURIComponent(targetUrl)}&timeout=3500&expected=200-399`;
+              const r = await fetch(u, { headers: authHdr, signal: ac.signal });
+              clearTimeout(t);
+              if (r.ok) {
+                const j = await r.json().catch(() => ({}));
+                const d = Number(j?.delay || 0);
+                if (d > 0) return { code, ms: d, ok: true, realHttp: true };
+              }
+            } catch {}
+            return { code, ms: null, ok: false, realHttp: true };
+          }));
+          return rows;
+        };
+
+        // 并发测本地直连 + 当前代理 + 各地区真实网站可达性（Mihomo 在线时真测目标网站，否则回退 TCP 探测）
         const regionSamples = {};
         const used = new Set();
         for (const ap of state.airports) {
@@ -5578,28 +5696,42 @@ function startServer() {
           }
         }
 
-        const [directRes, proxyRes, regionLatencies] = await Promise.all([
+        const [directRes, proxyRes, mihomoRegionRes] = await Promise.all([
           probeHttp(false),
           probeHttp(true),
-          Promise.all(
+          probeRegionsViaMihomo(),
+        ]);
+
+        let regionLatencies = mihomoRegionRes;
+        if (!regionLatencies) {
+          regionLatencies = await Promise.all(
             Object.entries(regionSamples).map(async ([code, eps]) => {
               const rtts = (await Promise.all(eps.map((ep) => tcpProbeHostPort(ep.host, ep.port, 2000))))
                 .filter((x) => x.ok)
                 .map((x) => x.rttMs);
               const bestMs = rtts.length > 0 ? Math.min(...rtts) : null;
-              return { code: code === 'HK_MO' ? 'HK' : code, ms: bestMs, ok: bestMs !== null };
+              return { code: code === 'HK_MO' ? 'HK' : code, ms: bestMs, ok: bestMs !== null, realHttp: false };
             })
-          ),
-        ]);
+          );
+        }
 
         const rankedRegions = regionLatencies
           .filter((r) => r.ok && r.code !== 'OTHER')
           .sort((a, b) => a.ms - b.ms);
+        const failedRegions = regionLatencies
+          .filter((r) => !r.ok && r.realHttp)
+          .map((r) => r.code);
         let recommended = 'US';
         let advice = '';
         if (directRes.ok && directRes.ms < 400) {
           recommended = 'DIRECT';
           advice = `本地直连极速可用 (${directRes.ms}ms)，推荐设为「直连 DIRECT」省流量！`;
+        } else if (rankedRegions.length > 0 && rankedRegions[0].realHttp) {
+          const best = rankedRegions[0];
+          recommended = best.code;
+          const okStr = rankedRegions.map((x) => `${x.code}(${x.ms}ms)`).join(' / ');
+          const failStr = failedRegions.length > 0 ? `；已自动排除打不开的地区：${failedRegions.join('/')}` : '';
+          advice = `已通过各地区真实访问实测！可用最快地区：${best.code} (${best.ms}ms) · 全部可用：${okStr}${failStr}`;
         } else if (proxyRes.geoBlocked) {
           const nonHk = rankedRegions.find((r) => r.code !== 'HK');
           recommended = nonHk ? nonHk.code : 'US';
@@ -5614,7 +5746,7 @@ function startServer() {
           advice = `直连与当前默认节点均超时/失败，推荐绑定到低延迟可用地区：${recommended}${nonHk ? ` (${nonHk.ms}ms)` : ''}。`;
         }
 
-        sendJson(res, { ok: true, domain, direct: directRes, proxy: proxyRes, rankedRegions, recommended, advice });
+        sendJson(res, { ok: true, domain, direct: directRes, proxy: proxyRes, rankedRegions, failedRegions, recommended, advice });
         return;
       }
 
@@ -5635,18 +5767,19 @@ function startServer() {
           return sendJson(res, { ok: false, error: '无效域名格式' }, 400);
         }
         const target = String(body.target || 'US').toUpperCase();
+        const localOnly = body.localOnly !== false;
         const list = state.settings.routing.learnedRules.filter((r) => r.domain !== domain);
-        list.unshift({ domain, target, note: String(body.note || '').trim(), addedAt: new Date().toISOString().slice(0, 10) });
+        list.unshift({ domain, target, localOnly, note: String(body.note || '').trim(), addedAt: new Date().toISOString().slice(0, 10) });
         state.settings.routing.learnedRules = list.slice(0, 100);
         if (!state.settings.routing.anonClientHash) {
           state.settings.routing.anonClientHash = crypto.randomBytes(8).toString('hex');
         }
         saveVault(state);
-        pushLog(`🧠 自学习分流已记住：${domain} → ${target}（已置顶生效）`);
+        if (!localOnly) pushLog(`🧠 自学习分流已记住：${domain} → ${target}（已置顶生效）`);
         await rebuildMasterAggregation(state, pushLog);
 
-        // 若用户自主勾选了「匿名共享新域名规则」，在后台静默上报至社区共识 Worker（仅含域名与地区码，零隐私）
-        const autoShare = Boolean(state.settings.routing.communityAutoShare);
+        // 严格尊重 localOnly：仅当用户明确关闭「仅本机保存」且勾选了社区匿名共享时才上报，绝不静默外泄个人记录
+        const autoShare = !localOnly && Boolean(state.settings.routing.communityAutoShare);
         const shareEndpoint = String(state.settings.routing.communityEndpoint || '').trim().replace(/\/+$/, '');
         const normTarget = ['US', 'JP', 'SG', 'AI', 'DIRECT'].includes(target) ? target : (target === 'US_MEDIA' ? 'US' : '');
         if (autoShare && /^https?:\/\//i.test(shareEndpoint) && normTarget) {
@@ -7543,6 +7676,12 @@ function startServer() {
         }
         if (body.blockQuic !== undefined) {
           state.settings.routing.blockQuic = body.blockQuic === null ? null : Boolean(body.blockQuic);
+        }
+        if (body.lockedRegion !== undefined) {
+          const lr = String(body.lockedRegion || 'AUTO').trim().toUpperCase();
+          state.settings.routing.lockedRegion = ['AUTO', 'US', 'JP', 'SG', 'TW', 'GB', 'DE', 'KR', 'HK_MO', 'HK'].includes(lr)
+            ? (lr === 'HK' ? 'HK_MO' : lr)
+            : 'AUTO';
         }
         if (body.communityAutoShare !== undefined) state.settings.routing.communityAutoShare = Boolean(body.communityAutoShare);
         if (body.communityEndpoint !== undefined) state.settings.routing.communityEndpoint = String(body.communityEndpoint).trim();

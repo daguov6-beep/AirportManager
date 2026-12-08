@@ -2143,6 +2143,9 @@
     <!-- 📌 右侧宽屏悬浮快捷工具栏（宽屏常驻右侧；≤1320px 窄屏自动收起为右下角悬浮球绝不遮挡正文） -->
     <button type="button" class="am-rail-fab" id="am-rail-fab" title="展开/收起快捷工具栏">🧰 快捷工具</button>
     <aside class="am-side-rail" id="am-side-rail" aria-label="侧边快捷工具栏">
+      <button type="button" class="am-rail-btn" data-drawer-btn="learn" title="遇到打不开的网站？一键实测所有地区并自动换线记住">
+        <span class="ico">🔧</span><span>打不开换线</span>
+      </button>
       <button type="button" class="am-rail-btn" data-drawer-btn="alerts" title="查看流量斩杀线保底预警与手动解锁">
         <span class="rail-badge" id="rail-alert-badge">0</span>
         <span class="ico">🔔</span><span>保底预警</span>
@@ -2491,6 +2494,20 @@
                 <span><strong>🧹 过滤订阅广告 / 流量假节点</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认开)</span></span>
               </label>
               <input id="inp-custom-filter" type="text" placeholder="补充自定义屏蔽节点词（逗号分隔，可选）" style="padding:8px 12px;font-size:0.86rem;" />
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);">
+                <span style="font-size:0.86rem;font-weight:700;color:#7dd3fc;">🌍 全局锁定单地区：</span>
+                <select id="sel-locked-region" style="flex:1;min-width:210px;padding:6px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
+                  <option value="AUTO">🎯 自动黄金 5 轨分流（默认 · 多地区解锁+大带宽视频）</option>
+                  <option value="US">🇺🇸 全部海外锁定：美国全池优选</option>
+                  <option value="JP">🇯🇵 全部海外锁定：日本全池优选</option>
+                  <option value="SG">🇸🇬 全部海外锁定：新加坡全池优选</option>
+                  <option value="TW">🇹🇼 全部海外锁定：台湾全池优选</option>
+                  <option value="GB">🇬🇧 全部海外锁定：英国全池优选</option>
+                  <option value="DE">🇩🇪 全部海外锁定：德国全池优选</option>
+                  <option value="KR">🇰🇷 全部海外锁定：韩国全池优选</option>
+                  <option value="HK_MO">🇭🇰 全部海外锁定：港澳全池优选（AI仍自动隔离防封）</option>
+                </select>
+              </div>
               <label class="checkbox-row" style="margin:4px 0 0;font-size:0.9rem;" title="默认不勾选即启用「🎯 黄金5轨零冲突分流」（多地区解锁 + 视频大带宽 + 推特/Play极速 + AI防僵尸 + 关UDP443拦截）；勾选后收敛为纯3轨单出口">
                 <input type="checkbox" id="chk-simple-mode" style="transform:scale(1.12);" />
                 <span><strong>🧘 纯3轨极简模式</strong> <span style="color:var(--muted);font-size:0.78rem;">(默认关 · 默认已启用🎯黄金5轨零冲突分流)</span></span>
@@ -2649,35 +2666,45 @@
           <div id="app-rules-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:8px;"></div>
         </div>
 
-        <!-- 序列 6（默认开启 · 放在主力与分流栏）：🧠 网站自学习分流 & 📤 众包社区规则共建 -->
-        <div class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:16px 18px;gap:10px;border-color:rgba(34,197,94,0.38);">
+        <!-- 序列 6（支持右侧快捷栏一键呼出）：🧠 网站打不开 · 自动换线与自学习 -->
+        <div id="card-learned-rules" class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:16px 18px;gap:10px;border-color:rgba(34,197,94,0.38);">
           <div class="policy-title" style="font-size:0.96rem;color:#4ade80;">
-            <span>🧠 网站自学习分流 & 🌐 社区规则共建（遇到打不开的小众网站，测完永久记住 + 一键反馈共享）</span>
-            <span class="policy-hint">按低延迟优选地区 · 自动防高延迟</span>
+            <span>🔧 网站打不开 · 自动换线与自学习（实测全地区谁能打开 → 仅本机加密记住，全端同步生效）</span>
+            <label class="checkbox-row" style="margin:0;font-size:0.78rem;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="chk-mask-learned" />
+              <span>👁️ 隐藏域名</span>
+            </label>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <input id="inp-learn-domain" type="text" placeholder="输入打不开的网站或域名（如 xumo.com / abema.tv）..." style="flex:1;min-width:220px;padding:8px 11px;font-size:0.85rem;" />
+            <input id="inp-learn-domain" type="text" placeholder="粘贴打不开的网址或域名（如 example.com）..." style="flex:1;min-width:220px;padding:8px 11px;font-size:0.85rem;" />
             <select id="sel-learn-target" style="padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
               <option value="US">🇺🇸 美国测速组</option>
               <option value="JP">🇯🇵 日本测速组</option>
               <option value="SG">🇸🇬 新加坡测速组</option>
               <option value="TW">🇹🇼 台湾测速组</option>
               <option value="HK">🇭🇰 港澳极速组</option>
+              <option value="GB">🇬🇧 英国测速组</option>
               <option value="DE">🇩🇪 德国测速组</option>
+              <option value="KR">🇰🇷 韩国测速组</option>
               <option value="AI">🤖 AI 洁净池</option>
               <option value="US_MEDIA">🇺🇸 美区电视/流媒体</option>
               <option value="DIRECT">🟢 本地直连 DIRECT</option>
             </select>
-            <button type="button" id="btn-probe-domain" class="btn btn-amber btn-sm">🩺 诊断解锁 & 测各区延迟</button>
-            <button type="button" id="btn-save-learned" class="btn btn-green btn-sm">💾 记住并置顶生效</button>
+            <button type="button" id="btn-auto-fix-domain" class="btn btn-green btn-sm" title="0断流实测所有地区谁能打开，自动绑定最快可用地区并重编订阅（仅本机保存，绝不外传）">⚡ 一键测通并换线</button>
+            <button type="button" id="btn-probe-domain" class="btn btn-amber btn-sm">🩺 仅诊断各区</button>
+            <button type="button" id="btn-save-learned" class="btn btn-blue btn-sm">💾 手动记住</button>
           </div>
           <div id="learn-probe-result" style="font-size:0.8rem;color:#7dd3fc;display:none;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:8px 11px;line-height:1.5;"></div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(51,65,85,0.65);">
             <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
-              <input type="checkbox" id="chk-community-share" />
-              <span><strong>🤝 匿名自动共享我保存的新域名规则</strong> <span style="color:var(--muted);">（默认关；勾选后仅上报域名+地区码，达多人共识自动收录同步全网）</span></span>
+              <input type="checkbox" id="chk-learn-local-only" checked />
+              <span><strong>🔒 仅本机加密保存（不上传、不通知）</strong> <span style="color:var(--muted);">（默认开 · 仅同步给你自己的电脑和手机）</span></span>
             </label>
-            <input id="inp-community-endpoint" type="url" placeholder="共识 Worker 地址（可选，如 https://am-rules.xxx.workers.dev）" style="width:280px;padding:5px 9px;font-size:0.78rem;" />
+            <label class="checkbox-row" style="margin:0;font-size:0.78rem;color:var(--muted);">
+              <input type="checkbox" id="chk-community-share" />
+              <span>🤝 匿名共享非私密规则</span>
+            </label>
+            <input id="inp-community-endpoint" type="url" placeholder="共识 Worker 地址（可选）" style="width:210px;padding:5px 9px;font-size:0.76rem;" />
           </div>
           <div id="learned-rules-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
         </div>
@@ -3255,6 +3282,7 @@
         b.className = b.dataset.isp === curIsp ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm';
       });
       $('chk-filter-junk').checked = data.settings?.routing?.filterJunkNodes !== false;
+      if ($('sel-locked-region')) $('sel-locked-region').value = data.settings?.routing?.lockedRegion || 'AUTO';
       if ($('chk-simple-mode')) $('chk-simple-mode').checked = data.settings?.routing?.routingProfile === 'simple';
       if ($('chk-exclude-high-rate')) $('chk-exclude-high-rate').checked = data.settings?.routing?.excludeHighRateNodes !== false;
       if ($('chk-use-mrs')) $('chk-use-mrs').checked = Boolean(data.settings?.routing?.useMrsRules);
@@ -3427,28 +3455,78 @@
       return `https://github.com/daguov6-beep/AirportManager/issues/new?labels=rule-submission&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
     }
 
+    function maskLearnedDomain(d) {
+      const s = String(d || '');
+      const parts = s.split('.');
+      if (parts.length < 2) return '***';
+      const head = parts[0];
+      const maskedHead = head.length <= 2 ? head[0] + '*' : head[0] + '***' + head.slice(-1);
+      return maskedHead + '.' + parts.slice(1).join('.');
+    }
+
+    let cachedLearnedRules = [];
     function renderLearnedRules(rules) {
+      cachedLearnedRules = Array.isArray(rules) ? rules : [];
       const box = $('learned-rules-list');
       if (!box) return;
       box.textContent = '';
-      if (!rules.length) {
-        box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">暂无自学习规则。遇到打不开或锁区的小众网站，输入上方域名一键诊断并记住即可；也可以点「📤 反馈收录」共享给全网用户！</span>';
+      if (!cachedLearnedRules.length) {
+        box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">暂无自学习换线规则。遇到打不开的网站，粘贴到上方点「⚡ 一键测通并换线」即可自动测出可用地区并永久记住（默认仅本机保存，绝不外传）！</span>';
         return;
       }
-      const targetLabels = { US: '🇺🇸美国', JP: '🇯🇵日本', SG: '🇸🇬新加坡', TW: '🇹🇼台湾', HK: '🇭🇰港澳', DE: '🇩🇪德国', AI: '🤖AI洁净池', US_MEDIA: '🇺🇸美区电视', DIRECT: '🟢直连' };
-      for (const r of rules) {
+      const maskOn = $('chk-mask-learned')?.checked === true;
+      const targetLabels = { US: '🇺🇸美国', JP: '🇯🇵日本', SG: '🇸🇬新加坡', TW: '🇹🇼台湾', HK: '🇭🇰港澳', GB: '🇬🇧英国', DE: '🇩🇪德国', KR: '🇰🇷韩国', AI: '🤖AI洁净池', US_MEDIA: '🇺🇸美区电视', DIRECT: '🟢直连' };
+      for (const r of cachedLearnedRules) {
         const chip = document.createElement('div');
         chip.className = 'chip-toggle';
         chip.style.cssText = 'padding:5px 10px;font-size:0.8rem;gap:7px;';
-        const fbUrl = buildCommunityFeedbackUrl(r.domain, r.target);
+        const shownDom = maskOn ? maskLearnedDomain(r.domain) : r.domain;
+        const lockTag = r.localOnly !== false ? '<span style="font-size:0.72rem;color:var(--muted);" title="仅本机加密保存">🔒</span>' : '';
         chip.innerHTML = `
-          <span><b>${escapeHtml(r.domain)}</b> → <span style="color:#4ade80;">${escapeHtml(targetLabels[r.target] || r.target)}</span></span>
-          <a href="${escapeAttr(fbUrl)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-size:0.76rem;font-weight:700;" title="提交此域名给仓库作者审核收录，通过后全网用户24h自动同步">📤 反馈收录</a>
+          <span>${lockTag}<b>${escapeHtml(shownDom)}</b> → <span style="color:#4ade80;">${escapeHtml(targetLabels[r.target] || r.target)}</span></span>
           <button type="button" data-del-learned="${escapeAttr(r.domain)}" style="background:transparent;border:none;color:#fda4af;cursor:pointer;font-weight:700;padding:0 2px;" title="删除此规则">✕</button>
         `;
         box.appendChild(chip);
       }
     }
+    $('chk-mask-learned')?.addEventListener('change', () => renderLearnedRules(cachedLearnedRules));
+
+    $('btn-auto-fix-domain')?.addEventListener('click', async () => {
+      const domain = $('inp-learn-domain').value.trim();
+      if (!domain) { showToast('请先输入打不开的网站或域名！'); return; }
+      const btn = $('btn-auto-fix-domain');
+      const out = $('learn-probe-result');
+      btn.disabled = true;
+      out.style.display = 'block';
+      out.textContent = `⏳ 正在 0 断流实测所有地区谁能打开 ${domain}...`;
+      try {
+        const r = await (await fetch('/api/learned-rules/probe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domain }),
+        })).json();
+        if (!r.ok) { out.textContent = `⚠️ ${r.error || '诊断失败'}`; return; }
+        const target = r.recommended || 'US';
+        const localOnly = $('chk-learn-local-only') ? $('chk-learn-local-only').checked : true;
+        $('sel-learn-target').value = target;
+        const sv = await (await fetch('/api/learned-rules/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domain: r.domain, target, localOnly }),
+        })).json();
+        if (!sv.ok) { out.textContent = `⚠️ ${sv.error || '保存失败'}`; return; }
+        $('inp-learn-domain').value = '';
+        out.innerHTML = `
+          <div style="color:#4ade80;font-weight:700;">✅ 已自动换线并记住 → ${escapeHtml(target)}（已重编订阅，仅本机保存零通知，客户端更新订阅即全端生效！）</div>
+          <div style="color:var(--muted);margin-top:3px;">${escapeHtml(r.advice)}</div>
+        `;
+        await refreshState();
+      } catch (e) {
+        out.textContent = `⚠️ 自动换线出错：${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     $('btn-probe-domain')?.addEventListener('click', async () => {
       const domain = $('inp-learn-domain').value.trim();
@@ -3484,10 +3562,11 @@
       const domain = $('inp-learn-domain').value.trim();
       const target = $('sel-learn-target').value;
       if (!domain) { showToast('请先输入域名！'); return; }
+      const localOnly = $('chk-learn-local-only') ? $('chk-learn-local-only').checked : true;
       const r = await (await fetch('/api/learned-rules/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain, target }),
+        body: JSON.stringify({ domain, target, localOnly }),
       })).json();
       if (!r.ok) { showToast(r.error || '保存失败'); return; }
       $('inp-learn-domain').value = '';
@@ -4442,6 +4521,7 @@
         clientViewMode: opts.clientViewMode || (appState?.settings?.routing?.clientViewMode || 'region_compact'),
         autoPruneDeadNodes: $('chk-auto-prune').checked,
         filterJunkNodes: $('chk-filter-junk').checked,
+        lockedRegion: $('sel-locked-region') ? $('sel-locked-region').value : 'AUTO',
         routingProfile: ($('chk-simple-mode') && $('chk-simple-mode').checked) ? 'simple' : 'pro',
         excludeHighRateNodes: $('chk-exclude-high-rate') ? $('chk-exclude-high-rate').checked : true,
         useMrsRules: $('chk-use-mrs') ? $('chk-use-mrs').checked : false,
@@ -4529,6 +4609,7 @@
       }
     });
     $('chk-filter-junk').addEventListener('change', () => saveRouting({}));
+    $('sel-locked-region')?.addEventListener('change', () => saveRouting({}));
     $('chk-simple-mode')?.addEventListener('change', () => saveRouting({}));
     $('chk-exclude-high-rate')?.addEventListener('change', () => saveRouting({}));
     $('chk-use-mrs')?.addEventListener('change', () => saveRouting({}));
@@ -4811,6 +4892,7 @@
 
     // 右侧悬浮快捷抽屉控制
     const DRAWER_MAP = {
+      learn: { title: '🔧 网站打不开 · 自动换线与自学习', cardId: 'card-learned-rules' },
       alerts: { title: '🔔 流量保底 & 斩杀线预警', cardId: 'card-alerts-drawer' },
       adblock: { title: '🛡️ 广告拦截与净网中心', cardId: 'card-adblock' },
       social: { title: '📍 国内社交平台 IP 属地自定义', cardId: 'card-social-ip' },
