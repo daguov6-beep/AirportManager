@@ -217,7 +217,7 @@ function createDefaultState() {
         syncOnClientStart: true,
       },
       autoUpdate: {
-        autoInstallSilent: true,
+        autoInstallSilent: false,
       },
       autoFailover: {
         enabled: true,
@@ -301,6 +301,46 @@ function ensureDirs() {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
 }
 
+let cachedWinUserSid = null;
+function getWindowsUserSid() {
+  if (cachedWinUserSid !== null) return Promise.resolve(cachedWinUserSid);
+  if (process.platform !== 'win32') {
+    cachedWinUserSid = '';
+    return Promise.resolve('');
+  }
+  return new Promise((resolve) => {
+    execFile('whoami', ['/user', '/fo', 'csv', '/nh'], { timeout: 3000 }, (err, stdout) => {
+      if (!err && stdout) {
+        const m = String(stdout).match(/(S-1-5-[0-9-]+)/);
+        cachedWinUserSid = m ? m[1] : '';
+      } else {
+        cachedWinUserSid = '';
+      }
+      resolve(cachedWinUserSid);
+    });
+  });
+}
+
+function hardenPrivateFile(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return;
+  try {
+    if (process.platform !== 'win32') {
+      fs.chmodSync(filePath, 0o600);
+      return;
+    }
+    getWindowsUserSid().then((sid) => {
+      if (!sid) return;
+      // 仅允许当前登录用户、SYSTEM 与管理员访问，移除普通用户/Everyone 继承权限（通用 SID 兼容中英文系统）
+      execFile(
+        'icacls',
+        [filePath, '/inheritance:r', '/grant:r', `*${sid}:(F)`, '*S-1-5-18:(F)', '*S-1-5-32-544:(F)'],
+        { timeout: 5000 },
+        () => {}
+      );
+    }).catch(() => {});
+  } catch {}
+}
+
 function getOrCreateMasterKey() {
   ensureDirs();
   if (fs.existsSync(KEY_PATH)) {
@@ -308,7 +348,8 @@ function getOrCreateMasterKey() {
     if (hex.length === 64) return Buffer.from(hex, 'hex');
   }
   const key = crypto.randomBytes(32);
-  fs.writeFileSync(KEY_PATH, key.toString('hex'), { encoding: 'utf8' });
+  fs.writeFileSync(KEY_PATH, key.toString('hex'), { encoding: 'utf8', mode: 0o600 });
+  hardenPrivateFile(KEY_PATH);
   return key;
 }
 
@@ -385,7 +426,8 @@ function loadVault() {
 function saveVault(state) {
   ensureDirs();
   const payload = encryptObject(state);
-  fs.writeFileSync(VAULT_PATH, JSON.stringify(payload, null, 2), 'utf8');
+  fs.writeFileSync(VAULT_PATH, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+  hardenPrivateFile(VAULT_PATH);
 }
 
 // ==================== 日志与通用工具 ====================
@@ -4318,6 +4360,7 @@ async function rebuildMasterAggregation(state, log) {
   const tmpYamlPath = `${OUTPUT_YAML_PATH}.tmp`;
   fs.writeFileSync(tmpYamlPath, agg.yaml, 'utf8');
   fs.renameSync(tmpYamlPath, OUTPUT_YAML_PATH);
+  hardenPrivateFile(OUTPUT_YAML_PATH);
   state.lastAggregation = {
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
     totalNodes: agg.totalNodes,
@@ -4828,7 +4871,7 @@ export async function checkAppUpdate({ force = false, silent = false } = {}) {
         notifiedUpdateVersion = latestVer;
         const canAutoSilent =
           process.platform === 'win32' &&
-          state.settings?.autoUpdate?.autoInstallSilent !== false &&
+          state.settings?.autoUpdate?.autoInstallSilent === true &&
           fs.existsSync(path.join(path.dirname(__dirname), 'unins000.exe')) &&
           Boolean(setupExeUrl);
 
@@ -5027,9 +5070,78 @@ function readJsonBody(req) {
   });
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
+
 function sendJson(res, data, status = 200) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
+}
+
+function isAllowedLocalHostHeader(rawHost) {
+  const h = String(rawHost || '').trim().toLowerCase();
+  return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(h);
+}
+
+function isSameOriginUrl(rawUrl, expectedHost) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    return u.host.toLowerCase() === String(expectedHost || '').trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+let cachedMihomoNoSecret = { checkedAt: 0, value: false };
+async function checkMihomoNoSecret(state) {
+  const now = Date.now();
+  if (now - cachedMihomoNoSecret.checkedAt < 60000) return cachedMihomoNoSecret.value;
+  const ctrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+  const candidates = [ctrl, 'http://127.0.0.1:9090', 'http://127.0.0.1:9097'].filter(Boolean);
+  let noSecret = false;
+  for (const base of [...new Set(candidates)]) {
+    try {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 500);
+      const r = await fetch(`${base}/version`, { signal: ac.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        noSecret = true;
+        break;
+      }
+    } catch {}
+  }
+  cachedMihomoNoSecret = { checkedAt: now, value: noSecret };
+  return noSecret;
+}
+
+function buildSecurityAudit(state, mihomoNoSecret = false) {
+  let skipCertVerifyCount = 0;
+  try {
+    if (fs.existsSync(OUTPUT_YAML_PATH)) {
+      const y = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+      const m = y.match(/skip-cert-verify:\s*true/gi);
+      skipCertVerifyCount = m ? m.length : 0;
+    }
+  } catch {}
+  const socialCfg = state.settings?.routing?.socialIp || {};
+  const socialPlats = socialCfg.platforms && typeof socialCfg.platforms === 'object' ? Object.values(socialCfg.platforms) : [];
+  const socialIpActive = (socialCfg.globalDomesticTarget && socialCfg.globalDomesticTarget !== 'DIRECT')
+    || socialPlats.some((v) => v && v !== 'DIRECT')
+    || (Array.isArray(socialCfg.customRules) && socialCfg.customRules.length > 0);
+  return {
+    csrfProtected: true,
+    dnsRebindingProtected: true,
+    clickjackingProtected: true,
+    vaultAclHardened: true,
+    autoInstallSilent: state.settings?.autoUpdate?.autoInstallSilent === true,
+    skipCertVerifyCount,
+    socialIpActive,
+    mihomoNoSecret: Boolean(mihomoNoSecret),
+  };
 }
 
 function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
@@ -5097,6 +5209,18 @@ function verifyBasicAuth(req, expectedPassword) {
 
 function startServer() {
   const initSt = loadVault();
+  // 安全加固迁移（v3.2.2）：收紧本地密钥与聚合订阅文件 ACL，并将默认静默自动覆盖代码改为手动确认模式
+  hardenPrivateFile(KEY_PATH);
+  hardenPrivateFile(VAULT_PATH);
+  hardenPrivateFile(OUTPUT_YAML_PATH);
+  if (!initSt.settings.autoUpdate?.securityHardenedV322) {
+    initSt.settings.autoUpdate = {
+      ...(initSt.settings.autoUpdate || {}),
+      autoInstallSilent: false,
+      securityHardenedV322: true,
+    };
+    saveVault(initSt);
+  }
   const adminPassword = String(process.env.ADMIN_PASSWORD || '').trim();
   const isCloudMode = Boolean(adminPassword);
   if (isCloudMode && (!initSt.settings.lanShare?.enabled || !initSt.settings.lanShare?.subToken)) {
@@ -5121,17 +5245,52 @@ function startServer() {
       return;
     }
 
-    // 安全防护：桌面运行默认仅限本机 127.0.0.1 访问管理面板（Docker/NAS/云端模式可通过 ALLOW_LAN_ADMIN=1 或 ADMIN_PASSWORD 放行）
+    // 安全防护 1：桌面运行默认仅限本机 127.0.0.1 访问管理面板（Docker/NAS/云端模式可通过 ALLOW_LAN_ADMIN=1 或 ADMIN_PASSWORD 放行）
     if (!isLoopback && !allowLanAdmin && url.pathname !== '/sub') {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden: Admin Vault UI is restricted to localhost (127.0.0.1) only.');
       return;
+    }
+
+    // 安全防护 2：Host 校验（彻底封死浏览器 DNS Rebinding 攻击本地 25599 端口）
+    const reqHostHeader = String(req.headers.host || '').trim();
+    if (!allowLanAdmin && url.pathname !== '/sub') {
+      if (!isAllowedLocalHostHeader(reqHostHeader)) {
+        res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden: Invalid Host header (DNS Rebinding protection).');
+        return;
+      }
+    }
+
+    // 安全防护 3：CSRF 防护（所有写接口与含密钥备份导出强校验同源 Origin / Referer / Sec-Fetch-Site）
+    const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(String(req.method || 'GET').toUpperCase());
+    const isSensitiveExport = url.pathname === '/api/export/backup' || url.pathname === '/api/export/yaml';
+    if (isMutating || isSensitiveExport) {
+      const originHdr = String(req.headers.origin || '').trim();
+      const refererHdr = String(req.headers.referer || '').trim();
+      const secFetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+      if (originHdr && !isSameOriginUrl(originHdr, reqHostHeader)) {
+        res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden: Cross-origin request blocked (CSRF protection).');
+        return;
+      }
+      if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+        res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden: Cross-site request blocked (CSRF protection).');
+        return;
+      }
+      if (!originHdr && refererHdr && !isSameOriginUrl(refererHdr, reqHostHeader)) {
+        res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden: Cross-origin referer blocked (CSRF protection).');
+        return;
+      }
     }
 
     // 云端安全防护：配置了 ADMIN_PASSWORD 时，管理面板与全部 /api 接口必须通过密码校验
     if (isCloudMode && url.pathname !== '/sub') {
       if (!verifyBasicAuth(req, adminPassword)) {
         res.writeHead(401, {
+          ...SECURITY_HEADERS,
           'Content-Type': 'text/plain; charset=utf-8',
           'WWW-Authenticate': 'Basic realm="AirportManager Admin (Username: admin)"',
         });
@@ -5143,7 +5302,7 @@ function startServer() {
     try {
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' });
         res.end(html);
         return;
       }
@@ -5208,12 +5367,14 @@ function startServer() {
 
       if (req.method === 'GET' && url.pathname === '/api/state') {
         const state = loadVault();
-        const [processes, activeProxyPort, autostartEnabled, warnings] = await Promise.all([
+        const [processes, activeProxyPort, autostartEnabled, warnings, mihomoNoSecret] = await Promise.all([
           detectClashProcess(),
           detectActiveProxyPort(state.settings.localProxyPorts),
           getAutostartEnabled(),
           checkAndTriggerAlerts(state),
+          checkMihomoNoSecret(state),
         ]);
+        const securityAudit = buildSecurityAudit(state, mihomoNoSecret);
         const lanIp = getLanIpv4();
         const reqProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
         const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
@@ -5240,6 +5401,7 @@ function startServer() {
           activeProxyPort,
           autostartEnabled,
           warnings,
+          securityAudit,
           settings: state.settings,
           airports: state.airports.map((a) =>
             serializeAirportForUi(a, state.settings.alerts, state.settings.routing?.aiPreferredAirports || [])

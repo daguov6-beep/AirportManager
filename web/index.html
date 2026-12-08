@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager v3.2.1 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <title>AirportManager v3.2.2 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
   <script>
     (function () {
       try {
@@ -167,7 +167,7 @@
     <header class="topbar">
       <div class="brand">
         <h1><img src="./mascot.png" alt="小航" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:contain;" onerror="this.style.display='none'" />AirportManager</h1>
-        <span class="pill">v3.2.1</span>
+        <span class="pill">v3.2.2</span>
         <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
@@ -326,7 +326,7 @@
           <button type="button" class="btn btn-gray btn-sm web-trace-chip" data-d="steamserver.net">steamserver.net</button>
           <button type="button" class="btn btn-gray btn-sm web-trace-chip" data-d="bilibili.com">bilibili.com</button>
         </div>
-        <div id="webTraceOut" style="font-size:0.8rem;color:var(--muted);background:rgba(11,16,32,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.65;">输入任意域名，即可按 AirportManager v3.2.1 分流优先级模拟命中的规则与策略组（需查看本机实时物理落地节点请使用桌面版）。</div>
+        <div id="webTraceOut" style="font-size:0.8rem;color:var(--muted);background:rgba(11,16,32,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.65;">输入任意域名，即可按 AirportManager v3.2.2 分流优先级模拟命中的规则与策略组（需查看本机实时物理落地节点请使用桌面版）。</div>
       </div>
       <div class="tab-pane" data-pane="feedback">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -348,7 +348,7 @@
     </section>
 
     <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
-      AirportManager v3.2.1 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+      AirportManager v3.2.2 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
     </div>
   </main>
 
@@ -364,7 +364,7 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.2.1 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
+    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.2.2 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
       <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
@@ -373,7 +373,7 @@
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.2.1</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.2.2</button>
     </div>
   </dialog>
 
@@ -2187,7 +2187,7 @@
       applyWebSkin(curId);
     })();
 
-    // 🔍 在线网页版分流命中模拟器（v3.2.1）
+    // 🔍 在线网页版分流命中模拟器（v3.2.2）
     (() => {
       const inp = document.getElementById("webTraceInput");
       const out = document.getElementById("webTraceOut");

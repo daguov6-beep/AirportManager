@@ -2081,6 +2081,9 @@
       </div>
     </header>
 
+    <!-- 🛡️ 安全护盾自检状态条（v3.2.2） -->
+    <div id="security-audit-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;margin-bottom:12px;border-radius:12px;border:1px solid rgba(34,197,94,0.28);background:rgba(15,23,42,0.45);font-size:0.78rem;color:var(--muted);" hidden></div>
+
     <!-- 软件新版本自动提醒与一键升级横幅 -->
     <div id="update-banner" class="card" style="border-color:rgba(34,197,94,0.55);background:linear-gradient(135deg,rgba(6,78,59,0.55),rgba(15,23,42,0.95));padding:14px 18px;" hidden>
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
@@ -3281,7 +3284,30 @@
       $('set-follow-flclash').checked = Boolean(data.settings?.autoSync?.syncOnFlClashStart ?? data.settings?.autoSync?.syncOnClientStart ?? true);
       $('set-alerts').checked = Boolean(data.settings?.alerts?.enabled);
       $('set-lanshare').checked = Boolean(data.settings?.lanShare?.enabled);
-      $('set-autoupdate').checked = data.settings?.autoUpdate?.autoInstallSilent !== false;
+      $('set-autoupdate').checked = data.settings?.autoUpdate?.autoInstallSilent === true;
+      const secBar = $('security-audit-bar');
+      if (secBar && data.securityAudit) {
+        const sa = data.securityAudit;
+        const pills = [
+          `<span style="color:#4ade80;font-weight:700;">🛡️ 安全护盾已启用</span>`,
+          `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">✅ CSRF/DNS重绑定防护</span>`,
+          `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">🔐 密钥与配置ACL隔离</span>`,
+          sa.autoInstallSilent
+            ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fcd34d;" title="建议在高级设置关闭静默自动覆盖代码，改为手动确认升级">⚠️ 已开静默自动更新</span>`
+            : `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">✋ 手动确认更新</span>`,
+        ];
+        if (sa.skipCertVerifyCount > 0) {
+          pills.push(`<span style="padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fcd34d;" title="部分机场节点自带 skip-cert-verify: true，公共 Wi-Fi 下存在中间人风险，敏感业务请勿走此类节点">⚠️ ${sa.skipCertVerifyCount} 个节点跳过TLS校验</span>`);
+        }
+        if (sa.mihomoNoSecret) {
+          pills.push(`<span style="padding:2px 8px;border-radius:999px;background:rgba(239,68,68,0.18);color:#fca5a5;" title="检测到本机 Clash/Mihomo 外部控制器无需密钥即可访问，建议在客户端设置控制密钥 Secret 并仅监听 127.0.0.1">🔴 客户端控制器未设Secret</span>`);
+        }
+        if (sa.socialIpActive) {
+          pills.push(`<span style="padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;" title="当前有国内社交 App 配置了代理属地，若遇风控或加载慢可在右侧抽屉一键切回直连">ℹ️ 社交IP代理生效中</span>`);
+        }
+        secBar.innerHTML = pills.join('');
+        secBar.hidden = false;
+      }
       $('set-interval').value = data.settings?.autoSync?.intervalMinutes ?? 30;
       $('set-warndays').value = data.settings?.alerts?.expireWarnDays ?? 14;
       $('set-lowpct').value = data.settings?.alerts?.lowTrafficPercent ?? 10;
