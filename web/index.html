@@ -563,7 +563,7 @@
       } catch {}
     })();
 
-    const INFO_NODE_REGEX = /剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉\s*\d+\s*条|过期|耗尽|流量不足|\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|xyz|top|icu|cc|me|io|vip|shop|club|online|site|cyou|work|lat|sbs)\b/i;
+    const INFO_NODE_REGEX = /剩余流量|每月流量|已用流量|总流量\s*[:：]|流量说明|套餐到期|到期日期|有效期至|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉\s*\d+\s*条|过期|耗尽|流量不足|\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|xyz|top|icu|cc|me|io|vip|shop|club|online|site|cyou|work|lat|sbs)\b/i;
     const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
     const HIGH_RATE_REGEX = /(?:(?:[*×✕✖⨯⨉]|(?<![A-Za-z0-9])x)\s*(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)(?![A-Za-z0-9.]))|(?:(?<![A-Za-z0-9.])(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)\s*(?:倍|[*×✕✖⨯⨉]|x(?![A-Za-z0-9])))/i;
     const HIGH_BW_REGEX = /IEPL|IPLC|专线|BGP|CN2|GIA|AWS|GCP|Azure|高速|极速|精品|主力/i;
@@ -1115,11 +1115,17 @@
         `  - DOMAIN-SUFFIX,aistudio.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,ai.google.dev,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,antigravity.google,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiGroupName}`,
+        `  - DOMAIN,clientservices.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,notebooklm.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,labs.google,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,deepmind.google,${aiGroupName}`,
-        `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiGroupName}`,
-        `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,geller-pa.googleapis.com,${aiGroupName}`,
@@ -1208,7 +1214,7 @@
 
     function compileDynamicProviderYaml(entries, opts) {
       const roleIcons = { unlimited_main: '♾️', ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
-      const junkExcludePattern = '剩余流量|套餐到期|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉|过期|耗尽|流量不足';
+      const junkExcludePattern = '剩余流量|每月流量|已用流量|流量说明|套餐到期|到期日期|有效期至|距离下次重置|到期时间|流量重置|官网|发布页|网址|防失联|群组|频道|客服|工单|购买|续费|充值|邀请|返利|过滤掉|过期|耗尽|流量不足';
       const customExParts = String(opts.excludeStr || '')
         .split(/[,，|]/)
         .map((s) => s.trim())
@@ -1554,6 +1560,14 @@
         `  - DOMAIN-SUFFIX,gemini.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,aistudio.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,antigravity.google,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiGroupName}`,
+        `  - DOMAIN,clientservices.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
         `  - RULE-SET,am_media,${mediaGroupName}`,
         `  - DOMAIN-SUFFIX,googlevideo.com,${mediaGroupName}`,

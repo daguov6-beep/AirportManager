@@ -2260,6 +2260,22 @@
       </div>
     </section>
 
+    <!-- 1.12 紧凑状态提醒条（仅在检测到 Chrome 地区锁死或云端 AI/流媒体开放政策有新变动时才显示，平时完全隐藏保持首屏清爽） -->
+    <div id="chrome-geo-alert-bar" data-tab-section="home" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.12);font-size:0.8rem;color:#fde68a;">
+      <span id="chrome-geo-alert-text" style="flex:1;min-width:220px;"></span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" id="btn-chrome-geo-guide" class="btn btn-amber btn-sm">🔧 查看 10 秒清理法</button>
+        <button type="button" id="btn-chrome-geo-dismiss" class="btn btn-gray btn-sm">✕</button>
+      </div>
+    </div>
+    <div id="region-policy-alert-bar" data-tab-section="home" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);font-size:0.8rem;color:#bae6fd;">
+      <span id="region-policy-alert-text" style="flex:1;min-width:220px;"></span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" id="btn-region-policy-open" class="btn btn-blue btn-sm">🌍 查看开放变动</button>
+        <button type="button" id="btn-region-policy-ack" class="btn btn-gray btn-sm">✓ 已知晓</button>
+      </div>
+    </div>
+
     <!-- 1.15 🦊 卡通吉祥物「小航」主页互动伴侣 -->
     <section id="am-mascot-banner" class="am-mascot-companion" data-tab-section="home" aria-label="吉祥物状态提示">
       <button type="button" id="btn-mascot-poke" class="am-mascot-avatar-btn" title="点我换一句小提示~">
@@ -2800,6 +2816,39 @@
           </div>
           <div id="ai-pinned-bar" style="font-size:0.8rem;color:#fde68a;display:none;"></div>
           <div id="ai-audit-table-wrap" style="overflow-x:auto;margin-top:4px;"></div>
+
+          <!-- 🧠 AI 节点战绩记忆库（新节点自动嗅探 · 走不通自动移出AI池 · 常用洁净节点置顶） -->
+          <div id="ai-memory-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+            <div class="policy-title" style="font-size:0.92rem;color:#6ee7b7;">
+              <span>🧠 AI 节点战绩记忆库（走得通自动置顶 · 走不通自动移出 AI 池）</span>
+              <span class="policy-hint">仅隔离 AI 池 · 日常/视频仍正常使用 · 保留 ≥2 节点防掏空熔断</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" id="btn-ai-sniff-new" class="btn btn-green btn-sm">🔍 立即嗅探未测新节点</button>
+              <button type="button" id="btn-ai-sniff-recheck" class="btn btn-blue btn-sm">♻️ 复测异常/拉黑节点</button>
+              <button type="button" id="btn-ai-clear-blocked" class="btn btn-gray btn-sm">🧹 清空拉黑洗白</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="chk-ai-auto-sniff" checked />
+                <span>同步新节点后自动后台增量嗅探</span>
+              </label>
+              <span id="ai-memory-status" style="font-size:0.77rem;color:var(--muted);"></span>
+            </div>
+            <div id="ai-memory-lists" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;"></div>
+            <div id="chrome-geo-box" style="margin-top:2px;padding:9px 11px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.5);font-size:0.77rem;color:#cbd5e1;line-height:1.55;"></div>
+          </div>
+
+          <!-- 🌍 全球 AI / 流媒体地区开放政策巡检（定期云端同步 · 只提醒不擅自改锁区） -->
+          <div id="region-policy-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+            <div class="policy-title" style="font-size:0.92rem;color:#7dd3fc;">
+              <span>🌍 AI / 流媒体各国开放与锁区巡检</span>
+              <span class="policy-hint">定期云端核查 · 仅提醒变化 · 严防误放锁区导致封号</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" id="btn-refresh-region-policy" class="btn btn-blue btn-sm">🔄 立即刷新各国开放政策</button>
+              <span id="region-policy-meta" style="font-size:0.77rem;color:var(--muted);"></span>
+            </div>
+            <div id="region-policy-box" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
 
           <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
             <div class="policy-title" style="font-size:0.92rem;color:#38bdf8;">
@@ -3408,6 +3457,7 @@
       renderLearnedRules(data.settings?.routing?.learnedRules || []);
       renderSocialIpPanel(data.settings?.routing?.socialIp || {}, rs, data.airports || []);
       renderAiAuditPanel(data.lastAiAudit || null, data.settings?.routing?.pinnedAiNodes || []);
+      renderAiMemoryPanel(data.aiMemorySummary || null, data.chromeGeoCheck || null);
       renderBandwidthAuditPanel(data.lastBandwidthAudit || null);
       renderLogs(data.logs || []);
 
@@ -3900,6 +3950,220 @@
       };
       await saveSocialIpConfig(next, `🗑 已移除自定义平台：${dom}`);
     });
+
+    // === 🧠 AI 节点战绩记忆库 + Chrome 地区锁死自检 + 云端开放政策巡检 ===
+    let latestRegionPolicyVersion = '';
+    let chromeGeoDismissed = false;
+
+    function renderAiMemoryPanel(mem, chromeGeo) {
+      const chk = $('chk-ai-auto-sniff');
+      const stEl = $('ai-memory-status');
+      const listsEl = $('ai-memory-lists');
+      const chromeBox = $('chrome-geo-box');
+      const chromeBar = $('chrome-geo-alert-bar');
+      const chromeBarTxt = $('chrome-geo-alert-text');
+
+      if (mem) {
+        if (chk) chk.checked = mem.autoSniffNewNodes !== false;
+        const c = mem.counts || { total: 0, golden: 0, blocked: 0, warn: 0 };
+        const tStr = mem.lastSniffAt ? ` · 上次嗅探 ${new Date(mem.lastSniffAt).toLocaleString('zh-CN', { hour12: false })}` : '';
+        if (stEl) {
+          stEl.textContent = `已记忆 ${c.total} 条（🏆 黄金置顶 ${c.golden} · 🚫 已移出AI池 ${c.blocked} · ⚠️ 待复测 ${c.warn}）${tStr}`;
+        }
+        if (listsEl) {
+          const goldenRows = (mem.golden || []).slice(0, 12).map((n) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.2);font-size:0.74rem;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(n.name)}">${n.exitCountry ? renderFlagSvg(n.exitCountry, 'xs') + ' ' : ''}${escapeHtml(n.name)}</div>
+                <div style="font-size:0.69rem;color:#94a3b8;">成功 ${n.successCount || 1} 次${n.delayMs ? ' · ' + n.delayMs + 'ms' : ''}${n.manualLock === 'golden' ? ' · 手动置顶' : ''}</div>
+              </div>
+              <button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;flex-shrink:0;" data-aimem-action="block_node" data-aimem-name="${escapeAttr(n.name)}">移出AI</button>
+            </div>`).join('') || '<div style="font-size:0.74rem;color:var(--muted);padding:6px 2px;">尚无黄金记忆节点，点上方「🔍 立即嗅探未测新节点」或同步订阅后自动积累。</div>';
+
+          const blockedAll = [...(mem.blocked || []), ...(mem.warn || [])].slice(0, 12);
+          const blockedRows = blockedAll.map((n) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:8px;background:${n.status === 'blocked' ? 'rgba(244,63,94,0.09)' : 'rgba(245,158,11,0.09)'};border:1px solid ${n.status === 'blocked' ? 'rgba(251,113,133,0.26)' : 'rgba(251,191,36,0.26)'};font-size:0.74rem;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:#fecdd3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(n.name)}">${n.exitCountry ? renderFlagSvg(n.exitCountry, 'xs') + ' ' : ''}${escapeHtml(n.name)}</div>
+                <div style="font-size:0.69rem;color:#cbd5e1;white-space:normal;word-break:break-word;">${escapeHtml(n.reason || 'AI 异常')}</div>
+              </div>
+              <button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;flex-shrink:0;" data-aimem-action="unblock_node" data-aimem-name="${escapeAttr(n.name)}">洗白</button>
+            </div>`).join('') || '<div style="font-size:0.74rem;color:var(--muted);padding:6px 2px;">暂无异常或被移出 AI 池的节点。</div>';
+
+          listsEl.innerHTML = `
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div style="font-size:0.76rem;font-weight:800;color:#6ee7b7;">🏆 黄金常用 AI 节点 (${(mem.golden || []).length})</div>
+              ${goldenRows}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div style="font-size:0.76rem;font-weight:800;color:#fda4af;">🚫 已隔离 / 待复测节点 (${blockedAll.length})</div>
+              ${blockedRows}
+            </div>`;
+        }
+      }
+
+      if (chromeBox) {
+        if (chromeGeo && chromeGeo.detected) {
+          if (chromeGeo.lockedToBlockedRegion) {
+            chromeBox.style.borderColor = 'rgba(251,191,36,0.5)';
+            chromeBox.style.background = 'rgba(245,158,11,0.12)';
+            chromeBox.innerHTML = `
+              <div style="font-weight:800;color:#fde68a;margin-bottom:4px;">⚠️ Chrome 插件 / Gemini 锁区自检发现异常：本机 ${escapeHtml(chromeGeo.browser || 'Chrome')} 已缓存地区代码 <code>${escapeHtml(chromeGeo.effectiveCountry || 'HK/CN')}</code></div>
+              <div>这会导致即使节点选对了美国/日本，Chrome 插件或内置 Gemini 仍持续报 <code>isn't available in your location</code>。</div>
+              <div style="margin-top:4px;color:#e2e8f0;"><strong>10 秒手动修复（我们不擅自修改你的浏览器文件）：</strong>① 彻底退出 ${escapeHtml(chromeGeo.browser || 'Chrome')}（任务管理器确认无残留）→ ② 用记事本打开 <code>${escapeHtml(chromeGeo.filePath || '')}</code>，搜索 <code>variations_country</code> 和 <code>variations_permanent_consistency_country</code>，把里面的 <code>"${escapeHtml((chromeGeo.effectiveCountry || 'hk').toLowerCase())}"</code> 改为 <code>"us"</code> 并保存 → ③ 确保代理已开启后重开浏览器（新规则已补齐 <code>clientservices.googleapis.com</code>，以后不再被写脏）。</div>`;
+          } else {
+            chromeBox.style.borderColor = 'rgba(52,211,153,0.32)';
+            chromeBox.style.background = 'rgba(16,185,129,0.08)';
+            chromeBox.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✅ Chrome 地区自检正常</span>：本机 ${escapeHtml(chromeGeo.browser || 'Chrome')} 当前缓存地区为 ${chromeGeo.effectiveCountry ? renderFlagSvg(chromeGeo.effectiveCountry, 'xs') + ' <code>' + escapeHtml(chromeGeo.effectiveCountry) + '</code>' : '<code>未锁定</code>'}，且新规则已保护 <code>clientservices.googleapis.com</code> 与 4 个 Chrome Gemini 扩展端点。`;
+          }
+        } else {
+          chromeBox.innerHTML = `<span style="color:#94a3b8;">ℹ️ 未在本机默认路径检测到 Chrome <code>Local State</code> 文件；新规则已补齐 <code>clientservices.googleapis.com</code> 及 Chrome Gemini 扩展核心域名。</span>`;
+        }
+      }
+
+      if (chromeBar && chromeBarTxt) {
+        if (!chromeGeoDismissed && chromeGeo?.detected && chromeGeo?.lockedToBlockedRegion) {
+          chromeBarTxt.innerHTML = `⚠️ 检测到本机 ${escapeHtml(chromeGeo.browser || 'Chrome')} 本地配置已锁死地区代码 <strong>${escapeHtml(chromeGeo.effectiveCountry)}</strong>，可能导致 Chrome 插件 / Gemini 持续提示“所在地区不可用”。`;
+          chromeBar.style.display = 'flex';
+        } else {
+          chromeBar.style.display = 'none';
+        }
+      }
+    }
+
+    async function loadRegionPolicyPanel(forceRefresh = false) {
+      const box = $('region-policy-box');
+      const meta = $('region-policy-meta');
+      const bar = $('region-policy-alert-bar');
+      const barTxt = $('region-policy-alert-text');
+      try {
+        const res = await fetch('/api/region-policy' + (forceRefresh ? '?refresh=1' : ''));
+        const data = await res.json();
+        if (!data.ok || !data.policy) return;
+        const p = data.policy;
+        latestRegionPolicyVersion = p.version || '';
+        if (meta) {
+          meta.textContent = `政策版本 ${p.version || '-'} · 更新于 ${p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('zh-CN') : '-'} · 每周自动核查`;
+        }
+        if (bar && barTxt) {
+          if (data.hasUnreadChanges && p.summary) {
+            barTxt.innerHTML = `🌍 <strong>AI/流媒体地区政策新变动</strong>：${escapeHtml(p.summary)}`;
+            bar.style.display = 'flex';
+          } else {
+            bar.style.display = 'none';
+          }
+        }
+        if (box) {
+          const badgeMap = {
+            opened_partial: { txt: '🟢 部分新开放', clr: '#34d399', bg: 'rgba(16,185,129,0.16)' },
+            stable_open: { txt: '✅ 全线开放', clr: '#38bdf8', bg: 'rgba(56,189,248,0.16)' },
+            tightened: { txt: '🔴 风控收紧', clr: '#fb7185', bg: 'rgba(244,63,94,0.16)' },
+            restricted: { txt: '⚠️ 持续受限', clr: '#fbbf24', bg: 'rgba(245,158,11,0.16)' },
+          };
+          const changeCards = (p.changes || []).map((c) => {
+            const b = badgeMap[c.changeType] || badgeMap.restricted;
+            return `<div style="padding:8px 10px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid rgba(148,163,184,0.18);font-size:0.76rem;line-height:1.5;white-space:normal;word-break:break-word;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                <strong style="color:#f1f5f9;">${renderFlagSvg(c.region, 'xs')} ${escapeHtml(c.platform)} · ${escapeHtml(c.title)}</strong>
+                <span style="padding:1px 7px;border-radius:999px;font-size:0.68rem;font-weight:700;color:${b.clr};background:${b.bg};">${b.txt} (${escapeHtml(c.date || '')})</span>
+              </div>
+              <div style="color:#cbd5e1;">${escapeHtml(c.detail || '')}</div>
+              <div style="color:#7dd3fc;margin-top:3px;">💡 建议：${escapeHtml(c.recommendedAction || '')}</div>
+            </div>`;
+          }).join('');
+          const cell = (v) => v === 'open' ? '<span style="color:#34d399;font-weight:700;">✅</span>' : v === 'partial' ? '<span style="color:#fbbf24;font-weight:700;" title="网页/App开放，API受限">🟡部分</span>' : '<span style="color:#fb7185;font-weight:700;">❌</span>';
+          const matrixRows = (p.matrix || []).map((m) => `<tr><td style="padding:4px 6px;white-space:nowrap;">${renderFlagSvg(m.region, 'xs')} ${escapeHtml(m.regionName)}</td><td style="padding:4px 6px;text-align:center;">${cell(m.chatgpt)}</td><td style="padding:4px 6px;text-align:center;">${cell(m.claude)}</td><td style="padding:4px 6px;text-align:center;">${cell(m.gemini)}</td><td style="padding:4px 6px;text-align:center;">${cell(m.geminiApi)}</td><td style="padding:4px 6px;text-align:center;">${cell(m.tiktok)}</td></tr>`).join('');
+          const matrixHtml = matrixRows ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.74rem;margin-top:2px;"><thead><tr style="color:#94a3b8;border-bottom:1px solid rgba(148,163,184,0.2);"><th style="text-align:left;padding:4px 6px;">地区</th><th>ChatGPT</th><th>Claude</th><th>Gemini网页</th><th>Gemini API</th><th>TikTok</th></tr></thead><tbody>${matrixRows}</tbody></table></div>` : '';
+          box.innerHTML = changeCards + matrixHtml;
+        }
+      } catch {}
+    }
+
+    $('btn-chrome-geo-dismiss')?.addEventListener('click', () => {
+      chromeGeoDismissed = true;
+      if ($('chrome-geo-alert-bar')) $('chrome-geo-alert-bar').style.display = 'none';
+    });
+    $('btn-chrome-geo-guide')?.addEventListener('click', () => {
+      openSideDrawer('audit');
+      setTimeout(() => $('chrome-geo-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+    });
+    $('btn-region-policy-open')?.addEventListener('click', () => {
+      openSideDrawer('audit');
+      setTimeout(() => $('region-policy-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+    });
+    $('btn-region-policy-ack')?.addEventListener('click', async () => {
+      if ($('region-policy-alert-bar')) $('region-policy-alert-bar').style.display = 'none';
+      try {
+        await fetch('/api/region-policy/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: latestRegionPolicyVersion }) });
+      } catch {}
+    });
+    $('btn-refresh-region-policy')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '⏳ 拉取最新政策中...';
+      await loadRegionPolicyPanel(true);
+      btn.disabled = false;
+      btn.textContent = '🔄 立即刷新各国开放政策';
+      showToast('🌍 已同步最新 AI / 流媒体各国开放政策表');
+    });
+    $('chk-ai-auto-sniff')?.addEventListener('change', async (e) => {
+      try {
+        const res = await fetch('/api/ai-memory/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'toggle_auto_sniff', enabled: e.target.checked }) });
+        const data = await res.json();
+        if (data.ok) showToast(e.target.checked ? '🧠 已开启新节点自动增量 AI 嗅探' : '已关闭新节点自动 AI 嗅探');
+      } catch {}
+    });
+    async function triggerAiMemorySniff(mode, btn) {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在 0 断流嗅探 AI 节点...';
+      try {
+        const res = await fetch('/api/ai-memory/sniff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast('嗅探未完成：' + (data.error || '未知原因'));
+        } else {
+          if (data.memory) renderAiMemoryPanel(data.memory, null);
+          showToast(data.tested > 0
+            ? `🧠 嗅探 ${data.tested} 条：🏆通畅 ${data.goldenCount} 条 / 🚫移出AI池 ${data.blockedCount} 条${data.rebuilt ? '（已更新 /sub）' : ''}`
+            : (data.message || '所有候选节点均已为新鲜记录'));
+          await refreshState();
+        }
+      } catch (err) {
+        showToast('嗅探请求异常：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+    $('btn-ai-sniff-new')?.addEventListener('click', (e) => triggerAiMemorySniff('new_only', e.currentTarget));
+    $('btn-ai-sniff-recheck')?.addEventListener('click', (e) => triggerAiMemorySniff('recheck_blocked', e.currentTarget));
+    $('btn-ai-clear-blocked')?.addEventListener('click', async () => {
+      const res = await fetch('/api/ai-memory/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear_blocked' }) });
+      const data = await res.json();
+      if (data.ok) {
+        showToast('♻️ 已清空 AI 拉黑/异常记录，所有非港节点恢复参选');
+        await refreshState();
+      }
+    });
+    $('ai-memory-lists')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-aimem-action]');
+      if (!btn) return;
+      const action = btn.dataset.aimemAction;
+      const name = btn.dataset.aimemName;
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/ai-memory/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, name }) });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(action === 'block_node' ? '🚫 已将该节点移出 AI 池（不影响日常/视频）' : '♻️ 已清除该节点异常标记，恢复参与 AI 优选');
+          await refreshState();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    setTimeout(() => loadRegionPolicyPanel(false), 1200);
 
     // === 🩺 AI 防降智节点体检排行榜 + 一键置顶 ===
     function renderAiAuditPanel(audit, pinnedNodes = []) {

@@ -96,9 +96,9 @@ const REGION_DEFS = [
 const DEFAULT_AI_BLOCKED_REGEX_STR =
   '香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\\bHK\\d*\\b|\\bHKG\\d*\\b|\\bMO\\d*\\b|Hong\\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\\bRU\\d*\\b|Russia|白俄罗斯|中国|回国|\\bCN\\d*\\b';
 
-// 全面拦截机场混入节点列表的“剩余流量/到期时间/发布页网址/价格广告/过滤提示”等假节点
+// 全面拦截机场混入节点列表的“剩余流量/每月流量/到期时间/发布页网址/价格广告/过滤提示”等假节点
 const INFO_NODE_REGEX =
-  /剩余流量|套餐到期|过期时间|距离下次重置|流量重置|官网|网址|发布页|地址页|备用地址|导航页|https?:\/\/|www\.|\.[a-z]{2,4}\/(?:[^\s]*)?|\.(?:com|xyz|top|cn|org|net|vip|cc|icu|club|site|ink)\b|更新订阅|重置订阅|过滤掉\s*\d+\s*条|失联|防失联|群组|频道|Telegram|TG群|客服|工单|通知|公告|邀请|返利|优惠码|\d+\s*元\s*\d+\s*[GT]B?|长期有效|套餐已到期/i;
+  /剩余流量|每月流量|已用流量|总流量\s*[:：]|流量说明|套餐到期|过期时间|到期日期|有效期至|距离下次重置|流量重置|官网|网址|发布页|地址页|备用地址|导航页|https?:\/\/|www\.|\.[a-z]{2,4}\/(?:[^\s]*)?|\.(?:com|xyz|top|cn|org|net|vip|cc|icu|club|site|ink)\b|更新订阅|重置订阅|过滤掉\s*\d+\s*条|失联|防失联|群组|频道|Telegram|TG群|客服|工单|通知|公告|邀请|返利|优惠码|\d+\s*元\s*\d+\s*[GT]B?|长期有效|套餐已到期/i;
 
 export const ROUTING_PRESETS = {
   ai_dev: {
@@ -2233,7 +2233,14 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
       else if (mbps < 10) bwScore = -35; // 低延迟但限速 <10Mbps 假快节点剔除
     }
   }
-  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus, costTier))) + reservePenalty + explicitCostPenalty + bwScore;
+  // 🧠 AI 节点战绩记忆库加权：常用且连续走通 Gemini/ChatGPT/Claude 的节点自动置顶，1 次异常先降权待复测
+  let aiMemBonus = 0;
+  if (scene === 'ai') {
+    if (meta.aiManualLock === 'golden') aiMemBonus = 120;
+    else if (meta.aiMemStatus === 'golden') aiMemBonus = 48 + Math.min(32, Number(meta.aiSuccessCount || 1) * 6);
+    else if (meta.aiMemStatus === 'warn') aiMemBonus = -28;
+  }
+  return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus, costTier))) + reservePenalty + explicitCostPenalty + bwScore + aiMemBonus;
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
@@ -2287,6 +2294,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   let prunedDeadCount = 0;
 
   const bwMap = routingCfg._bandwidthMap && typeof routingCfg._bandwidthMap === 'object' ? routingCfg._bandwidthMap : {};
+  const aiMemNodes = routingCfg._aiNodeMemory && typeof routingCfg._aiNodeMemory.nodes === 'object' ? routingCfg._aiNodeMemory.nodes : {};
+  const AI_MEM_EXPIRE_MS = 14 * 86400 * 1000;
+  const nowTsForMem = Date.now();
+  const isMemAiBlocked = (nodeName) => {
+    const rec = aiMemNodes[nodeName];
+    if (!rec) return false;
+    if (rec.manualLock === 'golden') return false;
+    if (rec.manualLock === 'blocked') return true;
+    if (rec.status !== 'blocked') return false;
+    const testedTs = rec.lastTestedAt ? Date.parse(rec.lastTestedAt) : 0;
+    return !testedTs || (nowTsForMem - testedTs) < AI_MEM_EXPIRE_MS;
+  };
   for (const ap of airportInputs) {
     if (!ap.yamlContent) continue;
     const rawNodes = extractAndPrefixProxyBlocks(
@@ -2315,6 +2334,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         n.reservePenalty = reservePenalty;
         const measuredMbps = Number(bwMap[n.name]?.mbps || 0);
         n.measuredMbps = measuredMbps;
+        const aiMem = aiMemNodes[n.name] || null;
         nodeMetaMap.set(n.name, {
           role: effRole,
           roles: effRoles,
@@ -2325,6 +2345,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
           costProtect: Boolean(ap.costProtect),
           totalGb: ap.totalGb != null ? Number(ap.totalGb) : null,
           remGb: ap.remGb != null ? Number(ap.remGb) : null,
+          aiMemStatus: aiMem?.status || '',
+          aiSuccessCount: Number(aiMem?.successCount || 0),
+          aiManualLock: aiMem?.manualLock || '',
         });
       }
       allNodes.push(...nodes);
@@ -2363,8 +2386,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     buckets[rCode] = buckets[rCode] || [];
     buckets[rCode].push(n.name);
   }
+  // 🧠 AI 记忆库自动隔离熔断保护：至少保留 2 条非锁区 AI 节点，绝不因网络临时抖动掏空 AI 池！
+  const regexAiSafeNodes = allNodes.filter((n) => !aiBlockedRegex.test(n.rawName));
+  const candidateAfterMemBlock = regexAiSafeNodes.filter((n) => !isMemAiBlocked(n.name));
+  const applyAiMemBlacklist = candidateAfterMemBlock.length >= 2;
+  const aiMemBlockedCount = applyAiMemBlacklist ? (regexAiSafeNodes.length - candidateAfterMemBlock.length) : 0;
+  if (applyAiMemBlacklist && aiMemBlockedCount > 0) {
+    for (const apItem of perAirport) {
+      apItem.aiSafeNodeNames = apItem.aiSafeNodeNames.filter((name) => !isMemAiBlocked(name));
+    }
+  }
   for (const n of allNodes) {
-    if (aiBlockedRegex.test(n.rawName)) {
+    if (aiBlockedRegex.test(n.rawName) || (applyAiMemBlacklist && isMemAiBlocked(n.name))) {
       aiIsolatedNodes.push(n.name);
     } else {
       aiSafeAll.push(n.name);
@@ -3947,8 +3980,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,labs.google,${aiTarget}`,
       `  - DOMAIN-SUFFIX,deepmind.google,${aiTarget}`,
       `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.com,${aiTarget}`,
@@ -3979,9 +4020,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,deepmind.google,${aiTarget}`,
       `  - DOMAIN-SUFFIX,makersuite.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
@@ -4523,7 +4571,7 @@ async function rebuildMasterAggregation(state, log) {
   const activeDeadNodes = probeAgeMs > 24 * 3600 * 1000 ? [] : (state.lastProbeReport?.deadNodes || []);
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _amRuleInterval },
+    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _aiNodeMemory: state.aiNodeMemory || {}, _amRuleInterval },
     state.settings.autoFailover
   );
 
@@ -4609,8 +4657,402 @@ async function syncAllEnabledAirports(log = pushLog) {
   saveVault(state);
   if (updatedAny || fs.existsSync(OUTPUT_YAML_PATH)) {
     await rebuildMasterAggregation(state, log);
+    // 🔍 同步完成后，若开启了「新节点自动后台增量嗅探」，非阻塞检测新出现的未测 AI 候选节点
+    if (state.aiNodeMemory?.autoSniffNewNodes !== false) {
+      setTimeout(() => {
+        sniffAiNodesAndMemorize(loadVault(), { mode: 'new_only', maxNodes: 10, silent: true }).catch(() => {});
+      }, 2200);
+    }
   }
   return state;
+}
+
+// ==================== 🧠 AI 节点记忆库 + 增量自动嗅探 + Chrome 地区锁死自检 + 云端开放政策巡检 ====================
+
+const AI_MEMORY_BLOCKED_EXIT_COUNTRIES = new Set(['HK', 'MO', 'CN', 'RU', 'BY', 'KP', 'IR', 'SY', 'CU']);
+let isAiSniffRunning = false;
+let cachedRegionPolicy = { fetchedAt: 0, data: null };
+
+function ensureAiNodeMemory(state) {
+  if (!state.aiNodeMemory || typeof state.aiNodeMemory !== 'object') {
+    state.aiNodeMemory = { autoSniffNewNodes: true, lastSniffAt: '', nodes: {} };
+  }
+  if (typeof state.aiNodeMemory.autoSniffNewNodes !== 'boolean') {
+    state.aiNodeMemory.autoSniffNewNodes = true;
+  }
+  if (!state.aiNodeMemory.nodes || typeof state.aiNodeMemory.nodes !== 'object') {
+    state.aiNodeMemory.nodes = {};
+  }
+  return state.aiNodeMemory;
+}
+
+function recordAiSniffResult(mem, nodeName, probe) {
+  const nowIso = new Date().toISOString();
+  const prev = mem.nodes[nodeName] || {};
+  const exitCountry = String(probe.exitCountry || prev.exitCountry || '').toUpperCase();
+  const isFakeBlockedExit = Boolean(exitCountry && AI_MEMORY_BLOCKED_EXIT_COUNTRIES.has(exitCountry));
+  const corePass = Boolean(probe.geminiOk && (probe.gptOk || probe.claudeOk)) && !isFakeBlockedExit;
+
+  let status = prev.status || 'warn';
+  let successCount = Number(prev.successCount || 0);
+  let failStreak = Number(prev.failStreak || 0);
+  let reason = '';
+
+  if (isFakeBlockedExit) {
+    status = 'blocked';
+    failStreak = Math.max(2, failStreak + 1);
+    reason = `假节点/锁区出口：实测出口为 ${exitCountry}，已自动移出 AI 池`;
+  } else if (corePass) {
+    status = 'golden';
+    successCount += 1;
+    failStreak = 0;
+    const tags = [probe.gptOk ? 'GPT' : '', probe.claudeOk ? 'Claude' : '', probe.geminiOk ? 'Gemini' : ''].filter(Boolean).join('/');
+    reason = `${tags} 实测通畅${exitCountry ? ` (${exitCountry})` : ''}`;
+  } else {
+    failStreak += 1;
+    if (failStreak >= 2) {
+      status = 'blocked';
+      reason = !probe.geminiOk
+        ? '连续 2 次 Gemini 不可用/302风控，已移出 AI 池'
+        : '连续 2 次 ChatGPT/Claude 均不可用，已移出 AI 池';
+    } else {
+      status = 'warn';
+      reason = !probe.geminiOk
+        ? '首次 Gemini 异常（暂降权，再测 1 次仍失败将自动拉黑）'
+        : '首次 GPT/Claude 异常（暂降权待复测）';
+    }
+  }
+
+  mem.nodes[nodeName] = {
+    status,
+    manualLock: prev.manualLock || '',
+    successCount,
+    failStreak,
+    gptOk: Boolean(probe.gptOk),
+    claudeOk: Boolean(probe.claudeOk),
+    geminiOk: Boolean(probe.geminiOk),
+    exitCountry,
+    isResidential: probe.isResidential !== undefined ? probe.isResidential : (prev.isResidential ?? null),
+    delayMs: Number(probe.delayMs || prev.delayMs || 0),
+    reason,
+    firstSeenAt: prev.firstSeenAt || nowIso,
+    lastTestedAt: nowIso,
+  };
+  return mem.nodes[nodeName];
+}
+
+function summarizeAiMemory(state) {
+  const mem = ensureAiNodeMemory(state);
+  const all = Object.entries(mem.nodes).map(([name, rec]) => ({ name, ...rec }));
+  const golden = all.filter((x) => x.manualLock === 'golden' || (x.status === 'golden' && x.manualLock !== 'blocked'));
+  const blocked = all.filter((x) => x.manualLock === 'blocked' || (x.status === 'blocked' && x.manualLock !== 'golden'));
+  const warn = all.filter((x) => x.status === 'warn' && !x.manualLock);
+  golden.sort((a, b) => (b.manualLock === 'golden' ? 1 : 0) - (a.manualLock === 'golden' ? 1 : 0) || (b.successCount || 0) - (a.successCount || 0) || (a.delayMs || 9999) - (b.delayMs || 9999));
+  blocked.sort((a, b) => Date.parse(b.lastTestedAt || 0) - Date.parse(a.lastTestedAt || 0));
+  return {
+    autoSniffNewNodes: mem.autoSniffNewNodes !== false,
+    lastSniffAt: mem.lastSniffAt || '',
+    sniffing: isAiSniffRunning,
+    counts: { total: all.length, golden: golden.length, blocked: blocked.length, warn: warn.length },
+    golden: golden.slice(0, 30),
+    blocked: blocked.slice(0, 30),
+    warn: warn.slice(0, 20),
+  };
+}
+
+// 严格只读检测本地 Chrome Local State 的 variations_country（绝不修改或关闭用户浏览器！）
+function readChromeVariationsCountry() {
+  try {
+    let candidates = [];
+    if (process.platform === 'win32') {
+      const localApp = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+      candidates = [
+        path.join(localApp, 'Google', 'Chrome', 'User Data', 'Local State'),
+        path.join(localApp, 'Microsoft', 'Edge', 'User Data', 'Local State'),
+      ];
+    } else if (process.platform === 'darwin') {
+      candidates = [
+        path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome', 'Local State'),
+      ];
+    } else {
+      candidates = [
+        path.join(os.homedir(), '.config', 'google-chrome', 'Local State'),
+        path.join(os.homedir(), '.config', 'chromium', 'Local State'),
+      ];
+    }
+    for (const p of candidates) {
+      if (!fs.existsSync(p)) continue;
+      const raw = fs.readFileSync(p, 'utf8');
+      const json = JSON.parse(raw);
+      const vc = String(json.variations_country || '').trim().toLowerCase();
+      const vpcArr = Array.isArray(json.variations_permanent_consistency_country)
+        ? json.variations_permanent_consistency_country
+        : [];
+      const vpc = String(vpcArr[vpcArr.length - 1] || '').trim().toLowerCase();
+      const eff = vc || vpc || '';
+      const blockedSet = new Set(['hk', 'cn', 'mo', 'ru', 'by']);
+      return {
+        detected: true,
+        browser: p.includes('Edge') ? 'Edge' : 'Chrome',
+        filePath: p,
+        variationsCountry: vc,
+        permanentCountry: vpc,
+        effectiveCountry: eff.toUpperCase(),
+        lockedToBlockedRegion: blockedSet.has(vc) || blockedSet.has(vpc),
+      };
+    }
+  } catch {}
+  return { detected: false, lockedToBlockedRegion: false, effectiveCountry: '' };
+}
+
+async function getRegionPolicyData(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && cachedRegionPolicy.data && (now - cachedRegionPolicy.fetchedAt) < 6 * 3600 * 1000) {
+    return cachedRegionPolicy.data;
+  }
+  const urls = [
+    'https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/region_policy.json',
+    'https://raw.githubusercontent.com/daguov6-beep/AirportManager/main/rules/region_policy.json',
+  ];
+  for (const u of urls) {
+    try {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 5000);
+      const r = await fetch(u, { signal: ac.signal, headers: { 'Cache-Control': 'no-cache' } });
+      clearTimeout(t);
+      if (r.ok) {
+        const parsed = await r.json();
+        if (parsed && Array.isArray(parsed.changes)) {
+          cachedRegionPolicy = { fetchedAt: now, data: parsed };
+          return parsed;
+        }
+      }
+    } catch {}
+  }
+  const localPaths = [
+    path.join(__dirname, 'rules', 'region_policy.json'),
+    path.join(__dirname, '..', 'rules', 'region_policy.json'),
+  ];
+  for (const lp of localPaths) {
+    try {
+      if (fs.existsSync(lp)) {
+        const parsed = JSON.parse(fs.readFileSync(lp, 'utf8'));
+        cachedRegionPolicy = { fetchedAt: now, data: parsed };
+        return parsed;
+      }
+    } catch {}
+  }
+  return { version: 'local', updatedAt: '', summary: '暂无地区政策缓存', changes: [], matrix: [] };
+}
+
+async function sniffAiNodesAndMemorize(state, options = {}) {
+  const mode = options.mode || 'new_only'; // 'new_only' | 'all' | 'recheck_blocked'
+  const maxNodes = Math.max(1, Math.min(36, Number(options.maxNodes || 16)));
+  const silent = Boolean(options.silent);
+  if (isAiSniffRunning) {
+    return { ok: false, busy: true, error: 'AI 节点嗅探正在后台进行中，请稍候片刻...' };
+  }
+  isAiSniffRunning = true;
+  try {
+    const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+    const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+    const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
+    const candidateCtrls = [
+      configuredCtrl,
+      'http://127.0.0.1:9090',
+      'http://127.0.0.1:9097',
+      'http://127.0.0.1:53411',
+    ].filter(Boolean);
+    let ctrlBase = '';
+    let proxiesData = null;
+    for (const base of candidateCtrls) {
+      try {
+        const ac = new AbortController();
+        const t = setTimeout(() => ac.abort(), 1800);
+        const pr = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
+        clearTimeout(t);
+        if (pr.ok) {
+          const j = await pr.json();
+          if (j && j.proxies) {
+            ctrlBase = base;
+            proxiesData = j.proxies;
+            break;
+          }
+        }
+      } catch {}
+    }
+    if (!ctrlBase || !proxiesData) {
+      return { ok: false, error: '未检测到运行中的本地代理客户端控制器（如 FlClash / Clash Verge 的 127.0.0.1:9090），请确认客户端已开启外部控制后重试。' };
+    }
+    const probeGroupName = '🩺 体检专用通道';
+    const hasIsolatedGroup = Boolean(proxiesData[probeGroupName]);
+    const aiBlockedRe = buildAiBlockedRegex(state.settings?.routing);
+    const skipExtraRe = /🔋|备用|DIRECT|REJECT|PASS/i;
+
+    const leafNames = Object.entries(proxiesData)
+      .filter(([name, info]) => {
+        if (!info || !info.type) return false;
+        const t = String(info.type);
+        if (['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'RejectDrop', 'Compatible', 'Pass'].includes(t)) return false;
+        if (aiBlockedRe.test(name) || skipExtraRe.test(name)) return false;
+        if (state.settings?.routing?.excludeHighRateNodes !== false && HIGH_RATE_REGEX.test(name)) return false;
+        return true;
+      })
+      .map(([name]) => name);
+
+    const mem = ensureAiNodeMemory(state);
+    const nowTs = Date.now();
+    let targets = [];
+    if (mode === 'recheck_blocked') {
+      targets = leafNames.filter((n) => {
+        const rec = mem.nodes[n];
+        return rec && (rec.status === 'blocked' || rec.status === 'warn') && rec.manualLock !== 'blocked';
+      });
+    } else if (mode === 'new_only') {
+      targets = leafNames.filter((n) => {
+        const rec = mem.nodes[n];
+        if (!rec) return true;
+        const ageMs = rec.lastTestedAt ? (nowTs - Date.parse(rec.lastTestedAt)) : Infinity;
+        return rec.status === 'warn' || ageMs > 7 * 86400 * 1000;
+      });
+    } else {
+      targets = leafNames;
+    }
+
+    const byAp = new Map();
+    for (const n of targets) {
+      const m = n.match(/^\[([^\]]+)\]/);
+      const tag = m ? m[1] : 'default';
+      if (!byAp.has(tag)) byAp.set(tag, []);
+      byAp.get(tag).push(n);
+    }
+    const sampled = [];
+    let round = 0;
+    while (sampled.length < maxNodes) {
+      let added = false;
+      for (const [, list] of byAp) {
+        if (round < list.length && sampled.length < maxNodes) {
+          sampled.push(list[round]);
+          added = true;
+        }
+      }
+      if (!added) break;
+      round += 1;
+    }
+
+    if (sampled.length === 0) {
+      return { ok: true, tested: 0, goldenCount: 0, blockedCount: 0, rebuilt: false, message: '所有 AI 候选节点均已有 7 天内新鲜战绩记录，无需重复嗅探。' };
+    }
+
+    const testDelay = async (nodeName, targetUrl, timeoutMs = 3000, expected = '') => {
+      try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), timeoutMs + 500);
+        const exp = expected ? `&expected=${encodeURIComponent(expected)}` : '';
+        const u = `${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}${exp}`;
+        const r = await fetch(u, { signal: ac.signal, headers: authHeaders });
+        clearTimeout(timer);
+        if (!r.ok) return 0;
+        const j = await r.json().catch(() => ({}));
+        return Number(j.delay || 0);
+      } catch {
+        return 0;
+      }
+    };
+
+    const results = [];
+    for (let i = 0; i < sampled.length; i += 3) {
+      const batch = sampled.slice(i, i + 3);
+      const batchRes = await Promise.all(batch.map(async (nodeName) => {
+        const [gptMs, claudeMs, geminiMs] = await Promise.all([
+          testDelay(nodeName, 'https://chatgpt.com/cdn-cgi/trace', 3000, '200'),
+          testDelay(nodeName, 'https://claude.ai/cdn-cgi/trace', 3000, '200'),
+          testDelay(nodeName, 'https://gemini.google.com', 3200, '200'),
+        ]);
+        const validDelays = [gptMs, claudeMs, geminiMs].filter((x) => x > 0);
+        const avgDelay = validDelays.length ? Math.round(validDelays.reduce((a, b) => a + b, 0) / validDelays.length) : 0;
+        return {
+          name: nodeName,
+          gptOk: gptMs > 0,
+          claudeOk: claudeMs > 0,
+          geminiOk: geminiMs > 0,
+          delayMs: avgDelay,
+          exitCountry: '',
+          isResidential: null,
+        };
+      }));
+      results.push(...batchRes);
+    }
+
+    // 0 断流真实出口国验真（通过独立隐藏通道 🩺 体检专用通道 抓 ip-api.com，识别名字挂 US/JP 实际出口 HK/CN 的假节点！）
+    if (hasIsolatedGroup) {
+      const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts);
+      if (proxyPort) {
+        const needExitCheck = results.filter((r) => r.geminiOk || r.gptOk || r.claudeOk).slice(0, 10);
+        for (const row of needExitCheck) {
+          try {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', ...authHeaders },
+              body: JSON.stringify({ name: row.name }),
+            });
+            const ipJson = await new Promise((resolve) => {
+              const reqHttp = http.request({
+                host: '127.0.0.1',
+                port: proxyPort,
+                method: 'GET',
+                path: 'http://ip-api.com/json/?fields=status,countryCode,isp,org,hosting,proxy',
+                headers: { Host: 'ip-api.com', 'User-Agent': 'AirportManager-Sniff/3.2' },
+                timeout: 3000,
+              }, (resp) => {
+                let data = '';
+                resp.on('data', (c) => { data += c; });
+                resp.on('end', () => {
+                  try { resolve(JSON.parse(data)); } catch { resolve(null); }
+                });
+              });
+              reqHttp.on('error', () => resolve(null));
+              reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(null); });
+              reqHttp.end();
+            });
+            if (ipJson && ipJson.status === 'success') {
+              row.exitCountry = String(ipJson.countryCode || '').toUpperCase();
+              row.isResidential = ipJson.hosting === false && ipJson.proxy === false;
+            }
+          } catch {}
+        }
+      }
+    }
+
+    let newlyGolden = 0;
+    let newlyBlocked = 0;
+    let changedPool = false;
+    for (const r of results) {
+      const beforeStatus = mem.nodes[r.name]?.status || '';
+      const after = recordAiSniffResult(mem, r.name, r);
+      if (after.status === 'golden') newlyGolden += 1;
+      if (after.status === 'blocked') newlyBlocked += 1;
+      if (beforeStatus !== after.status && (after.status === 'blocked' || after.status === 'golden')) {
+        changedPool = true;
+      }
+    }
+    mem.lastSniffAt = new Date().toISOString();
+    saveVault(state);
+    if (changedPool) {
+      await rebuildMasterAggregation(state, silent ? () => {} : pushLog);
+    }
+    pushLog(`🧠 AI 节点增量嗅探完成（模式:${mode}）：实测 ${results.length} 条，🏆 通畅 ${newlyGolden} 条，🚫 移出AI池 ${newlyBlocked} 条${changedPool ? '（已自动重建 /sub）' : ''}。`);
+    return {
+      ok: true,
+      tested: results.length,
+      goldenCount: newlyGolden,
+      blockedCount: newlyBlocked,
+      rebuilt: changedPool,
+      memory: summarizeAiMemory(state),
+    };
+  } finally {
+    isAiSniffRunning = false;
+  }
 }
 
 // ==================== 自启与快捷方式 ====================
@@ -5591,8 +6033,118 @@ function startServer() {
           lastProbeReport: state.lastProbeReport || null,
           lastAiAudit: state.lastAiAudit || null,
           lastBandwidthAudit: state.lastBandwidthAudit || null,
+          aiMemorySummary: summarizeAiMemory(state),
+          chromeGeoCheck: readChromeVariationsCountry(),
           logs: runtimeLogs.slice(-70),
         });
+        return;
+      }
+
+      // 🧠 AI 节点记忆库查询 / 增量嗅探 / 手动置顶与拉黑洗白
+      if (req.method === 'GET' && url.pathname === '/api/ai-memory') {
+        const state = loadVault();
+        sendJson(res, {
+          ok: true,
+          memory: summarizeAiMemory(state),
+          chromeGeoCheck: readChromeVariationsCountry(),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/ai-memory/sniff') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const mode = ['new_only', 'all', 'recheck_blocked'].includes(body.mode) ? body.mode : 'new_only';
+        const maxNodes = Number(body.maxNodes || (mode === 'all' ? 24 : 14));
+        const resObj = await sniffAiNodesAndMemorize(state, { mode, maxNodes, silent: false });
+        sendJson(res, resObj, resObj.ok ? 200 : (resObj.busy ? 409 : 400));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/ai-memory/action') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const mem = ensureAiNodeMemory(state);
+        const action = String(body.action || '');
+        const nodeName = String(body.name || '').trim();
+        let needRebuild = false;
+
+        if (action === 'toggle_auto_sniff') {
+          mem.autoSniffNewNodes = Boolean(body.enabled);
+          pushLog(mem.autoSniffNewNodes ? '🧠 已开启「同步发现新节点后自动后台增量嗅探 AI 可用性」。' : '🧠 已关闭新节点自动后台 AI 嗅探（仍可随时手动一键嗅探）。');
+        } else if (action === 'pin_golden' && nodeName) {
+          const prev = mem.nodes[nodeName] || {};
+          mem.nodes[nodeName] = {
+            ...prev,
+            status: 'golden',
+            manualLock: 'golden',
+            failStreak: 0,
+            successCount: Math.max(1, Number(prev.successCount || 0)),
+            reason: '用户手动置顶为黄金 AI 节点',
+            lastTestedAt: prev.lastTestedAt || new Date().toISOString(),
+          };
+          needRebuild = true;
+          pushLog(`🏆 已手动置顶 AI 黄金节点「${nodeName}」并重建订阅。`);
+        } else if (action === 'block_node' && nodeName) {
+          const prev = mem.nodes[nodeName] || {};
+          mem.nodes[nodeName] = {
+            ...prev,
+            status: 'blocked',
+            manualLock: 'blocked',
+            failStreak: Math.max(2, Number(prev.failStreak || 0)),
+            reason: '用户手动移出 AI 池（日常/视频仍正常使用）',
+            lastTestedAt: new Date().toISOString(),
+          };
+          needRebuild = true;
+          pushLog(`🚫 已手动将「${nodeName}」移出 AI 池（仅隔离 AI，不影响日常/视频）。`);
+        } else if (action === 'unblock_node' && nodeName) {
+          delete mem.nodes[nodeName];
+          needRebuild = true;
+          pushLog(`♻️ 已清除「${nodeName}」的 AI 记忆标记，下次将重新参与优选。`);
+        } else if (action === 'clear_blocked') {
+          for (const [k, v] of Object.entries(mem.nodes)) {
+            if (v && (v.status === 'blocked' || v.status === 'warn' || v.manualLock === 'blocked')) {
+              delete mem.nodes[k];
+            }
+          }
+          needRebuild = true;
+          pushLog('♻️ 已清空全部 AI 异常/拉黑记忆，所有非港节点恢复参选并重建订阅。');
+        } else if (action === 'clear_all') {
+          mem.nodes = {};
+          mem.lastSniffAt = '';
+          needRebuild = true;
+          pushLog('🗑️ 已重置全部 AI 节点战绩记忆库并重建订阅。');
+        } else {
+          return sendJson(res, { ok: false, error: '不支持的操作类型' }, 400);
+        }
+
+        saveVault(state);
+        if (needRebuild) await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, rebuilt: needRebuild, memory: summarizeAiMemory(state) });
+        return;
+      }
+
+      // 🌍 云端 AI / 流媒体各国开放与封锁变动巡检（只读提醒，绝不擅自放行锁区节点）
+      if (req.method === 'GET' && url.pathname === '/api/region-policy') {
+        const force = url.searchParams.get('refresh') === '1';
+        const state = loadVault();
+        const policy = await getRegionPolicyData(force);
+        const lastSeen = String(state.settings?.lastSeenPolicyVersion || '');
+        sendJson(res, {
+          ok: true,
+          policy,
+          hasUnreadChanges: Boolean(policy?.version && policy.version !== lastSeen),
+          lastSeenVersion: lastSeen,
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/region-policy/ack') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        state.settings.lastSeenPolicyVersion = String(body.version || '').trim();
+        saveVault(state);
+        sendJson(res, { ok: true, lastSeenVersion: state.settings.lastSeenPolicyVersion });
         return;
       }
 
@@ -6014,9 +6566,23 @@ function startServer() {
           totalScanned: preSample.length,
           results: ranked,
         };
+        // 同步将本次深度体检结果写入「🧠 AI 节点战绩记忆库」，避免体检与订阅脱节
+        const aiMem = ensureAiNodeMemory(state);
+        for (const row of ranked) {
+          recordAiSniffResult(aiMem, row.name, {
+            gptOk: row.gptOk,
+            claudeOk: row.claudeOk,
+            geminiOk: row.geminiOk,
+            exitCountry: row.exitCountry,
+            isResidential: row.isResidential,
+            delayMs: row.baseDelay,
+          });
+        }
+        aiMem.lastSniffAt = new Date().toISOString();
         saveVault(state);
-        pushLog(`🩺 AI 防降智节点体检完成：初筛 ${preSample.length} 条，深度体检 ${ranked.length} 条，榜首「${ranked[0]?.name || '-'}」(${ranked[0]?.score || 0}分)。`);
-        sendJson(res, { ok: true, audit: state.lastAiAudit });
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(`🩺 AI 防降智节点体检完成：初筛 ${preSample.length} 条，深度体检 ${ranked.length} 条，榜首「${ranked[0]?.name || '-'}」(${ranked[0]?.score || 0}分)，已同步写入 AI 记忆库。`);
+        sendJson(res, { ok: true, audit: state.lastAiAudit, aiMemorySummary: summarizeAiMemory(state) });
         return;
       }
 

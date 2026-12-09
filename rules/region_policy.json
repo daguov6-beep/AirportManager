@@ -1,0 +1,65 @@
+{
+  "version": "2026-12-09.1",
+  "updatedAt": "2026-12-09T02:45:00Z",
+  "checkIntervalDays": 7,
+  "summary": "2026-12-09 巡检：香港已开放 Gemini 网页版与手机 App（API/AI Studio 仍受限）；ChatGPT 与 Claude 对港澳仍严格封锁；新加坡全线开放。",
+  "changes": [
+    {
+      "id": "gemini-hk-web-open-2026-03",
+      "date": "2026-03",
+      "platform": "Google Gemini",
+      "category": "ai",
+      "region": "HK",
+      "regionName": "中国香港",
+      "changeType": "opened_partial",
+      "title": "香港已开放 Gemini 网页版与手机 App（API / AI Studio 仍受限）",
+      "detail": "Google 已向香港开放 Gemini 消费端网页与 App；但 Gemini API、Google AI Studio 及部分 Chrome 扩展特性仍要求非港地区（美/日/新/英），且 Chrome 会把首次启动时的 variations_country 写死在 Local State。",
+      "recommendedAction": "为兼顾 AI Studio、Claude 与 ChatGPT 账号安全，AI 主池默认仍保持隔离港澳；如仅日常用 Gemini 网页版已不再受限于香港出口。"
+    },
+    {
+      "id": "claude-hk-strict-2026-11",
+      "date": "2026-11",
+      "platform": "Anthropic Claude",
+      "category": "ai",
+      "region": "HK",
+      "regionName": "港澳 / 大陆",
+      "changeType": "tightened",
+      "title": "Claude 进一步收紧不支持地区风控校验",
+      "detail": "Anthropic 强化 Supported Regions 策略，对香港、澳门、中国大陆及高风险机房段实行更严格的 IP 与账号封禁策略。",
+      "recommendedAction": "严格保持港澳/俄节点移出 AI 池，并使用 AI 节点记忆库固定洁净美/日/新/英节点。"
+    },
+    {
+      "id": "openai-sg-full-2026",
+      "date": "2026-12",
+      "platform": "OpenAI / ChatGPT / Sora",
+      "category": "ai",
+      "region": "SG",
+      "regionName": "新加坡",
+      "changeType": "stable_open",
+      "title": "新加坡全线支持 ChatGPT / Claude / Gemini / Perplexity",
+      "detail": "新加坡（非广播假节点）在亚洲区域内延迟最低且四大 AI 平台全面支持；香港、澳门仍完全不在 OpenAI 支持列表内。",
+      "recommendedAction": "优先让真新加坡 / 日本 / 美国洁净节点进入黄金 AI 记忆池。"
+    },
+    {
+      "id": "tiktok-hk-blocked-us-open",
+      "date": "2026-12",
+      "platform": "TikTok",
+      "category": "streaming",
+      "region": "HK",
+      "regionName": "香港 → 美/日/新",
+      "changeType": "restricted",
+      "title": "TikTok 在香港持续不可用，需 19 域同出口防撕裂",
+      "detail": "TikTok 国际版在香港无法加载内容，且其视频/API 分布在 19 个关联域名下，混走多国出口会导致黑屏或限流。",
+      "recommendedAction": "默认全套 19 域统一锁定美区流媒体或指定单地区出口。"
+    }
+  ],
+  "matrix": [
+    { "region": "US", "regionName": "美国", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "JP", "regionName": "日本", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "SG", "regionName": "新加坡", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "TW", "regionName": "中国台湾", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "GB", "regionName": "英国", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "DE", "regionName": "德国", "chatgpt": "open", "claude": "open", "gemini": "open", "geminiApi": "open", "perplexity": "open", "tiktok": "open", "netflix": "open" },
+    { "region": "HK", "regionName": "中国香港", "chatgpt": "blocked", "claude": "blocked", "gemini": "partial", "geminiApi": "blocked", "perplexity": "open", "tiktok": "blocked", "netflix": "open" }
+  ]
+}

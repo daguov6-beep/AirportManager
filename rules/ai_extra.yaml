@@ -35,10 +35,15 @@ payload:
   - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com
   - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com
   - DOMAIN-SUFFIX,generativelanguage.googleapis.com
+  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com
+  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com
   - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com
   - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com
   - DOMAIN-SUFFIX,geller-pa.googleapis.com
   - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com
+  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com
+  - DOMAIN-SUFFIX,waa-pa.clients6.google.com
+  - DOMAIN,clientservices.googleapis.com
   - DOMAIN-SUFFIX,chrome.google.com
   - DOMAIN,www.google.com
   # === AI Coding IDEs & Agents (Cursor / Windsurf / Augment / Kiro / Trae / Devin / Lovable / Manus / v0 / Amp / Factory / Replit) ===
