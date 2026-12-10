@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot4",
+  "hotfixId": "3.2.3+hot5",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "6c141f874713a4231e84fbf659c09da8d755113c",
-  "publishedAt": "2026-12-10T05:42:36.331Z",
-  "title": "🌍 真实地理 3D 旋转地球 · 实时卫星航线 & 零打扰后台优化",
+  "commitSha": "711f682ba3b823e80bb7530239510c0dfd6d7f4d",
+  "publishedAt": "2026-12-10T05:55:48.393Z",
+  "title": "🌍 电影级 3D WebGL 卫星地球大屏（双皮肤一键切换）",
   "benefits": [
-    "🌍 真实地理 3D 旋转地球：蔚蓝海洋 + 高辨识度实体绿色大陆 + 极地冰盖 + 3D 昼夜光影，360° 自由旋转缩放",
-    "🛰️ 实时卫星航线与一键测速：实时呈现本机到出口节点的 AI / 流媒体活跃轨迹，支持按机场筛选与超省流延迟测速",
-    "🔕 极致静默无打扰：右侧更新方块仅在有更新时出现，彻底消除后台子进程黑框闪烁与多余弹窗"
+    "🌌 科技蓝夜光 / 🌍 NASA 真实卫星凹凸地形一键秒切，耀眼蓝色大气光晕与立体 3D 凹凸山脉",
+    "🛰️ 3D 发光动态卫星飞线 + 脉冲雷达光环 + 点击平滑飞镜聚焦，实时展示本机活跃 AI/流媒体轨迹",
+    "💻 桌面端 & 在线网页端同款满血 WebGL 大屏，闲时自动休眠 0% GPU 占用，支持一键全屏与超省流测速"
   ],
-  "requiresRestart": true,
+  "requiresRestart": false,
   "files": [
     {
       "path": "package.json",
@@ -25,8 +25,8 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "f9fddf029b7f10968a62885ba67682f4cd96484de11e3d2c3b1e24d74a1bb696",
-      "size": 465854
+      "sha256": "fafcab66d562ba2c99f5287ee71deb2f38a454bc65c7870d93330c105288804e",
+      "size": 456774
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -85,8 +85,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "b3ec5e53237b484f5aba7fb7ae58d4a7b348c6e0feb56498b72e33292e3c2045",
-      "size": 782
+      "sha256": "fa30a502c2f05b6e3c60cd37135ba56bbfd6644636d4b3730d2503db87dfdb84",
+      "size": 796
     },
     {
       "path": "rules/daily_fast.yaml",
