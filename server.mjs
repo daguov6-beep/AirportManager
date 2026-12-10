@@ -5376,8 +5376,8 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
     _lastCloudRuleCheckAt = Date.now();
     const ts = Date.now();
     const urls = [
-      `https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@main/rules/config.json?t=${ts}`,
       `https://raw.githubusercontent.com/${GITHUB_REPO}/main/rules/config.json?t=${ts}`,
+      `https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@main/rules/config.json?t=${ts}`,
     ];
     let json = null;
     for (const u of urls) {
