@@ -1186,6 +1186,7 @@
       color: #fef2f2;
       animation: amTickerScroll 26s linear infinite;
     }
+    .am-rail-btn[hidden], #update-banner[hidden] { display: none !important; }
     .am-rail-btn.rail-update-btn {
       border-color: rgba(34, 197, 94, 0.8);
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.72));
@@ -2517,7 +2518,7 @@
     <!-- 📌 右侧宽屏悬浮快捷工具栏（宽屏常驻右侧；≤1320px 窄屏自动收起为右下角悬浮球绝不遮挡正文） -->
     <button type="button" class="am-rail-fab" id="am-rail-fab" title="展开/收起快捷工具栏">🧰 快捷工具</button>
     <aside class="am-side-rail" id="am-side-rail" aria-label="侧边快捷工具栏">
-      <button type="button" class="am-rail-btn rail-update-btn" id="btn-rail-update" data-drawer-btn="update" hidden title="发现可用新版本或免装热更新，点击查看你能享受到的新好处并一键升级">
+      <button type="button" class="am-rail-btn rail-update-btn" id="btn-rail-update" data-drawer-btn="update" hidden style="display:none;" title="发现可用新版本或免装热更新，点击查看你能享受到的新好处并一键升级">
         <span class="rail-badge show" id="rail-update-badge">NEW</span>
         <span class="ico" id="rail-update-ico">⚡</span><span id="rail-update-label">新版本</span>
       </button>
@@ -4024,7 +4025,10 @@
       const hasRelease = Boolean(info && info.hasUpdate);
       const anyUpdate = hasHotfix || hasRelease;
 
-      if (railBtn) railBtn.hidden = !anyUpdate;
+      if (railBtn) {
+        railBtn.hidden = !anyUpdate;
+        railBtn.style.display = anyUpdate ? 'flex' : 'none';
+      }
       if (fab) fab.classList.toggle('has-update', anyUpdate);
       if (hasHotfix) {
         if (railIco) railIco.textContent = '⚡';
@@ -4208,9 +4212,16 @@
       }
     });
 
+    let rollbackConfirmArmed = false;
     $('btn-rollback-hotfix')?.addEventListener('click', async () => {
-      if (!confirm('确定回退到安装包原版吗？（你的所有加密机场账号和配置不会受影响）')) return;
       const btn = $('btn-rollback-hotfix');
+      if (!rollbackConfirmArmed) {
+        rollbackConfirmArmed = true;
+        btn.textContent = '⚠️ 再点一次确认回退原版';
+        setTimeout(() => { rollbackConfirmArmed = false; btn.textContent = '♻️ 回退至安装包原版'; }, 4000);
+        return;
+      }
+      rollbackConfirmArmed = false;
       btn.disabled = true;
       showToast('♻️ 正在安全回退至安装包原版...');
       try {
