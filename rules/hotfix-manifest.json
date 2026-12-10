@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot1",
+  "hotfixId": "3.2.3+hot2",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "d1a54eb22e746fbf3659340d1324d2d86e4ea970",
-  "publishedAt": "2026-12-10T05:31:09.490Z",
+  "commitSha": "0f3ec1ae667250ac7945e2bd5936435f82bc0b64",
+  "publishedAt": "2026-12-10T05:37:34.227Z",
   "title": "🌐 3D 交互旋转地球 · 实时卫星航线 & 一键测速",
   "benefits": [
     "🌐 全新 3D 旋转地球：离线点阵大陆 + 48 国精准坐标，360° 自由拖拽缩放，点击任意地区光点即看全部节点与延迟",
@@ -35,8 +35,8 @@
     },
     {
       "path": "lib/globe.mjs",
-      "sha256": "f2ef3510ead4ba251447622141f5d5313fb302412abe51c482096e12f5f436b3",
-      "size": 18899
+      "sha256": "7eb9b8a973b67dd6832aaf3e5ee94aceb55b011c60d464eaba5b45f60ff20f8c",
+      "size": 19075
     },
     {
       "path": "lib/hotfix.mjs",
