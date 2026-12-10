@@ -4,9 +4,9 @@
 
 # AirportManager
 
-**Zero-dependency, locally AES-256-GCM encrypted multi-subscription aggregator & smart routing dashboard.**
+**Zero-dependency, locally AES-256-GCM encrypted multi-subscription aggregator & smart routing manager.**
 
-Works on **Windows · macOS · Browser Web Edition · Docker / Cloudflare Worker** for FlClash, Clash Verge Rev, Mihomo Party, Karing, Stash, and Shadowrocket.
+Manage multiple proxy subscriptions and self-hosted nodes on **Windows · macOS · Browser Web Edition · Docker / Cloudflare Worker**, exporting a single unified Clash / Mihomo profile.
 
 <p>
   <a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="https://img.shields.io/github/v/release/daguov6-beep/AirportManager?style=flat-square&color=0ea5e9&label=Release" alt="Release"></a>
@@ -17,30 +17,32 @@ Works on **Windows · macOS · Browser Web Edition · Docker / Cloudflare Worker
   <img src="https://img.shields.io/badge/Dependencies-Zero-38bdf8?style=flat-square" alt="Zero Dependencies">
 </p>
 
-[简体中文](./README.md) · **English** · [Online Web Edition](https://daguov6-beep.github.io/AirportManager/) · [Releases](https://github.com/daguov6-beep/AirportManager/releases/latest)
+[简体中文](./README.md) · **English** · [Changelog](./CHANGELOG.md) · [Online Web Edition](https://daguov6-beep.github.io/AirportManager/) · [Releases](https://github.com/daguov6-beep/AirportManager/releases/latest)
 
 </div>
 
 ---
 
-## 🌍 3D WebGL Satellite Earth & Dashboard Preview
+## 🖥️ Dashboard Preview
 
 <p align="center">
-  <img src="./docs/images/globe-3d-preview.jpg" alt="AirportManager 3D WebGL Satellite Earth Dashboard" width="100%" />
+  <img src="./docs/ui-preview.svg" alt="AirportManager Control Panel Preview" width="100%" />
 </p>
 
 ---
 
-## ✨ All Features at a Glance
+## 🎯 Core Capabilities
 
-| Module | Highlights |
+| Pillar | What It Solves |
 | :--- | :--- |
-| **🌍 3D WebGL Satellite Earth** | Powered by `Globe.gl` (Three.js) + NASA HD textures with 1-click **Night Tech ⇄ Satellite Terrain** switch, live Mihomo connection arcs, radar rings, airport/region filtering, ultra-light latency speedtest & 4-round single-node probe (auto-sleeps at 0% GPU when hidden). |
-| **⚡ Safe Full-Stack Hot-Update** | OTA UI & feature updates in 2s without reinstalling — SHA-256 per-file verification, offline syntax preflight, isolated release slots (preserves macOS code signing & encrypted vault), and 10s `/healthz` watchdog auto-rollback. |
-| **🤖 Clean AI Pool & Node Memory** | Isolates geo-blocked & dirty low-rate nodes from OpenAI, Claude, Gemini, Antigravity, Cursor & OAuth (zero split-tunnel), with incremental node sniffing memory and safety fuse. |
-| **🌐 163-Platform Streaming Unlock & 1-Click Fix** | Live SSE 4-round stability check with inline SVG flags, anti-ban probes (Disney+/Netflix/Turnstile), and verified high-priority locked fallback routes. |
-| **📦 Multi-Provider Vault & Quota Guard** | Local AES-256-GCM encrypted vault, fake/high-rate node filtering, multi-role weights, expiry rescue, kill-line (`≤2GB / 5%`) lock protection, and 4 cockpit traffic gauges. |
-| **🎯 Smart Routing & Diagnostics** | Dedicated US TV/streaming, Asia-Pacific media, low-rate downloads, custom social IP geo, Route Trace inspector, 1-click Reset to Clean Routing, 5-min rule-provider hot-refresh, DNS/IPv6 leak shield, and LAN/Tailscale passthrough. |
+| **🔐 Local Encrypted Aggregation** | Aggregates multiple subscriptions & self-hosted nodes (VLESS/Hy2/Trojan/VMess/SS) with local `AES-256-GCM` encryption (zero uploads), auto-renewal, junk/high-rate node filtering, and deduplication. |
+| **🤖 Clean AI Pool & Node Memory** | Isolates geo-blocked & low-rate dirty nodes from OpenAI, Claude, Gemini, Antigravity, Cursor & OAuth (zero split-tunnel), with background node sniffing memory and safety fuse. |
+| **🌐 163-Platform Unlock Check & 1-Click Fix** | 4-round streaming unlock verification detecting fake-200 blocks (Disney+/Netflix/Turnstile), locking verified high-priority fallback routes only after passing real probes. |
+| **⚖️ Role Weights & Quota Protection** | Multi-role provider tags, dedicated expensive-quota protection, expiry rescue, and kill-line (`≤2GB / 5%`) lock protection without dropping connectivity. |
+| **🎯 Smart Routing & Leak Shield** | Dedicated US TV/streaming, high-bandwidth media, low-rate downloads, custom social IP geo, DNS/IPv6 leak shield, LAN/Tailscale passthrough, and Route Trace diagnostics. |
+| **🔄 Multi-Client & Seamless Maintenance** | Works with FlClash, Clash Verge Rev, Mihomo Party, Karing, Stash, and Shadowrocket; includes 1-click clean routing reset, live client sync checks, rule hot-refresh, and verified OTA hot-updates. |
+
+> 💡 For release-by-release updates and visual add-ons (such as the 3D WebGL Satellite Earth, cockpit traffic gauges, and themes), see **[CHANGELOG.md](./CHANGELOG.md)**.
 
 ---
 
