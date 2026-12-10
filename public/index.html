@@ -1528,6 +1528,98 @@
       70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
       100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
     }
+    @keyframes ulProbePulse {
+      0%, 100% { border-color: rgba(56, 189, 248, 0.72); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.22); }
+      50% { border-color: rgba(52, 211, 153, 0.85); box-shadow: 0 0 12px rgba(56, 189, 248, 0.25); }
+    }
+    @keyframes ulDotBlink {
+      0%, 100% { opacity: 0.35; transform: scale(0.88); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .ul-stream-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .ul-stream-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+    .ul-stream-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.18s ease-out;
+    }
+    .ul-locked-panel {
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.78));
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .ul-locked-chip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(52, 211, 153, 0.26);
+      font-size: 0.76rem;
+    }
+    .ul-card.st-probing {
+      border-color: rgba(56, 189, 248, 0.72);
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.1), rgba(15, 23, 42, 0.92));
+      animation: ulProbePulse 1.3s ease-in-out infinite;
+    }
+    .ul-probe-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.71rem;
+    }
+    .ul-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ul-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .ul-dot.ok { background: #34d399; box-shadow: 0 0 5px rgba(52, 211, 153, 0.65); }
+    .ul-dot.warn { background: #fbbf24; box-shadow: 0 0 5px rgba(251, 191, 36, 0.55); }
+    .ul-dot.fail { background: #fb7185; box-shadow: 0 0 5px rgba(251, 113, 133, 0.55); }
+    .ul-dot.pending {
+      background: transparent;
+      border: 1.5px solid #38bdf8;
+      animation: ulDotBlink 0.95s ease-in-out infinite;
+    }
+    .ul-dot.idle {
+      background: transparent;
+      border: 1.5px solid rgba(148, 163, 184, 0.38);
+    }
     .ul-fix-result-banner {
       padding: 12px 15px;
       margin-bottom: 12px;
@@ -2397,17 +2489,26 @@
         <div class="ul-head">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <div>
-              <div style="font-size:1.08rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（163 项 · 成绩单 + 分流建议 + 一键修复）</div>
-              <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">走你本机当前代理分流并发直测，0 断流不切节点，耗时约 5~8 秒</div>
+              <div style="font-size:1.08rem;font-weight:900;background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🌐 全网流媒体 &amp; AI 解锁实测（流式实时出卡 · 4 轮稳态 + 真测强锁定）</div>
+              <div id="ul-summary-line" style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">测一个出一个 · AI 与核心流媒体默认 4 轮小圆点采样均衡延迟 · 0 断流</div>
             </div>
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-              <button type="button" id="btn-fix-all-unlock" class="btn btn-blue btn-sm" style="display:none;" title="自动通过本机 Mihomo 单节点真测，批量修复当前可修的异常/脏 IP / 流媒体平台（0 断流）">🛠️ 一键修复可修项</button>
-              <button type="button" id="btn-clear-ul-fixes" class="btn btn-gray btn-sm" style="display:none;" title="清空所有单平台自动修复覆盖规则，恢复默认分流">🗑️ 撤销已修复</button>
-              <button type="button" id="btn-save-ul-baseline" class="btn btn-amber btn-sm" title="把本次结果存为「聚合前基线」，导入聚合订阅后再测即可自动对比新打通了哪些平台">📸 存为「聚合前」基线</button>
+              <select id="ul-multi-mode" style="padding:5px 8px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,0.4);font-size:0.74rem;" title="设置多轮连通性探测范围">
+                <option value="core" selected>🎯 核心站 4 轮稳态（推荐）</option>
+                <option value="all">🔬 全量 163 项均测 4 轮</option>
+                <option value="off">⚡ 单轮极速扫描</option>
+              </select>
+              <button type="button" id="btn-fix-all-unlock" class="btn btn-blue btn-sm" style="display:none;" title="先 2 轮真测能打开目标网站再强锁定，绝不盲切">🛠️ 一键真测修复</button>
+              <button type="button" id="btn-clear-ul-fixes" class="btn btn-gray btn-sm" style="display:none;" title="清空所有单平台锁定与修复规则，恢复默认分流">🗑️ 撤销已锁定</button>
+              <button type="button" id="btn-save-ul-baseline" class="btn btn-amber btn-sm" title="把本次结果存为「聚合前基线」，导入聚合订阅后再测即可自动对比新打通了哪些平台">📸 存为基线</button>
               <button type="button" id="btn-clear-ul-baseline" class="btn btn-gray btn-sm" style="display:none;">🗑️ 清空基线</button>
-              <button type="button" id="btn-rerun-unlock" class="btn btn-green btn-sm">🔄 重新全量实测</button>
+              <button type="button" id="btn-rerun-unlock" class="btn btn-green btn-sm">🔄 重新实测</button>
               <button type="button" id="btn-close-unlock" class="btn btn-gray btn-sm">✕ 关闭</button>
             </div>
+          </div>
+          <div id="ul-stream-wrap" class="ul-stream-wrap">
+            <div class="ul-stream-track"><div id="ul-stream-fill" class="ul-stream-fill"></div></div>
+            <div id="ul-stream-text" style="font-size:0.75rem;color:#bae6fd;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
             <div id="ul-cat-tabs" class="ul-tabs">
@@ -5717,7 +5818,162 @@
         });
       }
 
+      let activeUnlockEs = null;
+      let streamRenderTimer = null;
+      let streamState = null;
+
+      function buildLockedRoutesHtml(overridesObj = {}) {
+        const lockedEntries = Object.entries(overridesObj || {}).filter(([, v]) => v && (v.locked || v.nodeName || v.targetGroup));
+        if (!lockedEntries.length) return '';
+        const chips = lockedEntries.map(([id, ov]) => {
+          const nameDisp = id === 'gemini' ? 'Gemini 全家桶 (网页+插件+App)' : (ov.name || id);
+          const cc = String(ov.exitCountry || '').toUpperCase();
+          const flagHtml = cc ? renderFlagSvg(cc, 'sm') + ' ' : '';
+          const verifiedTxt = ov.verifiedRounds ? `${escapeHtml(ov.verifiedRounds)}真测打通` : '已定向绑定';
+          const msTxt = ov.ms ? ` · ${ov.ms}ms` : '';
+          const fbTxt = ov.fallbackGroup ? ` · ${escapeHtml(ov.fallbackGroup)}容灾` : '';
+          const nodeDisp = ov.nodeName || ov.targetGroup || '';
+          return `<div class="ul-locked-chip">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1;">
+              <strong style="color:#f1f5f9;">${flagHtml}${escapeHtml(nameDisp)}</strong>
+              <span style="color:#6ee7b7;">→ 🔒 ${escapeHtml(nodeDisp)}</span>
+              <span style="color:#94a3b8;font-size:0.71rem;">(${verifiedTxt}${msTxt}${fbTxt})</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" class="btn btn-green btn-sm" style="padding:2px 8px;font-size:0.7rem;" data-ul-retest-id="${escapeAttr(id)}">🔄 复测</button>
+              <button type="button" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;" data-ul-unfix-id="${escapeAttr(id)}">解除</button>
+            </div>
+          </div>`;
+        }).join('');
+        return `<div class="ul-locked-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:800;font-size:0.84rem;color:#6ee7b7;">🔒 已实测锁定专线（底层最高优先级 · 改流媒体/日常主选绝不覆盖）</span>
+            <span style="font-size:0.71rem;color:#94a3b8;">共锁定 ${lockedEntries.length} 项</span>
+          </div>
+          ${chips}
+          <div style="font-size:0.71rem;color:#86efac;">🛡️ 修复铁律：所有分流必须先 2 轮真测打通 + 出口国核验才锁定，绝不按国家名盲切。</div>
+        </div>`;
+      }
+
+      function renderProbeDotsHtml(r) {
+        const total = Number(r.totalRounds || (Array.isArray(r.rounds) ? r.rounds.length : 0));
+        const rounds = Array.isArray(r.rounds) ? r.rounds : [];
+        if (total <= 1 && !r.probing) return '';
+        const dots = [];
+        for (let i = 0; i < total; i++) {
+          const item = rounds[i];
+          if (item) {
+            const cls = item.status === 'ok' ? 'ok' : (item.status === 'warn' || item.status === 'flagged') ? 'warn' : 'fail';
+            dots.push(`<span class="ul-dot ${cls}" title="第${i + 1}轮: ${item.ms}ms (${item.status})"></span>`);
+          } else if (r.probing && i === rounds.length) {
+            dots.push(`<span class="ul-dot pending" title="第${i + 1}轮探测中..."></span>`);
+          } else {
+            dots.push(`<span class="ul-dot idle" title="待测第${i + 1}轮"></span>`);
+          }
+        }
+        const rightTxt = r.probing
+          ? `${r.ms ? r.ms + 'ms…' : '测速中…'}`
+          : `${r.ms}ms${r.stableText ? ' · ' + escapeHtml(r.stableText) : ''}`;
+        return `<div class="ul-probe-meta"><span class="ul-dots">${dots.join('')}</span><span class="ul-ms">${rightTxt}</span></div>`;
+      }
+
+      function renderSingleCardHtml(r, base, activeOv) {
+        const isProbing = Boolean(r.probing);
+        const stCls = isProbing ? 'ul-st-warn' : (r.status === 'ok' ? 'ul-st-ok' : (r.status === 'warn' || r.status === 'flagged') ? 'ul-st-warn' : 'ul-st-fail');
+        const stIco = isProbing ? '⏳ ' : (r.status === 'ok' ? '✅ ' : r.status === 'flagged' ? '🛡️ ' : r.status === 'warn' ? '⚠️ ' : '❌ ');
+        const isNewlyFixed = !isProbing && base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
+        const ovInfo = activeOv[r.id] || null;
+        const justFixed = lastFixedIdSet.has(r.id);
+        const badge = isProbing
+          ? `探测中 ${r.round || 1}/${r.totalRounds || 4}`
+          : (isNewlyFixed ? '🎉新打通' : (justFixed ? '🔧已锁定·待刷新订阅' : (ovInfo?.locked ? `🔒已锁定${ovInfo.exitCountry ? '·' + ovInfo.exitCountry : ''}` : (ovInfo ? '🔧已定向' : (r.region ? `${r.tag}·${r.region}` : r.tag)))));
+        const reasonHtml = !isProbing && r.reason ? `<div class="ul-reason">${escapeHtml(r.reason)}</div>` : '';
+        const initials = escapeHtml(String(r.name || '?').replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g, '').slice(0, 2).toUpperCase() || '?');
+        const logoHtml = r.domain
+          ? `<span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(r.domain)}.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='${initials}'" /></span>`
+          : `<span class="brand-ico-box is-fallback">${initials}</span>`;
+        let actionHtml = '';
+        if (!isProbing && r.fixable) {
+          actionHtml = `<div class="ul-card-actions"><button type="button" class="btn-ul-fix" data-ul-fix-id="${escapeAttr(r.id)}">🔧 真测并锁定</button>${ovInfo ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ul-unfix-id="${escapeAttr(r.id)}">解除</button>` : ''}</div>`;
+        } else if (!isProbing && ovInfo) {
+          actionHtml = `<div class="ul-card-actions"><span style="font-size:0.68rem;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(ovInfo.nodeName || ovInfo.targetGroup || '')}">🔒 ${escapeHtml(ovInfo.nodeName || ovInfo.targetGroup || '')}</span><button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;flex-shrink:0;" data-ul-unfix-id="${escapeAttr(r.id)}">解除</button></div>`;
+        }
+        const dotsRow = renderProbeDotsHtml(r);
+        const noteDisp = isProbing ? `第 ${Math.min((r.round || 0) + 1, r.totalRounds || 4)}/${r.totalRounds || 4} 轮采样中…` : (r.note || '');
+        const tagStyle = isProbing
+          ? 'background:rgba(56,189,248,0.22);color:#7dd3fc;'
+          : (isNewlyFixed || justFixed || ovInfo?.locked)
+            ? 'background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(52,211,153,0.42);'
+            : (ovInfo ? 'background:rgba(56,189,248,0.22);color:#7dd3fc;' : '');
+        return `
+          <div class="ul-card ${isProbing ? 'st-probing' : ('st-' + r.status)}" data-ul-card-id="${escapeAttr(r.id)}">
+            <div class="ul-card-top">
+              <span class="ul-name-wrap">${logoHtml}<span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span></span>
+              <span class="ul-tag" style="${tagStyle}">${escapeHtml(badge || '')}</span>
+            </div>
+            <div class="ul-card-bot">
+              <span class="${stCls}">${stIco}${escapeHtml(noteDisp)}</span>
+              ${dotsRow ? '' : `<span class="ul-ms">${r.ms}ms</span>`}
+            </div>
+            ${dotsRow}
+            ${reasonHtml}
+            ${actionHtml}
+          </div>
+        `;
+      }
+
+      function renderLiveStreamView() {
+        if (!streamState) return;
+        const stFilter = $('ul-status-filter')?.value || 'all';
+        const q = ($('ul-search')?.value || '').trim().toLowerCase();
+        const base = loadBaseline();
+        const activeOv = streamState.overrides || {};
+        const cats = streamState.categories || [];
+        const allMap = streamState.itemsById;
+        const sections = [lastFixFeedbackHtml + buildLockedRoutesHtml(activeOv)];
+
+        for (const cat of cats) {
+          if (activeCat !== 'all' && activeCat !== cat.id) continue;
+          const items = [...allMap.values()].filter((r) => {
+            if (r.cat !== cat.id) return false;
+            if (!r.probing) {
+              if (stFilter === 'ok' && r.status !== 'ok') return false;
+              if (stFilter === 'issue' && r.status === 'ok') return false;
+            }
+            if (q && !r.name.toLowerCase().includes(q) && !String(r.tag || '').toLowerCase().includes(q)) return false;
+            return true;
+          });
+          if (!items.length) continue;
+          const okCnt = items.filter((x) => !x.probing && x.status === 'ok').length;
+          const cardsHtml = items.map((r) => renderSingleCardHtml(r, base, activeOv)).join('');
+          sections.push(`
+            <div>
+              <div class="ul-sec-title">
+                <span>${escapeHtml(cat.label)}</span>
+                <span style="font-size:0.74rem;color:#94a3b8;">已出 ${items.length} 项 · ✅ ${okCnt}</span>
+              </div>
+              <div class="ul-grid">${cardsHtml}</div>
+            </div>
+          `);
+        }
+        bodyEl.innerHTML = sections.length > 1
+          ? sections.join('')
+          : sections[0] + '<div style="text-align:center;padding:34px 10px;color:#7dd3fc;font-size:0.86rem;font-weight:700;">⚡ 正在建立实时并发探测流，马上逐个出卡...</div>';
+      }
+
+      function scheduleStreamRender() {
+        if (streamRenderTimer) return;
+        streamRenderTimer = setTimeout(() => {
+          streamRenderTimer = null;
+          renderLiveStreamView();
+        }, 70);
+      }
+
       function renderUnlockGrid() {
+        if (isRunning && streamState) {
+          renderLiveStreamView();
+          return;
+        }
         if (!lastReport || !Array.isArray(lastReport.results)) return;
         updateFixActionButtons();
         const stFilter = $('ul-status-filter')?.value || 'all';
@@ -5725,7 +5981,7 @@
         const cats = lastReport.categories || [];
         const base = loadBaseline();
         const activeOv = lastReport.overrides || {};
-        const sections = [buildDiagnosticBannerHtml(lastReport)];
+        const sections = [buildLockedRoutesHtml(activeOv) + buildDiagnosticBannerHtml(lastReport)];
 
         for (const cat of cats) {
           if (activeCat !== 'all' && activeCat !== cat.id) continue;
@@ -5738,39 +5994,7 @@
           });
           if (!items.length) continue;
           const okCnt = items.filter((x) => x.status === 'ok').length;
-          const cardsHtml = items.map((r) => {
-            const stCls = r.status === 'ok' ? 'ul-st-ok' : (r.status === 'warn' || r.status === 'flagged') ? 'ul-st-warn' : 'ul-st-fail';
-            const stIco = r.status === 'ok' ? '✅ ' : r.status === 'flagged' ? '🛡️ ' : r.status === 'warn' ? '⚠️ ' : '❌ ';
-            const isNewlyFixed = base?.statuses && base.statuses[r.id] && base.statuses[r.id] !== 'ok' && r.status === 'ok';
-            const ovInfo = activeOv[r.id] || null;
-            const justFixed = lastFixedIdSet.has(r.id);
-            const badge = isNewlyFixed ? '🎉新打通' : (justFixed ? '🔧已修复·待刷新订阅' : (ovInfo ? '🔧已定向' : (r.region ? `${r.tag}·${r.region}` : r.tag)));
-            const reasonHtml = r.reason ? `<div class="ul-reason">${escapeHtml(r.reason)}</div>` : '';
-            const initials = escapeHtml(String(r.name || '?').replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g, '').slice(0, 2).toUpperCase() || '?');
-            const logoHtml = r.domain
-              ? `<span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(r.domain)}.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback');this.parentElement.textContent='${initials}'" /></span>`
-              : `<span class="brand-ico-box is-fallback">${initials}</span>`;
-            let actionHtml = '';
-            if (r.fixable) {
-              actionHtml = `<div class="ul-card-actions"><button type="button" class="btn-ul-fix" data-ul-fix-id="${escapeAttr(r.id)}">🔧 一键修复</button>${ovInfo ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ul-unfix-id="${escapeAttr(r.id)}">撤销绑定</button>` : ''}</div>`;
-            } else if (ovInfo) {
-              actionHtml = `<div class="ul-card-actions"><span style="font-size:0.68rem;color:#7dd3fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeAttr(ovInfo.nodeName)}">🎯 ${escapeHtml(ovInfo.nodeName)}</span><button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;flex-shrink:0;" data-ul-unfix-id="${escapeAttr(r.id)}">撤销</button></div>`;
-            }
-            return `
-              <div class="ul-card st-${r.status}">
-                <div class="ul-card-top">
-                  <span class="ul-name-wrap">${logoHtml}<span class="ul-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</span></span>
-                  <span class="ul-tag" style="${isNewlyFixed ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : (justFixed ? 'background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(52,211,153,0.42);' : (ovInfo ? 'background:rgba(56,189,248,0.22);color:#7dd3fc;' : ''))}">${escapeHtml(badge || '')}</span>
-                </div>
-                <div class="ul-card-bot">
-                  <span class="${stCls}">${stIco}${escapeHtml(r.note || '')}</span>
-                  <span class="ul-ms">${r.ms}ms</span>
-                </div>
-                ${reasonHtml}
-                ${actionHtml}
-              </div>
-            `;
-          }).join('');
+          const cardsHtml = items.map((r) => renderSingleCardHtml(r, base, activeOv)).join('');
           sections.push(`
             <div>
               <div class="ul-sec-title">
@@ -5899,6 +6123,11 @@
           renderUnlockGrid();
           return;
         }
+        const retestIdBtn = e.target.closest('button[data-ul-retest-id]');
+        if (retestIdBtn) {
+          retestSinglePlatform(retestIdBtn.dataset.ulRetestId, retestIdBtn);
+          return;
+        }
         const retestBtn = e.target.closest('button[data-ul-retest-now]');
         if (retestBtn) {
           runFullUnlockCheck();
@@ -5923,45 +6152,162 @@
         }
       });
 
+      function retestSinglePlatform(id, btn) {
+        if (!id || isRunning) return;
+        const origTxt = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 4轮复测...'; }
+        const es = new EventSource(`/api/unlock-check/stream?ids=${encodeURIComponent(id)}&multi=all`);
+        es.addEventListener('probe', (ev) => {
+          try {
+            const p = JSON.parse(ev.data);
+            if (lastReport && Array.isArray(lastReport.results)) {
+              const idx = lastReport.results.findIndex((x) => x.id === id);
+              if (idx >= 0) {
+                lastReport.results[idx] = { ...lastReport.results[idx], ...p, probing: true };
+                renderUnlockGrid();
+              }
+            }
+          } catch {}
+        });
+        es.addEventListener('item', (ev) => {
+          try {
+            const d = JSON.parse(ev.data);
+            if (d.item && lastReport && Array.isArray(lastReport.results)) {
+              const idx = lastReport.results.findIndex((x) => x.id === id);
+              if (idx >= 0) lastReport.results[idx] = d.item;
+              else lastReport.results.unshift(d.item);
+              renderUnlockGrid();
+              showToast(`${d.item.name} 4轮复测完成：${d.item.note} (${d.item.ms}ms · ${d.item.stableText || ''})`);
+            }
+          } catch {}
+        });
+        es.addEventListener('done', () => {
+          es.close();
+          if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = origTxt; }
+        });
+        es.onerror = () => {
+          es.close();
+          if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = origTxt; }
+        };
+      }
+
       async function runFullUnlockCheck() {
         if (isRunning) return;
+        if (activeUnlockEs) { try { activeUnlockEs.close(); } catch {} activeUnlockEs = null; }
         isRunning = true;
         lastFixCompletedCount = 0;
         lastFixedIdSet.clear();
         lastFixFeedbackHtml = '';
-        if (rerunBtn) { rerunBtn.disabled = true; rerunBtn.textContent = '⏳ 正在 18 路并发实测 150 项...'; }
-        if (sumEl) sumEl.textContent = '正在经由你当前真实代理分流链路并发探测全部 150 项 AI 与流媒体（0 断流，约 5~8 秒）...';
-        bodyEl.innerHTML = '<div style="text-align:center;padding:48px 10px;color:#7dd3fc;font-size:0.92rem;font-weight:700;">⚡ 正在 18 路并发实测全网 150 项 AI 与流媒体真实解锁，请稍候约 5~8 秒...</div>';
-        try {
-          const res = await fetch('/api/unlock-check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ category: 'all' }),
-          });
-          const data = await res.json();
-          if (!data.ok) {
-            bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 检测失败：${escapeHtml(data.error || '未知错误')}</div>`;
-          } else {
-            prevSnapshot = loadPrevRun();
-            lastReport = data;
-            try {
-              const itemsSnap = {};
-              (data.results || []).forEach((r) => { itemsSnap[r.id] = { status: r.status, region: r.region || '' }; });
-              localStorage.setItem(PREV_RUN_KEY, JSON.stringify({ testedAt: data.testedAt || new Date().toISOString(), items: itemsSnap }));
-            } catch {}
-            const sec = (Number(data.durationMs || 0) / 1000).toFixed(1);
-            const exitTxt = data.exitInfo?.loc ? ` · 当前日常出口: ${data.exitInfo.loc}${data.exitInfo.colo ? '/' + data.exitInfo.colo : ''}` : '';
-            if (sumEl) {
-              sumEl.innerHTML = `共测 <strong>${data.total}</strong> 项（耗时 ${sec}s${escapeHtml(exitTxt)}） · <span style="color:#34d399;font-weight:700;">✅ 已解锁 ${data.summary?.ok || 0}</span> · <span style="color:#fbbf24;font-weight:700;">⚠️ 验证/受限 ${data.summary?.warn || 0}</span> · <span style="color:#fb7185;font-weight:700;">❌ 拦截/超时 ${data.summary?.fail || 0}</span>`;
-            }
-            syncHomeDots(data.results || []);
-            renderUnlockGrid();
-          }
-        } catch (err) {
-          bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 请求异常：${escapeHtml(err.message)}</div>`;
-        } finally {
+        const multiMode = $('ul-multi-mode')?.value || 'core';
+        const streamWrap = $('ul-stream-wrap');
+        const streamFill = $('ul-stream-fill');
+        const streamText = $('ul-stream-text');
+        if (rerunBtn) { rerunBtn.disabled = true; rerunBtn.textContent = '⏳ 流式实时探测中...'; }
+        if (sumEl) sumEl.textContent = '⚡ 流式实时探测中：测完一个网站卡片立刻出现（核心站 4 轮小圆点采样）...';
+        if (streamWrap) streamWrap.style.display = 'flex';
+        if (streamFill) streamFill.style.width = '3%';
+        if (streamText) streamText.innerHTML = '<span>⚡ 正在建立 12 路实时并发探测流...</span><span>0 / 163</span>';
+
+        streamState = { total: 163, completed: 0, categories: [], overrides: lastReport?.overrides || {}, itemsById: new Map() };
+        renderLiveStreamView();
+
+        const finishUi = () => {
           isRunning = false;
-          if (rerunBtn) { rerunBtn.disabled = false; rerunBtn.textContent = '🔄 重新全量实测'; }
+          if (streamRenderTimer) { clearTimeout(streamRenderTimer); streamRenderTimer = null; }
+          if (streamWrap) streamWrap.style.display = 'none';
+          if (rerunBtn) { rerunBtn.disabled = false; rerunBtn.textContent = '🔄 重新实测'; }
+          if (activeUnlockEs) { try { activeUnlockEs.close(); } catch {} activeUnlockEs = null; }
+        };
+
+        try {
+          await new Promise((resolve, reject) => {
+            const es = new EventSource(`/api/unlock-check/stream?category=all&multi=${encodeURIComponent(multiMode)}`);
+            activeUnlockEs = es;
+            es.addEventListener('meta', (ev) => {
+              try {
+                const m = JSON.parse(ev.data);
+                streamState.total = Number(m.total || 163);
+                streamState.categories = m.categories || [];
+                streamState.overrides = m.overrides || {};
+                if (streamText) streamText.innerHTML = `<span>⚡ 实时探测中：测一个出一个（${multiMode === 'all' ? '全量 4 轮采样' : multiMode === 'off' ? '单轮极速模式' : 'AI与主流站 4 轮采样'}）</span><span>0 / ${streamState.total}</span>`;
+                scheduleStreamRender();
+              } catch {}
+            });
+            es.addEventListener('probe', (ev) => {
+              try {
+                const p = JSON.parse(ev.data);
+                streamState.itemsById.set(p.id, { ...p, probing: true });
+                scheduleStreamRender();
+              } catch {}
+            });
+            es.addEventListener('item', (ev) => {
+              try {
+                const d = JSON.parse(ev.data);
+                if (d.item) {
+                  streamState.itemsById.set(d.item.id, { ...d.item, probing: false });
+                  streamState.completed = Number(d.completed || streamState.completed + 1);
+                  const pct = Math.min(100, Math.round((streamState.completed / Math.max(1, streamState.total)) * 100));
+                  if (streamFill) streamFill.style.width = `${pct}%`;
+                  const doneVals = [...streamState.itemsById.values()].filter((x) => !x.probing);
+                  const okC = doneVals.filter((x) => x.status === 'ok').length;
+                  const warnC = doneVals.filter((x) => x.status === 'warn' || x.status === 'flagged').length;
+                  const failC = doneVals.filter((x) => x.status === 'blocked' || x.status === 'fail').length;
+                  if (streamText) streamText.innerHTML = `<span>⚡ 实时探测中：已出结果 <strong>${streamState.completed} / ${streamState.total}</strong> 项 · ✅ ${okC} · ⚠️ ${warnC} · ❌ ${failC}</span><span>${pct}%</span>`;
+                  scheduleStreamRender();
+                }
+              } catch {}
+            });
+            es.addEventListener('done', (ev) => {
+              try {
+                const data = JSON.parse(ev.data);
+                prevSnapshot = loadPrevRun();
+                lastReport = data;
+                streamState = null;
+                try {
+                  const itemsSnap = {};
+                  (data.results || []).forEach((r) => { itemsSnap[r.id] = { status: r.status, region: r.region || '' }; });
+                  localStorage.setItem(PREV_RUN_KEY, JSON.stringify({ testedAt: data.testedAt || new Date().toISOString(), items: itemsSnap }));
+                } catch {}
+                const sec = (Number(data.durationMs || 0) / 1000).toFixed(1);
+                const exitTxt = data.exitInfo?.loc ? ` · 当前日常出口: ${data.exitInfo.loc}${data.exitInfo.colo ? '/' + data.exitInfo.colo : ''}` : '';
+                if (sumEl) {
+                  sumEl.innerHTML = `共测 <strong>${data.total}</strong> 项（耗时 ${sec}s${escapeHtml(exitTxt)}） · <span style="color:#34d399;font-weight:700;">✅ 已解锁 ${data.summary?.ok || 0}</span> · <span style="color:#fbbf24;font-weight:700;">⚠️ 波动/受限 ${data.summary?.warn || 0}</span> · <span style="color:#fb7185;font-weight:700;">❌ 拦截/超时 ${data.summary?.fail || 0}</span>`;
+                }
+                syncHomeDots(data.results || []);
+                finishUi();
+                renderUnlockGrid();
+                resolve();
+              } catch (e) {
+                reject(e);
+              }
+            });
+            es.onerror = () => {
+              es.close();
+              reject(new Error('SSE流中断'));
+            };
+          });
+        } catch {
+          // 自动无缝回退至普通 POST 接口
+          try {
+            const res = await fetch('/api/unlock-check', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ category: 'all', multi: multiMode }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+              prevSnapshot = loadPrevRun();
+              lastReport = data;
+              streamState = null;
+              syncHomeDots(data.results || []);
+              finishUi();
+              renderUnlockGrid();
+              return;
+            }
+          } catch (err2) {
+            bodyEl.innerHTML = `<div style="text-align:center;padding:36px;color:#fda4af;">⚠️ 检测异常：${escapeHtml(err2.message)}</div>`;
+          }
+          finishUi();
         }
       }
 
@@ -5997,7 +6343,13 @@
 
       $('showcase-unlock-trigger')?.addEventListener('click', openUnlockModal);
       $('btn-open-unlock-modal')?.addEventListener('click', (e) => { e.stopPropagation(); openUnlockModal(); });
-      $('btn-close-unlock')?.addEventListener('click', () => dlg.close());
+      $('btn-close-unlock')?.addEventListener('click', () => {
+        if (activeUnlockEs) { try { activeUnlockEs.close(); } catch {} activeUnlockEs = null; }
+        dlg.close();
+      });
+      dlg.addEventListener('close', () => {
+        if (activeUnlockEs) { try { activeUnlockEs.close(); } catch {} activeUnlockEs = null; }
+      });
       rerunBtn?.addEventListener('click', runFullUnlockCheck);
       $('ul-cat-tabs')?.addEventListener('click', (e) => {
         const b = e.target.closest('button[data-ul-cat]');

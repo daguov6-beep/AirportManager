@@ -3296,7 +3296,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .filter((r) => r && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(String(r.domain || '').trim()))
     .map((r) => `  - DOMAIN-SUFFIX,${String(r.domain).trim().toLowerCase()},${resolveLearnedTarget(r.target)}`);
 
-  // 5.94 🔧 解锁实测一键修复单平台精准覆盖（支持绑定健康地区策略组或洁净单节点 · 自动校验存活防悬空报错 · 严禁覆盖国内域）
+  // 5.94 🔧 解锁实测一键修复单平台精准覆盖 + 🔒 已实测锁定专线（最高优先级 · 改流媒体/日常主选绝不覆盖 · 同国容灾不死链）
   const rawUnlockOverrides = routingCfg.unlockFixOverrides && typeof routingCfg.unlockFixOverrides === 'object' ? routingCfg.unlockFixOverrides : {};
   const allNodeNameSet = new Set(allNodes.map((n) => n.name));
   const validGroupTargetSet = new Set([
@@ -3309,19 +3309,66 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   ]);
   const blockedDomesticFixRe = /(^|\.)(cn|qq\.com|weixin\.qq\.com|wechat\.com|baidu\.com|taobao\.com|tmall\.com|jd\.com|alipay\.com|bilibili\.com|douyin\.com|xiaohongshu\.com|weibo\.com|zhihu\.com|163\.com|126\.com|alipan\.com|aliyundrive\.com|115\.com|quark\.cn|mgtv\.com)$/i;
   const majorStreamingGroupOnlySet = new Set(['netflix', 'disney', 'youtube_p', 'primevideo', 'appletv', 'twitch', 'spotify', 'soundcloud', 'tubi', 'viu', 'bilitv', 'dazn', 'tiktok']);
+  const verifiedLockRuleLines = [];
   const unlockFixRuleLines = [];
   const seenFixDom = new Set();
+  const seenLockGroupNames = new Set();
   for (const [ovKey, entry] of Object.entries(rawUnlockOverrides)) {
-    const tgt = String(entry?.targetGroup || entry?.nodeName || '').trim();
-    const isGroupTarget = validGroupTargetSet.has(tgt);
-    if (!entry || !tgt || (!allNodeNameSet.has(tgt) && !isGroupTarget)) continue;
-    // 严格防止大流媒体被脆弱单节点锁死（如 youtube_p / netflix 绑到已挂德国单节点拖垮全网！）
-    if (!isGroupTarget && majorStreamingGroupOnlySet.has(ovKey)) continue;
-    // 若单节点已被实测踢出死/慢节点名单，自动跳过防卡死
-    if (!isGroupTarget && deadNodeSet.has(tgt)) continue;
+    if (!entry) continue;
     const doms = Array.isArray(entry.domains) && entry.domains.length > 0
       ? entry.domains
       : (entry.domain ? [entry.domain] : []);
+    if (doms.length === 0) continue;
+
+    // 🔒 最高优先级：已通过 2 轮真测打通并锁定的专属容灾专线（type: fallback = [已验主节点, 同国健康容灾组]）
+    if (entry.locked === true) {
+      const primaryNode = String(entry.nodeName || '').trim();
+      const fallbackGrp = String(entry.fallbackGroup || entry.targetGroup || '').trim();
+      const lockMembers = [];
+      if (primaryNode && allNodeNameSet.has(primaryNode) && !deadNodeSet.has(primaryNode)) {
+        lockMembers.push(primaryNode);
+      }
+      if (fallbackGrp && validGroupTargetSet.has(fallbackGrp) && !lockMembers.includes(fallbackGrp)) {
+        lockMembers.push(fallbackGrp);
+      }
+      const defaultFb = (entry.cat === 'ai' || ovKey === 'gemini' || ovKey === 'chatgpt' || ovKey === 'claude')
+        ? AI_MASTER_GROUP
+        : MEDIA_GROUP;
+      if (validGroupTargetSet.has(defaultFb) && !lockMembers.includes(defaultFb)) {
+        lockMembers.push(defaultFb);
+      }
+      if (lockMembers.length === 0) continue;
+      const cleanLabel = String(entry.name || ovKey).replace(/[^\w\u4e00-\u9fa5+ .-]/g, '').trim().slice(0, 18) || ovKey;
+      const lockGroupName = `🔒 ${cleanLabel}已验专线`;
+      if (!seenLockGroupNames.has(lockGroupName)) {
+        seenLockGroupNames.add(lockGroupName);
+        extraGroupsYaml.push([
+          `  - name: ${JSON.stringify(lockGroupName)}`,
+          `    type: fallback`,
+          `    url: ${JSON.stringify(testUrl)}`,
+          `    interval: 120`,
+          `    timeout: 1800`,
+          `    lazy: false`,
+          `    proxies:`,
+          ...lockMembers.map((m) => `      - ${JSON.stringify(m)}`),
+        ].join('\n'));
+      }
+      for (const rawD of doms) {
+        const d = String(rawD || '').trim().toLowerCase().replace(/^www\./, '');
+        if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || blockedDomesticFixRe.test(d) || seenFixDom.has(d)) continue;
+        seenFixDom.add(d);
+        verifiedLockRuleLines.push(`  - DOMAIN-SUFFIX,${d},${lockGroupName}`);
+      }
+      continue;
+    }
+
+    const tgt = String(entry?.targetGroup || entry?.nodeName || '').trim();
+    const isGroupTarget = validGroupTargetSet.has(tgt);
+    if (!tgt || (!allNodeNameSet.has(tgt) && !isGroupTarget)) continue;
+    // 严格防止未容灾的大流媒体被脆弱单节点锁死
+    if (!isGroupTarget && majorStreamingGroupOnlySet.has(ovKey)) continue;
+    // 若单节点已被实测踢出死/慢节点名单，自动跳过防卡死
+    if (!isGroupTarget && deadNodeSet.has(tgt)) continue;
     for (const rawD of doms) {
       const d = String(rawD || '').trim().toLowerCase().replace(/^www\./, '');
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || blockedDomesticFixRe.test(d) || seenFixDom.has(d)) continue;
@@ -3716,6 +3763,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流 ===`, ...appRuleLines] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流 ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
+    ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive ? communityRuleLines : []),
     ...(isSimpleMode || lockedRegionActive ? [
@@ -3984,10 +4032,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
@@ -4024,10 +4075,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
@@ -6940,8 +6994,9 @@ function startServer() {
         return;
       }
 
-      // 🌐 原生全量流媒体 & AI 解锁实测 + 🔧 智能一键修复引擎（152 项全分区覆盖 · 0 切换不断流）
-      if (req.method === 'POST' && (url.pathname === '/api/unlock-check' || url.pathname === '/api/unlock-fix' || url.pathname === '/api/unlock-fix/clear')) {
+      // 🌐 原生全量流媒体 & AI 解锁实测（支持 SSE 流式逐卡出图 + 核心站 3 轮小圆点均衡延迟）+ 🔧 真测强锁定一键修复引擎
+      if ((req.method === 'POST' && (url.pathname === '/api/unlock-check' || url.pathname === '/api/unlock-fix' || url.pathname === '/api/unlock-fix/clear'))
+        || (req.method === 'GET' && url.pathname === '/api/unlock-check/stream')) {
         const UNLOCK_CATS = [
           { id: 'ai', label: '🤖 AI 平台' },
           { id: 'video', label: '🎬 全球流媒体与音乐' },
@@ -7137,15 +7192,39 @@ function startServer() {
           facebook: 'facebook.com',
         };
         const SERVICE_EXTRA_DOMAINS = {
+          gemini: [
+            'gemini.google.com', 'aistudio.google.com', 'ai.google.dev', 'makersuite.google.com',
+            'generativelanguage.googleapis.com', 'optimizationguide-pa.googleapis.com',
+            'proactivebackend-pa.googleapis.com', 'aisandbox-pa.googleapis.com',
+            'lensfrontend-pa.googleapis.com', 'assistant-s3-pa.googleapis.com',
+            'peoplestack-pa.googleapis.com', 'geller-pa.googleapis.com',
+            'alkalimakersuite-pa.clients6.google.com', 'robinfrontend-pa.clients6.google.com',
+            'scone-pa.clients6.google.com', 'waa-pa.clients6.google.com',
+            'clientservices.googleapis.com', 'bard.google.com',
+          ],
+          aistudio: ['aistudio.google.com', 'makersuite.google.com', 'ai.google.dev', 'alkalimakersuite-pa.clients6.google.com', 'generativelanguage.googleapis.com'],
+          chatgpt: ['chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'sora.com'],
+          claude: ['claude.ai', 'anthropic.com', 'claude.com', 'claudeusercontent.com'],
+          grok: ['grok.com', 'x.ai'],
+          perplexity: ['perplexity.ai'],
+          lechat: ['mistral.ai'],
+          midjourney: ['midjourney.com'],
+          characterai: ['character.ai'],
           reddit: ['reddit.com', 'redd.it', 'redditmedia.com', 'redditstatic.com'],
           netflix: ['netflix.com', 'nflxvideo.net', 'nflximg.net', 'nflxso.net'],
           disney: ['disneyplus.com', 'disney-plus.net', 'bamgrid.com'],
           hulu: ['hulu.com', 'hulustream.com'],
           hbomax: ['max.com', 'hbomax.com'],
+          peacock: ['peacocktv.com'],
+          paramount: ['paramountplus.com'],
+          primevideo: ['primevideo.com'],
+          appletv: ['tv.apple.com'],
+          crunchyroll: ['crunchyroll.com'],
+          dazn: ['dazn.com'],
           abema: ['abema.tv', 'abema-tv.com', 'ameba.jp'],
           dmm: ['dmm.com', 'dmm.co.jp'],
           bahamut: ['gamer.com.tw', 'bahamut.com.tw'],
-          tiktok: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com'],
+          tiktok: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com', 'tiktokcdn-us.com', 'byteoversea.com'],
           telegram: ['telegram.org', 't.me'],
           whatsapp: ['whatsapp.com', 'wa.me', 'whatsapp.net'],
         };
@@ -7254,50 +7333,8 @@ function startServer() {
             });
           }
 
-          // 快捷模式 B：一键按分流建议归位到对应健康地区测速组（无需外部控制器，绝对不会把流媒体绑死在单节点上！）
-          if (strategy === 'route_region' && targetIds.length > 0) {
-            const regionStatsNow = state.lastAggregation?.regionStats || {};
-            const fixResults = [];
-            let mutated = false;
-            for (const id of targetIds) {
-              const row = catalogById.get(id);
-              if (!row) continue;
-              const [, , name, probeUrl, , tag] = row;
-              const domain = extractIconDomain(id, probeUrl);
-              const need = tagToRegionNeed[tag];
-              if (!need || !need.key || need.key === 'DIRECT' || !need.group) {
-                fixResults.push({ id, name, ok: false, status: 'no_node', message: `缺少「${need?.cn || tag}」地区节点` });
-                continue;
-              }
-              if (Number(regionStatsNow[need.key] || 0) <= 0) {
-                fixResults.push({ id, name, ok: false, status: 'no_node', message: `订阅池暂无「${need.cn}」节点` });
-                continue;
-              }
-              const domains = SERVICE_EXTRA_DOMAINS[id] || (domain ? [domain] : []);
-              overrides[id] = {
-                id, name, domain, domains,
-                targetGroup: need.group,
-                nodeName: need.group,
-                fixedAt: new Date().toISOString(),
-              };
-              mutated = true;
-              fixResults.push({ id, name, ok: true, status: 'fixed', action: 'group_route', nodeName: need.group, message: `已精准分流至健康容灾组 → ${need.group}` });
-            }
-            if (mutated) {
-              state.settings.routing.unlockFixOverrides = overrides;
-              saveVault(state);
-              await rebuildMasterAggregation(state, pushLog);
-              pushLog(`🔧 按分流建议批量归位 ${fixResults.filter((x) => x.ok).length} 项到对应地区测速组并重建 /sub！`);
-            }
-            return sendJson(res, {
-              ok: true,
-              fixedCount: fixResults.filter((x) => x.ok).length,
-              failedCount: fixResults.filter((x) => !x.ok).length,
-              needClientRefresh: mutated,
-              overrides: state.settings.routing.unlockFixOverrides || {},
-              results: fixResults,
-            });
-          }
+          // 🛡️ 修复铁律：彻底废除“看你有这个国家就盲切”！无论是 route_region 还是 auto，都必须先经由本地 Mihomo 控制器 2 轮真测能打开目标网站才生效！
+          const forceRegionByAdvice = strategy === 'route_region';
 
           if (targetIds.length === 0) {
             return sendJson(res, { ok: false, error: '未指定需要修复的服务项' }, 400);
@@ -7406,23 +7443,87 @@ function startServer() {
             return out;
           };
 
-          const searchWorkingNode = async (pool, targetUrl, expected, limit = 12) => {
+          const probeGroupNameForFix = '🩺 体检专用通道';
+          const hasIsolatedProbeForFix = Boolean(proxiesData[probeGroupNameForFix]);
+          const activeProxyPortForFix = hasIsolatedProbeForFix ? await detectActiveProxyPort(state.settings?.localProxyPorts) : 0;
+          const verifyNodeExitCountry = async (nodeName) => {
+            if (!hasIsolatedProbeForFix || !activeProxyPortForFix) return '';
+            try {
+              await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupNameForFix)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
+                body: JSON.stringify({ name: nodeName }),
+              });
+              const ipJson = await new Promise((resolve) => {
+                const reqHttp = http.request({
+                  host: '127.0.0.1',
+                  port: activeProxyPortForFix,
+                  method: 'GET',
+                  path: 'http://ip-api.com/json/?fields=status,countryCode',
+                  headers: { Host: 'ip-api.com', 'User-Agent': 'AirportManager-Verify/3.2' },
+                  timeout: 2600,
+                }, (resp) => {
+                  let data = '';
+                  resp.on('data', (c) => { data += c; });
+                  resp.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
+                });
+                reqHttp.on('error', () => resolve(null));
+                reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(null); });
+                reqHttp.end();
+              });
+              return ipJson && ipJson.status === 'success' ? String(ipJson.countryCode || '').toUpperCase() : '';
+            } catch {
+              return '';
+            }
+          };
+
+          const searchWorkingNode = async (pool, targetUrl, expected, limit = 12, { requireNonBlockedAi = false, expectedRegion = '' } = {}) => {
             const sampled = fairSampleNodes(pool, limit);
-            if (sampled.length === 0) return { node: null, ms: -1, tested: 0 };
+            if (sampled.length === 0) return { node: null, ms: -1, tested: 0, exitCountry: '' };
             let tested = 0;
-            const passed = [];
+            const round1Passed = [];
             for (let i = 0; i < sampled.length; i += 6) {
               const batch = sampled.slice(i, i + 6);
               const delays = await Promise.all(batch.map((n) => probeNodeDelay(n, targetUrl, expected, 2400)));
               tested += batch.length;
               batch.forEach((n, idx) => {
-                // 严格拒绝 >2000ms 龟速拥堵节点（如 4237ms 的慢节点绝不入选）
-                if (delays[idx] > 0 && delays[idx] <= 2000) passed.push({ node: n, ms: delays[idx] });
+                if (delays[idx] > 0 && delays[idx] <= 2000) round1Passed.push({ node: n, ms1: delays[idx] });
               });
-              if (passed.length >= 2) break;
+              if (round1Passed.length >= 4) break;
             }
-            passed.sort((a, b) => a.ms - b.ms);
-            return { node: passed[0]?.node || null, ms: passed[0]?.ms || -1, tested };
+            if (round1Passed.length === 0) return { node: null, ms: -1, tested, exitCountry: '' };
+            round1Passed.sort((a, b) => a.ms1 - b.ms1);
+
+            // 第 2 轮真测复核 + 真实出口国验真（杜绝偶发 1 次假通或「名字挂美国实际出口香港」的假节点！）
+            const topCands = round1Passed.slice(0, 4);
+            const round2Delays = await Promise.all(topCands.map((c) => probeNodeDelay(c.node, targetUrl, expected, 2500)));
+            const verified = [];
+            for (let i = 0; i < topCands.length; i++) {
+              const ms2 = round2Delays[i];
+              if (ms2 > 0 && ms2 <= 2000) {
+                verified.push({ node: topCands[i].node, ms: Math.round((topCands[i].ms1 + ms2) / 2) });
+              }
+            }
+            if (verified.length === 0) return { node: null, ms: -1, tested, exitCountry: '' };
+            verified.sort((a, b) => a.ms - b.ms);
+
+            for (const cand of verified) {
+              const exitCountry = await verifyNodeExitCountry(cand.node);
+              if (requireNonBlockedAi && exitCountry && AI_MEMORY_BLOCKED_EXIT_COUNTRIES.has(exitCountry)) {
+                continue; // 揪出真实出口为 HK/CN/RU 的假节点，直接跳过！
+              }
+              const normExp = expectedRegion === 'UK' ? 'GB' : expectedRegion;
+              if (normExp && exitCountry && exitCountry !== normExp) {
+                // 地区台若实测出口与目标国不符，优先尝试下一条真正匹配该国的节点
+                continue;
+              }
+              return { node: cand.node, ms: cand.ms, tested, exitCountry };
+            }
+            // 若全因无法匹配严格出口国但 2/2 已实测打通，且不属于 AI 锁区黑名单，则回退首条 2/2 实测通过节点
+            if (!requireNonBlockedAi) {
+              return { node: verified[0].node, ms: verified[0].ms, tested, exitCountry: '' };
+            }
+            return { node: null, ms: -1, tested, exitCountry: '' };
           };
 
           for (const id of targetIds) {
@@ -7503,11 +7604,15 @@ function startServer() {
             const effectiveExpected = id === 'disney'
               ? '200,301,302'
               : expected;
-            let found = await searchWorkingNode(tier1, effectiveProbeUrl, effectiveExpected, 12);
+            const verifyOpts = {
+              requireNonBlockedAi: isAiOrGoogle,
+              expectedRegion: (!isAiOrGoogle && need?.key && need.key !== 'DIRECT') ? need.key : '',
+            };
+            let found = await searchWorkingNode(tier1, effectiveProbeUrl, effectiveExpected, 12, verifyOpts);
             let usedProtected = false;
             let totalTested = found.tested;
             if (!found.node && tier2.length > 0) {
-              const fb = await searchWorkingNode(tier2, effectiveProbeUrl, effectiveExpected, 6);
+              const fb = await searchWorkingNode(tier2, effectiveProbeUrl, effectiveExpected, 6, verifyOpts);
               totalTested += fb.tested;
               if (fb.node) {
                 found = fb;
@@ -7522,54 +7627,68 @@ function startServer() {
                 ok: false,
                 status: 'unfixable',
                 tested: totalTested,
-                message: `已并发实测 ${totalTested} 条备选节点均被目标网站拒绝/无原生解锁，属于当前机场 IP 质量上限，需更换带原生解锁的机场`,
+                message: `已对 ${totalTested} 条候选节点进行 2 轮真测均无法打开目标网站（含出口国核验），未盲目修改分流`,
               });
               continue;
             }
 
+            const domains = SERVICE_EXTRA_DOMAINS[id] || (domain ? [domain] : []);
+            const detectedRegion = found.exitCountry || classifyNodeRegion(found.node) || need?.key || '';
+            const regionFallbackMap = {
+              US: isAiOrGoogle ? '🇺🇸 美国测速组' : '🇺🇸 美区电视/流媒体',
+              JP: '🇯🇵 日本测速组',
+              SG: '🇸🇬 新加坡测速组',
+              TW: '🇹🇼 台湾测速组',
+              KR: '🇰🇷 韩国测速组',
+              GB: '🇬🇧 英国测速组',
+              UK: '🇬🇧 英国测速组',
+              DE: '🇩🇪 德国测速组',
+            };
+            const fallbackGroup = (need?.group && !isAiOrGoogle)
+              ? need.group
+              : (regionFallbackMap[detectedRegion] || (isAiOrGoogle ? '🤖 AI专属解锁 (隔离港澳锁区)' : '🎬 视频流媒体大带宽'));
+
+            // 🔒 写入最高优先级「已实测锁定专线」：底层生成 fallback 专线组 [已验主节点, 同国健康组]，改流媒体/日常主选绝不覆盖！
+            overrides[id] = {
+              id,
+              cat,
+              name,
+              domain,
+              domains,
+              nodeName: found.node,
+              fallbackGroup,
+              exitCountry: detectedRegion,
+              ms: found.ms,
+              verifiedRounds: '2/2',
+              locked: true,
+              usedProtected,
+              verifiedAt: new Date().toISOString(),
+              fixedAt: new Date().toISOString(),
+            };
+            state.settings.routing.unlockFixOverrides = overrides;
             if (isAiOrGoogle) {
               state.settings.routing.useAiIsolation = true;
               const nextPinned = [found.node, ...pinnedAi.filter((n) => n !== found.node)].slice(0, 3);
               pinnedAi.splice(0, pinnedAi.length, ...nextPinned);
               state.settings.routing.pinnedAiNodes = [...pinnedAi];
-              mutated = true;
-              fixResults.push({
-                id,
-                name,
-                ok: true,
-                status: 'fixed',
-                action: 'pin_ai',
-                nodeName: found.node,
-                ms: found.ms,
-                usedProtected,
-                message: `已实测打通 (${found.ms}ms) 并置顶到「🤖 AI专属解锁」：${found.node}`,
-              });
-            } else {
-              const domains = SERVICE_EXTRA_DOMAINS[id] || (domain ? [domain] : []);
-              overrides[id] = {
-                id,
-                name,
-                domain,
-                domains,
-                nodeName: found.node,
-                ms: found.ms,
-                usedProtected,
-                fixedAt: new Date().toISOString(),
-              };
-              state.settings.routing.unlockFixOverrides = overrides;
-              mutated = true;
-              fixResults.push({
-                id,
-                name,
-                ok: true,
-                status: 'fixed',
-                action: 'domain_override',
-                nodeName: found.node,
-                ms: found.ms,
-                usedProtected,
-                message: `已实测打通 (${found.ms}ms) 并生成精准单平台规则 → ${found.node}${usedProtected ? '（注：主力均被拦，已启用省流池兜底）' : ''}`,
-              });
             }
+            mutated = true;
+            const lockGrpLabel = `🔒 ${String(name || id).replace(/[^\w\u4e00-\u9fa5+ .-]/g, '').trim().slice(0, 18)}已验专线`;
+            fixResults.push({
+              id,
+              name,
+              ok: true,
+              status: 'fixed',
+              action: 'verified_lock',
+              nodeName: found.node,
+              fallbackGroup,
+              exitCountry: detectedRegion,
+              lockGroup: lockGrpLabel,
+              ms: found.ms,
+              verifiedRounds: '2/2',
+              usedProtected,
+              message: `2/2 真测打通 (${found.ms}ms${detectedRegion ? ' · ' + detectedRegion : ''})，已强锁定至「${lockGrpLabel}」→ ${found.node}（同国 ${fallbackGroup} 容灾，改流媒体绝不覆盖）`,
+            });
           }
 
           if (mutated) {
@@ -7590,9 +7709,44 @@ function startServer() {
           return;
         }
 
-        // 以下为 POST /api/unlock-check 全量实测逻辑
-        const reqBody = await readJsonBody(req).catch(() => ({}));
-        const targetCat = String(reqBody.category || 'all').trim();
+        // 以下为 POST /api/unlock-check 与 GET /api/unlock-check/stream (SSE 流式出卡 + 多轮稳态小圆点)
+        const isStreamMode = req.method === 'GET' && url.pathname === '/api/unlock-check/stream';
+        const reqBody = isStreamMode ? {} : await readJsonBody(req).catch(() => ({}));
+        const targetCat = String(isStreamMode ? (url.searchParams.get('category') || 'all') : (reqBody.category || 'all')).trim();
+        const multiMode = String(isStreamMode ? (url.searchParams.get('multi') || 'core') : (reqBody.multi || 'core')).trim(); // 'core' | 'all' | 'off'
+        const filterIdsRaw = isStreamMode ? (url.searchParams.get('ids') || '') : (Array.isArray(reqBody.ids) ? reqBody.ids.join(',') : '');
+        const filterIdSet = new Set(filterIdsRaw.split(',').map((s) => s.trim()).filter(Boolean));
+        const CORE_MULTI_ROUND_IDS = new Set([
+          'netflix', 'disney', 'youtube_p', 'hbomax', 'hulu', 'primevideo', 'appletv', 'paramount', 'peacock',
+          'crunchyroll', 'dazn', 'twitch', 'spotify', 'tiktok', 'youtube', 'google', 'github', 'x',
+          'instagram', 'telegram', 'whatsapp', 'discord', 'reddit', 'facebook',
+        ]);
+        const getRoundsForItem = (item) => {
+          if (filterIdSet.size > 0) return 4;
+          if (multiMode === 'off') return 1;
+          if (multiMode === 'all') return 4;
+          return (item[1] === 'ai' || CORE_MULTI_ROUND_IDS.has(item[0])) ? 4 : 1;
+        };
+
+        let sseClosed = false;
+        const sendSse = (eventName, payload) => {
+          if (!isStreamMode || sseClosed || res.writableEnded) return;
+          try {
+            res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+          } catch {
+            sseClosed = true;
+          }
+        };
+        if (isStreamMode) {
+          res.writeHead(200, {
+            ...SECURITY_HEADERS,
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+          });
+          req.on('close', () => { sseClosed = true; });
+        }
         const aiDeniedLocs = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'KP', 'IR', 'SY']);
         const geoBlockRe = /unavailable|not-available|geo-?block|unsupported|restricted|country-not-supported|out-of-region|error=region/i;
         const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -7803,15 +7957,31 @@ function startServer() {
                 note = `受限 (${r.status})`;
               }
             } else if (mode === 'google_strict' || mode === 'google_soft') {
-              clearTimeout(timer);
-              r.body?.cancel?.().catch?.(() => {});
               if (/\/sorry|sorry\.google/i.test(locHdr)) {
+                clearTimeout(timer);
+                r.body?.cancel?.().catch?.(() => {});
                 status = 'warn';
                 note = '触发验证码 (脏IP)';
               } else if (r.status === 200) {
-                status = 'ok';
-                note = '已解锁';
+                if (id === 'gemini') {
+                  const html = (await r.text().catch(() => '')).slice(0, 24000);
+                  clearTimeout(timer);
+                  if (/isn't available in your|not available in your (country|location)|unsupported (country|region)/i.test(html)) {
+                    status = 'blocked';
+                    note = '所在地区不可用 (假200)';
+                  } else {
+                    status = 'ok';
+                    note = '已解锁';
+                  }
+                } else {
+                  clearTimeout(timer);
+                  r.body?.cancel?.().catch?.(() => {});
+                  status = 'ok';
+                  note = '已解锁';
+                }
               } else if (r.status >= 300 && r.status < 400) {
+                clearTimeout(timer);
+                r.body?.cancel?.().catch?.(() => {});
                 if (mode === 'google_soft' && /accounts\.google|signin/i.test(locHdr)) {
                   status = 'ok';
                   note = '可用 (需登录)';
@@ -7823,6 +7993,8 @@ function startServer() {
                   note = '已解锁';
                 }
               } else {
+                clearTimeout(timer);
+                r.body?.cancel?.().catch?.(() => {});
                 status = 'blocked';
                 note = `受限 (${r.status})`;
               }
@@ -7885,16 +8057,97 @@ function startServer() {
         };
 
         const startedAt = Date.now();
-        const items = targetCat === 'all' ? UNLOCK_CATALOG : UNLOCK_CATALOG.filter((x) => x[1] === targetCat);
+        let items = targetCat === 'all' ? UNLOCK_CATALOG : UNLOCK_CATALOG.filter((x) => x[1] === targetCat);
+        if (filterIdSet.size > 0) items = items.filter((x) => filterIdSet.has(x[0]));
+
+        if (isStreamMode) {
+          sendSse('meta', {
+            total: items.length,
+            multiMode,
+            categories: UNLOCK_CATS,
+            overrides: activeOverrides,
+          });
+        }
+
+        const probeMultiRound = async (item) => {
+          const [id, cat, name, probeUrl, , tag] = item;
+          const domain = extractIconDomain(id, probeUrl);
+          const totalRounds = getRoundsForItem(item);
+          const rounds = [];
+          let lastRes = null;
+          for (let rIdx = 0; rIdx < totalRounds; rIdx++) {
+            if (sseClosed) break;
+            const resOne = await probeOne(item);
+            lastRes = resOne;
+            rounds.push({ status: resOne.status, ms: resOne.ms });
+            if (isStreamMode && totalRounds > 1 && rIdx < totalRounds - 1) {
+              sendSse('probe', {
+                id, cat, name, tag, domain,
+                round: rIdx + 1,
+                totalRounds,
+                rounds,
+                ms: resOne.ms,
+                status: resOne.status,
+              });
+              await new Promise((resolve) => setTimeout(resolve, 60));
+            }
+          }
+          if (!lastRes) return null;
+          if (rounds.length <= 1) {
+            return { ...lastRes, rounds, totalRounds: rounds.length, okRounds: lastRes.status === 'ok' ? 1 : 0, stableText: '' };
+          }
+          const okRounds = rounds.filter((x) => x.status === 'ok').length;
+          const validMs = rounds.filter((x) => x.status === 'ok' || x.status === 'warn' || x.status === 'flagged').map((x) => x.ms).sort((a, b) => a - b);
+          const allMs = rounds.map((x) => x.ms).sort((a, b) => a - b);
+          const pickArr = validMs.length > 0 ? validMs : allMs;
+          const medianMs = pickArr[Math.floor(pickArr.length / 2)] || lastRes.ms;
+          let aggStatus = lastRes.status;
+          let aggNote = lastRes.note;
+          if (okRounds === rounds.length) {
+            aggStatus = 'ok';
+          } else if (okRounds >= Math.ceil(rounds.length * 0.75)) {
+            aggStatus = 'ok';
+            aggNote = `${lastRes.status === 'ok' ? lastRes.note : '基本可用'} (偶发波动)`;
+          } else if (okRounds >= 1) {
+            aggStatus = 'warn';
+            aggNote = `波动不稳定 (${okRounds}/${rounds.length})`;
+          } else {
+            aggStatus = lastRes.status === 'ok' ? 'warn' : lastRes.status;
+          }
+          const stableText = okRounds === rounds.length
+            ? `${okRounds}/${rounds.length}稳`
+            : okRounds > 0
+              ? `${okRounds}/${rounds.length}通`
+              : `0/${rounds.length}`;
+          const merged = {
+            ...lastRes,
+            status: aggStatus,
+            note: aggNote,
+            ms: medianMs,
+            rounds,
+            totalRounds: rounds.length,
+            okRounds,
+            stableText,
+          };
+          return { ...merged, ...diagnoseReason(merged) };
+        };
+
         const results = new Array(items.length);
         let cursor = 0;
-        const workerCount = Math.min(18, Math.max(1, items.length));
+        let completedCount = 0;
+        const workerCount = Math.min(isStreamMode ? 12 : 18, Math.max(1, items.length));
         await Promise.all(Array.from({ length: workerCount }, async () => {
-          while (cursor < items.length) {
+          while (cursor < items.length && !sseClosed) {
             const idx = cursor++;
-            results[idx] = await probeOne(items[idx]);
+            const finalItem = await probeMultiRound(items[idx]);
+            results[idx] = finalItem;
+            completedCount += 1;
+            if (isStreamMode && finalItem) {
+              sendSse('item', { index: idx, completed: completedCount, total: items.length, item: finalItem });
+            }
           }
         }));
+        const validResults = results.filter(Boolean);
 
         // 顺带探测当前日常出口国家/机房
         let exitInfo = { loc: '', colo: '' };
@@ -7907,16 +8160,16 @@ function startServer() {
         } catch {}
 
         const summary = {
-          ok: results.filter((r) => r.status === 'ok').length,
-          flagged: results.filter((r) => r.status === 'flagged').length,
-          warn: results.filter((r) => r.status === 'warn' || r.status === 'flagged').length,
-          fail: results.filter((r) => r.status === 'blocked' || r.status === 'fail').length,
+          ok: validResults.filter((r) => r.status === 'ok').length,
+          flagged: validResults.filter((r) => r.status === 'flagged').length,
+          warn: validResults.filter((r) => r.status === 'warn' || r.status === 'flagged').length,
+          fail: validResults.filter((r) => r.status === 'blocked' || r.status === 'fail').length,
           causes: {
-            no_node: results.filter((r) => r.cause === 'no_node').length,
-            dirty_ip: results.filter((r) => r.cause === 'dirty_ip').length,
-            server_no_unlock: results.filter((r) => r.cause === 'server_no_unlock').length,
-            region_blocked: results.filter((r) => r.cause === 'region_blocked').length,
-            timeout: results.filter((r) => r.cause === 'timeout').length,
+            no_node: validResults.filter((r) => r.cause === 'no_node').length,
+            dirty_ip: validResults.filter((r) => r.cause === 'dirty_ip').length,
+            server_no_unlock: validResults.filter((r) => r.cause === 'server_no_unlock').length,
+            region_blocked: validResults.filter((r) => r.cause === 'region_blocked').length,
+            timeout: validResults.filter((r) => r.cause === 'timeout').length,
           },
         };
 
@@ -7930,10 +8183,10 @@ function startServer() {
           if (p >= 0.45) return 'C';
           return 'D';
         };
-        const aiItems = results.filter((r) => r.cat === 'ai');
-        const videoItems = results.filter((r) => r.cat === 'video');
-        const socialItems = results.filter((r) => r.cat === 'social');
-        const regionalItems = results.filter((r) => r.cat.startsWith('local_'));
+        const aiItems = validResults.filter((r) => r.cat === 'ai');
+        const videoItems = validResults.filter((r) => r.cat === 'video');
+        const socialItems = validResults.filter((r) => r.cat === 'social');
+        const regionalItems = validResults.filter((r) => r.cat.startsWith('local_'));
         const aiOk = aiItems.filter((r) => r.status === 'ok').length;
         const videoOk = videoItems.filter((r) => r.status === 'ok').length;
         const socialOk = socialItems.filter((r) => r.status === 'ok').length;
@@ -7945,9 +8198,9 @@ function startServer() {
 
         const flagByTag = { US: '🇺🇸', JP: '🇯🇵', TW: '🇹🇼', HK: '🇭🇰', KR: '🇰🇷', SG: '🇸🇬', UK: '🇬🇧', DE: '🇩🇪', CN: '🇨🇳', AU: '🇦🇺', NZ: '🇳🇿', CA: '🇨🇦', FR: '🇫🇷', IT: '🇮🇹', ES: '🇪🇸', NL: '🇳🇱', IN: '🇮🇳', ID: '🇮🇩', TH: '🇹🇭', MY: '🇲🇾', VN: '🇻🇳', CH: '🇨🇭', RU: '🇷🇺' };
         const unlockedRegFlags = [...new Set(regionalOkItems.map((r) => flagByTag[r.tag] || '').filter(Boolean))];
-        const nfItem = results.find((r) => r.id === 'netflix');
+        const nfItem = validResults.find((r) => r.id === 'netflix');
         const nfFlag = nfItem?.region ? (flagByTag[nfItem.region] || `🌐${nfItem.region}`) : (nfItem?.status === 'ok' ? (flagByTag[exitInfo.loc] || '🌐') : '');
-        const exitFlags = [...new Set([exitInfo.loc, ...results.map((r) => r.region)].filter(Boolean).map((c) => flagByTag[c === 'GB' ? 'UK' : c] || '').filter(Boolean))];
+        const exitFlags = [...new Set([exitInfo.loc, ...validResults.map((r) => r.region)].filter(Boolean).map((c) => flagByTag[c === 'GB' ? 'UK' : c] || '').filter(Boolean))];
 
         const scorecard = {
           overall: overallGrade,
@@ -7974,7 +8227,7 @@ function startServer() {
         const unreachableList = [];
         const dirtyIpList = [];
 
-        for (const r of results) {
+        for (const r of validResults) {
           if (r.status === 'ok') continue;
           if (r.cause === 'dirty_ip' || r.cause === 'region_blocked') {
             dirtyIpList.push(r);
@@ -8042,11 +8295,12 @@ function startServer() {
           });
         }
 
-        sendJson(res, {
+        const payloadOut = {
           ok: true,
           testedAt: new Date().toISOString(),
           durationMs: Date.now() - startedAt,
-          total: results.length,
+          total: validResults.length,
+          multiMode,
           summary,
           scorecard,
           atlas,
@@ -8055,8 +8309,14 @@ function startServer() {
           regionStats,
           overrides: activeOverrides,
           categories: UNLOCK_CATS,
-          results,
-        });
+          results: validResults,
+        };
+        if (isStreamMode) {
+          sendSse('done', payloadOut);
+          if (!res.writableEnded) res.end();
+        } else {
+          sendJson(res, payloadOut);
+        }
         return;
       }
 

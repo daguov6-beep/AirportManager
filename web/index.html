@@ -164,6 +164,14 @@
     .flag-svg-xs { width: 14px; height: 10px; border-radius: 2px; }
     .flag-code-pill { display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; height: 14px; border-radius: 3px; font-size: 0.62rem; font-weight: 800; background: rgba(148,163,184,0.22); color: var(--text); vertical-align: middle; }
     .wul-intel-card { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+    .wul-card.st-probing { border-color: rgba(56,189,248,0.72); background: rgba(14,165,233,0.1); }
+    .wul-dots { display: inline-flex; align-items: center; gap: 3px; }
+    .wul-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
+    .wul-dot.ok { background: #34d399; }
+    .wul-dot.warn { background: #fbbf24; }
+    .wul-dot.fail { background: #fb7185; }
+    .wul-dot.pending { border: 1.5px solid #38bdf8; background: transparent; }
+    .wul-dot.idle { border: 1.5px solid rgba(148,163,184,0.38); background: transparent; }
   </style>
 </head>
 <body>
@@ -1120,6 +1128,9 @@
         `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN,clientservices.googleapis.com,${aiGroupName}`,
@@ -1565,6 +1576,9 @@
         `  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,lensfrontend-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,waa-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN,clientservices.googleapis.com,${aiGroupName}`,
@@ -1763,7 +1777,25 @@
         if (b) b.style.display = loadBase() ? 'inline-flex' : 'none';
       };
 
-      async function probeOne([id, cat, name, url, tag, domain]) {
+      const WEB_CORE_4R_IDS = new Set([
+        'netflix', 'disney', 'youtube_p', 'hbomax', 'hulu', 'primevideo', 'appletv', 'paramount', 'peacock',
+        'crunchyroll', 'dazn', 'twitch', 'spotify', 'tiktok', 'youtube', 'google', 'github', 'x',
+        'instagram', 'telegram', 'whatsapp', 'discord', 'reddit', 'facebook',
+      ]);
+      function renderWebDots(r) {
+        const total = Number(r.totalRounds || (Array.isArray(r.rounds) ? r.rounds.length : 0));
+        const rounds = Array.isArray(r.rounds) ? r.rounds : [];
+        if (total <= 1 && !r.probing) return '';
+        const dots = [];
+        for (let i = 0; i < total; i++) {
+          const it = rounds[i];
+          if (it) dots.push(`<span class="wul-dot ${it.status === 'ok' ? 'ok' : 'fail'}"></span>`);
+          else if (r.probing && i === rounds.length) dots.push('<span class="wul-dot pending"></span>');
+          else dots.push('<span class="wul-dot idle"></span>');
+        }
+        return `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:0.7rem;"><span class="wul-dots">${dots.join('')}</span><span class="wul-ms">${r.ms}ms${r.stableText ? ' · ' + esc(r.stableText) : (r.probing ? '…' : '')}</span></div>`;
+      }
+      async function probeSinglePass([id, cat, name, url, tag, domain]) {
         const t0 = performance.now();
         const ac = new AbortController();
         const timer = setTimeout(() => ac.abort(), 3500);
@@ -1776,6 +1808,27 @@
           const aborted = err && err.name === 'AbortError';
           return { id, cat, name, tag, domain, status: 'fail', note: aborted ? '超时 (>3.5s)' : '不可达 / 被阻断', ms: Math.max(1, Math.round(performance.now() - t0)) };
         }
+      }
+      async function probeOne(item, onUpdate) {
+        const [id, cat, name, , tag, domain] = item;
+        const totalRounds = (cat === 'ai' || WEB_CORE_4R_IDS.has(id)) ? 4 : 1;
+        const rounds = [];
+        let last = null;
+        for (let i = 0; i < totalRounds; i++) {
+          last = await probeSinglePass(item);
+          rounds.push({ status: last.status, ms: last.ms });
+          if (totalRounds > 1 && i < totalRounds - 1 && onUpdate) {
+            onUpdate({ id, cat, name, tag, domain, probing: true, round: i + 1, totalRounds, rounds: [...rounds], ms: last.ms, status: last.status, note: `第 ${i + 2}/${totalRounds} 轮采样中…` });
+          }
+        }
+        if (rounds.length <= 1) return { ...last, rounds, totalRounds: 1, stableText: '' };
+        const okCnt = rounds.filter((x) => x.status === 'ok').length;
+        const msArr = rounds.map((x) => x.ms).sort((a, b) => a - b);
+        const medianMs = msArr[Math.floor(msArr.length / 2)] || last.ms;
+        const status = okCnt >= 3 ? 'ok' : 'fail';
+        const note = okCnt === totalRounds ? '已连通' : okCnt >= 3 ? '已连通 (偶发波动)' : okCnt >= 1 ? `波动不稳定 (${okCnt}/${totalRounds})` : last.note;
+        const stableText = okCnt === totalRounds ? `${okCnt}/${totalRounds}稳` : okCnt > 0 ? `${okCnt}/${totalRounds}通` : `0/${totalRounds}`;
+        return { ...last, status, note, ms: medianMs, rounds, totalRounds, stableText, probing: false };
       }
 
       function renderGrid() {
@@ -1872,7 +1925,8 @@
             const ico = r.domain
               ? `<span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(r.domain)}.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='${init}'" /></span>`
               : `<span class="brand-ico fb">${init}</span>`;
-            return `<div class="wul-card st-${r.status}"><div class="wul-top"><span class="wul-name-wrap">${ico}<span class="wul-name" title="${esc(r.name)}">${esc(r.name)}</span></span><span class="wul-tag" style="${newly ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : ''}">${newly ? '🎉新连通' : esc(r.tag)}</span></div><div class="wul-bot"><span class="${r.status === 'ok' ? 'wul-ok' : 'wul-fail'}">${r.status === 'ok' ? '✅ ' : '❌ '}${esc(r.note)}</span><span class="wul-ms">${r.ms}ms</span></div></div>`;
+            const dotsH = renderWebDots(r);
+            return `<div class="wul-card ${r.probing ? 'st-probing' : ('st-' + r.status)}"><div class="wul-top"><span class="wul-name-wrap">${ico}<span class="wul-name" title="${esc(r.name)}">${esc(r.name)}</span></span><span class="wul-tag" style="${r.probing ? 'background:rgba(56,189,248,0.22);color:#7dd3fc;' : (newly ? 'background:rgba(16,185,129,0.25);color:#6ee7b7;' : '')}">${r.probing ? `探测 ${r.round || 1}/${r.totalRounds || 4}` : (newly ? '🎉新连通' : esc(r.tag))}</span></div><div class="wul-bot"><span class="${r.probing ? 'wul-ms' : (r.status === 'ok' ? 'wul-ok' : 'wul-fail')}">${r.probing ? '⏳ ' : (r.status === 'ok' ? '✅ ' : '❌ ')}${esc(r.note)}</span>${dotsH ? '' : `<span class="wul-ms">${r.ms}ms</span>`}</div>${dotsH}</div>`;
           }).join('');
           sections.push(`<div><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:800;color:#cbd5e1;margin-bottom:7px;"><span>${esc(c.label)}</span><span style="color:#94a3b8;font-size:0.74rem;">✅ ${okCnt} / ${items.length}</span></div><div class="wul-grid">${cards}</div></div>`);
         }
@@ -1890,18 +1944,32 @@
         bodyEl.innerHTML = `<div style="text-align:center;padding:42px 10px;color:#7dd3fc;font-weight:700;">⚡ 正在 12 路并发实测 ${targetItems.length} 项连通性与延迟，请稍候...</div>`;
 
         const out = new Array(targetItems.length);
+        const liveMap = new Map();
         let cur = 0;
-        const workers = Math.min(12, Math.max(1, targetItems.length));
+        let liveTimer = null;
+        const flushLive = () => {
+          if (liveTimer) return;
+          liveTimer = setTimeout(() => {
+            liveTimer = null;
+            lastResults = [...liveMap.values()];
+            renderGrid();
+          }, 120);
+        };
+        const workers = Math.min(10, Math.max(1, targetItems.length));
         await Promise.all(Array.from({ length: workers }, async () => {
           while (cur < targetItems.length) {
             const idx = cur++;
-            out[idx] = await probeOne(targetItems[idx]);
+            out[idx] = await probeOne(targetItems[idx], (partial) => {
+              liveMap.set(partial.id, partial);
+              flushLive();
+            });
+            liveMap.set(out[idx].id, out[idx]);
             done += 1;
-            if (sumEl && (done % 12 === 0 || done === targetItems.length)) {
-              sumEl.textContent = `正在并发探测 ${targetItems.length} 项（${done} / ${targetItems.length}）...`;
-            }
+            if (sumEl) sumEl.textContent = `⚡ 流式实时探测中：已出结果 ${done} / ${targetItems.length} 项（核心站 4 轮小圆点采样）...`;
+            flushLive();
           }
         }));
+        if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
 
         if (activeCat === 'all' || !lastResults) {
           lastResults = out;
