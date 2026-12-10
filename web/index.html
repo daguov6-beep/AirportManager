@@ -2437,10 +2437,37 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.41;
         ctx.clearRect(0, 0, W, H);
-        const g = ctx.createRadialGradient(cx - R*0.3, cy - R*0.3, R*0.1, cx, cy, R);
-        g.addColorStop(0, '#1e293b'); g.addColorStop(1, '#060c1a');
+        const g = ctx.createRadialGradient(cx - R*0.34, cy - R*0.32, R*0.08, cx, cy, R);
+        g.addColorStop(0, '#2563eb'); g.addColorStop(0.6, '#0b3b68'); g.addColorStop(1, '#04162f');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
+        const polys = [
+          [[-166,65],[-130,70],[-82,65],[-56,52],[-75,36],[-81,25],[-97,26],[-105,20],[-124,42],[-148,60]],
+          [[-45,60],[-22,70],[-24,82],[-58,81],[-58,72]],
+          [[-78,9],[-52,4],[-35,-6],[-41,-22],[-58,-38],[-68,-55],[-75,-46],[-71,-20],[-81,-5]],
+          [[-9,37],[3,43],[16,38],[28,45],[46,56],[52,66],[28,71],[8,63],[5,59],[1,50],[-9,43]],
+          [[-17,15],[-6,36],[11,37],[32,31],[43,12],[51,12],[41,-2],[35,-24],[20,-35],[12,-17],[9,4],[-11,6]],
+          [[27,41],[44,13],[59,22],[73,19],[77,8],[89,22],[103,1],[109,14],[118,24],[122,31],[129,36],[140,52],[175,66],[136,72],[104,77],[64,70],[44,54]],
+          [[130,32],[136,34],[141,38],[144,44],[138,39],[131,34]],
+          [[114,-22],[130,-12],[142,-11],[153,-27],[148,-38],[131,-32],[115,-34]],
+        ];
+        const lg = ctx.createRadialGradient(cx - R*0.35, cy - R*0.35, R*0.1, cx, cy, R);
+        lg.addColorStop(0, '#3fb97a'); lg.addColorStop(0.6, '#238257'); lg.addColorStop(1, '#124a38');
+        for (const poly of polys) {
+          let vis = 0; const pts = [];
+          for (const [lo, la] of poly) { const pr = proj(vec(la, lo), cx, cy, R); pts.push(pr); if (pr.z > -0.02) vis++; }
+          if (vis < 2) continue;
+          ctx.beginPath();
+          pts.forEach((pr, idx) => {
+            let px = pr.x, py = pr.y;
+            if (pr.z < 0) { const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1; px = cx + (dx/d)*R; py = cy + (dy/d)*R; }
+            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.closePath(); ctx.fillStyle = lg; ctx.fill();
+          ctx.strokeStyle = 'rgba(167,243,208,0.5)'; ctx.lineWidth = 0.9; ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(125,211,252,0.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
         ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 0.7;
         for (let lat = -60; lat <= 60; lat += 30) {
           ctx.beginPath(); let s = false;

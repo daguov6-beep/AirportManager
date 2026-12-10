@@ -348,7 +348,7 @@ function getWindowsUserSid() {
     return Promise.resolve('');
   }
   return new Promise((resolve) => {
-    execFile('whoami', ['/user', '/fo', 'csv', '/nh'], { timeout: 3000 }, (err, stdout) => {
+    execFile('whoami', ['/user', '/fo', 'csv', '/nh'], { timeout: 3000, windowsHide: true }, (err, stdout) => {
       if (!err && stdout) {
         const m = String(stdout).match(/(S-1-5-[0-9-]+)/);
         cachedWinUserSid = m ? m[1] : '';
@@ -373,7 +373,7 @@ function hardenPrivateFile(filePath) {
       execFile(
         'icacls',
         [filePath, '/inheritance:r', '/grant:r', `*${sid}:(F)`, '*S-1-5-18:(F)', '*S-1-5-32-544:(F)'],
-        { timeout: 5000 },
+        { timeout: 5000, windowsHide: true },
         () => {}
       );
     }).catch(() => {});
@@ -1086,7 +1086,7 @@ $n.ShowBalloonTip(8000)
 Start-Sleep -Milliseconds 1500
 $n.Dispose()
 `;
-    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 8000 }, () => {
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 8000, windowsHide: true }, () => {
       resolve(true);
     });
   });
@@ -1190,7 +1190,7 @@ function detectClashProcess() {
       });
       return;
     }
-    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 }, (err, stdout) => {
+    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000, windowsHide: true }, (err, stdout) => {
       if (err || !stdout) return resolve([]);
       const results = [];
       for (const line of stdout.split(/\r?\n/)) {
@@ -1209,7 +1209,7 @@ function detectClashProcess() {
 
 function detectRunningUserApps() {
   return new Promise((resolve) => {
-    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 }, (err, stdout) => {
+    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000, windowsHide: true }, (err, stdout) => {
       if (err || !stdout) return resolve([]);
       const ignoreSys =
         /^(svchost|conhost|csrss|wininit|winlogon|services|lsass|smss|fontdrvhost|dwm|explorer|RuntimeBroker|SearchHost|StartMenuExperienceHost|ShellExperienceHost|sihost|taskhostw|ctfmon|dllhost|WmiPrvSE|spoolsv|audiodg|System|Registry|Idle|Memory Compression|SecurityHealthService|MsMpEng|NisSrv|powershell|pwsh|cmd|tasklist|node|wscript|FlClash|FlClashCore|FlClashHelperService|clash-verge|karing|karingService|mihomo)\.exe$/i;
@@ -4794,7 +4794,7 @@ function getAutostartEnabled() {
       return resolve(fs.existsSync(getMacLaunchAgentPath()));
     }
     if (process.platform !== 'win32') return resolve(false);
-    execFile('reg.exe', ['query', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME], { timeout: 3000 }, (err, stdout) => {
+    execFile('reg.exe', ['query', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME], { timeout: 3000, windowsHide: true }, (err, stdout) => {
       if (err) return resolve(false);
       resolve(stdout.toLowerCase().includes(__dirname.toLowerCase()));
     });
@@ -4830,11 +4830,11 @@ function setAutostartEnabled(enable) {
       execFile(
         'reg.exe',
         ['add', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME, '/t', 'REG_SZ', '/d', cmd, '/f'],
-        { timeout: 3000 },
+        { timeout: 3000, windowsHide: true },
         (err) => (err ? reject(err) : resolve(true))
       );
     } else {
-      execFile('reg.exe', ['delete', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME, '/f'], { timeout: 3000 }, () =>
+      execFile('reg.exe', ['delete', STARTUP_REG_KEY, '/v', STARTUP_REG_NAME, '/f'], { timeout: 3000, windowsHide: true }, () =>
         resolve(false)
       );
     }
@@ -4868,7 +4868,7 @@ $s2.Save()
 
 Write-Output "$lnk1 | $lnk2"
 `;
-    execFile('powershell.exe', ['-NoProfile', '-Command', ps], { timeout: 6000 }, (err, stdout) => {
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 6000, windowsHide: true }, (err, stdout) => {
       if (err) return reject(err);
       resolve(stdout.trim());
     });

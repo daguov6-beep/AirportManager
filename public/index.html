@@ -7999,64 +7999,83 @@
       if (!card || !wrap || !canvas) return;
       const ctx = canvas.getContext('2d');
 
-      // 精简离线世界大陆多边形轮廓（用于生成高颜值球面点阵大陆，无需任何外网瓦片）
-      const CONTINENTS = [
+      // 🌍 高辨识度地理大陆多边形（实体填充 + 真实海岸线 + 极地冰盖 + 蔚蓝海洋，零外部瓦片）
+      const GEO_SHAPES = [
         // North America
-        [[-168,66],[-152,70],[-130,70],[-105,68],[-82,64],[-64,58],[-55,48],[-67,44],[-76,35],[-81,25],[-90,21],[-97,26],[-105,20],[-117,32],[-124,42],[-130,54],[-148,60]],
-        // Greenland
-        [[-52,60],[-42,60],[-20,70],[-22,81],[-54,81],[-68,76],[-55,66]],
+        { kind: 'land', pts: [[-166,65],[-162,70],[-150,71],[-136,69],[-122,70],[-105,69],[-94,69],[-83,66],[-78,62],[-65,60],[-56,52],[-60,46],[-67,45],[-70,42],[-75,38],[-76,34],[-81,30],[-80,25],[-82,27],[-85,30],[-90,29],[-97,26],[-96,19],[-88,21],[-87,16],[-83,10],[-78,8],[-82,9],[-86,12],[-92,15],[-104,19],[-109,24],[-114,31],[-117,32],[-121,35],[-124,41],[-124,48],[-130,54],[-138,59],[-148,61],[-156,58],[-162,56],[-166,60]] },
+        // Baffin & Arctic Canada Islands
+        { kind: 'ice', pts: [[-84,73],[-72,72],[-62,67],[-66,63],[-74,64],[-80,68]] },
+        // Greenland (ice cap)
+        { kind: 'ice', pts: [[-45,60],[-37,65],[-22,70],[-18,77],[-24,82],[-42,83],[-58,81],[-68,77],[-58,72],[-52,66]] },
+        // Cuba
+        { kind: 'land', pts: [[-85,22],[-80,23],[-74,20],[-77,20],[-82,21]] },
         // South America
-        [[-80,9],[-62,10],[-50,0],[-35,-6],[-38,-15],[-42,-23],[-54,-34],[-66,-44],[-68,-54],[-74,-48],[-72,-30],[-81,-5]],
-        // Europe
-        [[-9,37],[0,39],[3,43],[14,45],[22,40],[28,41],[30,47],[40,55],[44,66],[28,70],[16,68],[5,60],[9,54],[2,51],[-5,48],[-9,43]],
-        // UK & Ireland
-        [[-10,52],[-6,55],[-2,58],[1,53],[-5,50]],
+        { kind: 'land', pts: [[-78,9],[-72,12],[-62,10],[-52,4],[-48,0],[-41,-3],[-35,-6],[-38,-14],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-43],[-67,-50],[-68,-55],[-73,-53],[-75,-46],[-72,-36],[-71,-24],[-70,-18],[-77,-12],[-81,-5],[-80,1]] },
+        // Europe (Iberia, France, Italy, Balkans, Scandinavia)
+        { kind: 'land', pts: [[-9,37],[-5,36],[0,39],[3,43],[7,44],[10,44],[13,41],[16,38],[18,40],[15,43],[13,46],[16,44],[20,39],[23,37],[26,41],[29,41],[28,45],[32,46],[38,47],[42,50],[46,56],[52,62],[58,68],[44,68],[40,66],[32,69],[28,71],[20,70],[14,68],[8,63],[5,59],[10,59],[12,56],[16,56],[19,60],[21,64],[25,65],[22,60],[28,60],[24,57],[19,55],[14,54],[10,54],[8,56],[7,53],[4,52],[1,50],[-4,48],[-2,43],[-9,43]] },
+        // Great Britain & Ireland
+        { kind: 'land', pts: [[-5,50],[-3,51],[-5,55],[-6,58],[-2,58],[1,53],[1,51],[-2,50]] },
+        { kind: 'land', pts: [[-10,52],[-9,55],[-6,55],[-6,52]] },
+        // Iceland
+        { kind: 'ice', pts: [[-24,64],[-18,66],[-13,65],[-16,63],[-22,63]] },
         // Africa
-        [[-17,15],[-6,36],[10,37],[32,31],[43,12],[51,11],[41,-2],[40,-14],[33,-26],[20,-35],[12,-18],[9,4],[-8,5],[-17,12]],
-        // Asia
-        [[28,41],[36,37],[44,30],[56,26],[62,25],[72,21],[78,8],[88,22],[97,16],[101,3],[105,10],[109,14],[108,21],[116,22],[122,31],[121,39],[128,36],[131,43],[141,53],[160,60],[178,66],[140,73],[100,76],[70,72],[58,68],[42,65],[38,50]],
-        // Japan
-        [[130,32],[135,34],[141,36],[145,44],[141,45],[138,38],[132,34]],
-        // Taiwan & Philippines & Indonesia
-        [[120,22],[122,25],[121,25],[120,23]],
-        [[120,14],[125,12],[126,6],[122,7]],
-        [[96,5],[105,-6],[115,-8],[120,-8],[118,-1],[106,-5],[98,2]],
-        // Australia
-        [[114,-22],[122,-17],[132,-12],[142,-11],[153,-26],[149,-37],[138,-35],[128,-32],[115,-34]],
+        { kind: 'land', pts: [[-17,15],[-16,21],[-10,30],[-6,36],[3,37],[11,37],[11,33],[20,32],[25,31],[32,31],[35,26],[39,18],[43,12],[51,12],[49,5],[41,-2],[40,-10],[41,-15],[35,-24],[31,-30],[25,-34],[18,-34],[15,-26],[12,-17],[13,-8],[9,-1],[9,4],[3,6],[-5,5],[-11,6],[-16,11]] },
+        // Madagascar
+        { kind: 'land', pts: [[49,-12],[50,-16],[47,-25],[44,-24],[44,-18]] },
+        // Asia (Eurasia East + Arabia + India + SE Asia + China + Korea + Siberia)
+        { kind: 'land', pts: [[27,41],[36,36],[35,31],[35,28],[40,20],[44,13],[53,16],[59,22],[56,26],[50,28],[52,26],[57,25],[62,25],[67,25],[70,22],[73,19],[75,11],[77,8],[80,13],[85,20],[89,22],[92,20],[95,16],[98,14],[100,8],[103,1],[104,5],[101,13],[105,10],[109,12],[109,16],[107,20],[110,20],[114,22],[118,24],[121,28],[122,31],[120,35],[122,37],[118,39],[121,41],[124,40],[126,35],[129,35],[129,38],[128,41],[131,43],[136,45],[140,52],[138,56],[142,59],[152,59],[160,60],[162,56],[156,51],[162,60],[172,62],[178,66],[170,69],[150,71],[136,72],[115,74],[104,77],[86,74],[72,72],[64,70],[58,68],[50,62],[44,54],[40,47],[38,44],[36,41]] },
+        // Japan (Honshu + Hokkaido + Kyushu)
+        { kind: 'land', pts: [[130,31],[132,33],[136,34],[140,35],[141,38],[141,41],[139,40],[137,37],[133,35],[130,34]] },
+        { kind: 'land', pts: [[140,42],[142,45],[145,44],[144,42]] },
+        // Taiwan
+        { kind: 'land', pts: [[120.2,22.0],[121.6,22.5],[122.0,25.0],[121.0,25.2],[120.1,23.2]] },
+        // Philippines
+        { kind: 'land', pts: [[120,18],[122,18],[124,13],[121,13]] },
+        { kind: 'land', pts: [[122,9],[126,9],[126,6],[122,6]] },
+        // Sumatra, Java, Borneo, Papua
+        { kind: 'land', pts: [[95,5],[99,3],[105,-5],[104,-6],[97,1]] },
+        { kind: 'land', pts: [[105,-6],[114,-8],[114,-7],[106,-6]] },
+        { kind: 'land', pts: [[109,1],[116,6],[119,4],[117,-3],[111,-3]] },
+        { kind: 'land', pts: [[131,-2],[141,-3],[149,-9],[147,-10],[138,-7],[132,-4]] },
+        // Sri Lanka
+        { kind: 'land', pts: [[80,9],[82,7],[80,6],[79,8]] },
+        // Australia & Tasmania
+        { kind: 'land', pts: [[114,-22],[119,-20],[124,-16],[130,-12],[136,-12],[138,-16],[142,-11],[145,-16],[150,-22],[153,-27],[151,-34],[148,-38],[141,-38],[137,-35],[131,-32],[122,-34],[115,-34],[113,-27]] },
+        { kind: 'land', pts: [[145,-41],[148,-41],[147,-43],[145,-43]] },
         // New Zealand
-        [[167,-46],[172,-43],[178,-37],[174,-35],[170,-42]],
+        { kind: 'land', pts: [[173,-35],[178,-38],[175,-41],[174,-39]] },
+        { kind: 'land', pts: [[171,-41],[174,-42],[170,-46],[167,-45]] },
+        // Antarctica rim
+        { kind: 'ice', pts: [[-180,-72],[-120,-73],[-60,-65],[0,-70],[60,-68],[120,-67],[180,-72],[180,-88],[-180,-88]] },
       ];
 
-      function pointInPoly(lon, lat, poly) {
-        let inside = false;
-        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-          const xi = poly[i][0], yi = poly[i][1];
-          const xj = poly[j][0], yj = poly[j][1];
-          const intersect = ((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-9) + xi);
-          if (intersect) inside = !inside;
-        }
-        return inside;
-      }
-
-      // 预生成球面 3D 点阵大陆（一次性计算 < 5ms，渲染极快）
-      const LAND_DOTS = [];
-      for (let lat = -58; lat <= 78; lat += 4.2) {
-        const stepLon = Math.max(4.2, 4.2 / Math.max(0.25, Math.cos(lat * Math.PI / 180)));
-        for (let lon = -176; lon <= 178; lon += stepLon) {
-          for (let k = 0; k < CONTINENTS.length; k++) {
-            if (pointInPoly(lon, lat, CONTINENTS[k])) {
-              const phi = (90 - lat) * Math.PI / 180;
-              const theta = lon * Math.PI / 180;
-              LAND_DOTS.push([
-                Math.sin(phi) * Math.sin(theta),
-                Math.cos(phi),
-                Math.sin(phi) * Math.cos(theta),
-              ]);
-              break;
-            }
+      // 细分多边形边（每 3° 插值一点，使大陆海岸线在球面弯曲处丝滑贴合地球弧度）
+      function subdivideGeoRing(pts) {
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          const steps = Math.max(1, Math.ceil(dist / 3.5));
+          for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            const lon = a[0] + (b[0] - a[0]) * t;
+            const lat = a[1] + (b[1] - a[1]) * t;
+            const phi = (90 - lat) * Math.PI / 180;
+            const theta = lon * Math.PI / 180;
+            out.push([
+              Math.sin(phi) * Math.sin(theta),
+              Math.cos(phi),
+              Math.sin(phi) * Math.cos(theta),
+            ]);
           }
         }
+        return out;
       }
+      const GEO_MESHES = GEO_SHAPES.map((sh) => ({
+        kind: sh.kind,
+        vecs: subdivideGeoRing(sh.pts),
+      }));
 
       const state = {
         nodes: [],
@@ -8393,41 +8412,44 @@
         const cy = H / 2;
         const R = Math.min(W, H) * 0.40 * state.zoom;
 
-        // 1. Atmospheric glow + sphere body
-        const glow = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.18);
-        glow.addColorStop(0, isLight ? 'rgba(56,189,248,0.12)' : 'rgba(56,189,248,0.18)');
+        // 1. 蔚蓝大气光晕 + 真实地理海洋球体
+        const glow = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.22);
+        glow.addColorStop(0, isLight ? 'rgba(56,189,248,0.28)' : 'rgba(56,189,248,0.38)');
+        glow.addColorStop(0.55, isLight ? 'rgba(14,165,233,0.10)' : 'rgba(37,99,235,0.16)');
         glow.addColorStop(1, 'rgba(56,189,248,0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+        ctx.arc(cx, cy, R * 1.22, 0, Math.PI * 2);
         ctx.fill();
 
-        const sphereGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.08, cx, cy, R);
+        const oceanGrad = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.32, R * 0.06, cx, cy, R * 1.05);
         if (isLight) {
-          sphereGrad.addColorStop(0, '#ffffff');
-          sphereGrad.addColorStop(0.7, '#eef6ff');
-          sphereGrad.addColorStop(1, '#dbeafe');
+          oceanGrad.addColorStop(0, '#60a5fa');
+          oceanGrad.addColorStop(0.55, '#2563eb');
+          oceanGrad.addColorStop(1, '#1e3a8a');
         } else {
-          sphereGrad.addColorStop(0, '#162442');
-          sphereGrad.addColorStop(0.68, '#0c162b');
-          sphereGrad.addColorStop(1, '#060c1a');
+          oceanGrad.addColorStop(0, '#1d6fa5');
+          oceanGrad.addColorStop(0.55, '#0b3b68');
+          oceanGrad.addColorStop(1, '#04162f');
         }
-        ctx.fillStyle = sphereGrad;
+        ctx.fillStyle = oceanGrad;
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = isLight ? 'rgba(14,165,233,0.35)' : 'rgba(56,189,248,0.38)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
 
-        // 2. Subtle graticule lines
+        // 2. 裁剪在球体内部绘制：经纬线 + 实体地理大陆 + 极地冰盖 + 3D 光照立体阴影
         ctx.save();
-        ctx.strokeStyle = isLight ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.12)';
-        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        // 2a. 精致经纬网格（赤道略亮）
         for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.strokeStyle = lat === 0 ? 'rgba(186,230,253,0.28)' : 'rgba(186,230,253,0.14)';
+          ctx.lineWidth = lat === 0 ? 1.0 : 0.65;
           ctx.beginPath();
           let s = false;
-          for (let lon = -180; lon <= 180; lon += 10) {
+          for (let lon = -180; lon <= 180; lon += 8) {
             const p = projectVec(latLonToVec(lat, lon), cx, cy, R);
             if (p.z > 0) {
               if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y);
@@ -8435,10 +8457,12 @@
           }
           ctx.stroke();
         }
+        ctx.strokeStyle = 'rgba(186,230,253,0.12)';
+        ctx.lineWidth = 0.65;
         for (let lon = -180; lon < 180; lon += 30) {
           ctx.beginPath();
           let s = false;
-          for (let lat = -85; lat <= 85; lat += 8) {
+          for (let lat = -85; lat <= 85; lat += 6) {
             const p = projectVec(latLonToVec(lat, lon), cx, cy, R);
             if (p.z > 0) {
               if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y);
@@ -8446,21 +8470,80 @@
           }
           ctx.stroke();
         }
+
+        // 2b. 真实地理大陆实体填充（把背面顶点平滑吸附到球面边缘，保证旋转时海岸线自然绕球无撕裂！）
+        const landGrad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.1, cx, cy, R);
+        if (isLight) {
+          landGrad.addColorStop(0, '#6ee7b7');
+          landGrad.addColorStop(0.55, '#34d399');
+          landGrad.addColorStop(1, '#059669');
+        } else {
+          landGrad.addColorStop(0, '#3fb97a');
+          landGrad.addColorStop(0.58, '#238257');
+          landGrad.addColorStop(1, '#124a38');
+        }
+        const iceGrad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R);
+        iceGrad.addColorStop(0, '#f0f9ff');
+        iceGrad.addColorStop(1, '#93c5fd');
+
+        for (let m = 0; m < GEO_MESHES.length; m++) {
+          const mesh = GEO_MESHES[m];
+          const vecs = mesh.vecs;
+          let visiblePts = 0;
+          const projected = new Array(vecs.length);
+          for (let i = 0; i < vecs.length; i++) {
+            const pr = projectVec(vecs[i], cx, cy, R);
+            projected[i] = pr;
+            if (pr.z > -0.02) visiblePts++;
+          }
+          if (visiblePts < 3) continue;
+
+          ctx.beginPath();
+          for (let i = 0; i < projected.length; i++) {
+            const pr = projected[i];
+            let px = pr.x, py = pr.y;
+            if (pr.z < 0) {
+              // 背面顶点投影到球面地平线圆周上，防止大陆在边缘处折回撕裂
+              const dx = px - cx, dy = py - cy;
+              const d = Math.hypot(dx, dy) || 1;
+              px = cx + (dx / d) * R;
+              py = cy + (dy / d) * R;
+            }
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = mesh.kind === 'ice' ? iceGrad : landGrad;
+          ctx.fill();
+          ctx.strokeStyle = mesh.kind === 'ice' ? 'rgba(224,242,254,0.85)' : (isLight ? 'rgba(6,95,70,0.55)' : 'rgba(167,243,208,0.55)');
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+        }
+
+        // 2c. 地球 3D 昼夜立体阴影 + 日照高光 + 蓝色大气边缘反射
+        const shadeGrad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.25, cx + R * 0.15, cy + R * 0.15, R * 1.15);
+        shadeGrad.addColorStop(0, 'rgba(255,255,255,0.14)');
+        shadeGrad.addColorStop(0.55, 'rgba(0,0,0,0)');
+        shadeGrad.addColorStop(1, 'rgba(2,6,23,0.52)');
+        ctx.fillStyle = shadeGrad;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+        const rimGrad = ctx.createRadialGradient(cx, cy, R * 0.84, cx, cy, R);
+        rimGrad.addColorStop(0, 'rgba(56,189,248,0)');
+        rimGrad.addColorStop(1, 'rgba(125,211,252,0.42)');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.restore();
 
-        // 3. Dot-matrix world continents
-        ctx.fillStyle = isLight ? 'rgba(100,116,139,0.42)' : 'rgba(148,163,184,0.36)';
-        const dotR = Math.max(1.05, R * 0.009);
-        for (let i = 0; i < LAND_DOTS.length; i++) {
-          const p = projectVec(LAND_DOTS[i], cx, cy, R);
-          if (p.z > 0.04) {
-            ctx.globalAlpha = 0.25 + 0.75 * p.z;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        ctx.globalAlpha = 1;
+        // 球体外轮廓高亮边
+        ctx.strokeStyle = isLight ? 'rgba(14,165,233,0.65)' : 'rgba(125,211,252,0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
 
         // 4. Home beacon (CN)
         const homePt = projectVec(latLonToVec(state.home.lat, state.home.lon), cx, cy, R);

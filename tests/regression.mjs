@@ -364,8 +364,14 @@ test('10. 🌐 3D 旋转地球多国地理定位引擎与双端前端画布对�
 
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
   assert.ok(pubHtml.includes('id="am-globe-canvas"') && pubHtml.includes('id="btn-globe-speedtest"'));
+  assert.ok(pubHtml.includes('.am-rail-btn[hidden]') && pubHtml.includes('GEO_SHAPES'), 'Geographic Earth & hidden rail rule must exist');
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
   assert.ok(webHtml.includes('id="web-globe-canvas"'));
+
+  // 防后台弹黑框铁律：server.mjs 所有 Windows 子进程调用必须显式带 windowsHide: true
+  const srvCode = fs.readFileSync(path.join(REPO_ROOT, 'server.mjs'), 'utf8');
+  assert.ok(!srvCode.includes("execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 },"), 'tasklist.exe must set windowsHide: true');
+  assert.ok(srvCode.includes("execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000, windowsHide: true },"));
 });
 
 if (process.exitCode) {
