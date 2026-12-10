@@ -7,6 +7,28 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import {
+  AI_GOOGLE_TEST_URL,
+  AI_MEMORY_BLOCKED_EXIT_COUNTRIES,
+  DEFAULT_AI_BLOCKED_REGEX_STR,
+  GOOGLE_AI_SUITE_DOMAINS,
+  HIGH_RATE_REGEX,
+  INFO_NODE_REGEX,
+  LOW_RATE_DIRTY_AI_REGEX,
+} from './lib/rules-loader.mjs';
+import {
+  detectMihomoController,
+  getRegionPolicyData,
+  probeNodeDelay as mihomoProbeNodeDelay,
+  queryNodeExitViaIsolatedProbe,
+  readChromeVariationsCountry,
+} from './lib/mihomo.mjs';
+import {
+  ensureAiNodeMemory,
+  recordAiSniffResult,
+  sniffAiNodesAndMemorize as runAiNodeSniffEngine,
+  summarizeAiMemory,
+} from './lib/ai-memory.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,7 +67,6 @@ const US_MEDIA_GROUP = '🇺🇸 美区电视/流媒体';
 const GITHUB_GROUP = '🐙 GitHub高速直通';
 const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
-const HIGH_RATE_REGEX = /(?:(?:[*×✕✖⨯⨉]|(?<![A-Za-z0-9])x)\s*(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)(?![A-Za-z0-9.]))|(?:(?<![A-Za-z0-9.])(?:1\.[5-9]\d*|[2-9]\d*(?:\.\d+)?|1\d+(?:\.\d+)?)\s*(?:倍|[*×✕✖⨯⨉]|x(?![A-Za-z0-9])))/i;
 const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
 const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
 
@@ -92,13 +113,7 @@ const REGION_DEFS = [
   },
 ];
 
-// 默认对 AI 隔离不可用的地区（香港、深港/沪港/广港、HK01、澳门、俄罗斯、白俄罗斯、中国大陆等锁区节点）
-const DEFAULT_AI_BLOCKED_REGEX_STR =
-  '香港|港线|深港|沪港|广港|九龙|新界|澳门|🇭🇰|🇲🇴|\\bHK\\d*\\b|\\bHKG\\d*\\b|\\bMO\\d*\\b|Hong\\s*Kong|HongKong|Macau|Macao|俄罗斯|莫斯科|🇷🇺|\\bRU\\d*\\b|Russia|白俄罗斯|中国|回国|\\bCN\\d*\\b';
-
-// 全面拦截机场混入节点列表的“剩余流量/每月流量/到期时间/发布页网址/价格广告/过滤提示”等假节点
-const INFO_NODE_REGEX =
-  /剩余流量|每月流量|已用流量|总流量\s*[:：]|流量说明|套餐到期|过期时间|到期日期|有效期至|距离下次重置|流量重置|官网|网址|发布页|地址页|备用地址|导航页|https?:\/\/|www\.|\.[a-z]{2,4}\/(?:[^\s]*)?|\.(?:com|xyz|top|cn|org|net|vip|cc|icu|club|site|ink)\b|更新订阅|重置订阅|过滤掉\s*\d+\s*条|失联|防失联|群组|频道|Telegram|TG群|客服|工单|通知|公告|邀请|返利|优惠码|\d+\s*元\s*\d+\s*[GT]B?|长期有效|套餐已到期/i;
+// 核心常量 DEFAULT_AI_BLOCKED_REGEX_STR / INFO_NODE_REGEX / HIGH_RATE_REGEX 已收口至 lib/rules-loader.mjs 单一数据源
 
 export const ROUTING_PRESETS = {
   ai_dev: {
@@ -2336,7 +2351,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         const measuredMbps = Number(bwMap[n.name]?.mbps || 0);
         n.measuredMbps = measuredMbps;
         const aiMem = aiMemNodes[n.name] || null;
-        const isLowRateDirtyAi = /(?:0\.[0-5]\s*(?:倍|x)|低倍率|公益|免费|白嫖)/i.test(n.rawName) || effRole === 'bulk_download';
+        const isLowRateDirtyAi = LOW_RATE_DIRTY_AI_REGEX.test(n.rawName) || effRole === 'bulk_download';
         nodeMetaMap.set(n.name, {
           role: effRole,
           roles: effRoles,
@@ -2424,7 +2439,6 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   // - 日常/地区/视频/下载组即使在默认粘性档位下也采用高容忍度 url-test (tolerance: 150ms, timeout: 2500)，
   //   平时小幅波动稳如粘性不跳线，一旦晚高峰节点假活拥堵飙到 800ms~2500ms 立即自动踢掉换快节点！
   // - 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
-  const AI_GOOGLE_TEST_URL = 'https://www.gstatic.com/generate_204';
   const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP || name === MEDIA_GROUP || name.includes('AI洁净优选');
   const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily', maxMembers = 0) => {
     let ordered = [...new Set(sortNodesByStability(nodeNames, nodeMetaMap, scene))];
@@ -4738,394 +4752,16 @@ async function syncAllEnabledAirports(log = pushLog) {
   return state;
 }
 
-// ==================== 🧠 AI 节点记忆库 + 增量自动嗅探 + Chrome 地区锁死自检 + 云端开放政策巡检 ====================
-
-const AI_MEMORY_BLOCKED_EXIT_COUNTRIES = new Set(['HK', 'MO', 'CN', 'RU', 'BY', 'KP', 'IR', 'SY', 'CU']);
-let isAiSniffRunning = false;
-let cachedRegionPolicy = { fetchedAt: 0, data: null };
-
-function ensureAiNodeMemory(state) {
-  if (!state.aiNodeMemory || typeof state.aiNodeMemory !== 'object') {
-    state.aiNodeMemory = { autoSniffNewNodes: true, lastSniffAt: '', nodes: {} };
-  }
-  if (typeof state.aiNodeMemory.autoSniffNewNodes !== 'boolean') {
-    state.aiNodeMemory.autoSniffNewNodes = true;
-  }
-  if (!state.aiNodeMemory.nodes || typeof state.aiNodeMemory.nodes !== 'object') {
-    state.aiNodeMemory.nodes = {};
-  }
-  return state.aiNodeMemory;
-}
-
-function recordAiSniffResult(mem, nodeName, probe) {
-  const nowIso = new Date().toISOString();
-  const prev = mem.nodes[nodeName] || {};
-  const exitCountry = String(probe.exitCountry || prev.exitCountry || '').toUpperCase();
-  const isFakeBlockedExit = Boolean(exitCountry && AI_MEMORY_BLOCKED_EXIT_COUNTRIES.has(exitCountry));
-  const corePass = Boolean(probe.geminiOk && (probe.gptOk || probe.claudeOk)) && !isFakeBlockedExit;
-
-  let status = prev.status || 'warn';
-  let successCount = Number(prev.successCount || 0);
-  let failStreak = Number(prev.failStreak || 0);
-  let reason = '';
-
-  if (isFakeBlockedExit) {
-    status = 'blocked';
-    failStreak = Math.max(2, failStreak + 1);
-    reason = `假节点/锁区出口：实测出口为 ${exitCountry}，已自动移出 AI 池`;
-  } else if (corePass) {
-    status = 'golden';
-    successCount += 1;
-    failStreak = 0;
-    const tags = [probe.gptOk ? 'GPT' : '', probe.claudeOk ? 'Claude' : '', probe.geminiOk ? 'Gemini' : ''].filter(Boolean).join('/');
-    reason = `${tags} 实测通畅${exitCountry ? ` (${exitCountry})` : ''}`;
-  } else {
-    failStreak += 1;
-    if (failStreak >= 2) {
-      status = 'blocked';
-      reason = !probe.geminiOk
-        ? '连续 2 次 Gemini 不可用/302风控，已移出 AI 池'
-        : '连续 2 次 ChatGPT/Claude 均不可用，已移出 AI 池';
-    } else {
-      status = 'warn';
-      reason = !probe.geminiOk
-        ? '首次 Gemini 异常（暂降权，再测 1 次仍失败将自动拉黑）'
-        : '首次 GPT/Claude 异常（暂降权待复测）';
-    }
-  }
-
-  mem.nodes[nodeName] = {
-    status,
-    manualLock: prev.manualLock || '',
-    successCount,
-    failStreak,
-    gptOk: Boolean(probe.gptOk),
-    claudeOk: Boolean(probe.claudeOk),
-    geminiOk: Boolean(probe.geminiOk),
-    exitCountry,
-    isResidential: probe.isResidential !== undefined ? probe.isResidential : (prev.isResidential ?? null),
-    delayMs: Number(probe.delayMs || prev.delayMs || 0),
-    reason,
-    firstSeenAt: prev.firstSeenAt || nowIso,
-    lastTestedAt: nowIso,
-  };
-  return mem.nodes[nodeName];
-}
-
-function summarizeAiMemory(state) {
-  const mem = ensureAiNodeMemory(state);
-  const all = Object.entries(mem.nodes).map(([name, rec]) => ({ name, ...rec }));
-  const golden = all.filter((x) => x.manualLock === 'golden' || (x.status === 'golden' && x.manualLock !== 'blocked'));
-  const blocked = all.filter((x) => x.manualLock === 'blocked' || (x.status === 'blocked' && x.manualLock !== 'golden'));
-  const warn = all.filter((x) => x.status === 'warn' && !x.manualLock);
-  golden.sort((a, b) => (b.manualLock === 'golden' ? 1 : 0) - (a.manualLock === 'golden' ? 1 : 0) || (b.successCount || 0) - (a.successCount || 0) || (a.delayMs || 9999) - (b.delayMs || 9999));
-  blocked.sort((a, b) => Date.parse(b.lastTestedAt || 0) - Date.parse(a.lastTestedAt || 0));
-  return {
-    autoSniffNewNodes: mem.autoSniffNewNodes !== false,
-    lastSniffAt: mem.lastSniffAt || '',
-    sniffing: isAiSniffRunning,
-    counts: { total: all.length, golden: golden.length, blocked: blocked.length, warn: warn.length },
-    golden: golden.slice(0, 30),
-    blocked: blocked.slice(0, 30),
-    warn: warn.slice(0, 20),
-  };
-}
-
-// 严格只读检测本地 Chrome Local State 的 variations_country（绝不修改或关闭用户浏览器！）
-function readChromeVariationsCountry() {
-  try {
-    let candidates = [];
-    if (process.platform === 'win32') {
-      const localApp = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-      candidates = [
-        path.join(localApp, 'Google', 'Chrome', 'User Data', 'Local State'),
-        path.join(localApp, 'Microsoft', 'Edge', 'User Data', 'Local State'),
-      ];
-    } else if (process.platform === 'darwin') {
-      candidates = [
-        path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome', 'Local State'),
-      ];
-    } else {
-      candidates = [
-        path.join(os.homedir(), '.config', 'google-chrome', 'Local State'),
-        path.join(os.homedir(), '.config', 'chromium', 'Local State'),
-      ];
-    }
-    for (const p of candidates) {
-      if (!fs.existsSync(p)) continue;
-      const raw = fs.readFileSync(p, 'utf8');
-      const json = JSON.parse(raw);
-      const vc = String(json.variations_country || '').trim().toLowerCase();
-      const vpcArr = Array.isArray(json.variations_permanent_consistency_country)
-        ? json.variations_permanent_consistency_country
-        : [];
-      const vpc = String(vpcArr[vpcArr.length - 1] || '').trim().toLowerCase();
-      const eff = vc || vpc || '';
-      const blockedSet = new Set(['hk', 'cn', 'mo', 'ru', 'by']);
-      return {
-        detected: true,
-        browser: p.includes('Edge') ? 'Edge' : 'Chrome',
-        filePath: p,
-        variationsCountry: vc,
-        permanentCountry: vpc,
-        effectiveCountry: eff.toUpperCase(),
-        lockedToBlockedRegion: blockedSet.has(vc) || blockedSet.has(vpc),
-      };
-    }
-  } catch {}
-  return { detected: false, lockedToBlockedRegion: false, effectiveCountry: '' };
-}
-
-async function getRegionPolicyData(forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && cachedRegionPolicy.data && (now - cachedRegionPolicy.fetchedAt) < 6 * 3600 * 1000) {
-    return cachedRegionPolicy.data;
-  }
-  const urls = [
-    'https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/region_policy.json',
-    'https://raw.githubusercontent.com/daguov6-beep/AirportManager/main/rules/region_policy.json',
-  ];
-  for (const u of urls) {
-    try {
-      const ac = new AbortController();
-      const t = setTimeout(() => ac.abort(), 5000);
-      const r = await fetch(u, { signal: ac.signal, headers: { 'Cache-Control': 'no-cache' } });
-      clearTimeout(t);
-      if (r.ok) {
-        const parsed = await r.json();
-        if (parsed && Array.isArray(parsed.changes)) {
-          cachedRegionPolicy = { fetchedAt: now, data: parsed };
-          return parsed;
-        }
-      }
-    } catch {}
-  }
-  const localPaths = [
-    path.join(__dirname, 'rules', 'region_policy.json'),
-    path.join(__dirname, '..', 'rules', 'region_policy.json'),
-  ];
-  for (const lp of localPaths) {
-    try {
-      if (fs.existsSync(lp)) {
-        const parsed = JSON.parse(fs.readFileSync(lp, 'utf8'));
-        cachedRegionPolicy = { fetchedAt: now, data: parsed };
-        return parsed;
-      }
-    } catch {}
-  }
-  return { version: 'local', updatedAt: '', summary: '暂无地区政策缓存', changes: [], matrix: [] };
-}
+// ==================== 🧠 AI 节点记忆库 / Chrome 自检 / 政策巡检（已模块化至 lib/ai-memory.mjs 与 lib/mihomo.mjs） ====================
 
 async function sniffAiNodesAndMemorize(state, options = {}) {
-  const mode = options.mode || 'new_only'; // 'new_only' | 'all' | 'recheck_blocked'
-  const maxNodes = Math.max(1, Math.min(36, Number(options.maxNodes || 16)));
-  const silent = Boolean(options.silent);
-  if (isAiSniffRunning) {
-    return { ok: false, busy: true, error: 'AI 节点嗅探正在后台进行中，请稍候片刻...' };
-  }
-  isAiSniffRunning = true;
-  try {
-    const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
-    const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
-    const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
-    const candidateCtrls = [
-      configuredCtrl,
-      'http://127.0.0.1:9090',
-      'http://127.0.0.1:9097',
-      'http://127.0.0.1:53411',
-    ].filter(Boolean);
-    let ctrlBase = '';
-    let proxiesData = null;
-    for (const base of candidateCtrls) {
-      try {
-        const ac = new AbortController();
-        const t = setTimeout(() => ac.abort(), 1800);
-        const pr = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
-        clearTimeout(t);
-        if (pr.ok) {
-          const j = await pr.json();
-          if (j && j.proxies) {
-            ctrlBase = base;
-            proxiesData = j.proxies;
-            break;
-          }
-        }
-      } catch {}
-    }
-    if (!ctrlBase || !proxiesData) {
-      return { ok: false, error: '未检测到运行中的本地代理客户端控制器（如 FlClash / Clash Verge 的 127.0.0.1:9090），请确认客户端已开启外部控制后重试。' };
-    }
-    const probeGroupName = '🩺 体检专用通道';
-    const hasIsolatedGroup = Boolean(proxiesData[probeGroupName]);
-    const aiBlockedRe = buildAiBlockedRegex(state.settings?.routing);
-    const skipExtraRe = /🔋|备用|DIRECT|REJECT|PASS/i;
-
-    const leafNames = Object.entries(proxiesData)
-      .filter(([name, info]) => {
-        if (!info || !info.type) return false;
-        const t = String(info.type);
-        if (['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'RejectDrop', 'Compatible', 'Pass'].includes(t)) return false;
-        if (aiBlockedRe.test(name) || skipExtraRe.test(name)) return false;
-        if (state.settings?.routing?.excludeHighRateNodes !== false && HIGH_RATE_REGEX.test(name)) return false;
-        return true;
-      })
-      .map(([name]) => name);
-
-    const mem = ensureAiNodeMemory(state);
-    const nowTs = Date.now();
-    let targets = [];
-    if (mode === 'recheck_blocked') {
-      targets = leafNames.filter((n) => {
-        const rec = mem.nodes[n];
-        return rec && (rec.status === 'blocked' || rec.status === 'warn') && rec.manualLock !== 'blocked';
-      });
-    } else if (mode === 'new_only') {
-      targets = leafNames.filter((n) => {
-        const rec = mem.nodes[n];
-        if (!rec) return true;
-        const ageMs = rec.lastTestedAt ? (nowTs - Date.parse(rec.lastTestedAt)) : Infinity;
-        return rec.status === 'warn' || ageMs > 7 * 86400 * 1000;
-      });
-    } else {
-      targets = leafNames;
-    }
-
-    const byAp = new Map();
-    for (const n of targets) {
-      const m = n.match(/^\[([^\]]+)\]/);
-      const tag = m ? m[1] : 'default';
-      if (!byAp.has(tag)) byAp.set(tag, []);
-      byAp.get(tag).push(n);
-    }
-    const sampled = [];
-    let round = 0;
-    while (sampled.length < maxNodes) {
-      let added = false;
-      for (const [, list] of byAp) {
-        if (round < list.length && sampled.length < maxNodes) {
-          sampled.push(list[round]);
-          added = true;
-        }
-      }
-      if (!added) break;
-      round += 1;
-    }
-
-    if (sampled.length === 0) {
-      return { ok: true, tested: 0, goldenCount: 0, blockedCount: 0, rebuilt: false, message: '所有 AI 候选节点均已有 7 天内新鲜战绩记录，无需重复嗅探。' };
-    }
-
-    const testDelay = async (nodeName, targetUrl, timeoutMs = 3000, expected = '') => {
-      try {
-        const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), timeoutMs + 500);
-        const exp = expected ? `&expected=${encodeURIComponent(expected)}` : '';
-        const u = `${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}${exp}`;
-        const r = await fetch(u, { signal: ac.signal, headers: authHeaders });
-        clearTimeout(timer);
-        if (!r.ok) return 0;
-        const j = await r.json().catch(() => ({}));
-        return Number(j.delay || 0);
-      } catch {
-        return 0;
-      }
-    };
-
-    const results = [];
-    for (let i = 0; i < sampled.length; i += 3) {
-      const batch = sampled.slice(i, i + 3);
-      const batchRes = await Promise.all(batch.map(async (nodeName) => {
-        const [gptMs, claudeMs, geminiMs, cloudCodeMs] = await Promise.all([
-          testDelay(nodeName, 'https://chatgpt.com/cdn-cgi/trace', 3000, '200'),
-          testDelay(nodeName, 'https://claude.ai/cdn-cgi/trace', 3000, '200'),
-          testDelay(nodeName, 'https://gemini.google.com', 3000, '200'),
-          testDelay(nodeName, 'https://daily-cloudcode-pa.sandbox.googleapis.com', 1600, '200-404'),
-        ]);
-        const validDelays = [gptMs, claudeMs, geminiMs, cloudCodeMs].filter((x) => x > 0);
-        const avgDelay = validDelays.length ? Math.round(validDelays.reduce((a, b) => a + b, 0) / validDelays.length) : 0;
-        const googleAiFast = geminiMs > 0 && cloudCodeMs > 0 && cloudCodeMs <= 1500;
-        return {
-          name: nodeName,
-          gptOk: gptMs > 0,
-          claudeOk: claudeMs > 0,
-          geminiOk: googleAiFast,
-          delayMs: avgDelay,
-          exitCountry: '',
-          isResidential: null,
-        };
-      }));
-      results.push(...batchRes);
-    }
-
-    // 0 断流真实出口国验真（通过独立隐藏通道 🩺 体检专用通道 抓 ip-api.com，识别名字挂 US/JP 实际出口 HK/CN 的假节点！）
-    if (hasIsolatedGroup) {
-      const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts);
-      if (proxyPort) {
-        const needExitCheck = results.filter((r) => r.geminiOk || r.gptOk || r.claudeOk).slice(0, 10);
-        for (const row of needExitCheck) {
-          try {
-            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', ...authHeaders },
-              body: JSON.stringify({ name: row.name }),
-            });
-            const ipJson = await new Promise((resolve) => {
-              const reqHttp = http.request({
-                host: '127.0.0.1',
-                port: proxyPort,
-                method: 'GET',
-                path: 'http://ip-api.com/json/?fields=status,countryCode,isp,org,hosting,proxy',
-                headers: { Host: 'ip-api.com', 'User-Agent': 'AirportManager-Sniff/3.2' },
-                timeout: 3000,
-              }, (resp) => {
-                let data = '';
-                resp.on('data', (c) => { data += c; });
-                resp.on('end', () => {
-                  try { resolve(JSON.parse(data)); } catch { resolve(null); }
-                });
-              });
-              reqHttp.on('error', () => resolve(null));
-              reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(null); });
-              reqHttp.end();
-            });
-            if (ipJson && ipJson.status === 'success') {
-              row.exitCountry = String(ipJson.countryCode || '').toUpperCase();
-              row.isResidential = ipJson.hosting === false && ipJson.proxy === false;
-            }
-          } catch {}
-        }
-      }
-    }
-
-    let newlyGolden = 0;
-    let newlyBlocked = 0;
-    let changedPool = false;
-    for (const r of results) {
-      const beforeStatus = mem.nodes[r.name]?.status || '';
-      const after = recordAiSniffResult(mem, r.name, r);
-      if (after.status === 'golden') newlyGolden += 1;
-      if (after.status === 'blocked') newlyBlocked += 1;
-      if (beforeStatus !== after.status && (after.status === 'blocked' || after.status === 'golden')) {
-        changedPool = true;
-      }
-    }
-    mem.lastSniffAt = new Date().toISOString();
-    saveVault(state);
-    if (changedPool) {
-      await rebuildMasterAggregation(state, silent ? () => {} : pushLog);
-    }
-    pushLog(`🧠 AI 节点增量嗅探完成（模式:${mode}）：实测 ${results.length} 条，🏆 通畅 ${newlyGolden} 条，🚫 移出AI池 ${newlyBlocked} 条${changedPool ? '（已自动重建 /sub）' : ''}。`);
-    return {
-      ok: true,
-      tested: results.length,
-      goldenCount: newlyGolden,
-      blockedCount: newlyBlocked,
-      rebuilt: changedPool,
-      memory: summarizeAiMemory(state),
-    };
-  } finally {
-    isAiSniffRunning = false;
-  }
+  return runAiNodeSniffEngine(state, options, {
+    buildAiBlockedRegex,
+    detectActiveProxyPort,
+    saveVault,
+    rebuildMasterAggregation,
+    pushLog,
+  });
 }
 
 // ==================== 自启与快捷方式 ====================
@@ -6245,28 +5881,7 @@ function startServer() {
       // 🔄 客户端订阅同步状态实时自检（对比本地最新 /sub 与 Mihomo 控制器当前已加载配置，消除“改了却没点更新订阅”的认知落差）
       if (req.method === 'GET' && url.pathname === '/api/client-sync-status') {
         const state = loadVault();
-        const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
-        const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
-        const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
-        const candidateCtrls = [
-          configuredCtrl,
-          'http://127.0.0.1:9090',
-          'http://127.0.0.1:9097',
-          'http://127.0.0.1:53411',
-        ].filter(Boolean);
-        let proxiesData = null;
-        for (const base of candidateCtrls) {
-          try {
-            const ac = new AbortController();
-            const t = setTimeout(() => ac.abort(), 1400);
-            const pr = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
-            clearTimeout(t);
-            if (pr.ok) {
-              const j = await pr.json();
-              if (j && j.proxies) { proxiesData = j.proxies; break; }
-            }
-          } catch {}
-        }
+        const { proxiesData } = await detectMihomoController(state.settings?.mihomoApi, 1400);
         if (!proxiesData) {
           sendJson(res, { ok: true, status: 'no_controller' });
           return;
@@ -7322,20 +6937,6 @@ function startServer() {
           whatsapp: 'whatsapp.com',
           facebook: 'facebook.com',
         };
-        const GOOGLE_AI_SUITE_DOMAINS = [
-          'gemini.google.com', 'aistudio.google.com', 'ai.google.dev', 'makersuite.google.com',
-          'antigravity.google', 'antigravity-unleash.goog', 'cloudcode-pa.googleapis.com',
-          'daily-cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.sandbox.googleapis.com',
-          'autopush-cloudcode-pa.googleapis.com', 'autopush-cloudcode-pa.sandbox.googleapis.com',
-          'oauth2.googleapis.com', 'accounts.google.com',
-          'generativelanguage.googleapis.com', 'optimizationguide-pa.googleapis.com',
-          'proactivebackend-pa.googleapis.com', 'aisandbox-pa.googleapis.com',
-          'lensfrontend-pa.googleapis.com', 'assistant-s3-pa.googleapis.com',
-          'peoplestack-pa.googleapis.com', 'geller-pa.googleapis.com',
-          'alkalimakersuite-pa.clients6.google.com', 'robinfrontend-pa.clients6.google.com',
-          'scone-pa.clients6.google.com', 'waa-pa.clients6.google.com',
-          'clientservices.googleapis.com', 'bard.google.com',
-        ];
         const SERVICE_EXTRA_DOMAINS = {
           gemini: GOOGLE_AI_SUITE_DOMAINS,
           antigravity: GOOGLE_AI_SUITE_DOMAINS,
@@ -7477,30 +7078,7 @@ function startServer() {
             return sendJson(res, { ok: false, error: '未指定需要修复的服务项' }, 400);
           }
 
-          const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
-          const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
-          const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
-          const candidateCtrls = [
-            configuredCtrl,
-            'http://127.0.0.1:9090',
-            'http://127.0.0.1:9097',
-            'http://127.0.0.1:53411',
-          ].filter(Boolean);
-
-          let ctrlBase = '';
-          let proxiesData = null;
-          for (const base of candidateCtrls) {
-            try {
-              const ac = new AbortController();
-              const t = setTimeout(() => ac.abort(), 1800);
-              const r = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
-              clearTimeout(t);
-              if (r.ok) {
-                const j = await r.json();
-                if (j && j.proxies) { ctrlBase = base; proxiesData = j.proxies; break; }
-              }
-            } catch {}
-          }
+          const { ctrlBase, proxiesData, authHeaders } = await detectMihomoController(state.settings?.mihomoApi, 1800);
           if (!ctrlBase || !proxiesData) {
             return sendJson(res, {
               ok: false,
@@ -7537,18 +7115,8 @@ function startServer() {
           const aiBlockedRe = buildAiBlockedRegex(state.settings.routing?.aiBlockedKeywords);
 
           const probeNodeDelay = async (nodeName, targetUrl, expected = '200-399', timeoutMs = 3400) => {
-            try {
-              const ac = new AbortController();
-              const t = setTimeout(() => ac.abort(), timeoutMs + 500);
-              const qUrl = `${ctrlBase}/proxies/${encodeURIComponent(nodeName)}/delay?timeout=${timeoutMs}&url=${encodeURIComponent(targetUrl)}&expected=${encodeURIComponent(expected)}`;
-              const r = await fetch(qUrl, { headers: authHeaders, signal: ac.signal });
-              clearTimeout(t);
-              if (!r.ok) return -1;
-              const j = await r.json();
-              return Number(j?.delay) > 0 ? Number(j.delay) : -1;
-            } catch {
-              return -1;
-            }
+            const d = await mihomoProbeNodeDelay(ctrlBase, authHeaders, nodeName, targetUrl, expected, timeoutMs);
+            return d > 0 ? d : -1;
           };
 
           const pinnedAi = Array.isArray(state.settings.routing.pinnedAiNodes) ? [...state.settings.routing.pinnedAiNodes] : [];

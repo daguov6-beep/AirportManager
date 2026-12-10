@@ -308,6 +308,18 @@ test('7. 🧠 AI 记忆库防掏空熔断保护（全节点标为 blocked 时仍
   assert.ok(aiFast && aiFast.members.length >= 2, 'Safety fuse must preserve >=2 AI nodes');
 });
 
+test('8. 📦 模块化目录 (lib/ 与 rules/) 在 release.yml 与 Dockerfile 中全部打包对齐', () => {
+  for (const f of ['lib/rules-loader.mjs', 'lib/mihomo.mjs', 'lib/ai-memory.mjs']) {
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, f)), `Missing module ${f}`);
+  }
+  const relYml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/release.yml'), 'utf8');
+  assert.ok(relYml.includes('node tests/regression.mjs'), 'release.yml must run regression test gate');
+  assert.ok(relYml.includes('"lib", "rules"'), 'release.yml Windows bundle must copy lib & rules');
+  assert.ok(relYml.includes('cp -R lib rules public docs'), 'release.yml macOS bundle must copy lib & rules');
+  const docker = fs.readFileSync(path.join(REPO_ROOT, 'Dockerfile'), 'utf8');
+  assert.ok(docker.includes('COPY lib ./lib') && docker.includes('COPY rules ./rules'), 'Dockerfile must copy lib & rules');
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

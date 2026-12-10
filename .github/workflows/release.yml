@@ -25,6 +25,12 @@ jobs:
           $pkg.version = $verNum
           $pkg | ConvertTo-Json -Depth 5 | Set-Content "package.json" -Encoding UTF8
 
+      - name: Run automated regression tests (npm test)
+        shell: pwsh
+        run: |
+          node tests/regression.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Regression tests failed; release aborted!" }
+
       - name: Download official signed Node.js win-x64 runtime
         shell: pwsh
         run: |
@@ -55,12 +61,12 @@ jobs:
 
           # Clean portable layout: ONLY AirportManager.exe + app/ in root!
           Copy-Item "dist/bin/AirportManager.exe" -Destination "$portRoot/AirportManager.exe" -Force
-          Copy-Item "package.json", "server.mjs", "public", "docs", "LICENSE", "README.md" -Destination $portApp -Recurse -Force
+          Copy-Item "package.json", "server.mjs", "lib", "rules", "public", "docs", "LICENSE", "README.md" -Destination $portApp -Recurse -Force
           Copy-Item "runtime/node.exe" -Destination "$portApp/runtime/node.exe" -Force
 
           # Source ZIP for macOS / Linux / Docker / Developers
           $srcItems = @(
-            "package.json", "server.mjs", "public", "docs", "launcher", "LICENSE",
+            "package.json", "server.mjs", "lib", "rules", "tests", "public", "docs", "launcher", "LICENSE",
             "README.md", "README_EN.md", ".gitignore", "Dockerfile",
             "docker-compose.yml", ".dockerignore", "render.yaml",
             "silent-start.vbs", "launch-flclash.vbs", "打开机场管家面板.bat",
@@ -154,7 +160,7 @@ jobs:
 
             # 3. Copy app files
             cp package.json server.mjs LICENSE README.md "${APP}/Contents/Resources/app/"
-            cp -R public docs "${APP}/Contents/Resources/app/"
+            cp -R lib rules public docs "${APP}/Contents/Resources/app/"
             if [ -f "AppIcon.icns" ]; then
               cp AppIcon.icns "${APP}/Contents/Resources/AppIcon.icns"
             fi
