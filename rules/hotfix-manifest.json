@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot3",
+  "hotfixId": "3.2.3+hot4",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "af9fe0c4854fffaa4c951ae972e47a428cde5604",
-  "publishedAt": "2026-12-10T05:39:06.446Z",
-  "title": "🌐 3D 交互旋转地球 · 实时卫星航线 & 一键测速",
+  "commitSha": "6c141f874713a4231e84fbf659c09da8d755113c",
+  "publishedAt": "2026-12-10T05:42:36.331Z",
+  "title": "🌍 真实地理 3D 旋转地球 · 实时卫星航线 & 零打扰后台优化",
   "benefits": [
-    "🌐 全新 3D 旋转地球：离线点阵大陆 + 48 国精准坐标，360° 自由拖拽缩放，点击任意地区光点即看全部节点与延迟",
-    "🛰️ 实时卫星航线：直连本机代理内核，动态绘制本机到出口节点的 AI / 流媒体 / GitHub 活跃卫星轨迹",
-    "⏱️ 超省流一键测速 + 单节点 4 轮精细体检：按机场或国家筛选节点，几秒看清全球最快线路（零流量浪费）"
+    "🌍 真实地理 3D 旋转地球：蔚蓝海洋 + 高辨识度实体绿色大陆 + 极地冰盖 + 3D 昼夜光影，360° 自由旋转缩放",
+    "🛰️ 实时卫星航线与一键测速：实时呈现本机到出口节点的 AI / 流媒体活跃轨迹，支持按机场筛选与超省流延迟测速",
+    "🔕 极致静默无打扰：右侧更新方块仅在有更新时出现，彻底消除后台子进程黑框闪烁与多余弹窗"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "1187f6a89a0b465b90e129fbd9d42e56bb88b2cf460b0a7322ff7e4d348aa8b3",
-      "size": 425200
+      "sha256": "f1211f32d18d082bd0e6375be2223f0f02e9b8b84344d036fd5f8a7c4ddd9953",
+      "size": 425397
     },
     {
       "path": "public/index.html",
-      "sha256": "8bec903ab1153f9707cb3059101f09545c2434dcf77d26ca16feff2ec6185c07",
-      "size": 460056
+      "sha256": "f9fddf029b7f10968a62885ba67682f4cd96484de11e3d2c3b1e24d74a1bb696",
+      "size": 465854
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -40,8 +40,8 @@
     },
     {
       "path": "lib/hotfix.mjs",
-      "sha256": "a2a15687c6f9dfb8e14d11f78f51dabf6e08e8137a63ab26a4874d02f60c2c97",
-      "size": 21930
+      "sha256": "7cfb862727f4a8b503b5cb7b353e7f159d6c7be53f2e32682d057e933dbd37ac",
+      "size": 21968
     },
     {
       "path": "lib/mihomo.mjs",
