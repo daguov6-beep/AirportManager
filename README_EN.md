@@ -1,109 +1,66 @@
-# 🛡️ AirportManager — Multi-Airport Vault, Auto-Renewal & Smart Routing Aggregator
+<div align="center">
 
-<p align="center">
-  <a href="./README.md">简体中文</a> · <strong>English</strong>
+<img src="docs/images/logo.svg" width="96" alt="AirportManager Logo">
+
+# AirportManager
+
+**Zero-dependency, locally AES-256-GCM encrypted multi-subscription aggregator & smart routing dashboard.**
+
+Works on **Windows · macOS · Browser Web Edition · Docker / Cloudflare Worker** for FlClash, Clash Verge Rev, Mihomo Party, Karing, Stash, and Shadowrocket.
+
+<p>
+  <a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="https://img.shields.io/github/v/release/daguov6-beep/AirportManager?style=flat-square&color=0ea5e9&label=Release" alt="Release"></a>
+  <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE"><img src="https://img.shields.io/github/license/daguov6-beep/AirportManager?style=flat-square&color=f59e0b&label=License" alt="License"></a>
+  <a href="https://github.com/daguov6-beep/AirportManager/stargazers"><img src="https://img.shields.io/github/stars/daguov6-beep/AirportManager?style=flat-square&color=eab308&logo=github" alt="Stars"></a>
+  <a href="https://github.com/daguov6-beep/AirportManager/releases"><img src="https://img.shields.io/github/downloads/daguov6-beep/AirportManager/total?style=flat-square&color=22c55e&label=Downloads" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/Vault-AES--256--GCM-14b8a6?style=flat-square" alt="AES-256-GCM">
+  <img src="https://img.shields.io/badge/Dependencies-Zero-38bdf8?style=flat-square" alt="Zero Dependencies">
 </p>
 
-[![Release](https://img.shields.io/github/v/release/daguov6-beep/AirportManager?style=flat-square&color=0ea5e9&label=Release)](https://github.com/daguov6-beep/AirportManager/releases/latest)
-[![License](https://img.shields.io/github/license/daguov6-beep/AirportManager?style=flat-square&color=f59e0b&label=License)](https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE)
-[![Stars](https://img.shields.io/github/stars/daguov6-beep/AirportManager?style=flat-square&color=eab308&logo=github)](https://github.com/daguov6-beep/AirportManager/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/daguov6-beep/AirportManager/total?style=flat-square&color=22c55e&label=Downloads)](https://github.com/daguov6-beep/AirportManager/releases)
-![Platform](https://img.shields.io/badge/Platform-Win%20%7C%20macOS%20%7C%20Web%20%7C%20Docker-6366f1?style=flat-square)
-![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM-14b8a6?style=flat-square)
-![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-38bdf8?style=flat-square)
+[简体中文](./README.md) · **English** · [Online Web Edition](https://daguov6-beep.github.io/AirportManager/) · [Releases](https://github.com/daguov6-beep/AirportManager/releases/latest)
 
-**AirportManager** is a **zero-dependency, locally AES-256-GCM encrypted** proxy subscription aggregator and multi-provider account manager built for **FlClash, Clash Verge Rev, Karing, Mihomo Party, Clash Meta, and Stash**.
+</div>
 
-It solves the biggest daily headaches for AI & power users: **rotating subscription links, fake ad/status nodes hijacking auto-speedtest, AI geo-blocking on HK/MO nodes, cross-ISP routing slowdowns, and high-traffic downloads burning primary quotas.**
+---
 
-> 💡 **If this project helps you, please consider giving it a ⭐ Star!**
-
-## 🖥️ Web Dashboard Preview
+## 🌍 3D WebGL Satellite Earth & Dashboard Preview
 
 <p align="center">
-  <img src="./docs/ui-preview.svg" alt="AirportManager Web Dashboard Preview" width="100%" />
+  <img src="./docs/images/globe-3d-preview.jpg" alt="AirportManager 3D WebGL Satellite Earth Dashboard" width="100%" />
 </p>
 
 ---
 
-## 🏗️ Architecture
+## ✨ All Features at a Glance
 
-```mermaid
-flowchart LR
-    classDef c1 fill:#1e3a8a,stroke:#60a5fa,color:#f8fafc,stroke-width:2px
-    classDef c2 fill:#065f46,stroke:#34d399,color:#f8fafc,stroke-width:2px
-    classDef c3 fill:#581c87,stroke:#c084fc,color:#f8fafc,stroke-width:2px
-    classDef c4 fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:2px
-    classDef warn fill:#9a3412,stroke:#fb923c,color:#fff7ed,stroke-width:2px
-
-    subgraph L1["🔐 Vault & Triggers"]
-        A["AES-256 Local Vault\nCron / Client Launch"]:::c1
-    end
-
-    subgraph L2["🌐 Multi-Protocol Fetch"]
-        B["Auto-Login & Domain Polling\nDirect / Local Proxy Fallback"]:::c2
-        C["Sub-URL Only Mode\nCAPTCHA-Protected Panels"]:::c2
-    end
-
-    subgraph L3["⚙️ Clean & Smart Aggregate"]
-        D["Junk Ad-Node Filter\nISP Carrier Filter"]:::c3
-        E["3 Auto-Switch Modes\nAI / Download / App Routing"]:::c3
-        F["Expiry & Broken Alerts\nAuto-Evict Dead Providers"]:::warn
-    end
-
-    subgraph L4["🖥️ Multi-Client & Watchdog"]
-        G["Permanent /sub Endpoint\nYAML Export & LAN Share"]:::c4
-        H["Karing · Clash Verge\nFlClash · Mobile LAN"]:::c4
-        W["60s Latency Watchdog\nAuto Failover"]:::warn
-    end
-
-    A --> B & C
-    B & C --> D --> E --> G --> H
-    D -.->|"Expired / Dead"| F
-    H -.->|"High Latency / Timeout"| W
-    W -.->|"All Timed Out"| A
-```
-
----
-
-## ✨ Key Features
-
-- **🔐 Local AES-256-GCM Credential Vault**: Manage multiple providers' URLs, fallback domains, publish pages, emails, passwords (with 👁️ show/hide toggle), and subscription links securely on your own machine.
-- **🔄 Auto-Login Renewal & Token Reset**: Supports **V2Board / Xboard / SSPanel-UIM** auto-login, automatic recovery when a subscription token is reset or its old domain dies, and one-click `resetSecurity` renewal. Also supports **Sub-URL Only Mode** with instant broken-link notifications.
-- **🧹 Ad / Pseudo-Node Cleaner & 📡 ISP Carrier Filter**: Automatically strips fake traffic/expiry/ad nodes (`剩余流量`, `套餐到期`, ad URLs) and filters nodes by ISP (`All` / `Tri-Net` / `CT` / `CU` / `CM`).
-- **⚡ 3 Auto-Failover Modes + Visual Region Ordering**: Switch seamlessly between **Same-Region Priority**, **Same-Provider Priority**, and **Global Lowest Latency** (60s fast `url-test` + active latency watchdog). Visually check and reorder parsed regions.
-- **🤖 Dual-Track AI Geo-Isolation**: Keep ultra-fast HK/MO nodes for daily browsing & GitHub while automatically isolating HK/MO/RU from ChatGPT, Claude, Gemini, Cursor, Copilot, and Grok.
-- **⬇️ Dedicated Download Channel & 🧩 Per-App Process Routing**: Auto-route HuggingFace, GitHub Releases, Docker Hub, PyPI, and Steam to low-multiplier (`0.1x–0.5x`) or high-quota providers; scan running `.exe` apps and route them via `PROCESS-NAME`.
-- **🛡️ Optional Ad-Blocking (`REJECT`)**: Built-in attributed open-source rule providers (**AWAvenue**, **anti-AD**, **Loyalsoldier**) plus custom named `rule-provider` URL import.
-- **🖥️ Multi-Client Deep Links & Backup**: One-click import for **Karing**, **Clash Verge Rev**, and **FlClash**, full YAML export, JSON vault backup/restore, and token-protected LAN sharing.
+| Module | Highlights |
+| :--- | :--- |
+| **🌍 3D WebGL Satellite Earth** | Powered by `Globe.gl` (Three.js) + NASA HD textures with 1-click **Night Tech ⇄ Satellite Terrain** switch, live Mihomo connection arcs, radar rings, airport/region filtering, ultra-light latency speedtest & 4-round single-node probe (auto-sleeps at 0% GPU when hidden). |
+| **⚡ Safe Full-Stack Hot-Update** | OTA UI & feature updates in 2s without reinstalling — SHA-256 per-file verification, offline syntax preflight, isolated release slots (preserves macOS code signing & encrypted vault), and 10s `/healthz` watchdog auto-rollback. |
+| **🤖 Clean AI Pool & Node Memory** | Isolates geo-blocked & dirty low-rate nodes from OpenAI, Claude, Gemini, Antigravity, Cursor & OAuth (zero split-tunnel), with incremental node sniffing memory and safety fuse. |
+| **🌐 163-Platform Streaming Unlock & 1-Click Fix** | Live SSE 4-round stability check with inline SVG flags, anti-ban probes (Disney+/Netflix/Turnstile), and verified high-priority locked fallback routes. |
+| **📦 Multi-Provider Vault & Quota Guard** | Local AES-256-GCM encrypted vault, fake/high-rate node filtering, multi-role weights, expiry rescue, kill-line (`≤2GB / 5%`) lock protection, and 4 cockpit traffic gauges. |
+| **🎯 Smart Routing & Diagnostics** | Dedicated US TV/streaming, Asia-Pacific media, low-rate downloads, custom social IP geo, Route Trace inspector, 1-click Reset to Clean Routing, 5-min rule-provider hot-refresh, DNS/IPv6 leak shield, and LAN/Tailscale passthrough. |
 
 ---
 
 ## 🚀 Quick Start
 
-### Option 1: Windows Portable Zero-Install Bundle (Recommended — No Node.js Required!)
-1. Download **`AirportManager-vX.X.X-Windows-x64-Portable.zip`** from the [Latest Release](https://github.com/daguov6-beep/AirportManager/releases/latest) and unzip it.
-2. Double-click **`双击启动机场管家.bat`** — it launches silently using the bundled official signed Node.js runtime and opens `http://127.0.0.1:25599` automatically.
-3. Optional: double-click **`设置开机自启.bat`** for silent Windows startup, or **`停止机场管家.bat`** to stop the background service.
-
-### Option 2: Run from Source (Node.js 18+, Zero `npm install`)
-```bash
-git clone https://github.com/daguov6-beep/AirportManager.git
-cd AirportManager
-node server.mjs
-```
-Open `http://127.0.0.1:25599` in your browser.
-
-### Option 3: Docker / NAS (`docker compose`)
-```bash
-git clone https://github.com/daguov6-beep/AirportManager.git
-cd AirportManager
-docker compose up -d
-```
-Then open `http://<YOUR_NAS_IP>:25599`. All encrypted vault data is safely persisted in `./data`.
+- **Windows**: Download `AirportManager-vX.X.X-Setup.exe` (or `Windows-x64-Portable.zip`) from [Releases](https://github.com/daguov6-beep/AirportManager/releases/latest).
+- **macOS**: Download `macOS-arm64.dmg` / `macOS-x64.dmg`, drag to Applications, and run `xattr -cr /Applications/AirportManager.app` on first launch.
+- **Browser / Mobile (Zero Install)**: Open **[https://daguov6-beep.github.io/AirportManager/](https://daguov6-beep.github.io/AirportManager/)** — 100% client-side, zero uploads.
+- **Docker**:
+  ```bash
+  git clone https://github.com/daguov6-beep/AirportManager.git
+  cd AirportManager
+  ADMIN_PASSWORD=your_strong_password docker compose up -d
+  ```
 
 ---
 
-## 🔒 Privacy & Security
-- Sensitive runtime folders (`data/`, `backups/`, `*.key`, `*.enc.json`, `*.yaml`) are strictly excluded via `.gitignore` and `.dockerignore`.
-- On desktop runs, admin & vault APIs are strictly bound to `127.0.0.1` only.
+<div align="center">
+
+AirportManager provides no proxy servers and uploads zero user credentials or subscriptions.  
+Licensed under [GNU AGPL-3.0](./LICENSE) · Zero npm dependencies · Copyright © 2026 [daguov6-beep](https://github.com/daguov6-beep/AirportManager)
+
+</div>
