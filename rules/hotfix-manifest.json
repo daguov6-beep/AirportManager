@@ -4,7 +4,7 @@
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
   "commitSha": "f13644c11134f25efec7f9d41b3e510bfdb76065",
-  "publishedAt": "2026-12-10T05:28:34.588Z",
+  "publishedAt": "2026-12-10T05:29:24.963Z",
   "title": "🌐 3D 交互旋转地球 · 实时卫星航线 & 一键测速",
   "benefits": [
     "🌐 全新 3D 旋转地球：离线点阵大陆 + 48 国精准坐标，360° 自由拖拽缩放，点击任意地区光点即看全部节点与延迟",
@@ -20,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "063447d71200c81cf7db63ad8ad15b0fb8440f74eac61e362ba5f893c30b7f62",
-      "size": 434236
+      "sha256": "fdbb6256d5ade8009cb0b083de1fb210d0f9c56aa483e9979342d61823b5a6eb",
+      "size": 425200
     },
     {
       "path": "public/index.html",
-      "sha256": "9528a0e43433551329d20c5607ffff8e4b66d2b4eeaae8d52090aba0ac9a34e6",
-      "size": 468488
+      "sha256": "7b787e659e2c83b775ba944cf92e3974b21f0c0784828da8854fc494561b6b34",
+      "size": 459647
     },
     {
       "path": "lib/ai-memory.mjs",

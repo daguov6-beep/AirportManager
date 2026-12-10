@@ -46,7 +46,11 @@ for (const dir of ['lib', 'rules']) {
 const files = candidateFiles
   .filter((rel) => fs.existsSync(path.join(REPO_ROOT, rel)))
   .map((rel) => {
-    const buf = fs.readFileSync(path.join(REPO_ROOT, rel));
+    // 严格读取 Git 对象库中该 commitSha 的真实字节流（消除 Windows CRLF/LF 转换差异，与 GitHub Raw / jsDelivr 100% 字节一致！）
+    const buf = execFileSync('git', ['show', `${commitSha}:${rel}`], {
+      cwd: REPO_ROOT,
+      maxBuffer: 50 * 1024 * 1024,
+    });
     return {
       path: rel,
       sha256: crypto.createHash('sha256').update(buf).digest('hex'),
