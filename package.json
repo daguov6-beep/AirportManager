@@ -5,7 +5,8 @@
   "type": "module",
   "main": "server.mjs",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node tests/regression.mjs"
   },
   "author": "daguov6-beep (https://github.com/daguov6-beep/AirportManager)",
   "license": "AGPL-3.0-only"

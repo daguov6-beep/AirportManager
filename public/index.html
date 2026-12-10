@@ -2349,8 +2349,18 @@
         <a id="link-import-verge" class="btn btn-gray btn-sm" style="text-decoration:none;" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 Clash Verge</a>
         <a id="link-import-flclash" class="btn btn-gray btn-sm" style="text-decoration:none;" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ FlClash</a>
         <button type="button" id="btn-copy-other-clients" class="btn btn-blue btn-sm">📋 复制通用链接</button>
+        <button type="button" id="btn-reset-clean-routing" class="btn btn-gray btn-sm" title="一键清空历史 AI 置顶、单平台覆盖与拉黑记忆，回到零分裂纯净黄金 5 轨稳态（保留全部机场与自定义域名）">🛟 恢复纯净稳态</button>
       </div>
     </section>
+
+    <!-- 1.11 ⚠️ 客户端订阅同步状态实时自检条（仅在代理客户端未切回聚合订阅或尚未拉取最新 /sub 时才出现） -->
+    <div id="client-sync-alert-bar" data-tab-section="home" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;border:1px solid rgba(251,146,60,0.5);background:rgba(249,115,22,0.13);font-size:0.8rem;color:#fed7aa;">
+      <span id="client-sync-alert-text" style="flex:1;min-width:220px;"></span>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button type="button" id="btn-client-sync-recheck" class="btn btn-amber btn-sm">🔄 我已更新，复查</button>
+        <button type="button" id="btn-client-sync-dismiss" class="btn btn-gray btn-sm">✕</button>
+      </div>
+    </div>
 
     <!-- 1.12 紧凑状态提醒条（仅在检测到 Chrome 地区锁死或云端 AI/流媒体开放政策有新变动时才显示，平时完全隐藏保持首屏清爽） -->
     <div id="chrome-geo-alert-bar" data-tab-section="home" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.12);font-size:0.8rem;color:#fde68a;">
@@ -4766,6 +4776,71 @@
       await navigator.clipboard.writeText(appState?.localSubUrl || 'http://127.0.0.1:25599/sub');
       showToast('已复制通用订阅链接！直接粘贴进 Bettbox / ClashBox / ClashMi / 小火箭等软件即可使用');
     });
+
+    // 🛟 一键恢复纯净稳态（需二次确认，保留全部机场账号与自定义规则，自动备份旧 YAML）
+    $('btn-reset-clean-routing')?.addEventListener('click', async (e) => {
+      const ok = window.confirm(
+        '确定一键恢复「纯净黄金5轨稳态」吗？\n\n• 将清空：历史 AI 置顶节点、单平台覆盖/锁定、全局单区锁定与 AI 拉黑记忆\n• 完整保留：全部机场账号密码、订阅链接、流量统计与自定义「打不开换线」规则\n• 修改前自动备份旧 YAML 到 data/backups/'
+      );
+      if (!ok) return;
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在恢复...';
+      try {
+        const res = await fetch('/api/routing/reset-clean', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json();
+        if (data.ok) {
+          showToast('🛟 已恢复纯净稳态并重建 /sub！请到 FlClash / Clash Verge 点一次「更新订阅」');
+          await refreshState();
+          checkClientSyncStatus(true);
+        } else {
+          showToast('恢复失败：' + (data.error || '未知错误'));
+        }
+      } catch (err) {
+        showToast('请求失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+
+    // 🔄 客户端订阅同步状态实时自检
+    let clientSyncDismissed = false;
+    async function checkClientSyncStatus(forceShow = false) {
+      const bar = $('client-sync-alert-bar');
+      const txt = $('client-sync-alert-text');
+      if (!bar || !txt) return;
+      if (forceShow) clientSyncDismissed = false;
+      if (clientSyncDismissed) return;
+      try {
+        const res = await fetch('/api/client-sync-status');
+        const data = await res.json();
+        if (!data.ok) return;
+        if (data.status === 'out_of_sync' || data.status === 'other_profile') {
+          txt.innerHTML = `⚠️ <strong>${data.status === 'other_profile' ? '客户端当前未使用本机聚合订阅' : '客户端尚未同步最新聚合配置'}</strong>：${escapeHtml(data.message || '')}`;
+          bar.style.display = 'flex';
+        } else {
+          bar.style.display = 'none';
+        }
+      } catch {}
+    }
+    $('btn-client-sync-recheck')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '⏳ 检测中...';
+      await checkClientSyncStatus(true);
+      btn.disabled = false;
+      btn.textContent = '🔄 我已更新，复查';
+      if ($('client-sync-alert-bar')?.style.display === 'none') {
+        showToast('✅ 客户端已同步最新聚合订阅！');
+      }
+    });
+    $('btn-client-sync-dismiss')?.addEventListener('click', () => {
+      clientSyncDismissed = true;
+      if ($('client-sync-alert-bar')) $('client-sync-alert-bar').style.display = 'none';
+    });
+    setTimeout(() => checkClientSyncStatus(false), 1600);
 
     $('btn-import-backup').addEventListener('click', () => $('file-import-backup').click());
     $('file-import-backup').addEventListener('change', async (e) => {

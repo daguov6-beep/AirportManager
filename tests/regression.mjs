@@ -1,0 +1,315 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildAggregatedClashYaml } from '../server.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`  ✅ ${name}`);
+  } catch (err) {
+    console.error(`  ❌ ${name}\n     ${err.stack || err.message}`);
+    process.exitCode = 1;
+  }
+}
+
+function parseYamlStructure(yamlText) {
+  const lines = yamlText.split(/\r?\n/);
+  const proxyNames = new Set();
+  const groupNames = new Set(['DIRECT', 'REJECT', 'PASS', 'COMPATIBLE']);
+  const groupMembers = new Map();
+  const rules = [];
+  let section = '';
+  let curGrp = '';
+
+  for (const l of lines) {
+    if (/^[a-zA-Z0-9_-]+:/.test(l)) {
+      section = l.split(':')[0];
+      curGrp = '';
+      continue;
+    }
+    if (section === 'proxies') {
+      const m = l.match(/^\s*-\s*\{\s*"?name"?:\s*"([^"]+)"/)
+        || l.match(/^\s*-\s*\{\s*"?name"?:\s*'([^']+)'/)
+        || l.match(/^\s*(?:-\s*)?name:\s*"([^"]+)"/)
+        || l.match(/^\s*(?:-\s*)?name:\s*'([^']+)'/);
+      if (m) proxyNames.add(m[1].trim());
+    } else if (section === 'proxy-groups') {
+      const gm = l.match(/^\s*-\s*name:\s*"([^"]+)"/);
+      if (gm) {
+        curGrp = gm[1];
+        groupNames.add(curGrp);
+        groupMembers.set(curGrp, { url: '', type: '', members: [] });
+        continue;
+      }
+      if (curGrp) {
+        const um = l.match(/^\s*url:\s*"([^"]+)"/);
+        if (um) groupMembers.get(curGrp).url = um[1];
+        const tm = l.match(/^\s*type:\s*(\S+)/);
+        if (tm) groupMembers.get(curGrp).type = tm[1];
+        const pm = l.match(/^\s*-\s*"([^"]+)"/);
+        if (pm) groupMembers.get(curGrp).members.push(pm[1]);
+      }
+    } else if (section === 'rules') {
+      const rm = l.match(/^\s*-\s*(.+)$/);
+      if (rm) rules.push(rm[1].trim());
+    }
+  }
+  return { proxyNames, groupNames, groupMembers, rules };
+}
+
+function loadLocalRuleset(relPath) {
+  const full = path.join(REPO_ROOT, relPath);
+  if (!fs.existsSync(full)) return [];
+  return fs.readFileSync(full, 'utf8')
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter((x) => x.startsWith('- '))
+    .map((x) => x.slice(2).trim());
+}
+
+const LOCAL_RULESETS = {
+  am_ai_extra: loadLocalRuleset('rules/ai_extra.yaml'),
+  am_daily_fast: loadLocalRuleset('rules/daily_fast.yaml'),
+  am_media: loadLocalRuleset('rules/media.yaml'),
+  am_us_streaming: loadLocalRuleset('rules/us_streaming.yaml'),
+};
+
+function matchDomainAgainstRules(rules, domain) {
+  const dom = domain.toLowerCase();
+  for (const rl of rules) {
+    const p = rl.split(',');
+    const type = p[0];
+    const val = (p[1] || '').toLowerCase();
+    const tgt = p[2] || '';
+    if (type === 'DOMAIN' && dom === val) return tgt;
+    if (type === 'DOMAIN-SUFFIX' && (dom === val || dom.endsWith('.' + val))) return tgt;
+    if (type === 'RULE-SET' && LOCAL_RULESETS[p[1]]) {
+      for (const sub of LOCAL_RULESETS[p[1]]) {
+        const sp = sub.split(',');
+        const st = sp[0];
+        const sv = (sp[1] || '').toLowerCase();
+        if (st === 'DOMAIN' && dom === sv) return tgt;
+        if (st === 'DOMAIN-SUFFIX' && (dom === sv || dom.endsWith('.' + sv))) return tgt;
+      }
+    }
+    if (type === 'MATCH') return p[1];
+  }
+  return null;
+}
+
+function buildMockAirportYaml(entries) {
+  return [
+    'proxies:',
+    ...entries.map((e, i) => `  - { name: ${JSON.stringify(e.name)}, type: ss, server: 10.0.${e.net || 1}.${i + 1}, port: ${443 + i}, cipher: aes-128-gcm, password: test }`),
+  ].join('\n');
+}
+
+const MOCK_INPUTS = [
+  {
+    name: 'CleanVIP',
+    priority: 1,
+    effectiveRole: 'ai_vip',
+    effectiveRoles: ['ai_vip'],
+    yamlContent: buildMockAirportYaml([
+      { name: '🇺🇸 美国洁净 01', net: 1 },
+      { name: '🇯🇵 日本洁净 01', net: 1 },
+      { name: '🇸🇬 新加坡洁净 01', net: 1 },
+      { name: '🇭🇰 香港专线 01', net: 1 },
+      { name: '🇦🇱 每月流量：不限量', net: 1 },
+    ]),
+  },
+  {
+    name: 'MainPool',
+    priority: 2,
+    effectiveRole: 'monthly_main',
+    effectiveRoles: ['monthly_main'],
+    yamlContent: buildMockAirportYaml([
+      { name: '🇭🇰 香港高速 01', net: 2 },
+      { name: '🇺🇸 美国普通 01', net: 2 },
+      { name: '🇯🇵 日本普通 01', net: 2 },
+      { name: '🇯🇵 日本 0.1倍 机房', net: 2 },
+      { name: '🇬🇧 英国 01', net: 2 },
+      { name: '🇩🇪 德国 01', net: 2 },
+      { name: '剩余流量：88GB', net: 2 },
+    ]),
+  },
+  {
+    name: 'BackupPool',
+    priority: 4,
+    effectiveRole: 'backup_never_expire',
+    effectiveRoles: ['backup_never_expire'],
+    yamlContent: buildMockAirportYaml([
+      { name: '🇺🇸 备用美国 01', net: 3 },
+    ]),
+  },
+];
+
+console.log('🧪 AirportManager 自动化回归测试开始...\n');
+
+test('1. 配置文件 JSON 与前后端脚本语法全部合法', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'rules/config.json'), 'utf8'));
+  assert.ok(cfg.broadcast && typeof cfg.broadcast.id === 'string' && cfg.broadcast.id.length > 0);
+  const pol = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'rules/region_policy.json'), 'utf8'));
+  assert.ok(Array.isArray(pol.changes) && pol.changes.length > 0 && Array.isArray(pol.matrix));
+
+  for (const rel of ['public/index.html', 'web/index.html']) {
+    const html = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    let blocks = 0;
+    for (const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+      if (!m[1].trim()) continue;
+      new Function(m[1]);
+      blocks += 1;
+    }
+    assert.ok(blocks >= 1, `${rel} should contain valid script blocks`);
+  }
+});
+
+test('2. 桌面端 / 网页端 / 云端规则核心 Antigravity & Chrome Gemini 域名同步一致', () => {
+  const aiExtra = fs.readFileSync(path.join(REPO_ROOT, 'rules/ai_extra.yaml'), 'utf8');
+  const srv = fs.readFileSync(path.join(REPO_ROOT, 'server.mjs'), 'utf8');
+  const web = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
+  const mustSync = [
+    'daily-cloudcode-pa.googleapis.com',
+    'daily-cloudcode-pa.sandbox.googleapis.com',
+    'autopush-cloudcode-pa.googleapis.com',
+    'antigravity-unleash.goog',
+    'oauth2.googleapis.com',
+    'accounts.google.com',
+    'clientservices.googleapis.com',
+    'assistant-s3-pa.googleapis.com',
+    'scone-pa.clients6.google.com',
+    'robinfrontend-pa.clients6.google.com',
+  ];
+  for (const dom of mustSync) {
+    assert.ok(aiExtra.includes(dom), `rules/ai_extra.yaml missing ${dom}`);
+    assert.ok(srv.includes(dom), `server.mjs missing ${dom}`);
+    assert.ok(web.includes(dom), `web/index.html missing ${dom}`);
+  }
+});
+
+const aggPro = buildAggregatedClashYaml(MOCK_INPUTS, { useAiIsolation: true, excludeHighRateNodes: true });
+const parsedPro = parseYamlStructure(aggPro.yaml);
+
+test('3. 聚合配置零悬空引用，且彻底过滤伪节点（每月流量 / 剩余流量）', () => {
+  assert.ok(parsedPro.proxyNames.size >= 8);
+  for (const pName of parsedPro.proxyNames) {
+    assert.ok(!/每月流量|剩余流量/.test(pName), `Fake info node leaked: ${pName}`);
+  }
+  const dangling = [];
+  for (const [grp, info] of parsedPro.groupMembers) {
+    for (const m of info.members) {
+      if (!parsedPro.proxyNames.has(m) && !parsedPro.groupNames.has(m)) {
+        dangling.push(`${grp} -> ${m}`);
+      }
+    }
+  }
+  for (const rl of parsedPro.rules) {
+    const p = rl.split(',');
+    const tgt = p[0] === 'MATCH' ? p[1] : p[2];
+    if (tgt && !parsedPro.proxyNames.has(tgt) && !parsedPro.groupNames.has(tgt)) {
+      dangling.push(`RULE ${rl} -> ${tgt}`);
+    }
+  }
+  assert.equal(dangling.length, 0, `Dangling refs: ${dangling.join('; ')}`);
+});
+
+test('4. AI 策略组全用 Google 探针且严格隔离港澳与 0.1倍低价脏池', () => {
+  const aiFast = parsedPro.groupMembers.get('⚡ AI洁净极速直测');
+  const aiMaster = parsedPro.groupMembers.get('🤖 AI专属解锁 (隔离港澳锁区)');
+  assert.ok(aiFast && aiMaster, 'AI groups must exist');
+  assert.equal(aiFast.url, 'https://www.gstatic.com/generate_204');
+  assert.equal(aiMaster.url, 'https://www.gstatic.com/generate_204');
+  for (const m of aiFast.members) {
+    assert.ok(!/香港|🇭🇰|\bHK\b/i.test(m), `HK leaked into AI_FAST: ${m}`);
+  }
+  // VIP Clean node must outrank 0.1x node in AI_FAST
+  const firstMember = aiFast.members[0] || '';
+  assert.ok(!/0\.1倍/.test(firstMember), `0.1x dirty node took #1 in AI_FAST: ${firstMember}`);
+});
+
+test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误伤国内/视频/TikTok', () => {
+  const aiTarget = '🤖 AI专属解锁 (隔离港澳锁区)';
+  const aiDomains = [
+    'antigravity.google', 'antigravity-unleash.goog', 'cloudcode-pa.googleapis.com',
+    'daily-cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.sandbox.googleapis.com',
+    'autopush-cloudcode-pa.googleapis.com', 'autopush-cloudcode-pa.sandbox.googleapis.com',
+    'oauth2.googleapis.com', 'accounts.google.com', 'gemini.google.com', 'aistudio.google.com',
+    'generativelanguage.googleapis.com', 'assistant-s3-pa.googleapis.com',
+    'scone-pa.clients6.google.com', 'peoplestack-pa.googleapis.com',
+    'clientservices.googleapis.com', 'robinfrontend-pa.clients6.google.com',
+    'chatgpt.com', 'claude.ai',
+  ];
+  for (const d of aiDomains) {
+    assert.equal(matchDomainAgainstRules(parsedPro.rules, d), aiTarget, `Domain ${d} split out of AI group`);
+  }
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'weixin.qq.com'), 'DIRECT');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.tiktok.com'), '🇺🇸 美区电视/流媒体');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'play.googleapis.com'), '⚡ 日常极速优选 (含港澳全节点)');
+});
+
+test('6. 🔒 已实测锁定专线优先级高于全局锁区与流媒体，且主节点失联时自动容灾零悬空', () => {
+  const aggLocked = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useAiIsolation: true,
+    lockedRegion: 'JP', // 即使全局锁日本，已验美国 Gemini 专线也绝不被覆盖！
+    unlockFixOverrides: {
+      gemini: {
+        id: 'gemini',
+        cat: 'ai',
+        name: 'Gemini',
+        domains: ['gemini.google.com', 'daily-cloudcode-pa.googleapis.com', 'oauth2.googleapis.com'],
+        nodeName: '[CleanVIP] 🇺🇸 美国洁净 01',
+        fallbackGroup: '🇺🇸 美国测速组',
+        locked: true,
+      },
+      deleted_primary_test: {
+        id: 'deleted_primary_test',
+        cat: 'video',
+        name: 'HBO Max',
+        domains: ['max.com'],
+        nodeName: '[DeletedAirport] 🇺🇸 已下线节点',
+        fallbackGroup: '🇺🇸 美区电视/流媒体',
+        locked: true,
+      },
+    },
+  });
+  const pLock = parseYamlStructure(aggLocked.yaml);
+  const gemGrp = pLock.groupMembers.get('🔒 Gemini已验专线');
+  assert.ok(gemGrp && gemGrp.type === 'fallback');
+  assert.equal(gemGrp.url, 'https://www.gstatic.com/generate_204');
+  assert.equal(gemGrp.members[0], '[CleanVIP] 🇺🇸 美国洁净 01');
+  assert.equal(matchDomainAgainstRules(pLock.rules, 'gemini.google.com'), '🔒 Gemini已验专线');
+  assert.equal(matchDomainAgainstRules(pLock.rules, 'daily-cloudcode-pa.googleapis.com'), '🔒 Gemini已验专线');
+  assert.equal(matchDomainAgainstRules(pLock.rules, 'oauth2.googleapis.com'), '🔒 Gemini已验专线');
+
+  // 已下线主节点被自动跳过，顺延容灾组，绝不生成悬空引用！
+  const hboGrp = pLock.groupMembers.get('🔒 HBO Max已验专线');
+  assert.ok(hboGrp && !hboGrp.members.includes('[DeletedAirport] 🇺🇸 已下线节点'));
+  assert.ok(hboGrp.members.includes('🇺🇸 美区电视/流媒体'));
+});
+
+test('7. 🧠 AI 记忆库防掏空熔断保护（全节点标为 blocked 时仍保留安全 AI 池）', () => {
+  const allBlockedMem = { nodes: {} };
+  for (const name of parsedPro.proxyNames) {
+    allBlockedMem.nodes[name] = { status: 'blocked', lastTestedAt: new Date().toISOString() };
+  }
+  const aggFuse = buildAggregatedClashYaml(MOCK_INPUTS, { useAiIsolation: true, _aiNodeMemory: allBlockedMem });
+  const pFuse = parseYamlStructure(aggFuse.yaml);
+  const aiFast = pFuse.groupMembers.get('⚡ AI洁净极速直测');
+  assert.ok(aiFast && aiFast.members.length >= 2, 'Safety fuse must preserve >=2 AI nodes');
+});
+
+if (process.exitCode) {
+  console.error('\n❌ 回归测试未通过，禁止部署/推送！');
+} else {
+  console.log(`\n🎉 全部 ${passed} 项自动化回归测试通过！`);
+}

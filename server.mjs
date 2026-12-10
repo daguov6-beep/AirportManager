@@ -6221,6 +6221,118 @@ function startServer() {
         return;
       }
 
+      // 🛟 一键恢复纯净稳态（清空历史 AI 置顶、单平台覆盖、全局锁区与拉黑记忆，不删机场账号/自定义域名，并自动备份旧 YAML）
+      if (req.method === 'POST' && url.pathname === '/api/routing/reset-clean') {
+        const state = loadVault();
+        state.settings.routing = {
+          ...(state.settings.routing || {}),
+          routingProfile: 'pro',
+          useAiIsolation: true,
+          lockedRegion: '',
+          pinnedAiNodes: [],
+          unlockFixOverrides: {},
+        };
+        const mem = ensureAiNodeMemory(state);
+        mem.nodes = {};
+        mem.lastSniffAt = '';
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog('🛟 已一键恢复「纯净黄金5轨稳态」（清空历史置顶/覆盖/异常记忆，保留全部机场与自定义域名），请到代理客户端点一次「更新订阅」生效。');
+        sendJson(res, { ok: true, message: '已恢复纯净稳态并重建 /sub（旧配置已自动备份至 data/backups）' });
+        return;
+      }
+
+      // 🔄 客户端订阅同步状态实时自检（对比本地最新 /sub 与 Mihomo 控制器当前已加载配置，消除“改了却没点更新订阅”的认知落差）
+      if (req.method === 'GET' && url.pathname === '/api/client-sync-status') {
+        const state = loadVault();
+        const configuredCtrl = String(state.settings?.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
+        const ctrlSecret = String(state.settings?.mihomoApi?.secret || '').trim();
+        const authHeaders = ctrlSecret ? { Authorization: `Bearer ${ctrlSecret}` } : {};
+        const candidateCtrls = [
+          configuredCtrl,
+          'http://127.0.0.1:9090',
+          'http://127.0.0.1:9097',
+          'http://127.0.0.1:53411',
+        ].filter(Boolean);
+        let proxiesData = null;
+        for (const base of candidateCtrls) {
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 1400);
+            const pr = await fetch(`${base}/proxies`, { headers: authHeaders, signal: ac.signal });
+            clearTimeout(t);
+            if (pr.ok) {
+              const j = await pr.json();
+              if (j && j.proxies) { proxiesData = j.proxies; break; }
+            }
+          } catch {}
+        }
+        if (!proxiesData) {
+          sendJson(res, { ok: true, status: 'no_controller' });
+          return;
+        }
+        const skipTypes = new Set(['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'RejectDrop', 'Compatible', 'Pass', 'Relay']);
+        const loadedLeafNames = Object.entries(proxiesData)
+          .filter(([n, info]) => info && !skipTypes.has(info.type) && !/^DIRECT$|^REJECT$/i.test(n))
+          .map(([n]) => n);
+        const hasAggCore = Boolean(proxiesData['🤖 AI专属解锁 (隔离港澳锁区)'] || proxiesData['🚀 日常上网主选']);
+        const localTotal = Number(state.lastAggregation?.totalNodes || 0);
+
+        if (!hasAggCore) {
+          sendJson(res, {
+            ok: true,
+            status: 'other_profile',
+            loadedNodeCount: loadedLeafNames.length,
+            localNodeCount: localTotal,
+            message: `代理客户端当前正运行其他订阅（${loadedLeafNames.length} 节点），尚未切换到本机聚合订阅 /sub（${localTotal} 节点）。`,
+          });
+          return;
+        }
+
+        // 检查最新生成的 /sub 里的锁定专线组与节点是否都已同步进客户端
+        const missingGroups = [];
+        let localAiTop = '';
+        if (fs.existsSync(OUTPUT_YAML_PATH)) {
+          try {
+            const y = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+            for (const m of y.matchAll(/^\s*-\s*name:\s*"(🔒 [^"]+)"/gm)) {
+              if (!proxiesData[m[1]]) missingGroups.push(m[1]);
+            }
+            const aiM = y.match(/name:\s*"🤖 AI专属解锁 \(隔离港澳锁区\)"[\s\S]*?proxies:\r?\n\s*-\s*"([^"]+)"/);
+            if (aiM) localAiTop = aiM[1];
+          } catch {}
+        }
+        const clientAiAll = Array.isArray(proxiesData['🤖 AI专属解锁 (隔离港澳锁区)']?.all)
+          ? proxiesData['🤖 AI专属解锁 (隔离港澳锁区)'].all
+          : [];
+        const aiTopMismatch = Boolean(localAiTop && clientAiAll[0] && clientAiAll[0] !== localAiTop);
+        const nodeDelta = Math.abs(localTotal - loadedLeafNames.length);
+
+        if (missingGroups.length > 0 || aiTopMismatch || (localTotal > 0 && nodeDelta > 3)) {
+          const reasons = [];
+          if (missingGroups.length > 0) reasons.push(`缺少新锁定专线 ${missingGroups.join('、')}`);
+          if (aiTopMismatch) reasons.push('AI 首选策略已更新');
+          if (localTotal > 0 && nodeDelta > 3) reasons.push(`节点数差异（本机 ${localTotal} vs 客户端 ${loadedLeafNames.length}）`);
+          sendJson(res, {
+            ok: true,
+            status: 'out_of_sync',
+            loadedNodeCount: loadedLeafNames.length,
+            localNodeCount: localTotal,
+            missingGroups,
+            message: `本机聚合订阅 /sub 已更新，但代理客户端仍在跑旧配置（${reasons.join('；')}）——请到 FlClash / Clash Verge 点一次「更新订阅」！`,
+          });
+          return;
+        }
+
+        sendJson(res, {
+          ok: true,
+          status: 'synced',
+          loadedNodeCount: loadedLeafNames.length,
+          localNodeCount: localTotal,
+        });
+        return;
+      }
+
       // 🧠 自学习域名分流：并发诊断直连/代理状态 + 各地区真实延迟排序，推荐「能解锁 + 延迟最低」地区
       if (req.method === 'POST' && url.pathname === '/api/learned-rules/probe') {
         const body = await readJsonBody(req);
