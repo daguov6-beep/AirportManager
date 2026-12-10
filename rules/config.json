@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-10T03:30:00Z",
+  "updatedAt": "2026-12-10T03:58:00Z",
   "note": "默认 1800 秒（30 分钟）同步全部自有规则库；用户打开即自动收到最新热更新播报，无需手动检测。",
   "broadcast": {
-    "id": "2026-12-10-stream-unlock-verified-lock",
+    "id": "2026-12-10-antigravity-zero-split-fix",
     "enabled": true,
     "level": "info",
-    "badge": "⚡ 流式测速+强锁定已上线",
-    "text": "已全网热更新：163 项解锁检测全面升级为「测一个出一个」流式出卡 + 核心站 4 轮小圆点均衡延迟；一键修复全面废除盲切（必须先 2 轮真测打通 + 核验真实出口国才生效）；新增最高优先级「🔒 已实测锁定专线」（含 Gemini 网页/插件/App 全套域名，改流媒体或日常主选绝不覆盖）！",
-    "updatedAt": "2026-12-10T03:30:00Z"
+    "badge": "🚀 Antigravity 零分裂热更",
+    "text": "已全网热更新：将 Antigravity / CloudCode / OAuth / Accounts 与 Gemini 彻底统一同出口（0 分裂）、AI 组健康测速升级为 Google 官方探针、修复选节点新增 daily-cloudcode-pa ≤1500ms 硬门禁并严格隔离 0.1倍低价机房节点抢占 AI 首位！",
+    "updatedAt": "2026-12-10T03:58:00Z"
   }
 }

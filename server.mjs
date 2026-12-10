@@ -2233,12 +2233,13 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
       else if (mbps < 10) bwScore = -35; // 低延迟但限速 <10Mbps 假快节点剔除
     }
   }
-  // 🧠 AI 节点战绩记忆库加权：常用且连续走通 Gemini/ChatGPT/Claude 的节点自动置顶，1 次异常先降权待复测
+  // 🧠 AI 节点战绩记忆库加权 + 低倍率共享脏池防抢占：常用且连续走通 Gemini/Antigravity/ChatGPT/Claude 的节点自动置顶，0.1倍低价机房退居兜底
   let aiMemBonus = 0;
   if (scene === 'ai') {
     if (meta.aiManualLock === 'golden') aiMemBonus = 120;
     else if (meta.aiMemStatus === 'golden') aiMemBonus = 48 + Math.min(32, Number(meta.aiSuccessCount || 1) * 6);
     else if (meta.aiMemStatus === 'warn') aiMemBonus = -28;
+    if (meta.isLowRateDirtyAi) aiMemBonus -= 55;
   }
   return Math.max(...roles.map((r) => computeSingleRoleScore(r, scene, pBonus, mBonus, costTier))) + reservePenalty + explicitCostPenalty + bwScore + aiMemBonus;
 }
@@ -2335,6 +2336,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         const measuredMbps = Number(bwMap[n.name]?.mbps || 0);
         n.measuredMbps = measuredMbps;
         const aiMem = aiMemNodes[n.name] || null;
+        const isLowRateDirtyAi = /(?:0\.[0-5]\s*(?:倍|x)|低倍率|公益|免费|白嫖)/i.test(n.rawName) || effRole === 'bulk_download';
         nodeMetaMap.set(n.name, {
           role: effRole,
           roles: effRoles,
@@ -2348,6 +2350,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
           aiMemStatus: aiMem?.status || '',
           aiSuccessCount: Number(aiMem?.successCount || 0),
           aiManualLock: aiMem?.manualLock || '',
+          isLowRateDirtyAi,
         });
       }
       allNodes.push(...nodes);
@@ -2421,18 +2424,19 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   // - 日常/地区/视频/下载组即使在默认粘性档位下也采用高容忍度 url-test (tolerance: 150ms, timeout: 2500)，
   //   平时小幅波动稳如粘性不跳线，一旦晚高峰节点假活拥堵飙到 800ms~2500ms 立即自动踢掉换快节点！
   // - 核心主组（日常/AI）保持 lazy: false 断线秒切；其余地区/机场/备用组默认 lazy: true 彻底杜绝 500+ 节点后台测速风暴！
+  const AI_GOOGLE_TEST_URL = 'https://www.gstatic.com/generate_204';
   const isCoreHotGroup = (name) => name === DAILY_FAST_GROUP || name === AI_MASTER_GROUP || name === MEDIA_GROUP || name.includes('AI洁净优选');
   const makeSmartGroup = (groupName, nodeNames, interval = fastInterval, tolerance = toleranceMs, scene = 'daily', maxMembers = 0) => {
     let ordered = [...new Set(sortNodesByStability(nodeNames, nodeMetaMap, scene))];
     if (maxMembers > 0 && ordered.length > maxMembers) ordered = ordered.slice(0, maxMembers);
     const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
     if (scene === 'ai') {
-      // 大容差防抖 url-test（tolerance: 200ms, timeout: 1500ms, lazy: false）：
-      // 平时 150~300ms 正常波动绝不换 IP 防 AI 降智；一旦节点变慢/卡成 500ms~3000ms 僵尸节点立即自动踢掉换快节点！
+      // 大容差防抖 url-test + Google 官方健康探针（tolerance: 200ms, timeout: 1500ms, lazy: false）：
+      // 连 Cloudflare 快但连 Google AI / Antigravity 慢到 4 秒的假快节点会被实时自动踢掉！
       return [
         `  - name: ${JSON.stringify(groupName)}`,
         `    type: url-test`,
-        `    url: ${JSON.stringify(testUrl)}`,
+        `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
         `    interval: ${Math.max(120, interval)}`,
         `    tolerance: 200`,
         `    timeout: 1500`,
@@ -2462,12 +2466,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const makeFallback = (groupName, groupOrNodeNames, interval = 120) => {
     const deduped = [...new Set(groupOrNodeNames.filter(Boolean))];
     const lazyVal = isCoreHotGroup(groupName) ? 'false' : 'true';
+    const fbUrl = (groupName === AI_MASTER_GROUP || groupName.includes('AI') || groupName.startsWith('🔒')) ? AI_GOOGLE_TEST_URL : testUrl;
     return [
       `  - name: ${JSON.stringify(groupName)}`,
       `    type: fallback`,
-      `    url: ${JSON.stringify(testUrl)}`,
+      `    url: ${JSON.stringify(fbUrl)}`,
       `    interval: ${interval}`,
-      `    timeout: 2200`,
+      `    timeout: 1800`,
       `    lazy: ${lazyVal}`,
       `    proxies:`,
       ...deduped.map((n) => `      - ${JSON.stringify(n)}`),
@@ -2686,7 +2691,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     extraGroupsYaml.push([
       `  - name: ${JSON.stringify(AI_FAST_DIRECT_GROUP)}`,
       `    type: url-test`,
-      `    url: ${JSON.stringify(testUrl)}`,
+      `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
       `    interval: 120`,
       `    tolerance: 200`,
       `    timeout: 1500`,
@@ -3345,9 +3350,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         extraGroupsYaml.push([
           `  - name: ${JSON.stringify(lockGroupName)}`,
           `    type: fallback`,
-          `    url: ${JSON.stringify(testUrl)}`,
+          `    url: ${JSON.stringify(entry.cat === 'ai' || ovKey === 'gemini' || ovKey === 'antigravity' ? AI_GOOGLE_TEST_URL : testUrl)}`,
           `    interval: 120`,
-          `    timeout: 1800`,
+          `    timeout: 1600`,
           `    lazy: false`,
           `    proxies:`,
           ...lockMembers.map((m) => `      - ${JSON.stringify(m)}`),
@@ -4035,7 +4040,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,autopush-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,antigravity-unleash.goog,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,oauth2.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,accounts.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiTarget}`,
@@ -4078,7 +4089,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,assistant-s3-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,peoplestack-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,autopush-cloudcode-pa.sandbox.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,antigravity-unleash.goog,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,oauth2.googleapis.com,${aiTarget}`,
+      `  - DOMAIN-SUFFIX,accounts.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,scone-pa.clients6.google.com,${aiTarget}`,
@@ -5018,18 +5035,20 @@ async function sniffAiNodesAndMemorize(state, options = {}) {
     for (let i = 0; i < sampled.length; i += 3) {
       const batch = sampled.slice(i, i + 3);
       const batchRes = await Promise.all(batch.map(async (nodeName) => {
-        const [gptMs, claudeMs, geminiMs] = await Promise.all([
+        const [gptMs, claudeMs, geminiMs, cloudCodeMs] = await Promise.all([
           testDelay(nodeName, 'https://chatgpt.com/cdn-cgi/trace', 3000, '200'),
           testDelay(nodeName, 'https://claude.ai/cdn-cgi/trace', 3000, '200'),
-          testDelay(nodeName, 'https://gemini.google.com', 3200, '200'),
+          testDelay(nodeName, 'https://gemini.google.com', 3000, '200'),
+          testDelay(nodeName, 'https://daily-cloudcode-pa.sandbox.googleapis.com', 1600, '200-404'),
         ]);
-        const validDelays = [gptMs, claudeMs, geminiMs].filter((x) => x > 0);
+        const validDelays = [gptMs, claudeMs, geminiMs, cloudCodeMs].filter((x) => x > 0);
         const avgDelay = validDelays.length ? Math.round(validDelays.reduce((a, b) => a + b, 0) / validDelays.length) : 0;
+        const googleAiFast = geminiMs > 0 && cloudCodeMs > 0 && cloudCodeMs <= 1500;
         return {
           name: nodeName,
           gptOk: gptMs > 0,
           claudeOk: claudeMs > 0,
-          geminiOk: geminiMs > 0,
+          geminiOk: googleAiFast,
           delayMs: avgDelay,
           exitCountry: '',
           isResidential: null,
@@ -7191,18 +7210,24 @@ function startServer() {
           whatsapp: 'whatsapp.com',
           facebook: 'facebook.com',
         };
+        const GOOGLE_AI_SUITE_DOMAINS = [
+          'gemini.google.com', 'aistudio.google.com', 'ai.google.dev', 'makersuite.google.com',
+          'antigravity.google', 'antigravity-unleash.goog', 'cloudcode-pa.googleapis.com',
+          'daily-cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.sandbox.googleapis.com',
+          'autopush-cloudcode-pa.googleapis.com', 'autopush-cloudcode-pa.sandbox.googleapis.com',
+          'oauth2.googleapis.com', 'accounts.google.com',
+          'generativelanguage.googleapis.com', 'optimizationguide-pa.googleapis.com',
+          'proactivebackend-pa.googleapis.com', 'aisandbox-pa.googleapis.com',
+          'lensfrontend-pa.googleapis.com', 'assistant-s3-pa.googleapis.com',
+          'peoplestack-pa.googleapis.com', 'geller-pa.googleapis.com',
+          'alkalimakersuite-pa.clients6.google.com', 'robinfrontend-pa.clients6.google.com',
+          'scone-pa.clients6.google.com', 'waa-pa.clients6.google.com',
+          'clientservices.googleapis.com', 'bard.google.com',
+        ];
         const SERVICE_EXTRA_DOMAINS = {
-          gemini: [
-            'gemini.google.com', 'aistudio.google.com', 'ai.google.dev', 'makersuite.google.com',
-            'generativelanguage.googleapis.com', 'optimizationguide-pa.googleapis.com',
-            'proactivebackend-pa.googleapis.com', 'aisandbox-pa.googleapis.com',
-            'lensfrontend-pa.googleapis.com', 'assistant-s3-pa.googleapis.com',
-            'peoplestack-pa.googleapis.com', 'geller-pa.googleapis.com',
-            'alkalimakersuite-pa.clients6.google.com', 'robinfrontend-pa.clients6.google.com',
-            'scone-pa.clients6.google.com', 'waa-pa.clients6.google.com',
-            'clientservices.googleapis.com', 'bard.google.com',
-          ],
-          aistudio: ['aistudio.google.com', 'makersuite.google.com', 'ai.google.dev', 'alkalimakersuite-pa.clients6.google.com', 'generativelanguage.googleapis.com'],
+          gemini: GOOGLE_AI_SUITE_DOMAINS,
+          antigravity: GOOGLE_AI_SUITE_DOMAINS,
+          aistudio: GOOGLE_AI_SUITE_DOMAINS,
           chatgpt: ['chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'sora.com'],
           claude: ['claude.ai', 'anthropic.com', 'claude.com', 'claudeusercontent.com'],
           grok: ['grok.com', 'x.ai'],
@@ -7494,18 +7519,28 @@ function startServer() {
             if (round1Passed.length === 0) return { node: null, ms: -1, tested, exitCountry: '' };
             round1Passed.sort((a, b) => a.ms1 - b.ms1);
 
-            // 第 2 轮真测复核 + 真实出口国验真（杜绝偶发 1 次假通或「名字挂美国实际出口香港」的假节点！）
-            const topCands = round1Passed.slice(0, 4);
-            const round2Delays = await Promise.all(topCands.map((c) => probeNodeDelay(c.node, targetUrl, expected, 2500)));
+            // 第 2 轮真测复核 + Antigravity/CloudCode ≤1500ms 硬门禁 + 真实出口国验真（杜绝 4157ms 假快 AWS 节点与「名字挂美实际出口港」的假节点！）
+            const topCands = round1Passed.slice(0, 6);
+            const round2Checks = await Promise.all(topCands.map(async (c) => {
+              const [ms2, ccMs] = await Promise.all([
+                probeNodeDelay(c.node, targetUrl, expected, 2200),
+                requireNonBlockedAi ? probeNodeDelay(c.node, 'https://daily-cloudcode-pa.sandbox.googleapis.com', '200-404', 1600) : Promise.resolve(1),
+              ]);
+              return { node: c.node, ms1: c.ms1, ms2, ccMs };
+            }));
             const verified = [];
-            for (let i = 0; i < topCands.length; i++) {
-              const ms2 = round2Delays[i];
-              if (ms2 > 0 && ms2 <= 2000) {
-                verified.push({ node: topCands[i].node, ms: Math.round((topCands[i].ms1 + ms2) / 2) });
+            for (const r of round2Checks) {
+              const ccOk = !requireNonBlockedAi || (r.ccMs > 0 && r.ccMs <= 1500);
+              if (r.ms2 > 0 && r.ms2 <= 1800 && ccOk) {
+                verified.push({
+                  node: r.node,
+                  ms: Math.round((r.ms1 + r.ms2) / 2),
+                  ccMs: requireNonBlockedAi ? r.ccMs : 0,
+                });
               }
             }
             if (verified.length === 0) return { node: null, ms: -1, tested, exitCountry: '' };
-            verified.sort((a, b) => a.ms - b.ms);
+            verified.sort((a, b) => (a.ccMs ? (a.ms + a.ccMs) : a.ms) - (b.ccMs ? (b.ms + b.ccMs) : b.ms));
 
             for (const cand of verified) {
               const exitCountry = await verifyNodeExitCountry(cand.node);
@@ -7578,9 +7613,13 @@ function startServer() {
             let tier1 = [];
             let tier2 = [];
             if (isAiOrGoogle) {
-              // AI 类优先使用 AI洁净机场（不区分贵价，AI 本来就该用最干净的！）
-              tier1 = eligible.filter((n) => getNodeCostInfo(n).isAiVip || !getNodeCostInfo(n).isCostProtect);
+              // AI 类严格分层：第 1 梯队优先优质/洁净非低倍率节点（严防 0.1倍 共享脏机房节点仗着 ping 快抢占 AI 首位！），低倍率/大流量机房节点退居第 2 梯队兜底
+              const lowRateDirtyRe = /(?:0\.[0-5]\s*(?:倍|x)|低倍率|公益|免费|白嫖)/i;
+              const vipClean = eligible.filter((n) => getNodeCostInfo(n).isAiVip && !lowRateDirtyRe.test(n));
+              const normalClean = eligible.filter((n) => !lowRateDirtyRe.test(n) && !getNodeCostInfo(n).roles?.includes('bulk_download') && !vipClean.includes(n));
+              tier1 = vipClean.length > 0 ? [...vipClean, ...normalClean] : normalClean;
               tier2 = eligible.filter((n) => !tier1.includes(n));
+              if (tier1.length === 0) { tier1 = tier2; tier2 = []; }
             } else {
               tier1 = eligible.filter((n) => {
                 const ci = getNodeCostInfo(n);
@@ -7808,6 +7847,68 @@ function startServer() {
           const t0 = Date.now();
           const domain = extractIconDomain(id, probeUrl);
           try {
+            if (id === 'gemini') {
+              // 专治 Node.js Undici 16KB 响应头溢出 (UND_ERR_HEADERS_OVERFLOW)：Gemini 响应头超过 16KB，改用 64KB maxHeaderSize + 仅读前 24KB 正文验真！
+              const gemRes = await new Promise((resolve, reject) => {
+                let done = false;
+                const finish = (err, val) => {
+                  if (done) return;
+                  done = true;
+                  if (err) reject(err);
+                  else resolve(val);
+                };
+                const rq = https.request('https://gemini.google.com/app', {
+                  method: 'GET',
+                  maxHeaderSize: 65536,
+                  headers: { 'User-Agent': ua, Accept: 'text/html,*/*', 'Accept-Language': 'en-US,en;q=0.9' },
+                  timeout: 4500,
+                }, (resp) => {
+                  const statusCode = resp.statusCode || 0;
+                  const locHdr = String(resp.headers.location || '');
+                  if (statusCode !== 200) {
+                    resp.destroy();
+                    return finish(null, { statusCode, locHdr, body: '' });
+                  }
+                  let body = '';
+                  resp.on('data', (chunk) => {
+                    body += chunk.toString('utf8');
+                    if (body.length >= 24576) {
+                      resp.destroy();
+                      finish(null, { statusCode, locHdr, body });
+                    }
+                  });
+                  resp.on('end', () => finish(null, { statusCode, locHdr, body }));
+                  resp.on('error', () => finish(null, { statusCode, locHdr, body }));
+                });
+                rq.on('timeout', () => { rq.destroy(); finish(Object.assign(new Error('timeout'), { name: 'AbortError' })); });
+                rq.on('error', (err) => finish(err));
+                rq.end();
+              });
+              const ms = Date.now() - t0;
+              const ov = activeOverrides[id] || null;
+              let status = 'ok';
+              let note = '已解锁';
+              if (/\/sorry|sorry\.google/i.test(gemRes.locHdr)) {
+                status = 'warn';
+                note = '触发验证码 (脏IP)';
+              } else if (gemRes.statusCode === 200) {
+                if (/isn't available in your|not available in your (country|location)|unsupported (country|region)/i.test(gemRes.body)) {
+                  status = 'blocked';
+                  note = '所在地区不可用 (假200)';
+                } else {
+                  status = 'ok';
+                  note = '已解锁';
+                }
+              } else if (gemRes.statusCode >= 300 && gemRes.statusCode < 400) {
+                status = 'warn';
+                note = `重定向 (${gemRes.statusCode})`;
+              } else {
+                status = 'blocked';
+                note = `受限 (${gemRes.statusCode})`;
+              }
+              const base = { id, cat, name, tag, domain, status, region: '', note, ms, overrideNode: ov?.nodeName || '' };
+              return { ...base, ...diagnoseReason(base) };
+            }
             if (mode === 'disney') {
               // 真反封禁探测：直击 Disney+ BAMGrid GraphQL registerDevice，彻底揭穿「首页 200 但 IP 实际已被封禁」假象！
               const ac = new AbortController();
