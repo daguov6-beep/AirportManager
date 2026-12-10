@@ -29,6 +29,12 @@ import {
   resolveRuntimeAssetDirs,
 } from './lib/hotfix.mjs';
 import {
+  getGlobeNodesSnapshot,
+  getLiveGlobeFlows,
+  runGlobeLatencySpeedtest,
+  runSingleNodeBandwidthTest,
+} from './lib/globe.mjs';
+import {
   ensureAiNodeMemory,
   recordAiSniffResult,
   sniffAiNodesAndMemorize as runAiNodeSniffEngine,
@@ -8930,6 +8936,45 @@ function startServer() {
       if (req.method === 'POST' && url.pathname === '/api/rules/hot-refresh') {
         const result = await checkCloudRuleUpdateAndHotRefresh(true);
         sendJson(res, result);
+        return;
+      }
+
+      // 🌐 3D 旋转地球：节点地理分布 / 实时卫星连接流 / 一键超省流延迟测速 / 单节点 4 轮精细测速
+      if (req.method === 'GET' && url.pathname === '/api/globe/nodes') {
+        const state = loadVault();
+        sendJson(res, getGlobeNodesSnapshot(state, CACHE_DIR));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/globe/live') {
+        const state = loadVault();
+        const live = await getLiveGlobeFlows(state.settings?.mihomoApi || {});
+        sendJson(res, live);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/globe/speedtest') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const result = await runGlobeLatencySpeedtest(state, CACHE_DIR, {
+          airportIds: Array.isArray(body?.airportIds) ? body.airportIds : [],
+          countryCode: String(body?.countryCode || '').trim().toUpperCase(),
+          limit: Number(body?.limit || 160),
+        });
+        sendJson(res, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/globe/node-test') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const nodeName = String(body?.nodeName || '').trim();
+        if (!nodeName) {
+          sendJson(res, { ok: false, error: '缺少节点名称' }, 400);
+          return;
+        }
+        const state = loadVault();
+        const result = await runSingleNodeBandwidthTest(state, nodeName);
+        sendJson(res, result, result.ok ? 200 : 400);
         return;
       }
 

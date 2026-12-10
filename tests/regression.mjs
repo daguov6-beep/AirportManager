@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAggregatedClashYaml } from '../server.mjs';
 import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
 import { refreshMihomoRuleProviders } from '../lib/mihomo.mjs';
+import { detectCountryFromNodeName, GEO_COUNTRIES } from '../lib/globe.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -349,6 +350,22 @@ test('9. ⚡ 全栈安全热更新白名单、版本排序、右侧无打扰小�
   assert.ok(cs.includes('hotfix-active.json') && cs.includes('AIRPORT_MANAGER_DATA_DIR'), 'Windows launcher missing hotfix boot pointer');
   const sw = fs.readFileSync(path.join(REPO_ROOT, 'launcher/macos/AirportManagerMac.swift'), 'utf8');
   assert.ok(sw.includes('hotfix-active.json') && sw.includes('AIRPORT_MANAGER_BASE_DIR'), 'macOS launcher missing hotfix boot pointer');
+});
+
+test('10. 🌐 3D 旋转地球多国地理定位引擎与双端前端画布对齐校验', () => {
+  assert.ok(GEO_COUNTRIES.length >= 40, 'Should cover 40+ countries/regions');
+  assert.equal(detectCountryFromNodeName('🇺🇸 美国 洛杉矶 01')?.code, 'US');
+  assert.equal(detectCountryFromNodeName('🇯🇵 日本东京专线')?.code, 'JP');
+  assert.equal(detectCountryFromNodeName('🇭🇰 香港 HKG 02')?.code, 'HK');
+  assert.equal(detectCountryFromNodeName('🇸🇬 新加坡狮城')?.code, 'SG');
+  assert.equal(detectCountryFromNodeName('🇬🇧 英国伦敦')?.code, 'GB');
+  assert.equal(detectCountryFromNodeName('🇩🇪 德国法兰克福')?.code, 'DE');
+  assert.equal(detectCountryFromNodeName('未知神秘节点 007'), null);
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  assert.ok(pubHtml.includes('id="am-globe-canvas"') && pubHtml.includes('id="btn-globe-speedtest"'));
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
+  assert.ok(webHtml.includes('id="web-globe-canvas"'));
 });
 
 if (process.exitCode) {

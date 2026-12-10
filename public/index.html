@@ -2212,6 +2212,217 @@
     @media (max-width: 760px) {
       .am-cockpit-grid-3, .am-cockpit-grid-5 { grid-template-columns: 1fr; }
     }
+    /* 🌐 3D 交互旋转地球 · 实时卫星飞线 & 测速大屏 */
+    .globe-card {
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.25);
+    }
+    .globe-card.globe-fullscreen {
+      position: fixed;
+      inset: 14px;
+      z-index: 1180;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg, #0b1120);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
+    }
+    .globe-card.globe-fullscreen .globe-body {
+      flex: 1;
+      min-height: 0;
+    }
+    .globe-card.globe-fullscreen .globe-canvas-wrap {
+      height: 100%;
+      min-height: 460px;
+    }
+    .globe-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .globe-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .globe-chip {
+      border: 1px solid var(--card-border);
+      background: var(--surface-soft, rgba(30, 41, 59, 0.55));
+      color: var(--text-soft, #cbd5e1);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .globe-chip:hover { border-color: rgba(56, 189, 248, 0.65); color: var(--text); }
+    .globe-chip.active {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .globe-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.95fr);
+      gap: 14px;
+      margin-top: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .globe-body { grid-template-columns: 1fr; }
+    }
+    .globe-canvas-wrap {
+      position: relative;
+      height: 410px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.99));
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .globe-canvas-wrap:active { cursor: grabbing; }
+    :root[data-theme-mode="light"] .globe-canvas-wrap {
+      background: radial-gradient(circle at 50% 45%, #f8fafc, #e2e8f0);
+      border-color: rgba(14, 165, 233, 0.32);
+    }
+    #am-globe-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .globe-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 0.7rem;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+    :root[data-theme-mode="light"] .globe-legend {
+      background: rgba(255, 255, 255, 0.86);
+      color: #334155;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+    .globe-hud-top {
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .globe-hud-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    :root[data-theme-mode="light"] .globe-hud-pill {
+      background: rgba(255, 255, 255, 0.88);
+      color: #0f172a;
+    }
+    .globe-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      max-height: 410px;
+    }
+    .globe-card.globe-fullscreen .globe-side {
+      max-height: none;
+      height: 100%;
+    }
+    .globe-panel-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: var(--surface-soft, rgba(15, 23, 42, 0.45));
+      padding: 10px 12px;
+      overflow: hidden;
+    }
+    .globe-panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+      padding-right: 2px;
+    }
+    .globe-flow-item, .globe-node-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+    :root[data-theme-mode="light"] .globe-flow-item,
+    :root[data-theme-mode="light"] .globe-node-item {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+    .globe-flow-item:hover, .globe-node-item:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .globe-lat-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .globe-lat-fast { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .globe-lat-mid { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .globe-lat-slow { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .globe-lat-none { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+    :root[data-theme-mode="light"] .globe-lat-fast { color: #15803d; }
+    :root[data-theme-mode="light"] .globe-lat-mid { color: #b45309; }
+    :root[data-theme-mode="light"] .globe-lat-slow { color: #b91c1c; }
+    .globe-foot {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -2437,6 +2648,86 @@
         <button type="button" id="btn-client-sync-dismiss" class="btn btn-gray btn-sm">✕</button>
       </div>
     </div>
+
+    <!-- 1.115 🌐 3D 交互旋转地球 · 实时卫星飞线 & 节点延迟测速 -->
+    <section id="globe-card" class="globe-card" data-tab-section="home" aria-label="3D 旋转地球节点分布与实时卫星航线">
+      <div class="globe-head">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:0.98rem;">🌐 全球节点 3D 旋转地球</strong>
+          <span id="globe-kpi-summary" style="font-size:0.78rem;color:var(--muted);">加载全球节点分布...</span>
+          <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#4ade80;font-weight:700;">🛡️ 全部在本机处理</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button type="button" id="btn-globe-speedtest" class="btn btn-blue btn-sm" style="border-radius:999px;padding:6px 14px;font-weight:800;">⏱️ 一键测速</button>
+          <button type="button" id="btn-globe-spin" class="btn btn-gray btn-sm">⏸ 暂停自转</button>
+          <button type="button" id="btn-globe-reset" class="btn btn-gray btn-sm">🎯 回正</button>
+          <button type="button" id="btn-globe-fullscreen" class="btn btn-gray btn-sm">⛶ 全屏</button>
+          <button type="button" id="btn-globe-collapse" class="btn btn-gray btn-sm">▾ 收起</button>
+        </div>
+      </div>
+
+      <div id="globe-collapsible-body">
+        <div class="globe-filters">
+          <span style="font-size:0.73rem;color:var(--muted);font-weight:700;">机场筛选：</span>
+          <div id="globe-airport-chips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+          <span style="font-size:0.73rem;color:var(--muted);font-weight:700;margin-left:8px;">视角直达：</span>
+          <div id="globe-region-jumps" style="display:flex;flex-wrap:wrap;gap:5px;">
+            <button type="button" class="globe-chip active" data-jump-region="ALL">🌍 全球</button>
+            <button type="button" class="globe-chip" data-jump-region="US">🇺🇸 美国</button>
+            <button type="button" class="globe-chip" data-jump-region="JP">🇯🇵 日本</button>
+            <button type="button" class="globe-chip" data-jump-region="SG">🇸🇬 新加坡</button>
+            <button type="button" class="globe-chip" data-jump-region="HK">🇭🇰 香港</button>
+            <button type="button" class="globe-chip" data-jump-region="TW">🇹🇼 台湾</button>
+            <button type="button" class="globe-chip" data-jump-region="EU">🇪🇺 欧洲</button>
+          </div>
+        </div>
+
+        <div class="globe-body">
+          <div class="globe-canvas-wrap" id="globe-canvas-wrap">
+            <canvas id="am-globe-canvas"></canvas>
+            <div class="globe-hud-top">
+              <span class="globe-hud-pill" id="globe-live-badge">🛰️ 实时航线：连接中...</span>
+              <span class="globe-hud-pill" id="globe-speed-badge" style="display:none;"></span>
+            </div>
+            <div class="globe-legend">
+              <span><b style="color:#c084fc;">●</b> AI 专线</span>
+              <span><b style="color:#38bdf8;">●</b> 流媒体</span>
+              <span><b style="color:#4ade80;">●</b> 日常/极速(&lt;150ms)</span>
+              <span><b style="color:#fbbf24;">●</b> 中延迟</span>
+              <span><b style="color:#f87171;">●</b> 高延迟/超时</span>
+              <span>🖱️ 拖拽旋转 · 滚轮缩放 · 点击地区查节点</span>
+            </div>
+          </div>
+
+          <div class="globe-side">
+            <div class="globe-panel-box" style="flex:0.85;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong style="font-size:0.82rem;color:#7dd3fc;">🛰️ 实时卫星航线（当前活跃连接）</strong>
+                <span id="globe-flow-count" style="font-size:0.72rem;color:var(--muted);">0 条</span>
+              </div>
+              <div id="globe-flow-list" class="globe-panel-scroll">
+                <div style="color:var(--muted);font-size:0.76rem;padding:8px 2px;">等待检测本机代理连接...</div>
+              </div>
+            </div>
+
+            <div class="globe-panel-box" style="flex:1.15;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong id="globe-detail-title" style="font-size:0.82rem;color:#6ee7b7;">📍 全球地区节点排行（点地球光点查看）</strong>
+                <button type="button" id="btn-globe-clear-country" class="btn btn-gray btn-sm" style="display:none;padding:2px 8px;font-size:0.7rem;">返回全部</button>
+              </div>
+              <div id="globe-node-list" class="globe-panel-scroll">
+                <div style="color:var(--muted);font-size:0.76rem;padding:8px 2px;">加载中...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="globe-foot">
+          <span id="globe-unlocated-note">ℹ️ 鼠标按住地球可 360° 自由旋转，点击任意国家绿点查看节点并执行单节点 4 轮精细测速。</span>
+          <span id="globe-last-tested-note"></span>
+        </div>
+      </div>
+    </section>
 
     <!-- 1.12 紧凑状态提醒条（仅在检测到 Chrome 地区锁死或云端 AI/流媒体开放政策有新变动时才显示，平时完全隐藏保持首屏清爽） -->
     <div id="chrome-geo-alert-bar" data-tab-section="home" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.12);font-size:0.8rem;color:#fde68a;">
@@ -7686,6 +7977,865 @@
         refreshTrafficCockpit();
       }
     }, 60 * 1000);
+  </script>
+
+  <script>
+    // 🌐 AirportManager 3D 交互旋转地球 · 实时卫星飞线 & 节点延迟测速引擎（零外部依赖 / 离线点阵大陆 / 闲时 0% CPU）
+    (function initInteractive3DGlobe() {
+      const card = document.getElementById('globe-card');
+      const wrap = document.getElementById('globe-canvas-wrap');
+      const canvas = document.getElementById('am-globe-canvas');
+      if (!card || !wrap || !canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      // 精简离线世界大陆多边形轮廓（用于生成高颜值球面点阵大陆，无需任何外网瓦片）
+      const CONTINENTS = [
+        // North America
+        [[-168,66],[-152,70],[-130,70],[-105,68],[-82,64],[-64,58],[-55,48],[-67,44],[-76,35],[-81,25],[-90,21],[-97,26],[-105,20],[-117,32],[-124,42],[-130,54],[-148,60]],
+        // Greenland
+        [[-52,60],[-42,60],[-20,70],[-22,81],[-54,81],[-68,76],[-55,66]],
+        // South America
+        [[-80,9],[-62,10],[-50,0],[-35,-6],[-38,-15],[-42,-23],[-54,-34],[-66,-44],[-68,-54],[-74,-48],[-72,-30],[-81,-5]],
+        // Europe
+        [[-9,37],[0,39],[3,43],[14,45],[22,40],[28,41],[30,47],[40,55],[44,66],[28,70],[16,68],[5,60],[9,54],[2,51],[-5,48],[-9,43]],
+        // UK & Ireland
+        [[-10,52],[-6,55],[-2,58],[1,53],[-5,50]],
+        // Africa
+        [[-17,15],[-6,36],[10,37],[32,31],[43,12],[51,11],[41,-2],[40,-14],[33,-26],[20,-35],[12,-18],[9,4],[-8,5],[-17,12]],
+        // Asia
+        [[28,41],[36,37],[44,30],[56,26],[62,25],[72,21],[78,8],[88,22],[97,16],[101,3],[105,10],[109,14],[108,21],[116,22],[122,31],[121,39],[128,36],[131,43],[141,53],[160,60],[178,66],[140,73],[100,76],[70,72],[58,68],[42,65],[38,50]],
+        // Japan
+        [[130,32],[135,34],[141,36],[145,44],[141,45],[138,38],[132,34]],
+        // Taiwan & Philippines & Indonesia
+        [[120,22],[122,25],[121,25],[120,23]],
+        [[120,14],[125,12],[126,6],[122,7]],
+        [[96,5],[105,-6],[115,-8],[120,-8],[118,-1],[106,-5],[98,2]],
+        // Australia
+        [[114,-22],[122,-17],[132,-12],[142,-11],[153,-26],[149,-37],[138,-35],[128,-32],[115,-34]],
+        // New Zealand
+        [[167,-46],[172,-43],[178,-37],[174,-35],[170,-42]],
+      ];
+
+      function pointInPoly(lon, lat, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1];
+          const xj = poly[j][0], yj = poly[j][1];
+          const intersect = ((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      // 预生成球面 3D 点阵大陆（一次性计算 < 5ms，渲染极快）
+      const LAND_DOTS = [];
+      for (let lat = -58; lat <= 78; lat += 4.2) {
+        const stepLon = Math.max(4.2, 4.2 / Math.max(0.25, Math.cos(lat * Math.PI / 180)));
+        for (let lon = -176; lon <= 178; lon += stepLon) {
+          for (let k = 0; k < CONTINENTS.length; k++) {
+            if (pointInPoly(lon, lat, CONTINENTS[k])) {
+              const phi = (90 - lat) * Math.PI / 180;
+              const theta = lon * Math.PI / 180;
+              LAND_DOTS.push([
+                Math.sin(phi) * Math.sin(theta),
+                Math.cos(phi),
+                Math.sin(phi) * Math.cos(theta),
+              ]);
+              break;
+            }
+          }
+        }
+      }
+
+      const state = {
+        nodes: [],
+        airports: [],
+        countries: [],
+        home: { lat: 34.2, lon: 108.9, name: '本机' },
+        unlocatedCount: 0,
+        selectedAirportIds: new Set(), // empty = all
+        selectedCountry: '',
+        liveFlows: [],
+        liveConnected: false,
+        previewArc: null, // { lat, lon, label, color, until }
+        rotLon: -110 * Math.PI / 180, // initial focus around Asia-Pacific
+        rotLat: 22 * Math.PI / 180,
+        targetLon: null,
+        targetLat: null,
+        zoom: 1.0,
+        autoSpin: true,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragMoved: false,
+        collapsed: (() => { try { return localStorage.getItem('am_globe_collapsed') === '1'; } catch { return false; } })(),
+        fullscreen: false,
+        speedTesting: false,
+        projectedMarkers: [],
+        hoverCountry: '',
+        rafId: 0,
+        lastFrameTs: 0,
+      };
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      function latLonToVec(lat, lon) {
+        const phi = (90 - lat) * Math.PI / 180;
+        const theta = lon * Math.PI / 180;
+        return [
+          Math.sin(phi) * Math.sin(theta),
+          Math.cos(phi),
+          Math.sin(phi) * Math.cos(theta),
+        ];
+      }
+
+      function projectVec(v, cx, cy, R) {
+        // Rotate around Y by rotLon, then X by rotLat
+        const cosY = Math.cos(state.rotLon), sinY = Math.sin(state.rotLon);
+        const x1 = v[0] * cosY + v[2] * sinY;
+        const y1 = v[1];
+        const z1 = -v[0] * sinY + v[2] * cosY;
+
+        const cosX = Math.cos(state.rotLat), sinX = Math.sin(state.rotLat);
+        const y2 = y1 * cosX - z1 * sinX;
+        const z2 = y1 * sinX + z1 * cosX;
+
+        return { x: cx + x1 * R, y: cy - y2 * R, z: z2 };
+      }
+
+      function focusLatLon(lat, lon) {
+        state.targetLon = -lon * Math.PI / 180;
+        state.targetLat = Math.max(-65, Math.min(65, lat)) * Math.PI / 180;
+      }
+
+      function getFilteredNodes() {
+        if (!state.selectedAirportIds.size) return state.nodes;
+        return state.nodes.filter((n) => state.selectedAirportIds.has(n.airportId));
+      }
+
+      function computeCountryClusters() {
+        const filtered = getFilteredNodes();
+        const map = new Map();
+        for (const n of filtered) {
+          if (!n.countryCode || n.lat === null || n.lon === null) continue;
+          if (!map.has(n.countryCode)) {
+            map.set(n.countryCode, {
+              code: n.countryCode,
+              name: n.countryName,
+              lat: n.lat,
+              lon: n.lon,
+              count: 0,
+              bestMs: null,
+              nodes: [],
+            });
+          }
+          const c = map.get(n.countryCode);
+          c.count += 1;
+          c.nodes.push(n);
+          if (typeof n.latencyMs === 'number' && n.latencyMs > 0) {
+            c.bestMs = c.bestMs === null ? n.latencyMs : Math.min(c.bestMs, n.latencyMs);
+          }
+        }
+        return [...map.values()].sort((a, b) => b.count - a.count);
+      }
+
+      function latColor(ms) {
+        if (typeof ms !== 'number' || ms === null) return '#34d399';
+        if (ms < 0) return '#f87171';
+        if (ms <= 150) return '#22c55e';
+        if (ms <= 350) return '#f59e0b';
+        return '#ef4444';
+      }
+
+      function latPillHtml(ms) {
+        if (ms === null || ms === undefined) return '<span class="globe-lat-pill globe-lat-none">未测</span>';
+        if (ms < 0) return '<span class="globe-lat-pill globe-lat-slow">超时</span>';
+        const cls = ms <= 150 ? 'globe-lat-fast' : (ms <= 350 ? 'globe-lat-mid' : 'globe-lat-slow');
+        return `<span class="globe-lat-pill ${cls}">${ms}ms</span>`;
+      }
+
+      function catColor(cat) {
+        if (cat === 'ai') return '#c084fc';
+        if (cat === 'media') return '#38bdf8';
+        if (cat === 'github') return '#34d399';
+        if (cat === 'preview') return '#fb923c';
+        return '#4ade80';
+      }
+
+      function catBadge(cat) {
+        if (cat === 'ai') return '🤖 AI';
+        if (cat === 'media') return '🎬 流媒体';
+        if (cat === 'github') return '🐙 GitHub';
+        return '⚡ 代理';
+      }
+
+      function renderAirportChips() {
+        const box = document.getElementById('globe-airport-chips');
+        if (!box) return;
+        const allActive = state.selectedAirportIds.size === 0;
+        const html = [
+          `<button type="button" class="globe-chip ${allActive ? 'active' : ''}" data-ap-chip="ALL">全部 (${state.airports.length})</button>`,
+          ...state.airports.map((a) => {
+            const on = state.selectedAirportIds.has(a.id);
+            return `<button type="button" class="globe-chip ${on ? 'active' : ''}" data-ap-chip="${esc(a.id)}">${esc(a.name)} (${a.nodeCount})</button>`;
+          }),
+        ];
+        box.innerHTML = html.join('');
+      }
+
+      function renderLiveFlowsPanel() {
+        const badge = document.getElementById('globe-live-badge');
+        const cnt = document.getElementById('globe-flow-count');
+        const list = document.getElementById('globe-flow-list');
+        if (!list) return;
+        if (!state.liveConnected) {
+          if (badge) badge.textContent = '🛰️ 实时航线：未连上本机代理内核（仍可浏览与测速）';
+          if (cnt) cnt.textContent = '0 条';
+          list.innerHTML = '<div style="color:var(--muted);font-size:0.75rem;padding:8px 2px;">打开 FlClash / Clash Verge 并启用外部控制器后，这里将实时呈现活跃任务的卫星飞线。</div>';
+          return;
+        }
+        if (badge) badge.textContent = `🛰️ 实时卫星航线：${state.liveFlows.length} 条活跃轨迹`;
+        if (cnt) cnt.textContent = `${state.liveFlows.length} 条`;
+        if (!state.liveFlows.length) {
+          list.innerHTML = '<div style="color:var(--muted);font-size:0.75rem;padding:8px 2px;">当前代理通道空闲中，浏览任意 AI / 网站 / 视频时会自动亮起卫星轨迹！</div>';
+          return;
+        }
+        list.innerHTML = state.liveFlows.map((f, i) => `
+          <div class="globe-flow-item" data-flow-idx="${i}" title="点击将地球转向该出口节点并高亮卫星轨迹">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <span style="color:${catColor(f.category)};">${catBadge(f.category)}</span>
+                <span style="margin-left:4px;">${esc(f.host)}</span>
+              </div>
+              <div style="font-size:0.69rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                → ${esc(f.countryName)} · ${esc(f.nodeName)}
+              </div>
+            </div>
+            <span style="font-size:0.68rem;color:var(--muted);white-space:nowrap;">${f.connCount}连</span>
+          </div>
+        `).join('');
+      }
+
+      function renderNodeInspector() {
+        const titleEl = document.getElementById('globe-detail-title');
+        const clearBtn = document.getElementById('btn-globe-clear-country');
+        const list = document.getElementById('globe-node-list');
+        if (!list) return;
+
+        const clusters = computeCountryClusters();
+        const filteredNodes = getFilteredNodes();
+        const kpi = document.getElementById('globe-kpi-summary');
+        if (kpi) {
+          kpi.textContent = `${state.selectedAirportIds.size || state.airports.length} 机场 · ${filteredNodes.length} 节点 · ${clusters.length} 个国家/地区`;
+        }
+        const unloc = document.getElementById('globe-unlocated-note');
+        if (unloc) {
+          unloc.textContent = state.unlocatedCount > 0
+            ? `ℹ️ 另有 ${state.unlocatedCount} 个节点暂无法按名称定位，仍可正常测速与使用。鼠标拖拽可 360° 旋转地球。`
+            : 'ℹ️ 全部节点均已精准定位到地球坐标，点击任意地区光点即可查看节点与执行单节点 4 轮精细测速。';
+        }
+
+        if (!state.selectedCountry) {
+          if (titleEl) titleEl.textContent = '📍 全球地区分布（点击地区或地球光点展开节点）';
+          if (clearBtn) clearBtn.style.display = 'none';
+          if (!clusters.length) {
+            list.innerHTML = '<div style="color:var(--muted);font-size:0.76rem;padding:8px 2px;">暂无可展示节点，请先在上方添加并同步至少一个机场。</div>';
+            return;
+          }
+          list.innerHTML = clusters.map((c) => `
+            <div class="globe-node-item" data-pick-country="${esc(c.code)}">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <strong style="white-space:nowrap;">${esc(c.name)}</strong>
+                <span style="font-size:0.7rem;color:var(--muted);">${c.count} 节点</span>
+              </div>
+              ${latPillHtml(c.bestMs)}
+            </div>
+          `).join('');
+          return;
+        }
+
+        const cluster = clusters.find((c) => c.code === state.selectedCountry);
+        if (titleEl) titleEl.textContent = cluster ? `📍 ${cluster.name}（${cluster.count} 个节点）` : '📍 地区节点';
+        if (clearBtn) clearBtn.style.display = 'inline-flex';
+        if (!cluster) {
+          list.innerHTML = '<div style="color:var(--muted);font-size:0.76rem;padding:8px 2px;">当前筛选机场在该地区无节点。</div>';
+          return;
+        }
+        const sortedNodes = [...cluster.nodes].sort((a, b) => {
+          const av = typeof a.latencyMs === 'number' && a.latencyMs > 0 ? a.latencyMs : 99999;
+          const bv = typeof b.latencyMs === 'number' && b.latencyMs > 0 ? b.latencyMs : 99999;
+          return av - bv;
+        });
+        list.innerHTML = sortedNodes.map((n) => `
+          <div class="globe-node-item" style="cursor:default;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(n.fullName)}">${esc(n.rawName)}</div>
+              <div style="font-size:0.68rem;color:var(--muted);">${esc(n.airportName)} · ${esc(n.type)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              ${latPillHtml(n.latencyMs)}
+              <button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-preview-node="${esc(n.fullName)}" data-lat="${cluster.lat}" data-lon="${cluster.lon}" title="在地球上高亮发射卫星预览航线">🛰️</button>
+              <button type="button" class="btn btn-blue btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-probe-node="${esc(n.fullName)}" title="对该节点执行 4 轮独立 HTTP 204 延迟与抖动体检（<10KB）">⚡测</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function resizeCanvas() {
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(rect.width * dpr);
+        const h = Math.round(rect.height * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+
+      function drawArc3D(fromLat, fromLon, toLat, toLon, color, phase, cx, cy, R, highlight = false) {
+        const v0 = latLonToVec(fromLat, fromLon);
+        const v1 = latLonToVec(toLat, toLon);
+        const dot = Math.max(-1, Math.min(1, v0[0]*v1[0] + v0[1]*v1[1] + v0[2]*v1[2]));
+        const omega = Math.acos(dot);
+        const steps = 36;
+        const maxLift = Math.min(0.42, 0.14 + (omega / Math.PI) * 0.28);
+        const pts = [];
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          let vx, vy, vz;
+          if (omega < 0.01) {
+            vx = v0[0]; vy = v0[1]; vz = v0[2];
+          } else {
+            const s0 = Math.sin((1 - t) * omega) / Math.sin(omega);
+            const s1 = Math.sin(t * omega) / Math.sin(omega);
+            vx = v0[0]*s0 + v1[0]*s1;
+            vy = v0[1]*s0 + v1[1]*s1;
+            vz = v0[2]*s0 + v1[2]*s1;
+          }
+          const lift = 1 + Math.sin(Math.PI * t) * maxLift;
+          const p = projectVec([vx * lift, vy * lift, vz * lift], cx, cy, R);
+          pts.push({ ...p, t });
+        }
+
+        ctx.save();
+        ctx.lineWidth = highlight ? 2.6 : 1.7;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = highlight ? 0.92 : 0.65;
+        ctx.beginPath();
+        let started = false;
+        for (const p of pts) {
+          if (p.z > -0.15) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+
+        // Animated glowing satellite pulse traveling along arc
+        const pIdx = Math.min(steps, Math.floor(((phase % 1) + 1) % 1 * steps));
+        const sat = pts[pIdx];
+        if (sat && sat.z > -0.1) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(sat.x, sat.y, highlight ? 4.2 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFrame(ts) {
+        const dt = state.lastFrameTs ? Math.min(0.08, (ts - state.lastFrameTs) / 1000) : 0.033;
+        state.lastFrameTs = ts;
+
+        if (!state.dragging) {
+          if (state.targetLon !== null && state.targetLat !== null) {
+            let diffLon = state.targetLon - state.rotLon;
+            while (diffLon > Math.PI) diffLon -= Math.PI * 2;
+            while (diffLon < -Math.PI) diffLon += Math.PI * 2;
+            state.rotLon += diffLon * Math.min(1, dt * 6);
+            state.rotLat += (state.targetLat - state.rotLat) * Math.min(1, dt * 6);
+            if (Math.abs(diffLon) < 0.008 && Math.abs(state.targetLat - state.rotLat) < 0.008) {
+              state.targetLon = null;
+              state.targetLat = null;
+            }
+          } else if (state.autoSpin) {
+            state.rotLon -= dt * 0.14;
+          }
+        }
+
+        resizeCanvas();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = canvas.width / dpr;
+        const H = canvas.height / dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        const isLight = document.documentElement.getAttribute('data-theme-mode') === 'light';
+        const cx = W / 2;
+        const cy = H / 2;
+        const R = Math.min(W, H) * 0.40 * state.zoom;
+
+        // 1. Atmospheric glow + sphere body
+        const glow = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.18);
+        glow.addColorStop(0, isLight ? 'rgba(56,189,248,0.12)' : 'rgba(56,189,248,0.18)');
+        glow.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sphereGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.08, cx, cy, R);
+        if (isLight) {
+          sphereGrad.addColorStop(0, '#ffffff');
+          sphereGrad.addColorStop(0.7, '#eef6ff');
+          sphereGrad.addColorStop(1, '#dbeafe');
+        } else {
+          sphereGrad.addColorStop(0, '#162442');
+          sphereGrad.addColorStop(0.68, '#0c162b');
+          sphereGrad.addColorStop(1, '#060c1a');
+        }
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isLight ? 'rgba(14,165,233,0.35)' : 'rgba(56,189,248,0.38)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // 2. Subtle graticule lines
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.12)';
+        ctx.lineWidth = 0.7;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          let s = false;
+          for (let lon = -180; lon <= 180; lon += 10) {
+            const p = projectVec(latLonToVec(lat, lon), cx, cy, R);
+            if (p.z > 0) {
+              if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y);
+            } else s = false;
+          }
+          ctx.stroke();
+        }
+        for (let lon = -180; lon < 180; lon += 30) {
+          ctx.beginPath();
+          let s = false;
+          for (let lat = -85; lat <= 85; lat += 8) {
+            const p = projectVec(latLonToVec(lat, lon), cx, cy, R);
+            if (p.z > 0) {
+              if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y);
+            } else s = false;
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3. Dot-matrix world continents
+        ctx.fillStyle = isLight ? 'rgba(100,116,139,0.42)' : 'rgba(148,163,184,0.36)';
+        const dotR = Math.max(1.05, R * 0.009);
+        for (let i = 0; i < LAND_DOTS.length; i++) {
+          const p = projectVec(LAND_DOTS[i], cx, cy, R);
+          if (p.z > 0.04) {
+            ctx.globalAlpha = 0.25 + 0.75 * p.z;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // 4. Home beacon (CN)
+        const homePt = projectVec(latLonToVec(state.home.lat, state.home.lon), cx, cy, R);
+        if (homePt.z > 0) {
+          const pulse = 5 + ((ts / 40) % 12);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(homePt.x, homePt.y, pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(homePt.x, homePt.y, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Satellite arcs (live flows + optional manual preview arc)
+        const activeArcCountries = new Set();
+        state.liveFlows.forEach((f, idx) => {
+          activeArcCountries.add(f.countryCode);
+          drawArc3D(state.home.lat, state.home.lon, f.lat, f.lon, catColor(f.category), ts / 2400 + idx * 0.23, cx, cy, R, false);
+        });
+        if (state.previewArc && Date.now() < state.previewArc.until) {
+          drawArc3D(state.home.lat, state.home.lon, state.previewArc.lat, state.previewArc.lon, '#fb923c', ts / 1600, cx, cy, R, true);
+        }
+
+        // 6. Country node markers + latency labels
+        const clusters = computeCountryClusters();
+        state.projectedMarkers = [];
+        ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+
+        for (const c of clusters) {
+          const p = projectVec(latLonToVec(c.lat, c.lon), cx, cy, R);
+          if (p.z <= 0.02) continue;
+          const isSel = state.selectedCountry === c.code || state.hoverCountry === c.code;
+          const isFlow = activeArcCountries.has(c.code);
+          const col = latColor(c.bestMs);
+          const radius = Math.min(9.5, 4.5 + Math.log2(c.count + 1) * 1.4) + (isSel ? 2 : 0);
+
+          state.projectedMarkers.push({ code: c.code, name: c.name, x: p.x, y: p.y, r: radius + 7, lat: c.lat, lon: c.lon });
+
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, 0.35 + p.z * 0.9);
+          if (isFlow || isSel) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, radius + 4 + Math.sin(ts / 260) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = col;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = isSel ? 14 : 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          if (p.z > 0.28 || isSel || isFlow) {
+            const label = c.bestMs && c.bestMs > 0 ? `${c.name} ${c.bestMs}ms` : `${c.name}(${c.count})`;
+            const tw = ctx.measureText(label).width;
+            const lx = p.x;
+            const ly = p.y - radius - 8;
+            ctx.fillStyle = isLight ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.82)';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(lx - tw / 2 - 5, ly - 10, tw + 10, 16, 6) : ctx.rect(lx - tw / 2 - 5, ly - 10, tw + 10, 16);
+            ctx.fill();
+            ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+            ctx.fillText(label, lx, ly + 2);
+          }
+          ctx.restore();
+        }
+      }
+
+      function isGlobeVisible() {
+        if (document.hidden || state.collapsed) return false;
+        if (card.classList.contains('am-tab-hidden')) return false;
+        return true;
+      }
+
+      function loop(ts) {
+        if (!isGlobeVisible()) {
+          state.rafId = 0;
+          state.lastFrameTs = 0;
+          return;
+        }
+        drawFrame(ts);
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      function ensureLoop() {
+        if (!state.rafId && isGlobeVisible()) {
+          state.rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      async function loadGlobeNodes() {
+        try {
+          const resp = await fetch('/api/globe/nodes', { cache: 'no-store' });
+          const d = await resp.json();
+          if (d && d.ok) {
+            state.nodes = d.nodes || [];
+            state.airports = d.airports || [];
+            state.countries = d.countries || [];
+            state.unlocatedCount = d.unlocatedCount || 0;
+            if (d.home) state.home = d.home;
+            renderAirportChips();
+            renderNodeInspector();
+            ensureLoop();
+          }
+        } catch {}
+      }
+
+      async function pollLiveFlows() {
+        if (!isGlobeVisible()) return;
+        try {
+          const resp = await fetch('/api/globe/live', { cache: 'no-store' });
+          const d = await resp.json();
+          if (d && d.ok) {
+            state.liveConnected = Boolean(d.connected);
+            state.liveFlows = Array.isArray(d.flows) ? d.flows : [];
+            renderLiveFlowsPanel();
+          }
+        } catch {}
+      }
+
+      // Collapse / Expand state
+      function syncCollapseUi() {
+        const body = document.getElementById('globe-collapsible-body');
+        const btn = document.getElementById('btn-globe-collapse');
+        if (body) body.style.display = state.collapsed ? 'none' : 'block';
+        if (btn) btn.textContent = state.collapsed ? '▸ 展开地球' : '▾ 收起';
+        if (!state.collapsed) {
+          ensureLoop();
+          pollLiveFlows();
+        }
+      }
+      syncCollapseUi();
+
+      document.getElementById('btn-globe-collapse')?.addEventListener('click', () => {
+        state.collapsed = !state.collapsed;
+        try { localStorage.setItem('am_globe_collapsed', state.collapsed ? '1' : '0'); } catch {}
+        syncCollapseUi();
+      });
+
+      document.getElementById('btn-globe-spin')?.addEventListener('click', (e) => {
+        state.autoSpin = !state.autoSpin;
+        e.currentTarget.textContent = state.autoSpin ? '⏸ 暂停自转' : '▶ 继续自转';
+      });
+
+      document.getElementById('btn-globe-reset')?.addEventListener('click', () => {
+        state.zoom = 1.0;
+        focusLatLon(22, 110);
+      });
+
+      document.getElementById('btn-globe-fullscreen')?.addEventListener('click', (e) => {
+        state.fullscreen = !state.fullscreen;
+        card.classList.toggle('globe-fullscreen', state.fullscreen);
+        e.currentTarget.textContent = state.fullscreen ? '✕ 退出全屏' : '⛶ 全屏';
+        if (state.fullscreen && state.collapsed) {
+          state.collapsed = false;
+          syncCollapseUi();
+        }
+        setTimeout(resizeCanvas, 40);
+      });
+
+      document.getElementById('btn-globe-clear-country')?.addEventListener('click', () => {
+        state.selectedCountry = '';
+        renderNodeInspector();
+      });
+
+      // Airport filter clicks
+      document.getElementById('globe-airport-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ap-chip]');
+        if (!btn) return;
+        const id = btn.dataset.apChip;
+        if (id === 'ALL') {
+          state.selectedAirportIds.clear();
+        } else {
+          if (state.selectedAirportIds.has(id)) state.selectedAirportIds.delete(id);
+          else state.selectedAirportIds.add(id);
+        }
+        renderAirportChips();
+        renderNodeInspector();
+      });
+
+      // Region quick-jump clicks
+      const REGION_TARGET = {
+        ALL: [22, 110, ''],
+        US: [37, -105, 'US'],
+        JP: [36, 139, 'JP'],
+        SG: [2, 104, 'SG'],
+        HK: [22, 114, 'HK'],
+        TW: [25, 121, 'TW'],
+        EU: [49, 10, ''],
+      };
+      document.getElementById('globe-region-jumps')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-region]');
+        if (!btn) return;
+        const key = btn.dataset.jumpRegion;
+        document.querySelectorAll('#globe-region-jumps .globe-chip').forEach((b) => b.classList.toggle('active', b === btn));
+        const tgt = REGION_TARGET[key];
+        if (tgt) {
+          focusLatLon(tgt[0], tgt[1]);
+          state.selectedCountry = tgt[2] || '';
+          renderNodeInspector();
+        }
+      });
+
+      // Live flow click -> focus & preview arc
+      document.getElementById('globe-flow-list')?.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-flow-idx]');
+        if (!item) return;
+        const f = state.liveFlows[Number(item.dataset.flowIdx)];
+        if (!f) return;
+        focusLatLon(f.lat, f.lon);
+        state.selectedCountry = f.countryCode;
+        state.previewArc = { lat: f.lat, lon: f.lon, label: f.nodeName, until: Date.now() + 9000 };
+        renderNodeInspector();
+      });
+
+      // Node inspector actions (select country / preview arc / 4-round probe)
+      document.getElementById('globe-node-list')?.addEventListener('click', async (e) => {
+        const probeBtn = e.target.closest('[data-probe-node]');
+        if (probeBtn) {
+          const nodeName = probeBtn.dataset.probeNode;
+          probeBtn.disabled = true;
+          probeBtn.textContent = '⏳';
+          try {
+            const resp = await fetch('/api/globe/node-test', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nodeName }),
+            });
+            const d = await resp.json();
+            if (d.ok) {
+              const target = state.nodes.find((n) => n.fullName === nodeName);
+              if (target) target.latencyMs = d.medianMs;
+              renderNodeInspector();
+              if (typeof showToast === 'function') showToast(`⚡ ${nodeName}：${d.note}`);
+            } else {
+              if (typeof showToast === 'function') showToast(`❌ ${d.error || '测速失败'}`);
+            }
+          } catch (err) {
+            if (typeof showToast === 'function') showToast(`❌ 测速请求失败：${err.message}`);
+          } finally {
+            probeBtn.disabled = false;
+            probeBtn.textContent = '⚡测';
+          }
+          return;
+        }
+        const prevBtn = e.target.closest('[data-preview-node]');
+        if (prevBtn) {
+          const lat = Number(prevBtn.dataset.lat);
+          const lon = Number(prevBtn.dataset.lon);
+          focusLatLon(lat, lon);
+          state.previewArc = { lat, lon, label: prevBtn.dataset.previewNode, until: Date.now() + 10000 };
+          return;
+        }
+        const countryRow = e.target.closest('[data-pick-country]');
+        if (countryRow) {
+          const code = countryRow.dataset.pickCountry;
+          state.selectedCountry = code;
+          const c = computeCountryClusters().find((x) => x.code === code);
+          if (c) focusLatLon(c.lat, c.lon);
+          renderNodeInspector();
+        }
+      });
+
+      // 1-Click Ultra-lightweight Latency Speedtest
+      document.getElementById('btn-globe-speedtest')?.addEventListener('click', async (e) => {
+        if (state.speedTesting) return;
+        const btn = e.currentTarget;
+        const spdBadge = document.getElementById('globe-speed-badge');
+        state.speedTesting = true;
+        btn.disabled = true;
+        btn.textContent = '⏳ 测速中...';
+        if (spdBadge) {
+          spdBadge.style.display = 'inline-flex';
+          spdBadge.textContent = '⏱️ 正在超省流测速节点延迟...';
+        }
+        try {
+          const resp = await fetch('/api/globe/speedtest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              airportIds: [...state.selectedAirportIds],
+              countryCode: state.selectedCountry || '',
+            }),
+          });
+          const d = await resp.json();
+          if (d && d.ok && d.latencies) {
+            for (const n of state.nodes) {
+              if (Object.prototype.hasOwnProperty.call(d.latencies, n.fullName)) {
+                n.latencyMs = d.latencies[n.fullName];
+              }
+            }
+            renderNodeInspector();
+            const txt = `✅ 测完 ${d.testedCount} 节点 · 可用 ${d.okCount} · 最快 ${d.bestMs || '-'}ms · 中位 ${d.medianMs || '-'}ms`;
+            if (spdBadge) spdBadge.textContent = txt;
+            const noteEl = document.getElementById('globe-last-tested-note');
+            if (noteEl) noteEl.textContent = `最近测速：${new Date().toLocaleTimeString()}（${d.method === 'mihomo_http204' ? 'Mihomo 真测' : 'TCP 握手'}）`;
+            if (typeof showToast === 'function') showToast(txt);
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(`测速失败：${err.message}`);
+        } finally {
+          state.speedTesting = false;
+          btn.disabled = false;
+          btn.textContent = '⏱️ 一键测速';
+        }
+      });
+
+      // Pointer drag / click / wheel zoom
+      canvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.dragMoved = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.targetLon = null;
+        state.targetLat = null;
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        if (state.dragging) {
+          const dx = e.clientX - state.dragStartX;
+          const dy = e.clientY - state.dragStartY;
+          if (Math.abs(dx) + Math.abs(dy) > 3) state.dragMoved = true;
+          state.rotLon += dx * 0.007;
+          state.rotLat = Math.max(-1.25, Math.min(1.25, state.rotLat + dy * 0.007));
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          return;
+        }
+        let found = '';
+        for (const m of state.projectedMarkers) {
+          if (Math.hypot(mx - m.x, my - m.y) <= m.r) { found = m.code; break; }
+        }
+        state.hoverCountry = found;
+        canvas.style.cursor = found ? 'pointer' : 'grab';
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        const wasMoved = state.dragMoved;
+        state.dragging = false;
+        if (!wasMoved) {
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          for (const m of state.projectedMarkers) {
+            if (Math.hypot(mx - m.x, my - m.y) <= m.r) {
+              state.selectedCountry = m.code;
+              focusLatLon(m.lat, m.lon);
+              renderNodeInspector();
+              break;
+            }
+          }
+        }
+      });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        state.zoom = Math.max(0.75, Math.min(1.85, state.zoom + delta));
+      }, { passive: false });
+
+      // Pause automatically when hidden or switching tab -> 0% idle CPU
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          ensureLoop();
+          pollLiveFlows();
+        }
+      });
+      document.getElementById('am-tabbar')?.addEventListener('click', () => {
+        setTimeout(() => { ensureLoop(); pollLiveFlows(); }, 60);
+      });
+      window.addEventListener('resize', resizeCanvas);
+
+      // Initial load + 2.5s live flow polling (only while visible!) + 30s node list refresh
+      loadGlobeNodes();
+      setTimeout(pollLiveFlows, 600);
+      setInterval(pollLiveFlows, 2500);
+      setInterval(() => { if (isGlobeVisible()) loadGlobeNodes(); }, 30000);
+    })();
   </script>
 </body>
 </html>

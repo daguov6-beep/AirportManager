@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager v3.2.2 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <title>AirportManager v3.2.3 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
   <script>
     (function () {
       try {
@@ -180,7 +180,7 @@
     <header class="topbar">
       <div class="brand">
         <h1><img src="./mascot.png" alt="小航" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:contain;" onerror="this.style.display='none'" />AirportManager</h1>
-        <span class="pill">v3.2.2</span>
+        <span class="pill">v3.2.3</span>
         <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
@@ -341,7 +341,7 @@
           <button type="button" class="btn btn-gray btn-sm web-trace-chip" data-d="steamserver.net">steamserver.net</button>
           <button type="button" class="btn btn-gray btn-sm web-trace-chip" data-d="bilibili.com">bilibili.com</button>
         </div>
-        <div id="webTraceOut" style="font-size:0.8rem;color:var(--muted);background:rgba(11,16,32,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.65;">输入任意域名，即可按 AirportManager v3.2.2 分流优先级模拟命中的规则与策略组（需查看本机实时物理落地节点请使用桌面版）。</div>
+        <div id="webTraceOut" style="font-size:0.8rem;color:var(--muted);background:rgba(11,16,32,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.65;">输入任意域名，即可按 AirportManager v3.2.3 分流优先级模拟命中的规则与策略组（需查看本机实时物理落地节点请使用桌面版）。</div>
       </div>
       <div class="tab-pane" data-pane="feedback">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -362,8 +362,25 @@
       </div>
     </section>
 
+    <!-- 🌐 网页版 3D 旋转地球（默认折叠保持首屏极简；点一下展开，导入本地 YAML 后展示节点分布） -->
+    <section class="card" id="web-globe-card" style="padding:12px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong style="font-size:0.9rem;">🌐 3D 旋转地球 · 全球节点可视化</strong>
+          <span id="web-globe-hint" style="font-size:0.74rem;color:var(--muted);">导入本地 YAML 后自动标注节点分布（实时卫星飞线与真延迟测速为桌面版专属）</span>
+        </div>
+        <button type="button" id="btn-web-globe-toggle" class="btn btn-gray" style="padding:5px 12px;font-size:0.76rem;">▸ 展开 3D 地球</button>
+      </div>
+      <div id="web-globe-wrap" style="display:none;margin-top:10px;">
+        <div style="position:relative;height:300px;border-radius:14px;overflow:hidden;border:1px solid rgba(56,189,248,0.28);background:radial-gradient(circle at 50% 45%,#0f172a,#020617);cursor:grab;">
+          <canvas id="web-globe-canvas" style="width:100%;height:100%;display:block;"></canvas>
+          <div style="position:absolute;left:10px;bottom:8px;font-size:0.7rem;color:#cbd5e1;background:rgba(15,23,42,0.75);padding:4px 9px;border-radius:999px;">🖱️ 拖拽旋转 · 桌面版支持实时 Mihomo 卫星航线 + 一键真延迟测速</div>
+        </div>
+      </div>
+    </section>
+
     <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
-      AirportManager v3.2.2 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+      AirportManager v3.2.3 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
     </div>
   </main>
 
@@ -371,7 +388,7 @@
   <div id="web-cloud-ticker" style="display:none;position:fixed;left:0;right:0;bottom:0;height:46px;z-index:85;align-items:center;background:linear-gradient(90deg,#0c1428 0%,#14172b 50%,#0c1428 100%);border-top:2px solid #6366f1;box-shadow:0 -8px 28px rgba(99,102,241,0.32);cursor:pointer;overflow:hidden;">
     <span id="web-ticker-badge" style="flex:0 0 auto;height:100%;padding:0 14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:0.84rem;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap;">📢 云端热更快讯</span>
     <div style="flex:1;overflow:hidden;white-space:nowrap;padding:0 12px;">
-      <span id="web-ticker-text" style="display:inline-block;padding-left:100%;font-size:0.9rem;font-weight:700;color:#e0e7ff;animation:webTickerScroll 22s linear infinite;"></span>
+      <span id="web-ticker-text" style="display:inline-block;padding-left:22%;font-size:0.9rem;font-weight:700;color:#e0e7ff;animation:webTickerScroll 26s linear infinite;"></span>
     </div>
     <span style="flex:0 0 auto;height:100%;padding:0 14px;background:rgba(99,102,241,0.18);border-left:1px solid rgba(129,140,248,0.45);color:#c7d2fe;font-size:0.8rem;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap;">✕ 已知晓</span>
   </div>
@@ -379,7 +396,7 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.2.2 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
+    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.2.3 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
       <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
@@ -388,7 +405,7 @@
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.2.2</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.2.3</button>
     </div>
   </dialog>
 
@@ -2318,7 +2335,7 @@
       applyWebSkin(curId);
     })();
 
-    // 🔍 在线网页版分流命中模拟器（v3.2.2）
+    // 🔍 在线网页版分流命中模拟器（v3.2.3）
     (() => {
       const inp = document.getElementById("webTraceInput");
       const out = document.getElementById("webTraceOut");
@@ -2366,6 +2383,99 @@
       document.getElementById("btnWebTrace")?.addEventListener("click", () => runWebTrace());
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") runWebTrace(); });
       document.querySelectorAll(".web-trace-chip").forEach((b) => b.addEventListener("click", () => runWebTrace(b.dataset.d)));
+    })();
+
+    // 🌐 在线网页版轻量 3D 旋转地球（零外部依赖，折叠时 0% CPU）
+    (function initWebMiniGlobe() {
+      const btn = document.getElementById('btn-web-globe-toggle');
+      const wrap = document.getElementById('web-globe-wrap');
+      const canvas = document.getElementById('web-globe-canvas');
+      if (!btn || !wrap || !canvas) return;
+      const ctx = canvas.getContext('2d');
+      const HUBS = [
+        { name: '美国', lat: 37.77, lon: -122.42, re: /美国|美國|🇺🇸|\bUS\b/i },
+        { name: '日本', lat: 35.68, lon: 139.69, re: /日本|🇯🇵|\bJP\b/i },
+        { name: '新加坡', lat: 1.35, lon: 103.82, re: /新加坡|🇸🇬|\bSG\b/i },
+        { name: '香港', lat: 22.32, lon: 114.17, re: /香港|🇭🇰|\bHK\b/i },
+        { name: '台湾', lat: 25.03, lon: 121.56, re: /台湾|台灣|🇹🇼|\bTW\b/i },
+        { name: '韩国', lat: 37.57, lon: 126.98, re: /韩国|🇰🇷|\bKR\b/i },
+        { name: '英国', lat: 51.51, lon: -0.13, re: /英国|🇬🇧|\bUK\b|\bGB\b/i },
+        { name: '德国', lat: 50.11, lon: 8.68, re: /德国|🇩🇪|\bDE\b/i },
+        { name: '澳洲', lat: -33.87, lon: 151.21, re: /澳洲|澳大利亚|🇦🇺|\bAU\b/i },
+      ];
+      let open = false, rotLon = -1.9, rotLat = 0.35, dragging = false, lx = 0, ly = 0, raf = 0;
+      function vec(lat, lon) {
+        const p = (90 - lat) * Math.PI / 180, t = lon * Math.PI / 180;
+        return [Math.sin(p) * Math.sin(t), Math.cos(p), Math.sin(p) * Math.cos(t)];
+      }
+      function proj(v, cx, cy, R) {
+        const cY = Math.cos(rotLon), sY = Math.sin(rotLon);
+        const x1 = v[0]*cY + v[2]*sY, y1 = v[1], z1 = -v[0]*sY + v[2]*cY;
+        const cX = Math.cos(rotLat), sX = Math.sin(rotLat);
+        return { x: cx + x1*R, y: cy - (y1*cX - z1*sX)*R, z: y1*sX + z1*cX };
+      }
+      function getMarkers() {
+        const text = (typeof uploadedSources !== 'undefined' && uploadedSources.length)
+          ? uploadedSources.map((s) => s.content || '').join('\n')
+          : '';
+        if (!text) return HUBS.map((h) => ({ ...h, count: 1, demo: true }));
+        const lines = text.split(/\r?\n/).filter((l) => /name\s*:/.test(l));
+        const res = [];
+        for (const h of HUBS) {
+          const cnt = lines.filter((l) => h.re.test(l)).length;
+          if (cnt > 0) res.push({ ...h, count: cnt, demo: false });
+        }
+        return res.length ? res : HUBS.map((h) => ({ ...h, count: 1, demo: true }));
+      }
+      function draw(ts) {
+        if (!open || document.hidden) { raf = 0; return; }
+        if (!dragging) rotLon -= 0.004;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.41;
+        ctx.clearRect(0, 0, W, H);
+        const g = ctx.createRadialGradient(cx - R*0.3, cy - R*0.3, R*0.1, cx, cy, R);
+        g.addColorStop(0, '#1e293b'); g.addColorStop(1, '#060c1a');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 0.7;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath(); let s = false;
+          for (let lon = -180; lon <= 180; lon += 12) {
+            const p = proj(vec(lat, lon), cx, cy, R);
+            if (p.z > 0) { if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y); } else s = false;
+          }
+          ctx.stroke();
+        }
+        const markers = getMarkers();
+        ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+        for (const m of markers) {
+          const p = proj(vec(m.lat, m.lon), cx, cy, R);
+          if (p.z <= 0.05) continue;
+          ctx.fillStyle = m.demo ? '#38bdf8' : '#22c55e';
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(m.demo ? m.name : m.name + '(' + m.count + ')', p.x, p.y - 8);
+        }
+        raf = requestAnimationFrame(draw);
+      }
+      btn.addEventListener('click', () => {
+        open = !open;
+        wrap.style.display = open ? 'block' : 'none';
+        btn.textContent = open ? '▾ 收起 3D 地球' : '▸ 展开 3D 地球';
+        if (open && !raf) raf = requestAnimationFrame(draw);
+      });
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        rotLon += (e.clientX - lx) * 0.008;
+        rotLat = Math.max(-1.2, Math.min(1.2, rotLat + (e.clientY - ly) * 0.008));
+        lx = e.clientX; ly = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
     })();
   </script>
 </body>
