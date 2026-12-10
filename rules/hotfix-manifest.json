@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "hotfixId": "3.2.3+hot1",
+  "baseVersion": "3.2.3",
+  "minAppVersion": "3.2.3",
+  "commitSha": "f13644c11134f25efec7f9d41b3e510bfdb76065",
+  "publishedAt": "2026-12-10T05:28:34.588Z",
+  "title": "🌐 3D 交互旋转地球 · 实时卫星航线 & 一键测速",
+  "benefits": [
+    "🌐 全新 3D 旋转地球：离线点阵大陆 + 48 国精准坐标，360° 自由拖拽缩放，点击任意地区光点即看全部节点与延迟",
+    "🛰️ 实时卫星航线：直连本机代理内核，动态绘制本机到出口节点的 AI / 流媒体 / GitHub 活跃卫星轨迹",
+    "⏱️ 超省流一键测速 + 单节点 4 轮精细体检：按机场或国家筛选节点，几秒看清全球最快线路（零流量浪费）"
+  ],
+  "requiresRestart": true,
+  "files": [
+    {
+      "path": "package.json",
+      "sha256": "d75aeb56af023d6d0944a3d3d9cd00384fa73c4ffba01f36a11c2c441d0f6661",
+      "size": 416
+    },
+    {
+      "path": "server.mjs",
+      "sha256": "063447d71200c81cf7db63ad8ad15b0fb8440f74eac61e362ba5f893c30b7f62",
+      "size": 434236
+    },
+    {
+      "path": "public/index.html",
+      "sha256": "9528a0e43433551329d20c5607ffff8e4b66d2b4eeaae8d52090aba0ac9a34e6",
+      "size": 468488
+    },
+    {
+      "path": "lib/ai-memory.mjs",
+      "sha256": "50afeb4311c39c46adf31327cbd0e9b0c32818e900f7ac394576f0f727a18047",
+      "size": 10173
+    },
+    {
+      "path": "lib/globe.mjs",
+      "sha256": "f2ef3510ead4ba251447622141f5d5313fb302412abe51c482096e12f5f436b3",
+      "size": 18899
+    },
+    {
+      "path": "lib/hotfix.mjs",
+      "sha256": "84263c30ce7eb63f9e6a23aa2a114b974e6d31d022c1e2773da6b0c25f67f097",
+      "size": 21930
+    },
+    {
+      "path": "lib/mihomo.mjs",
+      "sha256": "c88304a3cce19aa0e2e8364d09900ab8094ff205fb9ab3f2f6afc531ea8c6481",
+      "size": 8803
+    },
+    {
+      "path": "lib/rules-loader.mjs",
+      "sha256": "9f2a793bcf32a960669e2bab9bb02bd9ace5c01c4de8bce5db006fc4b8351cf5",
+      "size": 4587
+    },
+    {
+      "path": "rules/ai_extra.yaml",
+      "sha256": "c902b74744b539f699b5113d81f6e14e7266e1cac7c095f51a173d402d06d597",
+      "size": 5103
+    },
+    {
+      "path": "rules/community_ai.yaml",
+      "sha256": "76bc36b5df01c8ceff418ec62eb4d26a85b2afd77720c86daee2118b575c844d",
+      "size": 255
+    },
+    {
+      "path": "rules/community_direct.yaml",
+      "sha256": "910fbbd92fb6e52eba3b15a2b5f82be2b8e128487e099afd20876d85cd15af65",
+      "size": 961
+    },
+    {
+      "path": "rules/community_jp.yaml",
+      "sha256": "61e7c08946b9455807ddaae19101d6728e25a34138ec2ca5acc8ed50819e5ad3",
+      "size": 730
+    },
+    {
+      "path": "rules/community_sg.yaml",
+      "sha256": "df4b1f36b43e0eaccb95ed77561b2fe175b2b3df2edf438bb405e1d8891f9a29",
+      "size": 313
+    },
+    {
+      "path": "rules/community_us.yaml",
+      "sha256": "dd5b5ca01ad0f8a3449efbdacd76ea0cf44b57c30b78f1ed967e0cc18095c45d",
+      "size": 255
+    },
+    {
+      "path": "rules/config.json",
+      "sha256": "b3ec5e53237b484f5aba7fb7ae58d4a7b348c6e0feb56498b72e33292e3c2045",
+      "size": 782
+    },
+    {
+      "path": "rules/daily_fast.yaml",
+      "sha256": "a194e6f1619027940765cd922f7b4e6e8633fb3e8d2db57b411194572ec937c8",
+      "size": 1224
+    },
+    {
+      "path": "rules/download.yaml",
+      "sha256": "ecb1b70353d83b4f071627562f5ef964888ffd7806e191fb63473577241e8b8a",
+      "size": 2295
+    },
+    {
+      "path": "rules/media.yaml",
+      "sha256": "ca200d0c7aece6fc13f8487e8927b68e8f4ec2ff935d1e2fb3786ad3680a36b6",
+      "size": 1341
+    },
+    {
+      "path": "rules/region_policy.json",
+      "sha256": "214ef31895045ddeb38aec0a74ecf4571ce552e9b2fefa8a1aad0d47b6a25c6f",
+      "size": 4197
+    },
+    {
+      "path": "rules/us_streaming.yaml",
+      "sha256": "1acb2467905ae5a2be739f64a77cd3b46e423c21e6c6eb91f3e846d3b01bf4ac",
+      "size": 3075
+    }
+  ]
+}
