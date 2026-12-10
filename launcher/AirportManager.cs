@@ -137,20 +137,90 @@ namespace AirportManagerLauncher
             return "node.exe";
         }
 
+        private static int CompareSemverCore(string a, string b)
+        {
+            string ca = Regex.Replace((a ?? "0.0.0").Trim().TrimStart('v', 'V').Split('+')[0], "[^0-9.]", "");
+            string cb = Regex.Replace((b ?? "0.0.0").Trim().TrimStart('v', 'V').Split('+')[0], "[^0-9.]", "");
+            string[] pa = ca.Split('.');
+            string[] pb = cb.Split('.');
+            for (int i = 0; i < 3; i++)
+            {
+                int na = (i < pa.Length && int.TryParse(pa[i], out na)) ? na : 0;
+                int nb = (i < pb.Length && int.TryParse(pb[i], out nb)) ? nb : 0;
+                if (na != nb) return na > nb ? 1 : -1;
+            }
+            return 0;
+        }
+
+        private static string ReadBundledAppVersion(string appDir)
+        {
+            try
+            {
+                string pkgPath = Path.Combine(appDir, "package.json");
+                if (File.Exists(pkgPath))
+                {
+                    string v = ExtractJsonStr(File.ReadAllText(pkgPath, Encoding.UTF8), "version");
+                    if (!string.IsNullOrEmpty(v)) return v;
+                }
+            }
+            catch { }
+            return "0.0.0";
+        }
+
+        private static string ResolveHotfixServerPath(string appDir, string dataDir, out string hotfixId)
+        {
+            hotfixId = "";
+            try
+            {
+                string ptrPath = Path.Combine(dataDir, "hotfix-active.json");
+                if (!File.Exists(ptrPath)) return null;
+                string raw = File.ReadAllText(ptrPath, Encoding.UTF8);
+                string sp = ExtractJsonStr(raw, "serverPath").Replace("\\\\", "\\");
+                string hid = ExtractJsonStr(raw, "hotfixId");
+                if (string.IsNullOrEmpty(sp) || string.IsNullOrEmpty(hid) || !File.Exists(sp)) return null;
+                string bundledVer = ReadBundledAppVersion(appDir);
+                if (CompareSemverCore(hid, bundledVer) < 0)
+                {
+                    // Bundled installer is newer than old hotfix -> clean pointer
+                    try { File.Delete(ptrPath); } catch { }
+                    return null;
+                }
+                hotfixId = hid;
+                return sp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private static void EnsureBackendRunning()
         {
             if (IsPortListening(_port)) return;
             try
             {
+                string envData = Environment.GetEnvironmentVariable("AIRPORT_MANAGER_DATA_DIR");
+                string dataDir = !string.IsNullOrEmpty(envData) ? Path.GetFullPath(envData) : Path.Combine(_appDirPath, "data");
+                string activeHotfixId;
+                string hotServer = ResolveHotfixServerPath(_appDirPath, dataDir, out activeHotfixId);
+                string targetScript = !string.IsNullOrEmpty(hotServer) ? hotServer : _serverScriptPath;
+                string targetCwd = !string.IsNullOrEmpty(hotServer) ? Path.GetDirectoryName(hotServer) : _appDirPath;
+
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = _nodeExePath,
-                    Arguments = "\"" + _serverScriptPath + "\"",
-                    WorkingDirectory = _appDirPath,
+                    Arguments = "\"" + targetScript + "\"",
+                    WorkingDirectory = targetCwd,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
                 };
+                psi.EnvironmentVariables["AIRPORT_MANAGER_DATA_DIR"] = dataDir;
+                psi.EnvironmentVariables["AIRPORT_MANAGER_BASE_DIR"] = _appDirPath;
+                if (!string.IsNullOrEmpty(activeHotfixId))
+                {
+                    psi.EnvironmentVariables["AIRPORT_MANAGER_HOTFIX_ID"] = activeHotfixId;
+                }
                 _nodeProcess = Process.Start(psi);
                 WaitForPort(_port, 7000);
             }
@@ -434,7 +504,12 @@ namespace AirportManagerLauncher
                             return;
                         }
 
-                        if (isSilentAuto && _lastNotifiedVer == latestVer) return;
+                        if (isSilentAuto)
+                        {
+                            // 静默检测绝不主动弹窗打扰，统一由面板右侧绿色小方块展示
+                            _lastNotifiedVer = latestVer;
+                            return;
+                        }
                         _lastNotifiedVer = latestVer;
 
                         DialogResult dr = MessageBox.Show(

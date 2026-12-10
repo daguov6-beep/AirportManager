@@ -87,18 +87,73 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return dir.path
     }
 
+    func compareSemverCore(_ a: String, _ b: String) -> Int {
+        let ca = a.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "^[vV]", with: "", options: .regularExpression)
+            .components(separatedBy: "+").first ?? "0.0.0"
+        let cb = b.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "^[vV]", with: "", options: .regularExpression)
+            .components(separatedBy: "+").first ?? "0.0.0"
+        let pa = ca.split(separator: ".").map { Int($0) ?? 0 }
+        let pb = cb.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<3 {
+            let na = i < pa.count ? pa[i] : 0
+            let nb = i < pb.count ? pb[i] : 0
+            if na != nb { return na > nb ? 1 : -1 }
+        }
+        return 0
+    }
+
+    func resolveHotfixServer(appDir: String, dataDir: String) -> (String, String, String)? {
+        let fm = FileManager.default
+        let ptrPath = (dataDir as NSString).appendingPathComponent("hotfix-active.json")
+        guard let raw = try? Data(contentsOf: URL(fileURLWithPath: ptrPath)),
+              let obj = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+              let serverPath = obj["serverPath"] as? String,
+              let hotfixId = obj["hotfixId"] as? String,
+              fm.fileExists(atPath: serverPath) else {
+            return nil
+        }
+        var bundledVer = "0.0.0"
+        let pkgPath = (appDir as NSString).appendingPathComponent("package.json")
+        if let pkgData = try? Data(contentsOf: URL(fileURLWithPath: pkgPath)),
+           let pkgObj = try? JSONSerialization.jsonObject(with: pkgData) as? [String: Any],
+           let v = pkgObj["version"] as? String {
+            bundledVer = v
+        }
+        if compareSemverCore(hotfixId, bundledVer) < 0 {
+            try? fm.removeItem(atPath: ptrPath)
+            return nil
+        }
+        let targetDir = (serverPath as NSString).deletingLastPathComponent
+        return (serverPath, targetDir, hotfixId)
+    }
+
     func startNodeServer() {
         guard let resDir = Bundle.main.resourcePath else { return }
         let appDir = (resDir as NSString).appendingPathComponent("app")
         let nodeBin = (appDir as NSString).appendingPathComponent("runtime/node")
-        let serverJs = (appDir as NSString).appendingPathComponent("server.mjs")
+        let dataDir = getDataDir()
+
+        var serverJs = (appDir as NSString).appendingPathComponent("server.mjs")
+        var workDir = appDir
+        var activeHotfixId = ""
+        if let resolved = resolveHotfixServer(appDir: appDir, dataDir: dataDir) {
+            serverJs = resolved.0
+            workDir = resolved.1
+            activeHotfixId = resolved.2
+        }
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: nodeBin)
         proc.arguments = [serverJs]
-        proc.currentDirectoryURL = URL(fileURLWithPath: appDir)
+        proc.currentDirectoryURL = URL(fileURLWithPath: workDir)
         var env = ProcessInfo.processInfo.environment
-        env["AIRPORT_MANAGER_DATA_DIR"] = getDataDir()
+        env["AIRPORT_MANAGER_DATA_DIR"] = dataDir
+        env["AIRPORT_MANAGER_BASE_DIR"] = appDir
+        if !activeHotfixId.isEmpty {
+            env["AIRPORT_MANAGER_HOTFIX_ID"] = activeHotfixId
+        }
         proc.environment = env
         proc.standardOutput = FileHandle.nullDevice
         proc.standardError = FileHandle.nullDevice

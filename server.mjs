@@ -22,7 +22,12 @@ import {
   probeNodeDelay as mihomoProbeNodeDelay,
   queryNodeExitViaIsolatedProbe,
   readChromeVariationsCountry,
+  refreshMihomoRuleProviders,
 } from './lib/mihomo.mjs';
+import {
+  createHotfixManager,
+  resolveRuntimeAssetDirs,
+} from './lib/hotfix.mjs';
 import {
   ensureAiNodeMemory,
   recordAiSniffResult,
@@ -49,7 +54,14 @@ const CACHE_DIR = path.join(DATA_DIR, 'cache');
 const BACKUP_DIR = process.env.AIRPORT_MANAGER_DATA_DIR
   ? path.join(DATA_DIR, 'backups')
   : path.join(__dirname, 'backups');
+const BASE_APP_DIR = process.env.AIRPORT_MANAGER_BASE_DIR
+  ? path.resolve(process.env.AIRPORT_MANAGER_BASE_DIR)
+  : __dirname;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+let activeHttpServer = null;
+function getActivePublicDir() {
+  return resolveRuntimeAssetDirs({ appDir: __dirname, dataDir: DATA_DIR, appVersion: APP_VERSION }).publicDir;
+}
 const KEY_PATH = path.join(DATA_DIR, '.vault.key');
 const VAULT_PATH = path.join(DATA_DIR, 'vault.enc.json');
 const OUTPUT_YAML_PATH = path.join(DATA_DIR, 'aggregated-sub.yaml');
@@ -5217,11 +5229,7 @@ export async function checkAppUpdate({ force = false, silent = false } = {}) {
             pushLog(`⚠ 自动静默升级未完成 (${e.message})，可在面板顶部手动点一键更新`);
           });
         } else {
-          pushLog(`🎉 发现软件新版本 v${latestVer}（当前 v${APP_VERSION}）！可在面板顶部点击「一键自动更新」`);
-          sendWindowsNotification(
-            `AirportManager 发现新版本 v${latestVer}`,
-            `当前版本 v${APP_VERSION}，打开管理面板或右键托盘图标即可一键自动升级（加密数据完整保留）。`
-          );
+          pushLog(`✨ 发现新版本 v${latestVer}（当前 v${APP_VERSION}），已点亮面板右侧「新版本」小方块，点击即可查看升级亮点并一键无损升级。`);
         }
       } else if (!silent) {
         pushLog(
@@ -5315,17 +5323,132 @@ async function downloadAndInstallUpdate() {
   }
 }
 
+// ==================== 全栈安全热更新管理器 + 云端规则秒级热刷新 ====================
+
+let _lastCloudRuleStamp = '';
+let _lastCloudRuleCheckAt = 0;
+let _lastCloudRuleHotRefreshedAt = '';
+let _lastCloudBroadcast = null;
+let _cloudRuleCheckPromise = null;
+let syncLock = false;
+
+const hotfixManager = createHotfixManager({
+  repo: GITHUB_REPO,
+  appDir: __dirname,
+  baseAppDir: BASE_APP_DIR,
+  dataDir: DATA_DIR,
+  appVersion: APP_VERSION,
+  port: PORT,
+  getBusyReason: () => (syncLock ? '正在同步机场订阅' : ''),
+  onRestartRequested: () => {
+    try {
+      if (activeHttpServer) {
+        activeHttpServer.close(() => process.exit(0));
+        setTimeout(() => process.exit(0), 1200).unref();
+      } else {
+        process.exit(0);
+      }
+    } catch {
+      process.exit(0);
+    }
+  },
+  pushLog: (msg) => pushLog(msg),
+});
+
+async function checkCloudRuleUpdateAndHotRefresh(force = false) {
+  if (!force && Date.now() - _lastCloudRuleCheckAt < 2 * 60 * 1000) {
+    return {
+      ok: true,
+      skipped: true,
+      stamp: _lastCloudRuleStamp,
+      broadcast: _lastCloudBroadcast,
+      lastHotRefreshedAt: _lastCloudRuleHotRefreshedAt,
+    };
+  }
+  if (_cloudRuleCheckPromise) return _cloudRuleCheckPromise;
+  _cloudRuleCheckPromise = (async () => {
+    _lastCloudRuleCheckAt = Date.now();
+    const ts = Date.now();
+    const urls = [
+      `https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@main/rules/config.json?t=${ts}`,
+      `https://raw.githubusercontent.com/${GITHUB_REPO}/main/rules/config.json?t=${ts}`,
+    ];
+    let json = null;
+    for (const u of urls) {
+      try {
+        const ac = new AbortController();
+        const t = setTimeout(() => ac.abort(), 3500);
+        const resp = await fetch(u, { signal: ac.signal, cache: 'no-store' });
+        clearTimeout(t);
+        if (resp.ok) {
+          json = await resp.json();
+          break;
+        }
+      } catch {}
+    }
+    if (!json) {
+      return { ok: false, error: 'cloud_config_unreachable', stamp: _lastCloudRuleStamp, broadcast: _lastCloudBroadcast };
+    }
+    if (json.broadcast && typeof json.broadcast === 'object') {
+      _lastCloudBroadcast = json.broadcast;
+    }
+    const stamp = `${json.updatedAt || ''}|${json.broadcast?.id || ''}`;
+    const prevStamp = _lastCloudRuleStamp;
+    const isChanged = Boolean(prevStamp && stamp && prevStamp !== stamp);
+    if (stamp) _lastCloudRuleStamp = stamp;
+
+    let refreshResult = null;
+    if (force || isChanged) {
+      try {
+        const state = loadVault();
+        refreshResult = await refreshMihomoRuleProviders(state.settings?.mihomoApi || {});
+        if (refreshResult?.ok && refreshResult.refreshed?.length > 0) {
+          _lastCloudRuleHotRefreshedAt = new Date().toISOString();
+          pushLog(
+            `⚡ 云端规则库已实时热刷生效（共 ${refreshResult.refreshed.length} 个规则源：${refreshResult.refreshed.join(', ')}），无需重启客户端！`
+          );
+        } else if (force && refreshResult && !refreshResult.ok) {
+          pushLog(`ℹ️ 规则热刷新跳过：${refreshResult.reason || '未检测到运行中的 Mihomo 控制器'}`);
+        }
+      } catch (e) {
+        refreshResult = { ok: false, reason: e.message };
+      }
+    }
+    return {
+      ok: true,
+      changed: isChanged,
+      forced: Boolean(force),
+      stamp,
+      broadcast: _lastCloudBroadcast,
+      refreshResult,
+      lastHotRefreshedAt: _lastCloudRuleHotRefreshedAt,
+    };
+  })().finally(() => {
+    _cloudRuleCheckPromise = null;
+  });
+  return _cloudRuleCheckPromise;
+}
+
 // ==================== 后台守护定时器 ====================
 
-let syncLock = false;
 function startBackgroundWatchers() {
-  // 启动 8 秒后静默检测一次软件新版本，之后每 6 小时自动检测一次
+  // 启动 8 秒后静默检测一次安装包与热更新，之后每 6 小时自动检测一次（不弹窗、仅点亮右侧小方块）
   setTimeout(() => {
     checkAppUpdate({ silent: true }).catch(() => {});
+    hotfixManager.checkHotfix({ silent: true }).catch(() => {});
   }, 8 * 1000);
   setInterval(() => {
     checkAppUpdate({ silent: true }).catch(() => {});
+    hotfixManager.checkHotfix({ silent: true }).catch(() => {});
   }, 6 * 60 * 60 * 1000);
+
+  // 云端规则库实时监听：启动 12 秒记录基线，之后每 5 分钟静默轮询；一旦云端发布新规则立刻热刷 Mihomo 规则源
+  setTimeout(() => {
+    checkCloudRuleUpdateAndHotRefresh(false).catch(() => {});
+  }, 12 * 1000);
+  setInterval(() => {
+    checkCloudRuleUpdateAndHotRefresh(false).catch(() => {});
+  }, 5 * 60 * 1000);
   let wasFlClashRunning = false;
   let lastSyncAt = Date.now();
 
@@ -5633,14 +5756,17 @@ function startServer() {
 
     try {
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-        const html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
-        res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' });
+        const html = fs.readFileSync(path.join(getActivePublicDir(), 'index.html'), 'utf8');
+        res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(html);
         return;
       }
 
       if (req.method === 'GET' && url.pathname === '/mascot.png') {
-        const mascotPath = path.join(PUBLIC_DIR, 'mascot.png');
+        const activePub = getActivePublicDir();
+        const mascotPath = fs.existsSync(path.join(activePub, 'mascot.png'))
+          ? path.join(activePub, 'mascot.png')
+          : path.join(PUBLIC_DIR, 'mascot.png');
         if (fs.existsSync(mascotPath)) {
           res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
           res.end(fs.readFileSync(mascotPath));
@@ -5699,6 +5825,10 @@ function startServer() {
 
       if (req.method === 'GET' && url.pathname === '/api/state') {
         const state = loadVault();
+        // 打开面板时非阻塞静默顺带检查一次安装包更新、全栈热更新与云端规则热刷（均内置防抖）
+        checkAppUpdate({ silent: true }).catch(() => {});
+        hotfixManager.checkHotfix({ silent: true }).catch(() => {});
+        checkCloudRuleUpdateAndHotRefresh(false).catch(() => {});
         const [processes, activeProxyPort, autostartEnabled, warnings, mihomoNoSecret] = await Promise.all([
           detectClashProcess(),
           detectActiveProxyPort(state.settings.localProxyPorts),
@@ -5721,8 +5851,16 @@ function startServer() {
             ? `http://${lanIp}:${PORT}/sub?token=${subToken}`
             : '';
         sendJson(res, {
-          appVersion: APP_VERSION,
+          appVersion: hotfixManager.getEffectiveVersion(),
+          baseAppVersion: APP_VERSION,
           updateInfo: cachedUpdateInfo,
+          hotfixInfo: hotfixManager.getStatus(),
+          cloudBroadcast: _lastCloudBroadcast,
+          cloudRuleHotStatus: {
+            lastStamp: _lastCloudRuleStamp,
+            lastCheckedAt: _lastCloudRuleCheckAt ? new Date(_lastCloudRuleCheckAt).toISOString() : '',
+            lastHotRefreshedAt: _lastCloudRuleHotRefreshedAt,
+          },
           installDir: __dirname,
           localSubUrl,
           lanSubUrl,
@@ -8770,6 +8908,31 @@ function startServer() {
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/hotfix/check') {
+        const info = await hotfixManager.checkHotfix({ force: true, silent: false });
+        sendJson(res, { ok: true, ...info });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/hotfix/apply') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const result = await hotfixManager.applyHotfix({ force: Boolean(body?.force) });
+        sendJson(res, result, result.ok ? 200 : (result.busy ? 409 : 400));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/hotfix/rollback') {
+        const result = await hotfixManager.rollbackToBase();
+        sendJson(res, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/rules/hot-refresh') {
+        const result = await checkCloudRuleUpdateAndHotRefresh(true);
+        sendJson(res, result);
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/traffic-stats') {
         const state = loadVault();
         const start = url.searchParams.get('start') || '';
@@ -8811,25 +8974,24 @@ function startServer() {
     }
   });
 
+  activeHttpServer = server;
   server.listen(PORT, bindHost, () => {
     startBackgroundWatchers();
-    pushLog(`多机场账号保险箱与聚合管家 v${APP_VERSION} 已启动 (目录: ${__dirname})`);
+    const effVer = hotfixManager.getEffectiveVersion();
+    pushLog(`多机场账号保险箱与聚合管家 v${effVer} 已启动 (目录: ${__dirname})`);
     pushLog(`管理面板(仅本机): http://127.0.0.1:${PORT} | 统一订阅: http://127.0.0.1:${PORT}/sub`);
     // 检测是否刚刚完成了软件版本升级：自动用新版规则重编译订阅，并弹桌面通知提醒用户！
     try {
       const st = loadVault();
-      if (st.lastBootedVersion && st.lastBootedVersion !== APP_VERSION) {
+      const bootedEffVer = hotfixManager.getEffectiveVersion();
+      if (st.lastBootedVersion && st.lastBootedVersion !== bootedEffVer) {
         const oldV = st.lastBootedVersion;
-        st.lastBootedVersion = APP_VERSION;
+        st.lastBootedVersion = bootedEffVer;
         saveVault(st);
-        pushLog(`🎉 已从 v${oldV} 自动升级至 v${APP_VERSION}，正在用新版分流规则自动重编译订阅...`);
+        pushLog(`✨ 已平滑升级至 v${bootedEffVer}（原 v${oldV}），正在自动用最新规则重编译订阅...`);
         rebuildMasterAggregation(st, pushLog).catch(() => {});
-        sendWindowsNotification(
-          `✅ AirportManager 已升级至 v${APP_VERSION}`,
-          `已自动用新版分流规则重编译订阅！客户端每小时会自动同步，想立刻生效可在 FlClash/Verge 点一下「更新订阅」。`
-        );
       } else if (!st.lastBootedVersion) {
-        st.lastBootedVersion = APP_VERSION;
+        st.lastBootedVersion = bootedEffVer;
         saveVault(st);
       }
     } catch {}

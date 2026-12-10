@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAggregatedClashYaml } from '../server.mjs';
+import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
+import { refreshMihomoRuleProviders } from '../lib/mihomo.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -309,7 +311,7 @@ test('7. 🧠 AI 记忆库防掏空熔断保护（全节点标为 blocked 时仍
 });
 
 test('8. 📦 模块化目录 (lib/ 与 rules/) 在 release.yml 与 Dockerfile 中全部打包对齐', () => {
-  for (const f of ['lib/rules-loader.mjs', 'lib/mihomo.mjs', 'lib/ai-memory.mjs']) {
+  for (const f of ['lib/rules-loader.mjs', 'lib/mihomo.mjs', 'lib/ai-memory.mjs', 'lib/hotfix.mjs']) {
     assert.ok(fs.existsSync(path.join(REPO_ROOT, f)), `Missing module ${f}`);
   }
   const relYml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/release.yml'), 'utf8');
@@ -318,6 +320,35 @@ test('8. 📦 模块化目录 (lib/ 与 rules/) 在 release.yml 与 Dockerfile �
   assert.ok(relYml.includes('cp -R lib rules public docs'), 'release.yml macOS bundle must copy lib & rules');
   const docker = fs.readFileSync(path.join(REPO_ROOT, 'Dockerfile'), 'utf8');
   assert.ok(docker.includes('COPY lib ./lib') && docker.includes('COPY rules ./rules'), 'Dockerfile must copy lib & rules');
+});
+
+test('9. ⚡ 全栈安全热更新白名单、版本排序、右侧无打扰小方块与双端启动器引导校验', () => {
+  assert.equal(typeof refreshMihomoRuleProviders, 'function');
+  assert.equal(compareHotfixVersion('3.2.3+hot1', '3.2.3'), 1);
+  assert.equal(compareHotfixVersion('3.2.3+hot2', '3.2.3+hot1'), 1);
+  assert.equal(compareHotfixVersion('3.2.4', '3.2.3+hot9'), 1);
+  assert.equal(compareHotfixVersion('3.2.3+hot1', '3.2.3+hot1'), 0);
+
+  // 安全白名单必须允许核心应用文件，物理级禁止触碰 data/vault 与 runtime/
+  assert.equal(isAllowedHotfixFilePath('public/index.html'), true);
+  assert.equal(isAllowedHotfixFilePath('server.mjs'), true);
+  assert.equal(isAllowedHotfixFilePath('lib/hotfix.mjs'), true);
+  assert.equal(isAllowedHotfixFilePath('rules/ai_extra.yaml'), true);
+  assert.equal(isAllowedHotfixFilePath('data/vault.enc.json'), false);
+  assert.equal(isAllowedHotfixFilePath('runtime/node.exe'), false);
+  assert.equal(isAllowedHotfixFilePath('../evil.mjs'), false);
+  assert.equal(isAllowedHotfixFilePath('rules/hotfix-manifest.json'), false);
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  assert.ok(pubHtml.includes('id="btn-rail-update"'), 'Missing right-rail update tile');
+  assert.ok(pubHtml.includes('id="card-update-drawer"'), 'Missing update drawer card');
+  assert.ok(pubHtml.includes('id="btn-apply-hotfix"'), 'Missing 1-click hotfix button');
+  assert.ok(!pubHtml.includes("localStorage.getItem('am_seen_whats_new')"), 'Auto whats-new popup must be disabled');
+
+  const cs = fs.readFileSync(path.join(REPO_ROOT, 'launcher/AirportManager.cs'), 'utf8');
+  assert.ok(cs.includes('hotfix-active.json') && cs.includes('AIRPORT_MANAGER_DATA_DIR'), 'Windows launcher missing hotfix boot pointer');
+  const sw = fs.readFileSync(path.join(REPO_ROOT, 'launcher/macos/AirportManagerMac.swift'), 'utf8');
+  assert.ok(sw.includes('hotfix-active.json') && sw.includes('AIRPORT_MANAGER_BASE_DIR'), 'macOS launcher missing hotfix boot pointer');
 });
 
 if (process.exitCode) {

@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-10T03:58:00Z",
-  "note": "默认 1800 秒（30 分钟）同步全部自有规则库；用户打开即自动收到最新热更新播报，无需手动检测。",
+  "updatedAt": "2026-12-10T05:20:00Z",
+  "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
   "broadcast": {
-    "id": "2026-12-10-antigravity-zero-split-fix",
+    "id": "2026-12-10-v323-hotfix-benefits",
     "enabled": true,
     "level": "info",
-    "badge": "🚀 Antigravity 零分裂热更",
-    "text": "已全网热更新：将 Antigravity / CloudCode / OAuth / Accounts 与 Gemini 彻底统一同出口（0 分裂）、AI 组健康测速升级为 Google 官方探针、修复选节点新增 daily-cloudcode-pa ≤1500ms 硬门禁并严格隔离 0.1倍低价机房节点抢占 AI 首位！",
-    "updatedAt": "2026-12-10T03:58:00Z"
+    "badge": "✨ v3.2.3 全新升级亮点",
+    "text": "🎉 AirportManager v3.2.3 现已推出：升级内置「全栈免装热更新引擎」，以后 UI 和新功能点一下右侧绿色小方块 2 秒直接热切，告别反复下安装包！同步带来 163 项流式 4 轮实测彩色国旗卡片、真测锁定专线、AI 节点战绩记忆、云端规则 5 分钟秒级热刷，日常用 AI / 追剧更稳更快！",
+    "updatedAt": "2026-12-10T05:20:00Z"
   }
 }

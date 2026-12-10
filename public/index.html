@@ -1179,12 +1179,42 @@
     }
     .kill-ticker-text {
       display: inline-block;
-      padding-left: 100%;
+      padding-left: 22%;
       font-size: 1.02rem;
       font-weight: 800;
       letter-spacing: 0.4px;
       color: #fef2f2;
-      animation: amTickerScroll 20s linear infinite;
+      animation: amTickerScroll 26s linear infinite;
+    }
+    .am-rail-btn.rail-update-btn {
+      border-color: rgba(34, 197, 94, 0.8);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.72));
+      color: #bbf7d0;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.36);
+      animation: pulseUpdateTile 2.2s ease-in-out infinite;
+    }
+    .am-rail-btn.rail-update-btn:hover {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.42), rgba(5, 150, 105, 0.8));
+      color: #ffffff;
+      border-color: #4ade80;
+    }
+    .am-rail-btn.rail-update-btn .rail-badge {
+      background: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.9);
+      font-size: 0.62rem;
+    }
+    @keyframes pulseUpdateTile {
+      0%, 100% { box-shadow: 0 0 14px rgba(34, 197, 94, 0.32); }
+      50% { box-shadow: 0 0 24px rgba(74, 222, 128, 0.68); }
+    }
+    .am-rail-fab.has-update::after {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+      animation: pulseWarn 1.4s infinite;
     }
     .kill-ticker-act {
       flex: 0 0 auto;
@@ -2276,6 +2306,10 @@
     <!-- 📌 右侧宽屏悬浮快捷工具栏（宽屏常驻右侧；≤1320px 窄屏自动收起为右下角悬浮球绝不遮挡正文） -->
     <button type="button" class="am-rail-fab" id="am-rail-fab" title="展开/收起快捷工具栏">🧰 快捷工具</button>
     <aside class="am-side-rail" id="am-side-rail" aria-label="侧边快捷工具栏">
+      <button type="button" class="am-rail-btn rail-update-btn" id="btn-rail-update" data-drawer-btn="update" hidden title="发现可用新版本或免装热更新，点击查看你能享受到的新好处并一键升级">
+        <span class="rail-badge show" id="rail-update-badge">NEW</span>
+        <span class="ico" id="rail-update-ico">⚡</span><span id="rail-update-label">新版本</span>
+      </button>
       <button type="button" class="am-rail-btn" data-drawer-btn="learn" title="遇到打不开的网站？一键实测所有地区并自动换线记住">
         <span class="ico">🔧</span><span>打不开换线</span>
       </button>
@@ -2293,6 +2327,48 @@
         <span class="ico">🩺</span><span>AI 体检</span>
       </button>
     </aside>
+    <div id="card-update-drawer" class="policy-group am-tab-hidden" style="gap:12px;border-color:rgba(34,197,94,0.48);background:rgba(15,23,42,0.92);">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div id="update-drawer-heading" style="font-size:0.96rem;font-weight:800;color:#4ade80;">✨ 发现新版本可升级</div>
+          <div id="update-drawer-sub" style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">无损保留全部加密机场账号与个性化分流规则</div>
+        </div>
+        <button type="button" id="btn-drawer-recheck-update" class="btn btn-gray btn-sm">🔄 重新检测</button>
+      </div>
+
+      <div id="update-drawer-hotfix-box" style="display:none;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(15,23,42,0.88));border:1px solid rgba(52,211,153,0.48);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong id="hotfix-drawer-title" style="color:#6ee7b7;font-size:0.9rem;">⚡ 免安装全栈热更新可用</strong>
+          <span id="hotfix-drawer-tag" style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.22);color:#a7f3d0;font-weight:700;"></span>
+        </div>
+        <div id="hotfix-drawer-benefits" style="display:flex;flex-direction:column;gap:6px;font-size:0.82rem;color:#e2e8f0;line-height:1.55;"></div>
+        <div style="font-size:0.74rem;color:#94a3b8;">🔒 SHA-256 逐文件校验 + 语法预检 + 8 秒探活失败自动回滚，绝不丢数据、不断网。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="btn-apply-hotfix" class="btn btn-green btn-sm">⚡ 一键 2 秒免装热更新</button>
+        </div>
+      </div>
+
+      <div id="update-drawer-release-box" style="display:none;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(15,23,42,0.88));border:1px solid rgba(56,189,248,0.4);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong id="release-drawer-title" style="color:#7dd3fc;font-size:0.9rem;">⬆️ 新正式安装包可用</strong>
+          <span id="release-drawer-tag" style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.2);color:#bae6fd;font-weight:700;"></span>
+        </div>
+        <div id="release-drawer-desc" style="font-size:0.82rem;color:#e2e8f0;line-height:1.55;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="btn-drawer-install-release" class="btn btn-green btn-sm">🚀 一键下载并无损升级</button>
+          <a id="link-drawer-release" class="btn btn-gray btn-sm" style="text-decoration:none;" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">🌐 查看更新详情</a>
+        </div>
+      </div>
+
+      <div id="update-drawer-latest-box" style="display:none;padding:12px 14px;border-radius:12px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.28);color:#6ee7b7;font-size:0.82rem;">
+        ✅ 当前已是最新版本！云端分流规则每 5 分钟自动静默热刷，新功能发布时这里会自动点亮提醒。
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid rgba(51,65,85,0.5);">
+        <button type="button" id="btn-drawer-hot-refresh-rules" class="btn btn-blue btn-sm">⚡ 立即热刷云端规则库</button>
+        <button type="button" id="btn-rollback-hotfix" class="btn btn-gray btn-sm" style="display:none;">♻️ 回退至安装包原版</button>
+      </div>
+    </div>
     <div id="card-alerts-drawer" class="policy-group am-tab-hidden" style="gap:12px;border-color:rgba(239,68,68,0.45);background:rgba(22,23,34,0.92);">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
         <span style="font-size:0.84rem;color:#fca5a5;font-weight:700;">🩸 流量保底 &amp; 斩杀线锁死保护（≤10% 降权 · ≤2GB/5% 锁死）</span>
@@ -3461,7 +3537,13 @@
       if (data.appVersion) {
         $('app-version-badge').textContent = `v${data.appVersion}`;
       }
-      renderUpdateBanner(data.updateInfo);
+      renderUpdateBanner(data.updateInfo, data.hotfixInfo);
+      if (data.cloudBroadcast && typeof data.cloudBroadcast === 'object') {
+        if (!cloudBroadcastData || cloudBroadcastData.id !== data.cloudBroadcast.id) {
+          cloudBroadcastData = data.cloudBroadcast;
+          renderCloudBroadcastIfNeeded();
+        }
+      }
       $('local-sub-url').textContent = data.localSubUrl;
       const encSub = encodeURIComponent(data.localSubUrl);
       $('link-import-karing').href = `karing://install-config?url=${encSub}&name=AirportManager`;
@@ -3636,41 +3718,219 @@
     }
 
     let dismissedUpdateVer = '';
-    function renderUpdateBanner(info) {
+    function renderUpdateBanner(info, hotfix) {
+      // 始终隐藏顶部旧版大横幅，全部收敛到右侧无打扰绿色小方块与抽屉
       const banner = $('update-banner');
-      if (!info || !info.hasUpdate || dismissedUpdateVer === info.latestVersion) {
-        banner.hidden = true;
-        return;
+      if (banner) banner.hidden = true;
+
+      const railBtn = $('btn-rail-update');
+      const railBadge = $('rail-update-badge');
+      const railIco = $('rail-update-ico');
+      const railLabel = $('rail-update-label');
+      const fab = $('am-rail-fab');
+
+      const hasHotfix = Boolean(hotfix && hotfix.hasHotfix && hotfix.manifest);
+      const hasRelease = Boolean(info && info.hasUpdate);
+      const anyUpdate = hasHotfix || hasRelease;
+
+      if (railBtn) railBtn.hidden = !anyUpdate;
+      if (fab) fab.classList.toggle('has-update', anyUpdate);
+      if (hasHotfix) {
+        if (railIco) railIco.textContent = '⚡';
+        if (railLabel) railLabel.textContent = '热更新';
+        if (railBadge) railBadge.textContent = '热更';
+      } else if (hasRelease) {
+        if (railIco) railIco.textContent = '⬆️';
+        if (railLabel) railLabel.textContent = '新版本';
+        if (railBadge) railBadge.textContent = 'v' + String(info.latestVersion || '').replace(/^v/i, '');
       }
-      banner.hidden = false;
-      $('update-banner-title').textContent = `🎉 发现新版本 v${info.latestVersion}（当前 v${info.currentVersion}）— ${info.releaseTitle || '点击右侧即可一键升级'}`;
-      const summary = (info.releaseNotes || '')
-        .replace(/[#*`>-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 140);
-      $('update-banner-desc').textContent = summary
-        ? `更新亮点：${summary}${summary.length >= 140 ? '...' : ''}（升级自动保留全部加密账号与配置）`
-        : '升级将完整保留您本地加密保存的所有机场账号、密码与分流配置。';
-      $('link-update-release').href = info.releaseUrl || 'https://github.com/daguov6-beep/AirportManager/releases/latest';
+
+      // 填充右侧升级抽屉详情（聚焦用户能享受到的新好处）
+      const effVer = (hotfix && hotfix.effectiveVersion) || (info && info.currentVersion) || '';
+      const heading = $('update-drawer-heading');
+      const sub = $('update-drawer-sub');
+      const hotBox = $('update-drawer-hotfix-box');
+      const relBox = $('update-drawer-release-box');
+      const latestBox = $('update-drawer-latest-box');
+      const rollbackBtn = $('btn-rollback-hotfix');
+
+      if (heading) {
+        heading.textContent = hasHotfix
+          ? `⚡ 新体验已就绪 · 免安装热更新 v${hotfix.latestHotfixId}`
+          : (hasRelease ? `⬆️ 发现新安装包 v${info.latestVersion}` : `✅ 当前版本 v${effVer || '-'} 已是最新`);
+      }
+      if (sub) {
+        sub.textContent = `当前运行 v${effVer || '-'} · 升级自动保留全部加密机场账号与个性化分流配置`;
+      }
+
+      if (hotBox) {
+        if (hasHotfix) {
+          hotBox.style.display = 'flex';
+          const m = hotfix.manifest;
+          if ($('hotfix-drawer-title')) $('hotfix-drawer-title').textContent = m.title || `⚡ 免安装热更新 v${m.hotfixId}`;
+          if ($('hotfix-drawer-tag')) $('hotfix-drawer-tag').textContent = m.requiresRestart ? '2秒平滑热切' : '0秒免重启生效';
+          const benEl = $('hotfix-drawer-benefits');
+          if (benEl) {
+            const list = Array.isArray(m.benefits) && m.benefits.length > 0
+              ? m.benefits
+              : ['✨ 全新功能与体验升级，点一下立刻生效，无需重新下载安装包'];
+            benEl.innerHTML = list.map((b) => `<div style="padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(52,211,153,0.2);">${escapeHtml(b)}</div>`).join('');
+          }
+        } else {
+          hotBox.style.display = 'none';
+        }
+      }
+
+      if (relBox) {
+        if (hasRelease) {
+          relBox.style.display = 'flex';
+          if ($('release-drawer-title')) $('release-drawer-title').textContent = info.releaseTitle || `新版本 v${info.latestVersion}`;
+          if ($('release-drawer-tag')) $('release-drawer-tag').textContent = `v${info.latestVersion}`;
+          const summary = (info.releaseNotes || '')
+            .replace(/[#*`>-]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 220);
+          if ($('release-drawer-desc')) {
+            $('release-drawer-desc').textContent = summary
+              ? `本次升级亮点：${summary}${summary.length >= 220 ? '...' : ''}`
+              : '包含全新功能与体验升级，升级自动保留全部本地加密数据。';
+          }
+          if ($('link-drawer-release')) {
+            $('link-drawer-release').href = info.releaseUrl || 'https://github.com/daguov6-beep/AirportManager/releases/latest';
+          }
+        } else {
+          relBox.style.display = 'none';
+        }
+      }
+
+      if (latestBox) latestBox.style.display = anyUpdate ? 'none' : 'block';
+      if (rollbackBtn) rollbackBtn.style.display = (hotfix && hotfix.activeHotfixId) ? 'inline-flex' : 'none';
     }
 
-    $('btn-check-update').addEventListener('click', async () => {
+    async function runFullUpdateCheck(openDrawerIfFound = false) {
+      showToast('🔄 正在检查新功能热更新与安装包...');
+      const [hotRes, relRes] = await Promise.all([
+        fetch('/api/hotfix/check', { method: 'POST' }).then((r) => r.json()).catch((e) => ({ error: e.message })),
+        fetch('/api/update/check', { method: 'POST' }).then((r) => r.json()).catch((e) => ({ error: e.message })),
+      ]);
+      dismissedUpdateVer = '';
+      await refreshState();
+      if (hotRes?.hasHotfix) {
+        showToast(`⚡ 发现免安装热更新 v${hotRes.latestHotfixId}！已点亮右侧绿色小方块`);
+        if (openDrawerIfFound) openSideDrawer('update');
+      } else if (relRes?.hasUpdate) {
+        showToast(`⬆️ 发现新安装包 v${relRes.latestVersion}！已点亮右侧绿色小方块`);
+        if (openDrawerIfFound) openSideDrawer('update');
+      } else if (relRes?.error && hotRes?.error) {
+        showToast(`检查更新失败：${relRes.error}`);
+      } else {
+        showToast(`✅ 当前 v${appState?.appVersion || relRes?.currentVersion || '-'} 已是最新版本！`);
+      }
+    }
+
+    $('btn-check-update')?.addEventListener('click', async () => {
       const btn = $('btn-check-update');
       btn.disabled = true;
-      showToast('正在连接 GitHub 检查是否有新版本...');
+      try { await runFullUpdateCheck(true); } finally { btn.disabled = false; }
+    });
+
+    $('btn-drawer-recheck-update')?.addEventListener('click', async () => {
+      const btn = $('btn-drawer-recheck-update');
+      btn.disabled = true;
+      try { await runFullUpdateCheck(false); } finally { btn.disabled = false; }
+    });
+
+    $('btn-drawer-install-release')?.addEventListener('click', () => {
+      $('btn-install-update')?.click();
+    });
+
+    $('btn-drawer-hot-refresh-rules')?.addEventListener('click', async () => {
+      const btn = $('btn-drawer-hot-refresh-rules');
+      btn.disabled = true;
       try {
-        const res = await (await fetch('/api/update/check', { method: 'POST' })).json();
-        dismissedUpdateVer = '';
-        await refreshState();
-        if (res.error) {
-          showToast(`检查更新失败：${res.error}`);
-        } else if (res.hasUpdate) {
-          showToast(`🎉 发现新版本 v${res.latestVersion}！点击顶部绿色按钮即可一键更新`);
+        const res = await (await fetch('/api/rules/hot-refresh', { method: 'POST' })).json();
+        if (res?.refreshResult?.refreshed?.length > 0) {
+          showToast(`⚡ 已即时热刷 ${res.refreshResult.refreshed.length} 个云端规则源，秒级生效！`);
         } else {
-          showToast(`✅ 当前 v${res.currentVersion} 已是最新版本！`);
+          showToast(`ℹ️ ${res?.refreshResult?.reason || '已拉取最新云端规则配置'}`);
         }
+        await refreshState();
+      } catch (e) {
+        showToast(`热刷规则失败：${e.message}`);
       } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function waitServerBackAndReload() {
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 450));
+        try {
+          const r = await fetch('/healthz', { cache: 'no-store' });
+          if (r.ok) {
+            location.reload();
+            return;
+          }
+        } catch {}
+      }
+      location.reload();
+    }
+
+    $('btn-apply-hotfix')?.addEventListener('click', async () => {
+      const btn = $('btn-apply-hotfix');
+      btn.disabled = true;
+      const orig = btn.textContent;
+      btn.textContent = '⏳ 正在下载并 SHA-256 校验...';
+      showToast('⚡ 正在拉取免安装热更新包并校验完整性...');
+      try {
+        const res = await (await fetch('/api/hotfix/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        })).json();
+        if (!res.ok) {
+          showToast(`热更新未执行：${res.error || '未知错误'}`);
+          btn.disabled = false;
+          btn.textContent = orig;
+          return;
+        }
+        if (res.alreadyLatest) {
+          showToast('✅ 当前已是最新热更新版本！');
+          await refreshState();
+          btn.disabled = false;
+          btn.textContent = orig;
+          return;
+        }
+        if (res.restarting) {
+          btn.textContent = '🔄 正在 2 秒平滑热切换...';
+          showToast(`🚀 热更新 v${res.hotfixId} 校验通过！正在平滑切换，页面即将自动刷新...`);
+          waitServerBackAndReload();
+        } else {
+          showToast(`✅ 热更新 v${res.hotfixId} 已 0 秒生效，正在刷新界面...`);
+          setTimeout(() => location.reload(), 450);
+        }
+      } catch (e) {
+        showToast(`热更新请求失败：${e.message}`);
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+
+    $('btn-rollback-hotfix')?.addEventListener('click', async () => {
+      if (!confirm('确定回退到安装包原版吗？（你的所有加密机场账号和配置不会受影响）')) return;
+      const btn = $('btn-rollback-hotfix');
+      btn.disabled = true;
+      showToast('♻️ 正在安全回退至安装包原版...');
+      try {
+        const res = await (await fetch('/api/hotfix/rollback', { method: 'POST' })).json();
+        if (res.restarting) {
+          waitServerBackAndReload();
+        } else {
+          location.reload();
+        }
+      } catch (e) {
+        showToast(`回退失败：${e.message}`);
         btn.disabled = false;
       }
     });
@@ -5430,6 +5690,7 @@
 
     // 右侧悬浮快捷抽屉控制
     const DRAWER_MAP = {
+      update: { title: '✨ 版本升级与免装热更新中心', cardId: 'card-update-drawer' },
       learn: { title: '🔧 网站打不开 · 自动换线与自学习', cardId: 'card-learned-rules' },
       alerts: { title: '🔔 流量保底 & 斩杀线预警', cardId: 'card-alerts-drawer' },
       adblock: { title: '🛡️ 广告拦截与净网中心', cardId: 'card-adblock' },
@@ -5650,19 +5911,29 @@
         tickerEl.classList.remove('show', 'cloud-info');
       }
     }
-    (async function fetchCloudBroadcast() {
-      try {
-        const ac = new AbortController();
-        setTimeout(() => ac.abort(), 2500);
-        const resp = await fetch('https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json', { cache: 'no-cache', signal: ac.signal });
-        if (!resp.ok) return;
-        const j = await resp.json();
-        if (j && j.broadcast && typeof j.broadcast === 'object') {
-          cloudBroadcastData = j.broadcast;
-          renderCloudBroadcastIfNeeded();
-        }
-      } catch {}
-    })();
+    async function fetchCloudBroadcast() {
+      const ts = Date.now();
+      const urls = [
+        `https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json?t=${ts}`,
+        `https://raw.githubusercontent.com/daguov6-beep/AirportManager/main/rules/config.json?t=${ts}`,
+      ];
+      for (const u of urls) {
+        try {
+          const ac = new AbortController();
+          setTimeout(() => ac.abort(), 3000);
+          const resp = await fetch(u, { cache: 'no-store', signal: ac.signal });
+          if (!resp.ok) continue;
+          const j = await resp.json();
+          if (j && j.broadcast && typeof j.broadcast === 'object') {
+            cloudBroadcastData = j.broadcast;
+            renderCloudBroadcastIfNeeded();
+            return;
+          }
+        } catch {}
+      }
+    }
+    fetchCloudBroadcast();
+    setInterval(fetchCloudBroadcast, 5 * 60 * 1000);
 
     $('kill-ticker-bar')?.addEventListener('click', () => {
       const tickerEl = $('kill-ticker-bar');
@@ -5676,22 +5947,13 @@
       openSideDrawer('alerts');
     });
 
-    // 🎉 每次版本更新后自动弹出一次「本次升级你享受到的新好处」弹窗
-    (function maybeShowWhatsNew() {
-      const WHATS_NEW_ID = 'v3.1.8-flat-fast-pool';
+    // 🔕 不再主动弹出模态窗口打扰用户（新功能亮点由底部滚动条与右侧绿色小方块统一呈现）
+    (function bindWhatsNewDialogCloseOnly() {
       const dlg = $('whats-new-dialog');
       if (!dlg) return;
-      const markSeen = () => {
-        try { localStorage.setItem('am_seen_whats_new', WHATS_NEW_ID); } catch {}
-        if (dlg.open) dlg.close();
-      };
-      $('btn-whats-new-ok')?.addEventListener('click', markSeen);
-      $('btn-whats-new-x')?.addEventListener('click', markSeen);
-      try {
-        if (localStorage.getItem('am_seen_whats_new') !== WHATS_NEW_ID) {
-          setTimeout(() => { try { dlg.showModal(); } catch {} }, 450);
-        }
-      } catch {}
+      const closeIt = () => { if (dlg.open) dlg.close(); };
+      $('btn-whats-new-ok')?.addEventListener('click', closeIt);
+      $('btn-whats-new-x')?.addEventListener('click', closeIt);
     })();
 
     // 🌐 原生全量 150 项流媒体 & AI 解锁实测弹窗控制器
