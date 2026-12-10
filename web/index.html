@@ -172,6 +172,157 @@
     .wul-dot.fail { background: #fb7185; }
     .wul-dot.pending { border: 1.5px solid #38bdf8; background: transparent; }
     .wul-dot.idle { border: 1.5px solid rgba(148,163,184,0.38); background: transparent; }
+    /* 🌍 在线网页版同款满血 WebGL 3D 卫星地球大屏 */
+    .wglobe-card {
+      border-radius: 18px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: linear-gradient(160deg, rgba(11, 20, 42, 0.96), rgba(6, 12, 26, 0.98));
+      padding: 16px 18px;
+      box-shadow: 0 14px 40px rgba(2, 6, 23, 0.45);
+    }
+    :root[data-theme-mode="light"] .wglobe-card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.98));
+      border-color: rgba(14, 165, 233, 0.35);
+    }
+    .wglobe-card.wglobe-fullscreen {
+      position: fixed;
+      inset: 12px;
+      z-index: 1180;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
+    }
+    .wglobe-card.wglobe-fullscreen .wglobe-body { flex: 1; min-height: 0; }
+    .wglobe-card.wglobe-fullscreen .wglobe-stage { height: 100%; min-height: 480px; }
+    .wglobe-skin-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      gap: 2px;
+    }
+    :root[data-theme-mode="light"] .wglobe-skin-switch { background: rgba(226, 232, 240, 0.9); }
+    .wglobe-skin-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .wglobe-skin-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.45);
+    }
+    .wglobe-chip {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.55);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    :root[data-theme-mode="light"] .wglobe-chip { background: #fff; color: #334155; }
+    .wglobe-chip.active {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border-color: transparent;
+      color: #fff;
+    }
+    .wglobe-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(250px, 0.92fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 900px) { .wglobe-body { grid-template-columns: 1fr; } }
+    .wglobe-stage {
+      position: relative;
+      height: 430px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: radial-gradient(circle at 50% 50%, #07142b 0%, #020817 100%);
+      box-shadow: inset 0 0 36px rgba(14, 165, 233, 0.16);
+    }
+    #web-globe-webgl { width: 100%; height: 100%; }
+    .wglobe-mask {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(2, 8, 23, 0.78);
+      color: #bae6fd;
+      font-size: 0.82rem;
+      font-weight: 700;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .wglobe-mask.hide { opacity: 0; visibility: hidden; }
+    .wglobe-pill-label {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(4, 12, 30, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.58);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transform: translate(-50%, -135%);
+    }
+    .wglobe-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+    }
+    .wglobe-card.wglobe-fullscreen .wglobe-side { max-height: none; height: 100%; }
+    .wglobe-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: rgba(15, 23, 42, 0.56);
+      padding: 10px 12px;
+      overflow: hidden;
+    }
+    :root[data-theme-mode="light"] .wglobe-box { background: rgba(248, 250, 252, 0.94); border-color: rgba(148, 163, 184, 0.35); }
+    .wglobe-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .wglobe-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    :root[data-theme-mode="light"] .wglobe-row { background: #fff; border-color: rgba(148, 163, 184, 0.28); }
+    .wglobe-row:hover { border-color: rgba(56, 189, 248, 0.72); }
   </style>
 </head>
 <body>
@@ -362,19 +513,84 @@
       </div>
     </section>
 
-    <!-- 🌐 网页版 3D 旋转地球（默认折叠保持首屏极简；点一下展开，导入本地 YAML 后展示节点分布） -->
-    <section class="card" id="web-globe-card" style="padding:12px 16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <strong style="font-size:0.9rem;">🌐 3D 旋转地球 · 全球节点可视化</strong>
-          <span id="web-globe-hint" style="font-size:0.74rem;color:var(--muted);">导入本地 YAML 后自动标注节点分布（实时卫星飞线与真延迟测速为桌面版专属）</span>
+    <!-- 🌍 网页版同款满血 WebGL 3D 卫星地球大屏（Globe.gl + NASA 高清贴图 · 科技蓝夜光 / 真实卫星地形一键切换） -->
+    <section class="wglobe-card" id="web-globe-card" aria-label="3D WebGL 卫星地球节点大屏">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:1rem;">🌍 全球节点 3D 卫星地球</strong>
+          <span id="web-globe-kpi" style="font-size:0.78rem;color:var(--muted);">✨ 演示航线视图（上传本地 YAML 或生成配置后自动切换为你的真实节点）</span>
         </div>
-        <button type="button" id="btn-web-globe-toggle" class="btn btn-gray" style="padding:5px 12px;font-size:0.76rem;">▸ 展开 3D 地球</button>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <div class="wglobe-skin-switch" role="group" aria-label="地球风格切换">
+            <button type="button" class="wglobe-skin-btn active" data-wglobe-skin="night">🌌 科技蓝夜光</button>
+            <button type="button" class="wglobe-skin-btn" data-wglobe-skin="satellite">🌍 真实卫星地形</button>
+          </div>
+          <button type="button" id="btn-wglobe-spin" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">⏸ 暂停自转</button>
+          <button type="button" id="btn-wglobe-reset" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">🎯 回正</button>
+          <button type="button" id="btn-wglobe-full" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">⛶ 全屏</button>
+          <button type="button" id="btn-web-globe-toggle" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">▾ 收起</button>
+        </div>
       </div>
-      <div id="web-globe-wrap" style="display:none;margin-top:10px;">
-        <div style="position:relative;height:300px;border-radius:14px;overflow:hidden;border:1px solid rgba(56,189,248,0.28);background:radial-gradient(circle at 50% 45%,#0f172a,#020617);cursor:grab;">
-          <canvas id="web-globe-canvas" style="width:100%;height:100%;display:block;"></canvas>
-          <div style="position:absolute;left:10px;bottom:8px;font-size:0.7rem;color:#cbd5e1;background:rgba(15,23,42,0.75);padding:4px 9px;border-radius:999px;">🖱️ 拖拽旋转 · 桌面版支持实时 Mihomo 卫星航线 + 一键真延迟测速</div>
+
+      <div id="web-globe-wrap" style="margin-top:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+          <span style="font-size:0.72rem;color:var(--muted);font-weight:700;">机场筛选：</span>
+          <div id="wglobe-ap-chips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+          <span style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-left:8px;">飞镜直达：</span>
+          <div id="wglobe-region-jumps" style="display:flex;flex-wrap:wrap;gap:5px;">
+            <button type="button" class="wglobe-chip active" data-wjump="ALL">🌍 全球</button>
+            <button type="button" class="wglobe-chip" data-wjump="US">🇺🇸 美国</button>
+            <button type="button" class="wglobe-chip" data-wjump="JP">🇯🇵 日本</button>
+            <button type="button" class="wglobe-chip" data-wjump="SG">🇸🇬 新加坡</button>
+            <button type="button" class="wglobe-chip" data-wjump="HK">🇭🇰 香港</button>
+            <button type="button" class="wglobe-chip" data-wjump="TW">🇹🇼 台湾</button>
+            <button type="button" class="wglobe-chip" data-wjump="EU">🇪🇺 欧洲</button>
+          </div>
+        </div>
+
+        <div class="wglobe-body">
+          <div class="wglobe-stage" id="web-globe-stage">
+            <div id="web-globe-webgl"></div>
+            <div class="wglobe-mask" id="web-globe-mask">
+              <div style="font-size:1.5rem;">🌍</div>
+              <div id="web-globe-mask-txt">正在加载 3D WebGL 卫星地球与 NASA 高清地形贴图...</div>
+            </div>
+            <div style="position:absolute;left:12px;top:10px;z-index:5;padding:4px 10px;border-radius:999px;background:rgba(4,12,30,0.82);border:1px solid rgba(56,189,248,0.35);font-size:0.72rem;color:#e0f2fe;font-weight:700;pointer-events:none;" id="wglobe-mode-badge">🛰️ 全球卫星航线拓扑</div>
+            <div style="position:absolute;left:12px;bottom:10px;z-index:5;padding:4px 10px;border-radius:999px;background:rgba(4,12,30,0.82);border:1px solid rgba(56,189,248,0.28);font-size:0.7rem;color:#cbd5e1;pointer-events:none;">🖱️ 拖拽 360° 旋转 · 滚轮缩放 · 点击地区平滑飞镜 · 纯浏览器本地渲染零上传</div>
+          </div>
+
+          <div class="wglobe-side">
+            <div class="wglobe-box" style="flex:0.42;flex-shrink:0;">
+              <strong style="font-size:0.8rem;color:#7dd3fc;">📊 节点拓扑大屏</strong>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;">
+                <div style="padding:8px;border-radius:10px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25);text-align:center;">
+                  <div id="wglobe-stat-ap" style="font-size:1.15rem;font-weight:900;color:#38bdf8;">-</div>
+                  <div style="font-size:0.68rem;color:var(--muted);">机场源</div>
+                </div>
+                <div style="padding:8px;border-radius:10px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);text-align:center;">
+                  <div id="wglobe-stat-nodes" style="font-size:1.15rem;font-weight:900;color:#4ade80;">-</div>
+                  <div style="font-size:0.68rem;color:var(--muted);">已定位节点</div>
+                </div>
+                <div style="padding:8px;border-radius:10px;background:rgba(192,132,252,0.1);border:1px solid rgba(192,132,252,0.25);text-align:center;">
+                  <div id="wglobe-stat-countries" style="font-size:1.15rem;font-weight:900;color:#c084fc;">-</div>
+                  <div style="font-size:0.68rem;color:var(--muted);">覆盖地区</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wglobe-box" style="flex:1;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong id="wglobe-list-title" style="font-size:0.8rem;color:#6ee7b7;">📍 全球地区分布（点击地区飞镜查看）</strong>
+                <button type="button" id="btn-wglobe-back" class="btn btn-gray" style="display:none;padding:2px 8px;font-size:0.7rem;">返回全部</button>
+              </div>
+              <div id="wglobe-list" class="wglobe-scroll"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:0.73rem;color:var(--muted);">
+          <span id="wglobe-foot-note">ℹ️ 网页版纯浏览器本地解析零上传；实时本机代理内核卫星飞线与真延迟测速请使用免费桌面版。</span>
+          <a href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:none;font-weight:700;">⬇️ 下载桌面版解锁实时连接飞线 &amp; 真延迟测速</a>
         </div>
       </div>
     </section>
@@ -2385,124 +2601,392 @@
       document.querySelectorAll(".web-trace-chip").forEach((b) => b.addEventListener("click", () => runWebTrace(b.dataset.d)));
     })();
 
-    // 🌐 在线网页版轻量 3D 旋转地球（零外部依赖，折叠时 0% CPU）
-    (function initWebMiniGlobe() {
-      const btn = document.getElementById('btn-web-globe-toggle');
+    // 🌍 在线网页版同款满血 WebGL 3D 卫星地球引擎（Globe.gl + NASA Blue Marble / Night + 3D Topology）
+    (function initWebProGlobe() {
+      const card = document.getElementById('web-globe-card');
       const wrap = document.getElementById('web-globe-wrap');
-      const canvas = document.getElementById('web-globe-canvas');
-      if (!btn || !wrap || !canvas) return;
-      const ctx = canvas.getContext('2d');
-      const HUBS = [
-        { name: '美国', lat: 37.77, lon: -122.42, re: /美国|美國|🇺🇸|\bUS\b/i },
-        { name: '日本', lat: 35.68, lon: 139.69, re: /日本|🇯🇵|\bJP\b/i },
-        { name: '新加坡', lat: 1.35, lon: 103.82, re: /新加坡|🇸🇬|\bSG\b/i },
-        { name: '香港', lat: 22.32, lon: 114.17, re: /香港|🇭🇰|\bHK\b/i },
-        { name: '台湾', lat: 25.03, lon: 121.56, re: /台湾|台灣|🇹🇼|\bTW\b/i },
-        { name: '韩国', lat: 37.57, lon: 126.98, re: /韩国|🇰🇷|\bKR\b/i },
-        { name: '英国', lat: 51.51, lon: -0.13, re: /英国|🇬🇧|\bUK\b|\bGB\b/i },
-        { name: '德国', lat: 50.11, lon: 8.68, re: /德国|🇩🇪|\bDE\b/i },
-        { name: '澳洲', lat: -33.87, lon: 151.21, re: /澳洲|澳大利亚|🇦🇺|\bAU\b/i },
+      const stage = document.getElementById('web-globe-stage');
+      const mount = document.getElementById('web-globe-webgl');
+      const mask = document.getElementById('web-globe-mask');
+      const maskTxt = document.getElementById('web-globe-mask-txt');
+      if (!card || !wrap || !stage || !mount) return;
+
+      const CDN_URLS = [
+        'https://fastly.jsdelivr.net/npm/globe.gl@2.39.2/dist/globe.gl.min.js',
+        'https://unpkg.com/globe.gl@2.39.2/dist/globe.gl.min.js',
       ];
-      let open = false, rotLon = -1.9, rotLat = 0.35, dragging = false, lx = 0, ly = 0, raf = 0;
-      function vec(lat, lon) {
-        const p = (90 - lat) * Math.PI / 180, t = lon * Math.PI / 180;
-        return [Math.sin(p) * Math.sin(t), Math.cos(p), Math.sin(p) * Math.cos(t)];
-      }
-      function proj(v, cx, cy, R) {
-        const cY = Math.cos(rotLon), sY = Math.sin(rotLon);
-        const x1 = v[0]*cY + v[2]*sY, y1 = v[1], z1 = -v[0]*sY + v[2]*cY;
-        const cX = Math.cos(rotLat), sX = Math.sin(rotLat);
-        return { x: cx + x1*R, y: cy - (y1*cX - z1*sX)*R, z: y1*sX + z1*cX };
-      }
-      function getMarkers() {
-        const text = (typeof uploadedSources !== 'undefined' && uploadedSources.length)
-          ? uploadedSources.map((s) => s.content || '').join('\n')
-          : '';
-        if (!text) return HUBS.map((h) => ({ ...h, count: 1, demo: true }));
-        const lines = text.split(/\r?\n/).filter((l) => /name\s*:/.test(l));
-        const res = [];
-        for (const h of HUBS) {
-          const cnt = lines.filter((l) => h.re.test(l)).length;
-          if (cnt > 0) res.push({ ...h, count: cnt, demo: false });
-        }
-        return res.length ? res : HUBS.map((h) => ({ ...h, count: 1, demo: true }));
-      }
-      function draw(ts) {
-        if (!open || document.hidden) { raf = 0; return; }
-        if (!dragging) rotLon -= 0.004;
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.round(rect.width * dpr));
-        canvas.height = Math.max(1, Math.round(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.41;
-        ctx.clearRect(0, 0, W, H);
-        const g = ctx.createRadialGradient(cx - R*0.34, cy - R*0.32, R*0.08, cx, cy, R);
-        g.addColorStop(0, '#2563eb'); g.addColorStop(0.6, '#0b3b68'); g.addColorStop(1, '#04162f');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.fill();
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
-        const polys = [
-          [[-166,65],[-130,70],[-82,65],[-56,52],[-75,36],[-81,25],[-97,26],[-105,20],[-124,42],[-148,60]],
-          [[-45,60],[-22,70],[-24,82],[-58,81],[-58,72]],
-          [[-78,9],[-52,4],[-35,-6],[-41,-22],[-58,-38],[-68,-55],[-75,-46],[-71,-20],[-81,-5]],
-          [[-9,37],[3,43],[16,38],[28,45],[46,56],[52,66],[28,71],[8,63],[5,59],[1,50],[-9,43]],
-          [[-17,15],[-6,36],[11,37],[32,31],[43,12],[51,12],[41,-2],[35,-24],[20,-35],[12,-17],[9,4],[-11,6]],
-          [[27,41],[44,13],[59,22],[73,19],[77,8],[89,22],[103,1],[109,14],[118,24],[122,31],[129,36],[140,52],[175,66],[136,72],[104,77],[64,70],[44,54]],
-          [[130,32],[136,34],[141,38],[144,44],[138,39],[131,34]],
-          [[114,-22],[130,-12],[142,-11],[153,-27],[148,-38],[131,-32],[115,-34]],
-        ];
-        const lg = ctx.createRadialGradient(cx - R*0.35, cy - R*0.35, R*0.1, cx, cy, R);
-        lg.addColorStop(0, '#3fb97a'); lg.addColorStop(0.6, '#238257'); lg.addColorStop(1, '#124a38');
-        for (const poly of polys) {
-          let vis = 0; const pts = [];
-          for (const [lo, la] of poly) { const pr = proj(vec(la, lo), cx, cy, R); pts.push(pr); if (pr.z > -0.02) vis++; }
-          if (vis < 2) continue;
-          ctx.beginPath();
-          pts.forEach((pr, idx) => {
-            let px = pr.x, py = pr.y;
-            if (pr.z < 0) { const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1; px = cx + (dx/d)*R; py = cy + (dy/d)*R; }
-            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          });
-          ctx.closePath(); ctx.fillStyle = lg; ctx.fill();
-          ctx.strokeStyle = 'rgba(167,243,208,0.5)'; ctx.lineWidth = 0.9; ctx.stroke();
-        }
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(125,211,252,0.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 0.7;
-        for (let lat = -60; lat <= 60; lat += 30) {
-          ctx.beginPath(); let s = false;
-          for (let lon = -180; lon <= 180; lon += 12) {
-            const p = proj(vec(lat, lon), cx, cy, R);
-            if (p.z > 0) { if (!s) { ctx.moveTo(p.x, p.y); s = true; } else ctx.lineTo(p.x, p.y); } else s = false;
+      const SKINS = {
+        night: {
+          globeImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-night.jpg',
+          bumpImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-topology.png',
+          atmosphereColor: '#38bdf8',
+          atmosphereAltitude: 0.24,
+        },
+        satellite: {
+          globeImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-blue-marble.jpg',
+          bumpImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-topology.png',
+          atmosphereColor: '#60a5fa',
+          atmosphereAltitude: 0.20,
+        },
+      };
+      const GEO = [
+        { code: 'HK', name: '中国香港', lat: 22.32, lon: 114.17, re: /香港|🇭🇰|\bHK\b|Hong\s*Kong/i },
+        { code: 'TW', name: '中国台湾', lat: 25.03, lon: 121.56, re: /台湾|台灣|台北|🇹🇼|\bTW\b|Taiwan/i },
+        { code: 'JP', name: '日本', lat: 35.68, lon: 139.69, re: /日本|东京|大阪|🇯🇵|\bJP\b|Japan|Tokyo/i },
+        { code: 'SG', name: '新加坡', lat: 1.35, lon: 103.82, re: /新加坡|狮城|🇸🇬|\bSG\b|Singapore/i },
+        { code: 'KR', name: '韩国', lat: 37.57, lon: 126.98, re: /韩国|韓國|首尔|🇰🇷|\bKR\b|Korea/i },
+        { code: 'US', name: '美国', lat: 37.77, lon: -122.42, re: /美国|美國|洛杉矶|硅谷|西雅图|纽约|🇺🇸|\bUS\b|United\s*States/i },
+        { code: 'CA', name: '加拿大', lat: 45.42, lon: -75.69, re: /加拿大|🇨🇦|\bCA\b|Canada/i },
+        { code: 'GB', name: '英国', lat: 51.51, lon: -0.13, re: /英国|英國|伦敦|🇬🇧|\bUK\b|\bGB\b|Britain|London/i },
+        { code: 'DE', name: '德国', lat: 50.11, lon: 8.68, re: /德国|德國|法兰克福|🇩🇪|\bDE\b|Germany/i },
+        { code: 'FR', name: '法国', lat: 48.86, lon: 2.35, re: /法国|巴黎|🇫🇷|\bFR\b|France/i },
+        { code: 'NL', name: '荷兰', lat: 52.37, lon: 4.90, re: /荷兰|阿姆斯特丹|🇳🇱|\bNL\b|Netherlands/i },
+        { code: 'AU', name: '澳大利亚', lat: -33.87, lon: 151.21, re: /澳洲|澳大利亚|悉尼|🇦🇺|\bAU\b|Australia/i },
+        { code: 'IN', name: '印度', lat: 19.08, lon: 72.88, re: /印度|🇮🇳|\bIN\b|India/i },
+        { code: 'MY', name: '马来西亚', lat: 3.14, lon: 101.69, re: /马来|🇲🇾|\bMY\b|Malaysia/i },
+        { code: 'TH', name: '泰国', lat: 13.76, lon: 100.50, re: /泰国|🇹🇭|\bTH\b|Thailand/i },
+        { code: 'VN', name: '越南', lat: 10.82, lon: 106.63, re: /越南|🇻🇳|\bVN\b|Vietnam/i },
+        { code: 'PH', name: '菲律宾', lat: 14.60, lon: 120.98, re: /菲律宾|🇵🇭|\bPH\b|Philippines/i },
+        { code: 'RU', name: '俄罗斯', lat: 55.76, lon: 37.62, re: /俄罗斯|🇷🇺|\bRU\b|Russia/i },
+        { code: 'TR', name: '土耳其', lat: 41.01, lon: 28.98, re: /土耳其|🇹🇷|\bTR\b|Turkey/i },
+        { code: 'AE', name: '阿联酋', lat: 25.20, lon: 55.27, re: /阿联酋|迪拜|🇦🇪|\bAE\b|Dubai/i },
+        { code: 'CH', name: '瑞士', lat: 47.37, lon: 8.54, re: /瑞士|🇨🇭|\bCH\b|Switzerland/i },
+        { code: 'IT', name: '意大利', lat: 45.46, lon: 9.19, re: /意大利|🇮🇹|\bIT\b|Italy/i },
+        { code: 'ES', name: '西班牙', lat: 40.42, lon: -3.70, re: /西班牙|🇪🇸|\bES\b|Spain/i },
+        { code: 'SE', name: '瑞典', lat: 59.33, lon: 18.07, re: /瑞典|🇸🇪|\bSE\b|Sweden/i },
+        { code: 'BR', name: '巴西', lat: -23.55, lon: -46.63, re: /巴西|🇧🇷|\bBR\b|Brazil/i },
+        { code: 'AR', name: '阿根廷', lat: -34.60, lon: -58.38, re: /阿根廷|🇦🇷|\bAR\b|Argentina/i },
+        { code: 'ZA', name: '南非', lat: -26.20, lon: 28.05, re: /南非|🇿🇦|\bZA\b|Africa/i },
+      ];
+      const INFO_RE = /剩余流量|到期|官网|公告|套餐|重置|每月流量|群组|频道|客服|失联|防失联/i;
+      const HOME = { lat: 34.2, lon: 108.9 };
+      const DEMO_NODES = [
+        { ap: '演示 AI 洁净专线', name: '🇺🇸 美国硅谷 01', code: 'US', cname: '美国', lat: 37.77, lon: -122.42, cat: 'ai' },
+        { ap: '演示 AI 洁净专线', name: '🇯🇵 日本东京 01', code: 'JP', cname: '日本', lat: 35.68, lon: 139.69, cat: 'ai' },
+        { ap: '演示 AI 洁净专线', name: '🇸🇬 新加坡狮城 01', code: 'SG', cname: '新加坡', lat: 1.35, lon: 103.82, cat: 'media' },
+        { ap: '演示日常主力', name: '🇭🇰 香港专线 01', code: 'HK', cname: '中国香港', lat: 22.32, lon: 114.17, cat: 'daily' },
+        { ap: '演示日常主力', name: '🇹🇼 台湾台北 01', code: 'TW', cname: '中国台湾', lat: 25.03, lon: 121.56, cat: 'media' },
+        { ap: '演示欧美骨干', name: '🇬🇧 英国伦敦 01', code: 'GB', cname: '英国', lat: 51.51, lon: -0.13, cat: 'ai' },
+        { ap: '演示欧美骨干', name: '🇩🇪 德国法兰克福 01', code: 'DE', cname: '德国', lat: 50.11, lon: 8.68, cat: 'github' },
+        { ap: '演示欧美骨干', name: '🇦🇺 澳洲悉尼 01', code: 'AU', cname: '澳大利亚', lat: -33.87, lon: 151.21, cat: 'daily' },
+      ];
+
+      const st = {
+        globe: null,
+        initStarted: false,
+        collapsed: false,
+        fullscreen: false,
+        autoSpin: true,
+        skin: (() => { try { return localStorage.getItem('am_web_globe_skin') === 'satellite' ? 'satellite' : 'night'; } catch { return 'night'; } })(),
+        selectedAps: new Set(),
+        selectedCountry: '',
+        previewArc: null,
+        realNodes: [],
+        airports: [],
+        unlocated: 0,
+        lastSourceSig: '',
+      };
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      function loadScriptSeq(urls) {
+        if (typeof window.Globe === 'function') return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          let i = 0;
+          function next() {
+            if (i >= urls.length) return reject(new Error('CDN 加载失败'));
+            const s = document.createElement('script');
+            s.src = urls[i++]; s.async = true;
+            s.onload = () => (typeof window.Globe === 'function' ? resolve() : next());
+            s.onerror = () => next();
+            document.head.appendChild(s);
           }
-          ctx.stroke();
-        }
-        const markers = getMarkers();
-        ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-        for (const m of markers) {
-          const p = proj(vec(m.lat, m.lon), cx, cy, R);
-          if (p.z <= 0.05) continue;
-          ctx.fillStyle = m.demo ? '#38bdf8' : '#22c55e';
-          ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillText(m.demo ? m.name : m.name + '(' + m.count + ')', p.x, p.y - 8);
-        }
-        raf = requestAnimationFrame(draw);
+          next();
+        });
       }
-      btn.addEventListener('click', () => {
-        open = !open;
-        wrap.style.display = open ? 'block' : 'none';
-        btn.textContent = open ? '▾ 收起 3D 地球' : '▸ 展开 3D 地球';
-        if (open && !raf) raf = requestAnimationFrame(draw);
+
+      function parseYamlSourcesToNodes() {
+        const sources = [];
+        if (typeof uploadedSources !== 'undefined' && Array.isArray(uploadedSources) && uploadedSources.length) {
+          for (const u of uploadedSources) sources.push({ ap: u.label || '本地配置', yaml: u.content || '' });
+        } else if (typeof lastDownload !== 'undefined' && lastDownload?.yaml) {
+          sources.push({ ap: '已生成聚合配置', yaml: lastDownload.yaml });
+        }
+        const sig = sources.map((s) => s.ap + ':' + s.yaml.length).join('|');
+        if (sig === st.lastSourceSig) return false;
+        st.lastSourceSig = sig;
+
+        const nodes = [];
+        const apCounts = new Map();
+        let unloc = 0;
+        for (const src of sources) {
+          const lines = String(src.yaml || '').split(/\r?\n/);
+          let inProxies = false;
+          for (const l of lines) {
+            if (/^[a-zA-Z0-9_-]+:/.test(l)) { inProxies = l.startsWith('proxies:'); continue; }
+            if (!inProxies) continue;
+            const m = l.match(/["']?name["']?\s*:\s*(?:"([^"]+)"|'([^']+)'|([^,}]+))/);
+            if (!m) continue;
+            const raw = (m[1] || m[2] || m[3] || '').trim();
+            if (!raw || INFO_RE.test(raw)) continue;
+            const apTag = raw.match(/^\[([^\]]+)\]\s*(.*)$/);
+            const apName = apTag ? apTag[1] : src.ap;
+            const cleanName = apTag ? apTag[2] : raw;
+            apCounts.set(apName, (apCounts.get(apName) || 0) + 1);
+            const geo = GEO.find((g) => g.re.test(cleanName));
+            if (geo) {
+              nodes.push({ ap: apName, name: cleanName, code: geo.code, cname: geo.name, lat: geo.lat, lon: geo.lon, cat: 'daily' });
+            } else {
+              unloc += 1;
+            }
+          }
+        }
+        st.realNodes = nodes;
+        st.unlocated = unloc;
+        st.airports = [...apCounts.entries()].map(([name, count]) => ({ name, count }));
+        st.selectedAps.clear();
+        return true;
+      }
+
+      function getActiveDataset() {
+        const isDemo = st.realNodes.length === 0;
+        const base = isDemo ? DEMO_NODES : st.realNodes;
+        const filtered = st.selectedAps.size ? base.filter((n) => st.selectedAps.has(n.ap)) : base;
+        const map = new Map();
+        for (const n of filtered) {
+          if (!map.has(n.code)) map.set(n.code, { code: n.code, name: n.cname, lat: n.lat, lon: n.lon, count: 0, nodes: [] });
+          const c = map.get(n.code);
+          c.count += 1;
+          c.nodes.push(n);
+        }
+        return { isDemo, filtered, clusters: [...map.values()].sort((a, b) => b.count - a.count) };
+      }
+
+      function flyTo(lat, lng, altitude = 1.75) {
+        if (!st.globe) return;
+        try { st.globe.pointOfView({ lat, lng, altitude }, 850); } catch {}
+      }
+
+      function applySkin(k) {
+        st.skin = k === 'satellite' ? 'satellite' : 'night';
+        try { localStorage.setItem('am_web_globe_skin', st.skin); } catch {}
+        document.querySelectorAll('[data-wglobe-skin]').forEach((b) => b.classList.toggle('active', b.dataset.wglobeSkin === st.skin));
+        if (!st.globe) return;
+        const cfg = SKINS[st.skin];
+        st.globe.globeImageUrl(cfg.globeImageUrl).bumpImageUrl(cfg.bumpImageUrl).atmosphereColor(cfg.atmosphereColor).atmosphereAltitude(cfg.atmosphereAltitude);
+      }
+
+      function renderUIAndGlobe() {
+        const { isDemo, filtered, clusters } = getActiveDataset();
+        const kpi = document.getElementById('web-globe-kpi');
+        const modeBadge = document.getElementById('wglobe-mode-badge');
+        const apList = isDemo
+          ? [...new Set(DEMO_NODES.map((n) => n.ap))].map((name) => ({ name, count: DEMO_NODES.filter((n) => n.ap === name).length }))
+          : st.airports;
+
+        if (kpi) {
+          kpi.textContent = isDemo
+            ? '✨ 演示航线视图（上传本地 YAML 或生成配置后自动切换为你的真实节点分布）'
+            : `✅ 已载入你的真实节点：${apList.length} 家机场 · ${filtered.length} 个定位节点 · ${clusters.length} 个国家/地区`;
+        }
+        if (modeBadge) {
+          modeBadge.textContent = isDemo ? '🛰️ 全球卫星航线演示（上传 YAML 自动切换实景）' : `🛰️ 你的全球节点拓扑 · ${clusters.length} 国`;
+        }
+        if (document.getElementById('wglobe-stat-ap')) document.getElementById('wglobe-stat-ap').textContent = String(apList.length);
+        if (document.getElementById('wglobe-stat-nodes')) document.getElementById('wglobe-stat-nodes').textContent = String(filtered.length);
+        if (document.getElementById('wglobe-stat-countries')) document.getElementById('wglobe-stat-countries').textContent = String(clusters.length);
+
+        const chips = document.getElementById('wglobe-ap-chips');
+        if (chips) {
+          const allOn = st.selectedAps.size === 0;
+          chips.innerHTML = [
+            `<button type="button" class="wglobe-chip ${allOn ? 'active' : ''}" data-wap="ALL">全部 (${apList.length})</button>`,
+            ...apList.map((a) => `<button type="button" class="wglobe-chip ${st.selectedAps.has(a.name) ? 'active' : ''}" data-wap="${esc(a.name)}">${esc(a.name)} (${a.count})</button>`),
+          ].join('');
+        }
+
+        const listEl = document.getElementById('wglobe-list');
+        const titleEl = document.getElementById('wglobe-list-title');
+        const backBtn = document.getElementById('btn-wglobe-back');
+        if (listEl) {
+          if (!st.selectedCountry) {
+            if (titleEl) titleEl.textContent = isDemo ? '📍 全球主力节点演示（点击飞镜）' : '📍 你的全球地区分布（点击飞镜）';
+            if (backBtn) backBtn.style.display = 'none';
+            listEl.innerHTML = clusters.map((c) => `
+              <div class="wglobe-row" data-wcountry="${esc(c.code)}">
+                <strong>${esc(c.name)}</strong>
+                <span style="color:#4ade80;font-weight:800;">${c.count} 节点 ›</span>
+              </div>
+            `).join('');
+          } else {
+            const cl = clusters.find((x) => x.code === st.selectedCountry);
+            if (titleEl) titleEl.textContent = cl ? `📍 ${cl.name}（${cl.count} 节点）` : '📍 地区节点';
+            if (backBtn) backBtn.style.display = 'inline-flex';
+            listEl.innerHTML = cl ? cl.nodes.map((n) => `
+              <div class="wglobe-row" data-wpreview-lat="${cl.lat}" data-wpreview-lon="${cl.lon}" data-wpreview-name="${esc(n.name)}">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n.name)}</div>
+                  <div style="font-size:0.68rem;color:var(--muted);">${esc(n.ap)}</div>
+                </div>
+                <span style="font-size:0.72rem;color:#38bdf8;">🛰️ 航线</span>
+              </div>
+            `).join('') : '<div style="color:var(--muted);font-size:0.76rem;padding:8px;">该筛选下暂无节点</div>';
+          }
+        }
+
+        if (!st.globe) return;
+        st.globe.pointsData(clusters.map((c) => ({
+          code: c.code, name: c.name, lat: c.lat, lng: c.lon,
+          size: Math.min(0.22, 0.04 + Math.log2(c.count + 1) * 0.03),
+          radius: st.selectedCountry === c.code ? 0.56 : 0.42,
+          color: st.selectedCountry === c.code ? '#fb923c' : (isDemo ? '#38bdf8' : '#22c55e'),
+          count: c.count,
+        })));
+        const arcPalette = [['#c084fc', '#a855f7'], ['#38bdf8', '#0284c7'], ['#34d399', '#10b981'], ['#4ade80', '#22c55e']];
+        const arcs = clusters.slice(0, 10).map((c, idx) => ({
+          startLat: HOME.lat, startLng: HOME.lon, endLat: c.lat, endLng: c.lon,
+          color: arcPalette[idx % arcPalette.length], stroke: 0.55,
+        }));
+        if (st.previewArc && Date.now() < st.previewArc.until) {
+          arcs.push({ startLat: HOME.lat, startLng: HOME.lon, endLat: st.previewArc.lat, endLng: st.previewArc.lon, color: ['#fdba74', '#f97316'], stroke: 0.95 });
+        }
+        st.globe.arcsData(arcs);
+        st.globe.ringsData([
+          { lat: HOME.lat, lng: HOME.lon, maxR: 5.2, speed: 2.2, repeat: 1100 },
+          ...clusters.slice(0, 6).map((c) => ({ lat: c.lat, lng: c.lon, maxR: 4.0, speed: 2.0, repeat: 1400 })),
+        ]);
+        st.globe.htmlElementsData(clusters.slice(0, 12));
+      }
+
+      function resize() {
+        if (!st.globe) return;
+        const r = stage.getBoundingClientRect();
+        if (r.width > 40 && r.height > 40) st.globe.width(r.width).height(r.height);
+      }
+
+      function syncAnim() {
+        if (!st.globe) return;
+        try {
+          if (!document.hidden && !st.collapsed) {
+            st.globe.resumeAnimation();
+            const ctrl = st.globe.controls();
+            if (ctrl) ctrl.autoRotate = st.autoSpin;
+          } else {
+            st.globe.pauseAnimation();
+          }
+        } catch {}
+      }
+
+      async function boot() {
+        if (st.initStarted) return;
+        st.initStarted = true;
+        try {
+          await loadScriptSeq(CDN_URLS);
+          const cfg = SKINS[st.skin];
+          const g = window.Globe({ animateIn: true })(mount)
+            .backgroundColor('rgba(0,0,0,0)')
+            .showAtmosphere(true)
+            .globeImageUrl(cfg.globeImageUrl)
+            .bumpImageUrl(cfg.bumpImageUrl)
+            .atmosphereColor(cfg.atmosphereColor)
+            .atmosphereAltitude(cfg.atmosphereAltitude)
+            .pointLat('lat').pointLng('lng').pointAltitude('size').pointRadius('radius').pointColor('color')
+            .onPointClick((d) => { st.selectedCountry = d.code; flyTo(d.lat, d.lng, 1.55); renderUIAndGlobe(); })
+            .arcStartLat('startLat').arcStartLng('startLng').arcEndLat('endLat').arcEndLng('endLng')
+            .arcColor('color').arcStroke('stroke').arcAltitudeAutoScale(0.42).arcDashLength(0.42).arcDashGap(0.22).arcDashAnimateTime(1800)
+            .ringLat('lat').ringLng('lng').ringMaxRadius('maxR').ringPropagationSpeed('speed').ringRepeatPeriod('repeat')
+            .ringColor(() => (t) => `rgba(56, 189, 248, ${Math.max(0, 1 - t)})`)
+            .htmlLat('lat').htmlLng('lon').htmlAltitude(0.06)
+            .htmlElement((d) => {
+              const el = document.createElement('div');
+              el.className = 'wglobe-pill-label';
+              el.innerHTML = `${esc(d.name)} <span style="color:#4ade80;">(${d.count})</span>`;
+              el.onclick = () => { st.selectedCountry = d.code; flyTo(d.lat, d.lon, 1.55); renderUIAndGlobe(); };
+              return el;
+            });
+          const renderer = g.renderer?.();
+          if (renderer) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          const ctrl = g.controls();
+          if (ctrl) { ctrl.autoRotate = st.autoSpin; ctrl.autoRotateSpeed = 0.55; ctrl.enableDamping = true; ctrl.minDistance = 140; ctrl.maxDistance = 480; }
+          st.globe = g;
+          resize();
+          flyTo(26, 112, 2.05);
+          renderUIAndGlobe();
+          if (mask) mask.classList.add('hide');
+          syncAnim();
+        } catch (e) {
+          if (maskTxt) maskTxt.textContent = `⚠️ 3D 地球加载失败（${e.message}）`;
+        }
+      }
+
+      applySkin(st.skin);
+      document.querySelectorAll('[data-wglobe-skin]').forEach((b) => b.addEventListener('click', () => applySkin(b.dataset.wglobeSkin)));
+      document.getElementById('btn-web-globe-toggle')?.addEventListener('click', (e) => {
+        st.collapsed = !st.collapsed;
+        wrap.style.display = st.collapsed ? 'none' : 'block';
+        e.currentTarget.textContent = st.collapsed ? '▸ 展开地球' : '▾ 收起';
+        if (!st.collapsed) { boot(); setTimeout(resize, 60); }
+        syncAnim();
       });
-      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
-      window.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        rotLon += (e.clientX - lx) * 0.008;
-        rotLat = Math.max(-1.2, Math.min(1.2, rotLat + (e.clientY - ly) * 0.008));
-        lx = e.clientX; ly = e.clientY;
+      document.getElementById('btn-wglobe-spin')?.addEventListener('click', (e) => {
+        st.autoSpin = !st.autoSpin;
+        e.currentTarget.textContent = st.autoSpin ? '⏸ 暂停自转' : '▶ 继续自转';
+        syncAnim();
       });
-      window.addEventListener('pointerup', () => { dragging = false; });
+      document.getElementById('btn-wglobe-reset')?.addEventListener('click', () => {
+        st.selectedCountry = ''; flyTo(26, 112, 2.05); renderUIAndGlobe();
+      });
+      document.getElementById('btn-wglobe-full')?.addEventListener('click', (e) => {
+        st.fullscreen = !st.fullscreen;
+        card.classList.toggle('wglobe-fullscreen', st.fullscreen);
+        e.currentTarget.textContent = st.fullscreen ? '✕ 退出全屏' : '⛶ 全屏';
+        if (st.fullscreen && st.collapsed) { st.collapsed = false; wrap.style.display = 'block'; }
+        setTimeout(resize, 60);
+      });
+      document.getElementById('btn-wglobe-back')?.addEventListener('click', () => {
+        st.selectedCountry = ''; renderUIAndGlobe();
+      });
+      document.getElementById('wglobe-ap-chips')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wap]');
+        if (!b) return;
+        const name = b.dataset.wap;
+        if (name === 'ALL') st.selectedAps.clear();
+        else if (st.selectedAps.has(name)) st.selectedAps.delete(name);
+        else st.selectedAps.add(name);
+        renderUIAndGlobe();
+      });
+      const JUMPS = { ALL: [26, 112, 2.05, ''], US: [38, -100, 1.65, 'US'], JP: [36, 139, 1.50, 'JP'], SG: [2, 104, 1.55, 'SG'], HK: [22, 114, 1.45, 'HK'], TW: [24, 121, 1.45, 'TW'], EU: [49, 12, 1.70, ''] };
+      document.getElementById('wglobe-region-jumps')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wjump]');
+        if (!b) return;
+        document.querySelectorAll('#wglobe-region-jumps .wglobe-chip').forEach((x) => x.classList.toggle('active', x === b));
+        const t = JUMPS[b.dataset.wjump];
+        if (t) { st.selectedCountry = t[3]; flyTo(t[0], t[1], t[2]); renderUIAndGlobe(); }
+      });
+      document.getElementById('wglobe-list')?.addEventListener('click', (e) => {
+        const cRow = e.target.closest('[data-wcountry]');
+        if (cRow) {
+          st.selectedCountry = cRow.dataset.wcountry;
+          const cl = getActiveDataset().clusters.find((x) => x.code === st.selectedCountry);
+          if (cl) flyTo(cl.lat, cl.lon, 1.55);
+          renderUIAndGlobe();
+          return;
+        }
+        const pRow = e.target.closest('[data-wpreview-lat]');
+        if (pRow) {
+          const lat = Number(pRow.dataset.wpreviewLat), lon = Number(pRow.dataset.wpreviewLon);
+          st.previewArc = { lat, lon, until: Date.now() + 9000 };
+          flyTo(lat, lon, 1.55);
+          renderUIAndGlobe();
+        }
+      });
+
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stage);
+      window.addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', syncAnim);
+      setInterval(() => { if (parseYamlSourcesToNodes()) renderUIAndGlobe(); }, 1500);
+      parseYamlSourcesToNodes();
+      renderUIAndGlobe();
+      boot();
     })();
   </script>
 </body>

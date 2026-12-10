@@ -363,10 +363,10 @@ test('10. 🌐 3D 旋转地球多国地理定位引擎与双端前端画布对�
   assert.equal(detectCountryFromNodeName('未知神秘节点 007'), null);
 
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
-  assert.ok(pubHtml.includes('id="am-globe-canvas"') && pubHtml.includes('id="btn-globe-speedtest"'));
-  assert.ok(pubHtml.includes('.am-rail-btn[hidden]') && pubHtml.includes('GEO_SHAPES'), 'Geographic Earth & hidden rail rule must exist');
+  assert.ok(pubHtml.includes('id="am-globe-webgl"') && pubHtml.includes('id="btn-globe-speedtest"'));
+  assert.ok(pubHtml.includes('.am-rail-btn[hidden]') && pubHtml.includes('earth-blue-marble.jpg') && pubHtml.includes('earth-night.jpg'));
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
-  assert.ok(webHtml.includes('id="web-globe-canvas"'));
+  assert.ok(webHtml.includes('id="web-globe-webgl"') && webHtml.includes('data-wglobe-skin') && webHtml.includes('earth-blue-marble.jpg'));
 
   // 防后台弹黑框铁律：server.mjs 所有 Windows 子进程调用必须显式带 windowsHide: true
   const srvCode = fs.readFileSync(path.join(REPO_ROOT, 'server.mjs'), 'utf8');
