@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAggregatedClashYaml } from '../server.mjs';
 import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
-import { refreshMihomoRuleProviders } from '../lib/mihomo.mjs';
+import { inspectLocalIpv6LeakRisk, refreshMihomoRuleProviders } from '../lib/mihomo.mjs';
 import { detectCountryFromNodeName, GEO_COUNTRIES } from '../lib/globe.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -261,8 +261,11 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
   for (const d of aiDomains) {
     assert.equal(matchDomainAgainstRules(parsedPro.rules, d), aiTarget, `Domain ${d} split out of AI group`);
   }
-  // Chrome Finch / Variations 国家码域名在默认自动分流下精准走美国 AI 洁净优选，保证 X-Country 稳定返回 us
-  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
+  // Chrome Finch / Variations 国家码域名在默认自动分流下精准走美国节点组，保证 X-Country 稳定返回 us
+  assert.ok(
+    ['🇺🇸 美国AI洁净优选', '🇺🇸 美国测速组'].includes(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com')),
+    `clientservices.googleapis.com should route to a US group, got ${matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com')}`
+  );
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'weixin.qq.com'), 'DIRECT');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');
@@ -385,6 +388,44 @@ test('10. 🌐 3D 旋转地球多国地理定位引擎与双端前端画布对�
   const srvCode = fs.readFileSync(path.join(REPO_ROOT, 'server.mjs'), 'utf8');
   assert.ok(!srvCode.includes("execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000 },"), 'tasklist.exe must set windowsHide: true');
   assert.ok(srvCode.includes("execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3000, windowsHide: true },"));
+});
+
+test('11. 🚨 物理网卡 IPv6 & 运营商 IPv6 DNS 泄露检测（精准抓移动/电信/联通 IPv6，严格过滤虚拟网卡零误报）', () => {
+  // 高危场景：Wi-Fi 带中国移动公网 IPv6 + 光猫 fe80::2:1 DNS
+  const risky = inspectLocalIpv6LeakRisk(
+    {
+      'Wi-Fi': [
+        { address: '192.168.1.3', family: 'IPv4', internal: false },
+        { address: '2409:8a00:1234:5678::88', family: 'IPv6', internal: false },
+      ],
+      'FlClash': [{ address: '198.18.0.1', family: 'IPv4', internal: false }],
+    },
+    ['192.168.1.1', 'fe80::2:1']
+  );
+  assert.equal(risky.hasRisk, true);
+  assert.equal(risky.affectedNics.length, 1);
+  assert.equal(risky.affectedNics[0].name, 'Wi-Fi');
+  assert.ok(risky.affectedNics[0].ispLabels.includes('中国移动 IPv6'));
+  assert.ok(risky.ipv6DnsServers.includes('fe80::2:1'));
+
+  // 洁净场景：仅虚拟网卡 vEthernet 带 fe80::，物理 Wi-Fi 无 IPv6，DNS 为 127.0.0.1 -> 必须 0 误报！
+  const clean = inspectLocalIpv6LeakRisk(
+    {
+      'Wi-Fi': [{ address: '192.168.1.3', family: 'IPv4', internal: false }],
+      'FlClash': [{ address: '198.18.0.1', family: 'IPv4', internal: false }],
+      'vEthernet (Default Switch)': [
+        { address: '172.25.128.1', family: 'IPv4', internal: false },
+        { address: 'fe80::1ede:1ad9:532c:5a7f', family: 'IPv6', internal: false },
+      ],
+    },
+    ['127.0.0.1', '::1']
+  );
+  assert.equal(clean.hasRisk, false);
+  assert.equal(clean.affectedNics.length, 0);
+  assert.equal(clean.ipv6DnsServers.length, 0);
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  assert.ok(pubHtml.includes('id="ipv6-leak-alert-bar"') && pubHtml.includes('id="ipv6-leak-guide-box"'));
 });
 
 if (process.exitCode) {

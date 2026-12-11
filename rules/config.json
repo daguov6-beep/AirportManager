@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-11T11:05:00Z",
+  "updatedAt": "2026-12-11T11:09:00Z",
   "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
   "broadcast": {
-    "id": "2026-12-11-chrome-us-xcountry-v323-hot7",
+    "id": "2026-12-11-ipv6-nic-leak-shield-v323-hot8",
     "enabled": true,
     "level": "info",
-    "badge": "🇺🇸 Chrome 稳定美区热更",
-    "text": "✨ 治本升级已推送（v3.2.3+hot7）：已将 Chrome 国家码校验域名 clientservices.googleapis.com 精准置顶至「🇺🇸 美国AI洁净优选」，让 X-Country 稳定返回 us，从源头避免 Chrome 被刷新为受限地区，叠加 6 大 Gemini 伴生域名零分裂保护！",
-    "updatedAt": "2026-12-11T11:05:00Z"
+    "badge": "🚨 Wi-Fi IPv6 防送中体检",
+    "text": "✨ 实用新能力上线（v3.2.3+hot8）：新增「物理网卡 IPv6 & 运营商 IPv6 DNS 泄露高亮预警」（0 子进程零误报），自动揪出绕过代理把 Chrome 刷回 cn 导致 Gemini 弹 (1060) 的 Wi-Fi IPv6 隐患并附 10 秒关闭教程，叠加 clientservices.googleapis.com 精准走美国稳定返回 us！",
+    "updatedAt": "2026-12-11T11:09:00Z"
   }
 }

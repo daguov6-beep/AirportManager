@@ -21,6 +21,7 @@ import {
   getRegionPolicyData,
   probeNodeDelay as mihomoProbeNodeDelay,
   queryNodeExitViaIsolatedProbe,
+  inspectLocalIpv6LeakRisk,
   readChromeVariationsCountry,
   refreshMihomoRuleProviders,
 } from './lib/mihomo.mjs';
@@ -5906,6 +5907,7 @@ function startServer() {
           lastBandwidthAudit: state.lastBandwidthAudit || null,
           aiMemorySummary: summarizeAiMemory(state),
           chromeGeoCheck: readChromeVariationsCountry(),
+          networkLeakCheck: inspectLocalIpv6LeakRisk(),
           logs: runtimeLogs.slice(-70),
         });
         return;
@@ -8954,6 +8956,11 @@ function startServer() {
       if (req.method === 'POST' && url.pathname === '/api/rules/hot-refresh') {
         const result = await checkCloudRuleUpdateAndHotRefresh(true);
         sendJson(res, result);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/network-leak-check') {
+        sendJson(res, inspectLocalIpv6LeakRisk());
         return;
       }
 
