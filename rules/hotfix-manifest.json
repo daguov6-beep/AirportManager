@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot5",
+  "hotfixId": "3.2.3+hot6",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "711f682ba3b823e80bb7530239510c0dfd6d7f4d",
-  "publishedAt": "2026-12-10T05:55:48.393Z",
-  "title": "🌍 电影级 3D WebGL 卫星地球大屏（双皮肤一键切换）",
+  "commitSha": "6956723d51579bdb63d3a105e0226a2b01e306a2",
+  "publishedAt": "2026-12-11T09:21:09.922Z",
+  "title": "🛡️ Gemini 零分裂防 (1060) 升级",
   "benefits": [
-    "🌌 科技蓝夜光 / 🌍 NASA 真实卫星凹凸地形一键秒切，耀眼蓝色大气光晕与立体 3D 凹凸山脉",
-    "🛰️ 3D 发光动态卫星飞线 + 脉冲雷达光环 + 点击平滑飞镜聚焦，实时展示本机活跃 AI/流媒体轨迹",
-    "💻 桌面端 & 在线网页端同款满血 WebGL 大屏，闲时自动休眠 0% GPU 占用，支持一键全屏与超省流测速"
+    "🛡️ 新增 6 个 Gemini 会话伴生域名统一收归 AI 洁净池，防止聊到一半跨区跳港弹出 (1060) 地区受限",
+    "⚡ Google Play 商店与 APK 大文件下载（play.google.com / gvt1.com）完整保留高速日常通道，零降速不烧 AI 流量",
+    "🌐 桌面端、在线网页版与云端规则库同步生效，已自动刷新 Mihomo 规则源"
   ],
-  "requiresRestart": false,
+  "requiresRestart": true,
   "files": [
     {
       "path": "package.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "f1211f32d18d082bd0e6375be2223f0f02e9b8b84344d036fd5f8a7c4ddd9953",
-      "size": 425397
+      "sha256": "0141d24faf9701e99b0de49f7dc0cbd2534461c70b4b3d8cdb8cdf25734395fb",
+      "size": 425907
     },
     {
       "path": "public/index.html",
@@ -50,13 +50,13 @@
     },
     {
       "path": "lib/rules-loader.mjs",
-      "sha256": "9f2a793bcf32a960669e2bab9bb02bd9ace5c01c4de8bce5db006fc4b8351cf5",
-      "size": 4587
+      "sha256": "19248bbbcb59265f76e55f74791a73bb80024068d27628a88ee28bf0333f70da",
+      "size": 4769
     },
     {
       "path": "rules/ai_extra.yaml",
-      "sha256": "c902b74744b539f699b5113d81f6e14e7266e1cac7c095f51a173d402d06d597",
-      "size": 5103
+      "sha256": "709e3abc3fe0d57163bdb162914d0791b6b48de3bca3127a37f05ff8c4dc484f",
+      "size": 5321
     },
     {
       "path": "rules/community_ai.yaml",
@@ -85,13 +85,13 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "fa30a502c2f05b6e3c60cd37135ba56bbfd6644636d4b3730d2503db87dfdb84",
-      "size": 796
+      "sha256": "e57a80735f58e668cf489dfe38cf40f16962445a77ab056500c002680fd1ad02",
+      "size": 734
     },
     {
       "path": "rules/daily_fast.yaml",
-      "sha256": "a194e6f1619027940765cd922f7b4e6e8633fb3e8d2db57b411194572ec937c8",
-      "size": 1224
+      "sha256": "aec280baea259b87706e274046908f6be9edcd0147cfa77d3578d1a5f114c45e",
+      "size": 1186
     },
     {
       "path": "rules/download.yaml",
