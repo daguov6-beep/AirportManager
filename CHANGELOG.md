@@ -4,6 +4,14 @@
 
 ---
 
+## v3.2.3+hot6（2026-12-11 · 规则与全栈热更新）
+
+### 🛡️ Gemini 防 `(1060)` 跨区分裂全量加固（双端 + 云端规则同步）
+- 将实时抓包发现的 6 个 Gemini 会话伴生域名（`play.googleapis.com`、`signaler-pa.clients6.google.com`、`signaler-pa.googleapis.com`、`aicode.googleapis.com`、`jnn-pa.googleapis.com`、`ogads-pa.clients6.google.com`）统一收归 `🤖 AI专属解锁` 与 `GOOGLE_AI_SUITE_DOMAINS`，彻底消除对话中途因日志/信令接口走去香港节点而突然触发 `(1060)` 地区受限的问题。
+- 严格保留 `play.google.com`、`gvt1.com`、`dl.google.com` 等大文件下载域名留在日常高速通道，不影响 Google Play 下载速度，不额外消耗 AI 池流量。
+
+---
+
 ## v3.2.3+hot5（2026-12-10 · 免装热更新）
 
 ### 🌍 3D WebGL 卫星地球大屏（桌面端 & 在线网页版双端同步）

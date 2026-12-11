@@ -4,7 +4,6 @@
 payload:
   - DOMAIN-SUFFIX,play.google.com
   - DOMAIN-SUFFIX,play-fe.googleapis.com
-  - DOMAIN-SUFFIX,play.googleapis.com
   - DOMAIN-SUFFIX,playatoms-pa.googleapis.com
   - DOMAIN-SUFFIX,android.googleapis.com
   - DOMAIN-SUFFIX,android.clients.google.com

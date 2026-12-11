@@ -190,6 +190,12 @@ test('2. 桌面端 / 网页端 / 云端规则核心 Antigravity & Chrome Gemini 
     'assistant-s3-pa.googleapis.com',
     'scone-pa.clients6.google.com',
     'robinfrontend-pa.clients6.google.com',
+    'play.googleapis.com',
+    'signaler-pa.clients6.google.com',
+    'signaler-pa.googleapis.com',
+    'aicode.googleapis.com',
+    'jnn-pa.googleapis.com',
+    'ogads-pa.clients6.google.com',
   ];
   for (const dom of mustSync) {
     assert.ok(aiExtra.includes(dom), `rules/ai_extra.yaml missing ${dom}`);
@@ -248,6 +254,8 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
     'generativelanguage.googleapis.com', 'assistant-s3-pa.googleapis.com',
     'scone-pa.clients6.google.com', 'peoplestack-pa.googleapis.com',
     'clientservices.googleapis.com', 'robinfrontend-pa.clients6.google.com',
+    'play.googleapis.com', 'signaler-pa.clients6.google.com', 'signaler-pa.googleapis.com',
+    'aicode.googleapis.com', 'jnn-pa.googleapis.com', 'ogads-pa.clients6.google.com',
     'chatgpt.com', 'claude.ai',
   ];
   for (const d of aiDomains) {
@@ -257,7 +265,8 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.tiktok.com'), '🇺🇸 美区电视/流媒体');
-  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'play.googleapis.com'), '⚡ 日常极速优选 (含港澳全节点)');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'play.google.com'), '⚡ 日常极速优选 (含港澳全节点)');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'r1.gvt1.com'), '⚡ 日常极速优选 (含港澳全节点)');
 });
 
 test('6. 🔒 已实测锁定专线优先级高于全局锁区与流媒体，且主节点失联时自动容灾零悬空', () => {

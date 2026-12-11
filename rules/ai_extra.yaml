@@ -52,6 +52,12 @@ payload:
   - DOMAIN-SUFFIX,robinfrontend-pa.clients6.google.com
   - DOMAIN-SUFFIX,scone-pa.clients6.google.com
   - DOMAIN-SUFFIX,waa-pa.clients6.google.com
+  - DOMAIN,play.googleapis.com
+  - DOMAIN,signaler-pa.clients6.google.com
+  - DOMAIN,signaler-pa.googleapis.com
+  - DOMAIN,aicode.googleapis.com
+  - DOMAIN,jnn-pa.googleapis.com
+  - DOMAIN,ogads-pa.clients6.google.com
   - DOMAIN,clientservices.googleapis.com
   - DOMAIN-SUFFIX,chrome.google.com
   - DOMAIN,www.google.com

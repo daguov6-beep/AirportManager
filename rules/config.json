@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-10T05:55:00Z",
+  "updatedAt": "2026-12-11T09:20:00Z",
   "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
   "broadcast": {
-    "id": "2026-12-10-v323-hot5-webgl-earth",
+    "id": "2026-12-11-gemini-1060-zero-split",
     "enabled": true,
     "level": "info",
-    "badge": "🌍 3D 卫星地球大屏热更",
-    "text": "✨ 重磅视觉升级：全新「Globe.gl + NASA 高清 3D WebGL 卫星地球」已双端热更上线！支持一键秒切「🌌 科技蓝夜光大屏」与「🌍 真实卫星凹凸地形」，实时呈现本机到全球节点的 3D 发光卫星航线、脉冲雷达波纹、点击飞镜聚焦与一键超省流延迟测速，全程无弹窗、闲时 0% GPU 占用！",
-    "updatedAt": "2026-12-10T05:55:00Z"
+    "badge": "🛡️ Gemini 防 1060 跨区热更",
+    "text": "✨ 规则与热更新已全网推送：新增将 play.googleapis.com / signaler-pa / aicode / jnn-pa / ogads-pa 等 6 个 Gemini 会话伴生域名统一收归 AI 洁净池，彻底杜绝聊到一半突然跳港触发 (1060) 地区受限，同时保留 play.google.com 与 gvt1 高速下载不减速！",
+    "updatedAt": "2026-12-11T09:20:00Z"
   }
 }
