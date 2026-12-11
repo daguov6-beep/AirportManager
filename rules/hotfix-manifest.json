@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot7",
+  "hotfixId": "3.2.3+hot8",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "72502a9048be115ac36d32184aac9e1442ba7b14",
-  "publishedAt": "2026-12-11T11:04:17.262Z",
-  "title": "🇺🇸 Chrome 稳定美区 X-Country 治本升级",
+  "commitSha": "6036d5dcd977fd4d9a0264386638ef6815e97ecb",
+  "publishedAt": "2026-12-11T11:08:28.873Z",
+  "title": "🚨 Wi-Fi 网卡 IPv6 泄露高亮预警 + Chrome 稳定美区",
   "benefits": [
-    "🇺🇸 将 clientservices.googleapis.com 精准置顶分流至「🇺🇸 美国AI洁净优选」（无美区节点自动降级零悬空），让 Chrome X-Country 稳定返回 us",
-    "🛡️ 同步保留 6 个 Gemini 伴生域名零分裂保护与 Google Play 高速下载通道，不耗多余流量"
+    "🚨 自动体检物理网卡公网 IPv6（识别移动/电信/联通）与运营商 IPv6 DNS，发现绕过代理送中风险时高亮粗体强提醒并附 10 秒关闭教程与一键命令",
+    "🇺🇸 将 clientservices.googleapis.com 精准置顶至「🇺🇸 美国AI洁净优选」，让 Chrome X-Country 稳定返回 us，彻底防反复刷回 cn 触发 Gemini (1060)",
+    "🛡️ 纯内存零子进程检测（0ms、0 闪窗），严格过滤虚拟网卡零误报，绝不擅自修改系统网卡设置"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "f57edc91d5da632a5b468eebb37da0f1da950f6c67d3576c230b52a80a6826f9",
-      "size": 426405
+      "sha256": "636790de7c30177d190f4e56539ff49b5af7f654bcef860cacaf11d50c439a09",
+      "size": 426645
     },
     {
       "path": "public/index.html",
-      "sha256": "fafcab66d562ba2c99f5287ee71deb2f38a454bc65c7870d93330c105288804e",
-      "size": 456774
+      "sha256": "d65d96a11f378a7740aea739c419ff4206080a28a14b90e53b19f063809ddaf5",
+      "size": 464866
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -44,8 +45,8 @@
     },
     {
       "path": "lib/mihomo.mjs",
-      "sha256": "c88304a3cce19aa0e2e8364d09900ab8094ff205fb9ab3f2f6afc531ea8c6481",
-      "size": 8803
+      "sha256": "a7928530bfb3e117cafa651794e465c2182d9625d670680ceeec2cfdd730450e",
+      "size": 12584
     },
     {
       "path": "lib/rules-loader.mjs",
@@ -84,8 +85,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "c052282d90b0f81ef9bed8a2bad22b5f9b1ef890ce48a13e9a45627cc9b95db0",
-      "size": 731
+      "sha256": "68874e86f2ec167d0f788fc33816121d748637d19b65ad060dea6661535592c1",
+      "size": 766
     },
     {
       "path": "rules/daily_fast.yaml",
