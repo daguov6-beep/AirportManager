@@ -4,6 +4,13 @@
 
 ---
 
+## v3.2.3+hot7（2026-12-11 · 规则与全栈热更新）
+
+### 🇺🇸 Chrome 国家码治本加固（`clientservices.googleapis.com` 精准走美国）
+- 在桌面端与在线网页版同步将 `DOMAIN,clientservices.googleapis.com` 置顶高于 `am_ai_extra`，默认自动优先分流至 **`🇺🇸 美国AI洁净优选`**（无美国 AI 组时自动降级至 `🇺🇸 美国测速组` / `🤖 AI专属解锁`，零悬空引用；手动全局锁其他区时尊重锁区），让 Chrome Finch/Variations 拉取的 `X-Country` 稳定返回 `us`，从源头防止 `variations_country` 被刷回非美区。
+
+---
+
 ## v3.2.3+hot6（2026-12-11 · 规则与全栈热更新）
 
 ### 🛡️ Gemini 防 `(1060)` 跨区分裂全量加固（双端 + 云端规则同步）

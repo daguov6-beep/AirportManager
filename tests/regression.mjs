@@ -253,7 +253,7 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
     'oauth2.googleapis.com', 'accounts.google.com', 'gemini.google.com', 'aistudio.google.com',
     'generativelanguage.googleapis.com', 'assistant-s3-pa.googleapis.com',
     'scone-pa.clients6.google.com', 'peoplestack-pa.googleapis.com',
-    'clientservices.googleapis.com', 'robinfrontend-pa.clients6.google.com',
+    'robinfrontend-pa.clients6.google.com',
     'play.googleapis.com', 'signaler-pa.clients6.google.com', 'signaler-pa.googleapis.com',
     'aicode.googleapis.com', 'jnn-pa.googleapis.com', 'ogads-pa.clients6.google.com',
     'chatgpt.com', 'claude.ai',
@@ -261,6 +261,8 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
   for (const d of aiDomains) {
     assert.equal(matchDomainAgainstRules(parsedPro.rules, d), aiTarget, `Domain ${d} split out of AI group`);
   }
+  // Chrome Finch / Variations 国家码域名在默认自动分流下精准走美国 AI 洁净优选，保证 X-Country 稳定返回 us
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'weixin.qq.com'), 'DIRECT');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');
@@ -302,6 +304,8 @@ test('6. 🔒 已实测锁定专线优先级高于全局锁区与流媒体，且
   assert.equal(matchDomainAgainstRules(pLock.rules, 'gemini.google.com'), '🔒 Gemini已验专线');
   assert.equal(matchDomainAgainstRules(pLock.rules, 'daily-cloudcode-pa.googleapis.com'), '🔒 Gemini已验专线');
   assert.equal(matchDomainAgainstRules(pLock.rules, 'oauth2.googleapis.com'), '🔒 Gemini已验专线');
+  // 手动全局锁日本时尊重用户锁区意图，不强抢 clientservices.googleapis.com
+  assert.equal(matchDomainAgainstRules(pLock.rules, 'clientservices.googleapis.com'), '🎯 全局锁定·🇯🇵 日本');
 
   // 已下线主节点被自动跳过，顺延容灾组，绝不生成悬空引用！
   const hboGrp = pLock.groupMembers.get('🔒 HBO Max已验专线');

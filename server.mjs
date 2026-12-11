@@ -3077,6 +3077,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ? (normLockedCode === 'HK_MO' ? (useAiIsolation ? AI_MASTER_GROUP : LOCKED_REGION_GROUP) : LOCKED_REGION_GROUP)
     : (useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP);
 
+  // Chrome Finch / Variations 国家码校验域名（clientservices.googleapis.com）：未锁其他非美区时精准走美国节点，让 X-Country 稳定返回 us
+  const chromeUsTarget =
+    lockedRegionActive && normLockedCode !== 'US'
+      ? aiTarget
+      : (aiRegionChain.includes('🇺🇸 美国AI洁净优选')
+          ? '🇺🇸 美国AI洁净优选'
+          : (activeRegionGroupNames.includes('🇺🇸 美国测速组') ? '🇺🇸 美国测速组' : aiTarget));
+
   const modeTitle =
     mode === 'same_airport'
       ? '同代理(同机场)优先'
@@ -4046,6 +4054,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN,challenges.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     `  # === 1. AI 专属洁净分流（自动隔离港澳锁区） ===`,
     ...(isSimpleMode || lockedRegionActive ? [
+      `  - DOMAIN,clientservices.googleapis.com,${chromeUsTarget}`,
       `  - RULE-SET,am_ai_extra,${aiTarget}`,
       `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
@@ -4087,7 +4096,6 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN,aicode.googleapis.com,${aiTarget}`,
       `  - DOMAIN,jnn-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN,ogads-pa.clients6.google.com,${aiTarget}`,
-      `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.com,${aiTarget}`,
@@ -4100,6 +4108,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - MATCH,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     ] : [
       `  # === 1. 纯 AI 核心洁净分流（零第三方黑盒劫持，绝不抢占推特 / Cloudflare验证 / 普通 Google 服务！） ===`,
+      `  - DOMAIN,clientservices.googleapis.com,${chromeUsTarget}`,
       `  - RULE-SET,am_ai_extra,${aiTarget}`,
       `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,chatgpt.com,${aiTarget}`,
@@ -4142,7 +4151,6 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN,aicode.googleapis.com,${aiTarget}`,
       `  - DOMAIN,jnn-pa.googleapis.com,${aiTarget}`,
       `  - DOMAIN,ogads-pa.clients6.google.com,${aiTarget}`,
-      `  - DOMAIN,clientservices.googleapis.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,bard.google.com,${aiTarget}`,
       `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,

@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-11T09:20:00Z",
+  "updatedAt": "2026-12-11T11:05:00Z",
   "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
   "broadcast": {
-    "id": "2026-12-11-gemini-1060-zero-split",
+    "id": "2026-12-11-chrome-us-xcountry-v323-hot7",
     "enabled": true,
     "level": "info",
-    "badge": "🛡️ Gemini 防 1060 跨区热更",
-    "text": "✨ 规则与热更新已全网推送：新增将 play.googleapis.com / signaler-pa / aicode / jnn-pa / ogads-pa 等 6 个 Gemini 会话伴生域名统一收归 AI 洁净池，彻底杜绝聊到一半突然跳港触发 (1060) 地区受限，同时保留 play.google.com 与 gvt1 高速下载不减速！",
-    "updatedAt": "2026-12-11T09:20:00Z"
+    "badge": "🇺🇸 Chrome 稳定美区热更",
+    "text": "✨ 治本升级已推送（v3.2.3+hot7）：已将 Chrome 国家码校验域名 clientservices.googleapis.com 精准置顶至「🇺🇸 美国AI洁净优选」，让 X-Country 稳定返回 us，从源头避免 Chrome 被刷新为受限地区，叠加 6 大 Gemini 伴生域名零分裂保护！",
+    "updatedAt": "2026-12-11T11:05:00Z"
   }
 }
