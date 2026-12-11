@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot6",
+  "hotfixId": "3.2.3+hot7",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "6956723d51579bdb63d3a105e0226a2b01e306a2",
-  "publishedAt": "2026-12-11T09:21:09.922Z",
-  "title": "🛡️ Gemini 零分裂防 (1060) 升级",
+  "commitSha": "72502a9048be115ac36d32184aac9e1442ba7b14",
+  "publishedAt": "2026-12-11T11:04:17.262Z",
+  "title": "🇺🇸 Chrome 稳定美区 X-Country 治本升级",
   "benefits": [
-    "🛡️ 新增 6 个 Gemini 会话伴生域名统一收归 AI 洁净池，防止聊到一半跨区跳港弹出 (1060) 地区受限",
-    "⚡ Google Play 商店与 APK 大文件下载（play.google.com / gvt1.com）完整保留高速日常通道，零降速不烧 AI 流量",
-    "🌐 桌面端、在线网页版与云端规则库同步生效，已自动刷新 Mihomo 规则源"
+    "🇺🇸 将 clientservices.googleapis.com 精准置顶分流至「🇺🇸 美国AI洁净优选」（无美区节点自动降级零悬空），让 Chrome X-Country 稳定返回 us",
+    "🛡️ 同步保留 6 个 Gemini 伴生域名零分裂保护与 Google Play 高速下载通道，不耗多余流量"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "0141d24faf9701e99b0de49f7dc0cbd2534461c70b4b3d8cdb8cdf25734395fb",
-      "size": 425907
+      "sha256": "f57edc91d5da632a5b468eebb37da0f1da950f6c67d3576c230b52a80a6826f9",
+      "size": 426405
     },
     {
       "path": "public/index.html",
@@ -85,8 +84,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "e57a80735f58e668cf489dfe38cf40f16962445a77ab056500c002680fd1ad02",
-      "size": 734
+      "sha256": "c052282d90b0f81ef9bed8a2bad22b5f9b1ef890ce48a13e9a45627cc9b95db0",
+      "size": 731
     },
     {
       "path": "rules/daily_fast.yaml",
