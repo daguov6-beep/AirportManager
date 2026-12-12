@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot8",
+  "hotfixId": "3.2.3+hot9",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "6036d5dcd977fd4d9a0264386638ef6815e97ecb",
-  "publishedAt": "2026-12-11T11:08:28.873Z",
-  "title": "🚨 Wi-Fi 网卡 IPv6 泄露高亮预警 + Chrome 稳定美区",
+  "commitSha": "411b1f9305a6e936a9ab5f029cceb83d39c5c2ec",
+  "publishedAt": "2026-12-12T04:05:09.563Z",
+  "title": "🇺🇸 Chrome 稳定美区精确直连美国 AI 洁净组",
   "benefits": [
-    "🚨 自动体检物理网卡公网 IPv6（识别移动/电信/联通）与运营商 IPv6 DNS，发现绕过代理送中风险时高亮粗体强提醒并附 10 秒关闭教程与一键命令",
-    "🇺🇸 将 clientservices.googleapis.com 精准置顶至「🇺🇸 美国AI洁净优选」，让 Chrome X-Country 稳定返回 us，彻底防反复刷回 cn 触发 Gemini (1060)",
-    "🛡️ 纯内存零子进程检测（0ms、0 闪窗），严格过滤虚拟网卡零误报，绝不擅自修改系统网卡设置"
+    "🇺🇸 精准确保 clientservices.googleapis.com 命中「🇺🇸 美国AI洁净优选」（不再退化至普通美国测速组），让 Chrome X-Country 稳定返回 us",
+    "🚨 完整保留物理网卡 IPv6 / 运营商 IPv6 DNS 泄露高亮预警与 6 大 Gemini 伴生域名零分裂保护"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "636790de7c30177d190f4e56539ff49b5af7f654bcef860cacaf11d50c439a09",
-      "size": 426645
+      "sha256": "f760e5ef7a6e2d443d9d0522792b5ee1212ed2c698246cc08ac5dd4c793f9eeb",
+      "size": 426784
     },
     {
       "path": "public/index.html",
