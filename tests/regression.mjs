@@ -261,11 +261,8 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
   for (const d of aiDomains) {
     assert.equal(matchDomainAgainstRules(parsedPro.rules, d), aiTarget, `Domain ${d} split out of AI group`);
   }
-  // Chrome Finch / Variations 国家码域名在默认自动分流下精准走美国节点组，保证 X-Country 稳定返回 us
-  assert.ok(
-    ['🇺🇸 美国AI洁净优选', '🇺🇸 美国测速组'].includes(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com')),
-    `clientservices.googleapis.com should route to a US group, got ${matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com')}`
-  );
+  // Chrome Finch / Variations 国家码域名在默认自动分流且存在美区 AI 洁净组时，必须精准命中「🇺🇸 美国AI洁净优选」（绝不退化到普通测速组）
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'weixin.qq.com'), 'DIRECT');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');

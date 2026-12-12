@@ -3079,10 +3079,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     : (useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP);
 
   // Chrome Finch / Variations 国家码校验域名（clientservices.googleapis.com）：未锁其他非美区时精准走美国节点，让 X-Country 稳定返回 us
+  const hasUsAiCleanGroup =
+    aiRegionChain.includes('🇺🇸 美国AI洁净优选') ||
+    extraGroupsYaml.some((y) => y.includes('name: "🇺🇸 美国AI洁净优选"'));
   const chromeUsTarget =
     lockedRegionActive && normLockedCode !== 'US'
       ? aiTarget
-      : (aiRegionChain.includes('🇺🇸 美国AI洁净优选')
+      : (hasUsAiCleanGroup
           ? '🇺🇸 美国AI洁净优选'
           : (activeRegionGroupNames.includes('🇺🇸 美国测速组') ? '🇺🇸 美国测速组' : aiTarget));
 
