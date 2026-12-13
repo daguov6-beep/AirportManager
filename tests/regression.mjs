@@ -4,7 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAggregatedClashYaml } from '../server.mjs';
 import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
-import { inspectLocalIpv6LeakRisk, refreshMihomoRuleProviders } from '../lib/mihomo.mjs';
+import {
+  inspectLocalIpv6LeakRisk,
+  refreshMihomoRuleProviders,
+  getLiveMihomoSpeed,
+  getLiveMihomoProxyGroups,
+  selectMihomoProxyNode,
+  testMihomoGroupDelay,
+} from '../lib/mihomo.mjs';
 import { detectCountryFromNodeName, GEO_COUNTRIES } from '../lib/globe.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -493,6 +500,34 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
   assert.ok(!webHtml.includes('OpenAI/OpenAI.yaml') && !webHtml.includes('Claude/Claude.yaml') && !webHtml.includes('Gemini/Gemini.yaml') && !webHtml.includes('Copilot/Copilot.yaml'), 'web/index.html must not keep legacy blackmatrix7 AI providers');
   assert.ok(webHtml.includes('applications.txt') && webHtml.includes('telegramcidr.txt') && webHtml.includes('gfw.txt') && webHtml.includes('v2ray-rules-dat@release/geoip.dat'));
+});
+
+// 13) v3.3.0 原生独立窗口 + 实时昼夜地球 + Mihomo 实况接口 + 双端纯净文案回归验证
+test('13. v3.3.0 原生 WebView2 窗口、实时昼夜 3D 地球、Mihomo 实况与双端纯净文案校验', () => {
+  for (const [name, fn] of Object.entries({ getLiveMihomoSpeed, getLiveMihomoProxyGroups, selectMihomoProxyNode, testMihomoGroupDelay })) {
+    assert.equal(typeof fn, 'function', `lib/mihomo.mjs missing export: ${name}`);
+  }
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
+  const launcherCs = fs.readFileSync(path.join(REPO_ROOT, 'launcher/AirportManager.cs'), 'utf8');
+
+  for (const token of ['daynight', 'data-fl-mode', 'data-fl-glass', 'fl-dashboard-bento', 'fl-proxies-section', 'fl-launch-mode-seg', 'formatLabelWithFlagSvg']) {
+    assert.ok(pubHtml.includes(token), `public/index.html missing v3.3.0 token: ${token}`);
+  }
+  for (const token of ['daynight', 'data-fl-mode', 'data-fl-glass']) {
+    assert.ok(webHtml.includes(token), `web/index.html missing synced v3.3.0 token: ${token}`);
+  }
+
+  // 严禁在主题/界面文案中出现第三方客户端风格比喻词汇
+  const forbiddenBrandRe = /(FlClash\s*(?:清透|配色|原生|风格|外观|浅色)|Apple\s*Liquid\s*Glass)/i;
+  assert.ok(!forbiddenBrandRe.test(pubHtml), 'public/index.html still contains forbidden third-party UI brand reference');
+  assert.ok(!forbiddenBrandRe.test(webHtml), 'web/index.html still contains forbidden third-party UI brand reference');
+
+  // 原生 WebView2 独立窗口与热更新引导完整性校验
+  for (const token of ['Microsoft.Web.WebView2', 'ui-launch-mode.txt', 'hotfix-active.json', 'AIRPORT_MANAGER_DATA_DIR', 'DWMWA_USE_IMMERSIVE_DARK_MODE', 'SetProcessDpiAwareness']) {
+    assert.ok(launcherCs.includes(token), `launcher/AirportManager.cs missing token: ${token}`);
+  }
 });
 
 if (process.exitCode) {

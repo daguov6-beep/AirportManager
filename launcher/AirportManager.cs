@@ -10,9 +10,188 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace AirportManagerLauncher
 {
+    internal static class NativeWebViewHost
+    {
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+        private static Form _form;
+        private static WebView2 _webView;
+        private static System.Windows.Forms.Timer _themeTimer;
+        private static bool _forceExit = false;
+        private static bool _hideTipShown = false;
+
+        public static bool IsCreated
+        {
+            get { return _form != null && !_form.IsDisposed; }
+        }
+
+        public static void ShowOrFocus(string targetUrl, string dataDir, Icon appIcon, Action onFirstHide, Action onFallback)
+        {
+            if (_form != null && !_form.IsDisposed)
+            {
+                if (!_form.Visible) _form.Show();
+                if (_form.WindowState == FormWindowState.Minimized) _form.WindowState = FormWindowState.Normal;
+                _form.Activate();
+                return;
+            }
+
+            float dpiScale = 1.0f;
+            try
+            {
+                using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    dpiScale = Math.Max(1.0f, g.DpiX / 96.0f);
+                }
+            }
+            catch { }
+
+            _form = new Form
+            {
+                Text = "AirportManager — 多机场全自动聚合管家",
+                Icon = appIcon,
+                Width = (int)Math.Round(1360 * dpiScale),
+                Height = (int)Math.Round(880 * dpiScale),
+                MinimumSize = new Size((int)Math.Round(920 * dpiScale), (int)Math.Round(620 * dpiScale)),
+                StartPosition = FormStartPosition.CenterScreen,
+                BackColor = Color.FromArgb(242, 244, 248)
+            };
+
+            _webView = new WebView2
+            {
+                Dock = DockStyle.Fill,
+                DefaultBackgroundColor = Color.FromArgb(242, 244, 248)
+            };
+            _form.Controls.Add(_webView);
+
+            _form.FormClosing += (s, e) =>
+            {
+                if (!_forceExit && e.CloseReason == CloseReason.UserClosing)
+                {
+                    e.Cancel = true;
+                    _form.Hide();
+                    if (!_hideTipShown)
+                    {
+                        _hideTipShown = true;
+                        if (onFirstHide != null) onFirstHide();
+                    }
+                }
+            };
+
+            _form.Shown += async (s, e) =>
+            {
+                try
+                {
+                    string userDataDir = Path.Combine(dataDir, "webview2-profile");
+                    Directory.CreateDirectory(userDataDir);
+                    CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+                    await _webView.EnsureCoreWebView2Async(env);
+
+                    CoreWebView2Settings settings = _webView.CoreWebView2.Settings;
+                    settings.AreDefaultContextMenusEnabled = false;
+                    settings.AreDevToolsEnabled = true;
+                    settings.IsStatusBarEnabled = false;
+                    settings.IsZoomControlEnabled = true;
+
+                    _webView.CoreWebView2.NewWindowRequested += (ws, we) =>
+                    {
+                        we.Handled = true;
+                        if (!string.IsNullOrEmpty(we.Uri))
+                        {
+                            try { Process.Start(new ProcessStartInfo { FileName = we.Uri, UseShellExecute = true }); } catch { }
+                        }
+                    };
+
+                    _webView.CoreWebView2.NavigationStarting += (ws, we) =>
+                    {
+                        string uri = we.Uri ?? "";
+                        if (!string.IsNullOrEmpty(uri) &&
+                            !uri.StartsWith("http://127.0.0.1:", StringComparison.OrdinalIgnoreCase) &&
+                            !uri.StartsWith("http://localhost:", StringComparison.OrdinalIgnoreCase) &&
+                            !uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) &&
+                            !uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) &&
+                            !uri.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            we.Cancel = true;
+                            try { Process.Start(new ProcessStartInfo { FileName = uri, UseShellExecute = true }); } catch { }
+                        }
+                    };
+
+                    int lastDark = -1;
+                    _themeTimer = new System.Windows.Forms.Timer { Interval = 600 };
+                    _themeTimer.Tick += async (ts, te) =>
+                    {
+                        if (_form == null || _form.IsDisposed || !_form.Visible || _webView == null || _webView.CoreWebView2 == null) return;
+                        try
+                        {
+                            string mode = await _webView.CoreWebView2.ExecuteScriptAsync("document.documentElement.getAttribute('data-fl-mode') || 'light'");
+                            int isDark = (mode != null && (mode.Contains("dark") || mode.Contains("amoled"))) ? 1 : 0;
+                            if (isDark != lastDark)
+                            {
+                                lastDark = isDark;
+                                DwmSetWindowAttribute(_form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref isDark, sizeof(int));
+                                _form.BackColor = isDark == 1 ? Color.FromArgb(17, 19, 24) : Color.FromArgb(242, 244, 248);
+                            }
+                        }
+                        catch { }
+                    };
+                    _themeTimer.Start();
+
+                    _webView.CoreWebView2.Navigate(targetUrl);
+                }
+                catch
+                {
+                    try
+                    {
+                        _forceExit = true;
+                        if (_form != null && !_form.IsDisposed) _form.Close();
+                        _form = null;
+                        _webView = null;
+                        _forceExit = false;
+                    }
+                    catch { }
+                    if (onFallback != null) onFallback();
+                }
+            };
+
+            _form.Show();
+            _form.Activate();
+        }
+
+        public static void DisposeHost()
+        {
+            _forceExit = true;
+            try
+            {
+                if (_themeTimer != null)
+                {
+                    _themeTimer.Stop();
+                    _themeTimer.Dispose();
+                    _themeTimer = null;
+                }
+            }
+            catch { }
+            try
+            {
+                if (_form != null && !_form.IsDisposed)
+                {
+                    _form.Close();
+                    _form.Dispose();
+                    _form = null;
+                }
+            }
+            catch { }
+            _webView = null;
+        }
+    }
+
     internal static class Program
     {
         private const string RegRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -20,16 +199,28 @@ namespace AirportManagerLauncher
         private static int _port = 25599;
         private static Process _nodeProcess;
         private static NotifyIcon _trayIcon;
+        private static Icon _appIcon;
         private static ToolStripMenuItem _autoStartItem;
         private static System.Threading.Timer _autoUpdateTimer;
         private static string _lastNotifiedVer = "";
         private static string _nodeExePath = "";
         private static string _serverScriptPath = "";
         private static string _appDirPath = "";
+        private static SynchronizationContext _uiContext;
+        private static EventWaitHandle _activateEvent;
+        private static volatile bool _exiting = false;
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        [DllImport("shcore.dll")]
+        private static extern int SetProcessDpiAwareness(int awareness);
 
         [STAThread]
         private static void Main(string[] args)
         {
+            try { SetProcessDpiAwareness(2); } catch { try { SetProcessDPIAware(); } catch { } }
+
             string portEnv = Environment.GetEnvironmentVariable("SUB_PANEL_PORT");
             int parsedPort;
             if (!string.IsNullOrEmpty(portEnv) && int.TryParse(portEnv, out parsedPort) && parsedPort > 0)
@@ -46,6 +237,7 @@ namespace AirportManagerLauncher
                 }
             }
 
+            string activateEventName = "Local\\AirportManager_Activate_" + _port;
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "Local\\AirportManager_Launcher_Mutex_" + _port, out createdNew))
             {
@@ -53,7 +245,20 @@ namespace AirportManagerLauncher
                 {
                     if (!silentStart)
                     {
-                        OpenStandaloneWindow();
+                        bool signaled = false;
+                        try
+                        {
+                            using (EventWaitHandle ev = EventWaitHandle.OpenExisting(activateEventName))
+                            {
+                                ev.Set();
+                                signaled = true;
+                            }
+                        }
+                        catch { }
+                        if (!signaled)
+                        {
+                            OpenFallbackAppWindow();
+                        }
                     }
                     return;
                 }
@@ -96,9 +301,40 @@ namespace AirportManagerLauncher
                 }
 
                 EnsureBackendRunning();
+                _appIcon = CreateNativeTrayIcon();
                 InitTrayIcon();
 
-                // 启动 12 秒后自动静默检测一次更新，之后每 6 小时自动检测一次
+                // Hidden control to establish WinForms SynchronizationContext even before any Form is shown
+                Control marshalControl = new Control();
+                IntPtr unusedHandle = marshalControl.Handle;
+                _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+
+                try
+                {
+                    _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, activateEventName);
+                    Thread listener = new Thread(() =>
+                    {
+                        while (!_exiting)
+                        {
+                            try
+                            {
+                                if (_activateEvent.WaitOne(500) && !_exiting)
+                                {
+                                    _uiContext.Post(_ => OpenPreferredUi(), null);
+                                }
+                            }
+                            catch
+                            {
+                                break;
+                            }
+                        }
+                    });
+                    listener.IsBackground = true;
+                    listener.Start();
+                }
+                catch { }
+
+                // 启动 12 秒后自动静默检测一次更新，之后每 6 小时自动检测一次（绝不弹窗）
                 _autoUpdateTimer = new System.Threading.Timer(
                     _ => CheckForUpdatesFromTray(true),
                     null,
@@ -108,17 +344,90 @@ namespace AirportManagerLauncher
 
                 if (!silentStart)
                 {
-                    OpenStandaloneWindow();
-                    _trayIcon.ShowBalloonTip(
-                        2600,
-                        "AirportManager 已在后台运行",
-                        "关闭独立窗口不会退出软件！软件会持续驻留右下角托盘守护订阅，双击托盘图标可随时重新打开。",
-                        ToolTipIcon.Info
-                    );
+                    OpenPreferredUi();
                 }
 
                 Application.Run();
                 Cleanup();
+                try { marshalControl.Dispose(); } catch { }
+            }
+        }
+
+        private static string ResolveDataDir()
+        {
+            string envData = Environment.GetEnvironmentVariable("AIRPORT_MANAGER_DATA_DIR");
+            return !string.IsNullOrEmpty(envData) ? Path.GetFullPath(envData) : Path.Combine(_appDirPath, "data");
+        }
+
+        private static string ReadUiLaunchMode()
+        {
+            try
+            {
+                string modeFile = Path.Combine(ResolveDataDir(), "ui-launch-mode.txt");
+                if (File.Exists(modeFile))
+                {
+                    string val = File.ReadAllText(modeFile, Encoding.UTF8).Trim().ToLowerInvariant();
+                    if (val == "browser") return "browser";
+                }
+            }
+            catch { }
+            return "window";
+        }
+
+        private static void OpenPreferredUi()
+        {
+            if (ReadUiLaunchMode() == "browser")
+            {
+                OpenInDefaultBrowser();
+            }
+            else
+            {
+                OpenNativeWindow();
+            }
+        }
+
+        private static void OpenInDefaultBrowser()
+        {
+            EnsureBackendRunning();
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = "http://127.0.0.1:" + _port, UseShellExecute = true });
+            }
+            catch { }
+        }
+
+        private static void OpenNativeWindow()
+        {
+            EnsureBackendRunning();
+            string url = "http://127.0.0.1:" + _port;
+            try
+            {
+                NativeWebViewHost.ShowOrFocus(
+                    url,
+                    ResolveDataDir(),
+                    _appIcon ?? SystemIcons.Shield,
+                    () =>
+                    {
+                        try
+                        {
+                            if (_trayIcon != null)
+                            {
+                                _trayIcon.ShowBalloonTip(
+                                    2200,
+                                    "AirportManager 已最小化到托盘",
+                                    "关闭窗口不会退出软件，后台持续守护订阅，双击托盘图标可 0 秒唤出。",
+                                    ToolTipIcon.Info
+                                );
+                            }
+                        }
+                        catch { }
+                    },
+                    () => OpenFallbackAppWindow()
+                );
+            }
+            catch
+            {
+                OpenFallbackAppWindow();
             }
         }
 
@@ -181,7 +490,6 @@ namespace AirportManagerLauncher
                 string bundledVer = ReadBundledAppVersion(appDir);
                 if (CompareSemverCore(hid, bundledVer) < 0)
                 {
-                    // Bundled installer is newer than old hotfix -> clean pointer
                     try { File.Delete(ptrPath); } catch { }
                     return null;
                 }
@@ -199,8 +507,7 @@ namespace AirportManagerLauncher
             if (IsPortListening(_port)) return;
             try
             {
-                string envData = Environment.GetEnvironmentVariable("AIRPORT_MANAGER_DATA_DIR");
-                string dataDir = !string.IsNullOrEmpty(envData) ? Path.GetFullPath(envData) : Path.Combine(_appDirPath, "data");
+                string dataDir = ResolveDataDir();
                 string activeHotfixId;
                 string hotServer = ResolveHotfixServerPath(_appDirPath, dataDir, out activeHotfixId);
                 string targetScript = !string.IsNullOrEmpty(hotServer) ? hotServer : _serverScriptPath;
@@ -310,7 +617,7 @@ namespace AirportManagerLauncher
                 StringBuilder sb = new StringBuilder(256);
                 GetWindowText(hWnd, sb, sb.Capacity);
                 string title = sb.ToString();
-                if (title.Contains("多机场账号保险箱"))
+                if (title.Contains("多机场账号保险箱") || title.Contains("AirportManager"))
                 {
                     found = hWnd;
                     return false;
@@ -336,7 +643,7 @@ namespace AirportManagerLauncher
                 {
                     g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                     g.Clear(Color.Transparent);
-                    using (SolidBrush bg = new SolidBrush(Color.FromArgb(255, 14, 165, 233)))
+                    using (SolidBrush bg = new SolidBrush(Color.FromArgb(255, 3, 169, 244)))
                     {
                         g.FillEllipse(bg, 1, 1, 30, 30);
                     }
@@ -363,10 +670,7 @@ namespace AirportManagerLauncher
             }
         }
 
-        /// <summary>
-        /// 以独立桌面软件窗口形态打开管理面板（防多开：已有窗口直接置顶激活；关窗口只隐藏不退出后台守护！）
-        /// </summary>
-        private static void OpenStandaloneWindow()
+        private static void OpenFallbackAppWindow()
         {
             EnsureBackendRunning();
             if (FocusExistingAppWindow())
@@ -382,7 +686,7 @@ namespace AirportManagerLauncher
                     Process.Start(new ProcessStartInfo
                     {
                         FileName = browser,
-                        Arguments = "--app=" + url + " --new-window --window-size=1260,840",
+                        Arguments = "--app=" + url + " --new-window --window-size=1360,880",
                         UseShellExecute = true
                     });
                     return;
@@ -401,16 +705,12 @@ namespace AirportManagerLauncher
         {
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openItem = new ToolStripMenuItem("🖥️ 打开独立管理窗口");
+            ToolStripMenuItem openItem = new ToolStripMenuItem("🖥️ 打开独立软件窗口");
             openItem.Font = new Font(openItem.Font, FontStyle.Bold);
-            openItem.Click += (s, e) => OpenStandaloneWindow();
+            openItem.Click += (s, e) => OpenNativeWindow();
 
-            ToolStripMenuItem openBrowserItem = new ToolStripMenuItem("🌐 用默认浏览器打开");
-            openBrowserItem.Click += (s, e) =>
-            {
-                EnsureBackendRunning();
-                try { Process.Start(new ProcessStartInfo { FileName = "http://127.0.0.1:" + _port, UseShellExecute = true }); } catch { }
-            };
+            ToolStripMenuItem openBrowserItem = new ToolStripMenuItem("🌐 在默认浏览器中打开");
+            openBrowserItem.Click += (s, e) => OpenInDefaultBrowser();
 
             ToolStripMenuItem copySubItem = new ToolStripMenuItem("📋 复制永久订阅链接");
             copySubItem.Click += (s, e) =>
@@ -420,7 +720,7 @@ namespace AirportManagerLauncher
                 _trayIcon.ShowBalloonTip(
                     2200,
                     "已复制订阅链接",
-                    subUrl + "\n直接粘贴到 Bettbox / FlClash / Clash Verge / Karing 等软件即可！",
+                    subUrl + "\n直接粘贴到代理客户端即可！",
                     ToolTipIcon.Info
                 );
             };
@@ -449,15 +749,14 @@ namespace AirportManagerLauncher
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
 
-            Icon icon = CreateNativeTrayIcon();
             _trayIcon = new NotifyIcon
             {
-                Icon = icon,
+                Icon = _appIcon ?? CreateNativeTrayIcon(),
                 Text = "AirportManager 机场聚合管家 (后台守护中 · 双击打开)",
                 ContextMenuStrip = menu,
                 Visible = true
             };
-            _trayIcon.DoubleClick += (s, e) => OpenStandaloneWindow();
+            _trayIcon.DoubleClick += (s, e) => OpenPreferredUi();
         }
 
         private static string ExtractJsonStr(string json, string key)
@@ -506,7 +805,7 @@ namespace AirportManagerLauncher
 
                         if (isSilentAuto)
                         {
-                            // 静默检测绝不主动弹窗打扰，统一由面板右侧绿色小方块展示
+                            // 静默检测绝不主动弹窗打扰，统一由面板左侧绿标按需展示
                             _lastNotifiedVer = latestVer;
                             return;
                         }
@@ -575,6 +874,18 @@ namespace AirportManagerLauncher
 
         private static void Cleanup()
         {
+            _exiting = true;
+            try { NativeWebViewHost.DisposeHost(); } catch { }
+            try
+            {
+                if (_activateEvent != null)
+                {
+                    _activateEvent.Set();
+                    _activateEvent.Dispose();
+                    _activateEvent = null;
+                }
+            }
+            catch { }
             try
             {
                 if (_autoUpdateTimer != null)
@@ -584,7 +895,6 @@ namespace AirportManagerLauncher
                 }
             }
             catch { }
-
             try
             {
                 if (_trayIcon != null)
@@ -595,7 +905,6 @@ namespace AirportManagerLauncher
                 }
             }
             catch { }
-
             try
             {
                 if (_nodeProcess != null && !_nodeProcess.HasExited)

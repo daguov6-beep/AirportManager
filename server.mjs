@@ -24,6 +24,10 @@ import {
   inspectLocalIpv6LeakRisk,
   readChromeVariationsCountry,
   refreshMihomoRuleProviders,
+  getLiveMihomoSpeed,
+  getLiveMihomoProxyGroups,
+  selectMihomoProxyNode,
+  testMihomoGroupDelay,
 } from './lib/mihomo.mjs';
 import {
   createHotfixManager,
@@ -9158,6 +9162,35 @@ function startServer() {
         return;
       }
 
+      // 🎛️ FlClash Material 3 仪表盘实时网速与节点网格 API（只读/切换，零破坏）
+      if (req.method === 'GET' && url.pathname === '/api/mihomo/live-speed') {
+        const state = loadVault();
+        sendJson(res, await getLiveMihomoSpeed(state.settings?.mihomoApi || {}));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/mihomo/proxies') {
+        const state = loadVault();
+        sendJson(res, await getLiveMihomoProxyGroups(state.settings?.mihomoApi || {}));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/mihomo/select') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const r = await selectMihomoProxyNode(state.settings?.mihomoApi || {}, body?.group, body?.name);
+        sendJson(res, r, r.ok ? 200 : 400);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/mihomo/group-delay') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const r = await testMihomoGroupDelay(state.settings?.mihomoApi || {}, body?.group);
+        sendJson(res, r, r.ok ? 200 : 400);
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/traffic-stats') {
         const state = loadVault();
         const start = url.searchParams.get('start') || '';
@@ -9182,6 +9215,42 @@ function startServer() {
           localTrafficState.connSeen.clear();
         }
         sendJson(res, { ok: true, trafficTracker: state.settings.trafficTracker });
+        return;
+      }
+
+      // 🖥️ 独立窗口 / 🌐 默认浏览器 打开方式偏好与一键跨端打开（仅允许打开本机端口，防注入）
+      if (req.method === 'GET' && url.pathname === '/api/ui/launch-mode') {
+        const state = loadVault();
+        const mode = state.settings?.uiLaunchMode === 'browser' ? 'browser' : 'window';
+        sendJson(res, { ok: true, mode });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/ui/launch-mode') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const mode = body?.mode === 'browser' ? 'browser' : 'window';
+        const state = loadVault();
+        state.settings.uiLaunchMode = mode;
+        saveVault(state);
+        try { fs.writeFileSync(path.join(DATA_DIR, 'ui-launch-mode.txt'), mode, 'utf8'); } catch {}
+        sendJson(res, { ok: true, mode });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/ui/open-browser') {
+        const localUrl = `http://127.0.0.1:${PORT}`;
+        try {
+          if (process.platform === 'win32') {
+            execFile('cmd.exe', ['/c', 'start', '', localUrl], { windowsHide: true, timeout: 5000 }, () => {});
+          } else if (process.platform === 'darwin') {
+            execFile('open', [localUrl], { timeout: 5000 }, () => {});
+          } else {
+            execFile('xdg-open', [localUrl], { timeout: 5000 }, () => {});
+          }
+          sendJson(res, { ok: true, url: localUrl });
+        } catch (err) {
+          sendJson(res, { ok: false, error: err.message }, 500);
+        }
         return;
       }
 

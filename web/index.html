@@ -4,14 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AirportManager v3.2.3 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <title>AirportManager v3.3.0 在线网页版 — 多机场聚合 · AI 洁净池 · 零上传</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <script>
     (function () {
       try {
-        var s = localStorage.getItem('am_skin_v1') || 'lavender';
-        var lightSet = { 'lavender': 1, 'ag-light': 1, 'latte': 1 };
-        document.documentElement.setAttribute('data-skin', s);
-        document.documentElement.setAttribute('data-theme-mode', lightSet[s] ? 'light' : 'dark');
+        if (!localStorage.getItem('am_fl_palette_v33')) {
+          localStorage.setItem('am_fl_color', 'lavender');
+          localStorage.setItem('am_fl_palette_v33', '1');
+        }
+        var flMode = localStorage.getItem('am_fl_mode') || 'light';
+        var flColor = localStorage.getItem('am_fl_color') || 'lavender';
+        var flGlass = localStorage.getItem('am_fl_glass') || 'standard';
+        var root = document.documentElement;
+        root.setAttribute('data-fl-web', '1');
+        root.setAttribute('data-fl-mode', flMode);
+        root.setAttribute('data-fl-color', flColor);
+        root.setAttribute('data-fl-glass', flGlass);
+        root.setAttribute('data-skin', flMode === 'light' ? 'lavender' : 'ag-dark');
+        root.setAttribute('data-theme-mode', flMode === 'light' ? 'light' : 'dark');
       } catch (e) {}
     })();
   </script>
@@ -323,19 +336,124 @@
     }
     :root[data-theme-mode="light"] .wglobe-row { background: #fff; border-color: rgba(148, 163, 184, 0.28); }
     .wglobe-row:hover { border-color: rgba(56, 189, 248, 0.72); }
+
+    /* 🎨 AirportManager 薰衣草紫白协调主题体系 (Web Edition) */
+    :root[data-fl-web="1"] {
+      --fl-primary: #6950b8; --fl-secondary: #8b6ee2; --fl-container: #efeafa; --fl-on-container: #4e359b; --fl-glow: rgba(105,80,184,0.16);
+      --bg: #f6f3fc; --card: #ffffff; --card2: #f3effb; --border: rgba(105,80,184,0.12); --text: #1c1929; --muted: #7c7594;
+      --blue: var(--fl-primary); --green: #168a4a; --fl-glass-bg: rgba(255,255,255,0.86);
+    }
+    :root[data-fl-web="1"][data-fl-color="lavender"] { --fl-primary:#6950b8; --fl-secondary:#8b6ee2; --fl-container:#efeafa; --fl-on-container:#4e359b; --fl-glow:rgba(105,80,184,0.16); }
+    :root[data-fl-web="1"][data-fl-color="sky"]      { --fl-primary:#0ea5e9; --fl-secondary:#38bdf8; --fl-container:#e0f2fe; --fl-on-container:#035388; --fl-glow:rgba(14,165,233,0.16); }
+    :root[data-fl-web="1"][data-fl-color="brown"]    { --fl-primary:#795548; --fl-secondary:#a1887f; --fl-container:#f3e6e0; --fl-on-container:#4e342e; --fl-glow:rgba(121,85,72,0.14); }
+    :root[data-fl-web="1"][data-fl-color="mist"]     { --fl-primary:#607d8b; --fl-secondary:#78909c; --fl-container:#e6eef1; --fl-on-container:#2c424d; --fl-glow:rgba(187,201,204,0.22); }
+    :root[data-fl-web="1"][data-fl-color="sage"]     { --fl-primary:#4f8f47; --fl-secondary:#6fb366; --fl-container:#e4f4df; --fl-on-container:#245221; --fl-glow:rgba(171,211,151,0.22); }
+    :root[data-fl-web="1"][data-fl-color="sakura"]   { --fl-primary:#b46b7a; --fl-secondary:#cf8b99; --fl-container:#f8eaed; --fl-on-container:#6c2e3c; --fl-glow:rgba(216,192,195,0.22); }
+    :root[data-fl-web="1"][data-fl-color="amber"]    { --fl-primary:#c88708; --fl-secondary:#e5a928; --fl-container:#fef5d6; --fl-on-container:#6b4900; --fl-glow:rgba(234,179,8,0.16); }
+
+    :root[data-fl-web="1"][data-fl-mode="dark"],
+    :root[data-fl-web="1"][data-fl-mode="amoled"] {
+      color-scheme: dark;
+      --bg: #13111c; --card: #1c1929; --card2: #272239; --border: rgba(182,157,248,0.14); --text: #f4f1ff; --muted: #9a90b5;
+      --fl-primary: #9f85ff; --fl-secondary: #c4b2ff;
+      --fl-glass-bg: rgba(28,25,41,0.8); --fl-container: rgba(159,133,255,0.2); --fl-on-container: #ece4ff;
+    }
+    :root[data-fl-web="1"][data-fl-mode="amoled"] { --bg: #000000; --card: #0f0d16; --fl-glass-bg: rgba(15,13,22,0.84); }
+
+    :root[data-fl-web="1"] body {
+      font-family: "Plus Jakarta Sans","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI",-apple-system,sans-serif !important;
+      background-color: var(--bg) !important;
+      background-image: radial-gradient(circle at 12% 10%, var(--fl-glow), transparent 46%), radial-gradient(circle at 88% 16%, rgba(139,110,226,0.08), transparent 44%) !important;
+      color: var(--text) !important;
+    }
+    :root[data-fl-web="1"] .brand h1 {
+      font-family: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    :root[data-fl-web="1"] .btn-blue { background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary)) !important; color: #ffffff !important; }
+    :root[data-fl-web="1"] .card,
+    :root[data-fl-web="1"] .logo-showcase,
+    :root[data-fl-web="1"] .exit-panel {
+      border-radius: 20px !important;
+      border-color: var(--border) !important;
+      background: var(--fl-glass-bg) !important;
+      backdrop-filter: blur(18px) saturate(170%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+      box-shadow: 0 4px 22px rgba(105,80,184,0.06), inset 0 1px 0 rgba(255,255,255,0.75) !important;
+    }
+    :root[data-fl-web="1"][data-fl-glass="none"] .card,
+    :root[data-fl-web="1"][data-fl-glass="none"] .logo-showcase,
+    :root[data-fl-web="1"][data-fl-glass="none"] .exit-panel {
+      background: var(--card) !important;
+      backdrop-filter: none !important;
+    }
+    :root[data-fl-web="1"][data-fl-mode="light"] h2,
+    :root[data-fl-web="1"][data-fl-mode="light"] .logo-chip,
+    :root[data-fl-web="1"][data-fl-mode="light"] .exit-ip-val { color: var(--text) !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] .logo-chip,
+    :root[data-fl-web="1"][data-fl-mode="light"] .mini-tag,
+    :root[data-fl-web="1"][data-fl-mode="light"] .sub-row,
+    :root[data-fl-web="1"][data-fl-mode="light"] textarea,
+    :root[data-fl-web="1"][data-fl-mode="light"] select,
+    :root[data-fl-web="1"][data-fl-mode="light"] input[type="text"],
+    :root[data-fl-web="1"][data-fl-mode="light"] input[type="url"] {
+      background: #f3effb !important; color: var(--text) !important; border-color: rgba(105,80,184,0.13) !important;
+    }
+    :root[data-fl-web="1"][data-fl-mode="light"] .btn-gray {
+      background: #efeafa !important; color: #4a4460 !important; border-color: rgba(105,80,184,0.14) !important;
+    }
+    .wfl-swatches { display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:999px; background:var(--card); border:1px solid var(--border); }
+    .wfl-dot { width:13px; height:13px; border-radius:50%; border:none; cursor:pointer; padding:0; }
+    .wfl-dot.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--fl-primary); }
+    .wfl-mascot-bg { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+    .wfl-mascot-bg img { position:fixed; left:clamp(16px, 8vw, 140px); top:50%; transform:translateY(-50%); width:clamp(300px, 36vw, 480px); opacity:0.30; filter:saturate(1.1); user-select:none; }
+    :root[data-fl-web="1"][data-fl-mode="dark"] .wfl-mascot-bg img,
+    :root[data-fl-web="1"][data-fl-mode="amoled"] .wfl-mascot-bg img { opacity:0.18; }
+    :root[data-fl-web="1"] { font-size: 16.5px; }
+    :root[data-fl-web="1"] main.wrap { position:relative; z-index:2; max-width:1080px; }
+    :root[data-fl-web="1"] #wskin-wrap { display:none !important; }
+    :root[data-fl-web="1"][data-fl-wmascot="off"] .wfl-mascot-bg { display:none !important; }
+    :root[data-fl-web="1"][data-fl-glass="standard"] { --fl-glass-bg: rgba(255,255,255,0.86); }
+    :root[data-fl-web="1"][data-fl-glass="ultra"]    { --fl-glass-bg: rgba(255,255,255,0.72); }
+    :root[data-fl-web="1"][data-fl-mode="dark"][data-fl-glass="standard"] { --fl-glass-bg: rgba(28,25,41,0.8); }
+    :root[data-fl-web="1"][data-fl-mode="dark"][data-fl-glass="ultra"]    { --fl-glass-bg: rgba(28,25,41,0.64); }
+
+    :root[data-fl-web="1"][data-fl-mode="light"] :is(.card, .logo-showcase, .exit-panel, .tab-pane) :is([style*="color:#f1f5f9"],[style*="color:#f8fafc"],[style*="color:#e2e8f0"],[style*="color:#e5e7eb"],[style*="color:#cbd5e1"]) { color: #1c1929 !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] :is(.card, .logo-showcase, .exit-panel, .tab-pane) :is([style*="color:#7dd3fc"],[style*="color:#bae6fd"],[style*="color:#38bdf8"],[style*="color:#93c5fd"]) { color: var(--fl-on-container) !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] :is(.card, .logo-showcase, .exit-panel, .tab-pane) :is([style*="color:#34d399"],[style*="color:#4ade80"],[style*="color:#6ee7b7"]) { color: #168a4a !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] :is(.card, .logo-showcase, .exit-panel, .tab-pane) :is([style*="color:#a78bfa"],[style*="color:#c4b5fd"],[style*="color:#f9a8d4"]) { color: #5b3fd1 !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] :is(.card, .logo-showcase, .exit-panel, .tab-pane) :is([style*="color:#fde68a"],[style*="color:#fbbf24"]) { color: #b45309 !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] .sub-box { background: #f3effb !important; color: var(--fl-on-container) !important; border-color: rgba(105,80,184,0.28) !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] .pill { background: var(--fl-container) !important; color: var(--fl-on-container) !important; border-color: rgba(105,80,184,0.24) !important; }
+    :root[data-fl-web="1"][data-fl-mode="light"] .pill-green { background: #e7f8ef !important; color: #168a4a !important; border-color: rgba(22,138,74,0.28) !important; }
   </style>
 </head>
 <body>
+  <div class="wfl-mascot-bg" aria-hidden="true"><img src="./mascot.png" alt="" onerror="this.parentElement.style.display='none'" /></div>
   <main class="wrap">
     <!-- 1. 极简单行顶栏（零文字墙） -->
     <header class="topbar">
       <div class="brand">
         <h1><img src="./mascot.png" alt="小航" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:contain;" onerror="this.style.display='none'" />AirportManager</h1>
-        <span class="pill">v3.2.3</span>
+        <span class="pill">v3.3.0</span>
         <span class="pill pill-green">🔒 纯浏览器本地运算 · 零上传</span>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
         <div class="wskin-wrap" id="wskin-wrap"><button type="button" id="btnWebSkin" class="btn btn-gray btn-sm" title="一键切换 9 套白天/黑暗皮肤">🎨 <span id="webSkinLabel">白天 · 萌宠薰衣草</span></button><div class="wskin-pop" id="wskin-pop"><div style="display:flex;align-items:center;justify-content:space-between;font-size:0.74rem;color:var(--muted);font-weight:700;padding:0 2px 5px;border-bottom:1px solid var(--border);"><span style="color:var(--text);">🎨 皮肤（白天 / 黑暗）</span><button type="button" id="btnWebQuickDayNight" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🌙 切黑暗</button></div><div id="wskin-grid" style="display:flex;flex-direction:column;gap:5px;"></div></div></div>
+        <div class="wfl-swatches" title="精选 7 色主题">
+          <button type="button" class="wfl-dot" data-wfl-c="lavender" style="background:#6950b8;" title="薰衣草紫白（默认）"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="sky" style="background:#0ea5e9;" title="晴空蓝"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="brown" style="background:#795548;" title="暖褐棕"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="mist" style="background:#bbc9cc;" title="冰灰青"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="sage" style="background:#abd397;" title="鼠尾草绿"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="sakura" style="background:#d8c0c3;" title="樱花粉灰"></button>
+          <button type="button" class="wfl-dot" data-wfl-c="amber" style="background:#eab308;" title="奶油黄"></button>
+        </div>
+        <button type="button" id="btnWflMode" class="btn btn-gray btn-sm" title="切换浅色 / 暗夜模式">🌙 暗夜</button>
+        <button type="button" id="btnWflGlass" class="btn btn-gray btn-sm" title="切换液态玻璃强度">💧 玻璃</button>
+        <button type="button" id="btnWflMascot" class="btn btn-gray btn-sm" title="显示/隐藏背景小航立绘">🦊 立绘</button>
         <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager/releases/latest" target="_blank" rel="noopener">💿 下载桌面版</a>
         <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub</a>
       </div>
@@ -526,8 +644,9 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
           <div class="wglobe-skin-switch" role="group" aria-label="地球风格切换">
-            <button type="button" class="wglobe-skin-btn active" data-wglobe-skin="night">🌌 科技蓝夜光</button>
-            <button type="button" class="wglobe-skin-btn" data-wglobe-skin="satellite">🌍 真实卫星地形</button>
+            <button type="button" class="wglobe-skin-btn active" data-wglobe-skin="daynight" title="按当前真实太阳位置实时显示昼夜与城市灯光">🌗 昼夜</button>
+            <button type="button" class="wglobe-skin-btn" data-wglobe-skin="satellite">🌍 卫星</button>
+            <button type="button" class="wglobe-skin-btn" data-wglobe-skin="night">🌌 夜光</button>
           </div>
           <button type="button" id="btn-wglobe-spin" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">⏸ 暂停自转</button>
           <button type="button" id="btn-wglobe-reset" class="btn btn-gray" style="padding:5px 10px;font-size:0.74rem;">🎯 回正</button>
@@ -600,7 +719,7 @@
     </section>
 
     <div style="text-align:center;font-size:0.74rem;color:var(--muted);padding:2px 0;">
-      AirportManager v3.2.3 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
+      AirportManager v3.3.0 · <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · <a href="https://github.com/daguov6-beep/AirportManager/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--muted);">GNU AGPL-3.0</a>
     </div>
   </main>
 
@@ -616,7 +735,7 @@
 
   <!-- 弹窗 0：每次更新后自动提示一次「本次升级你享受到的新好处」 -->
   <dialog id="webWhatsNewDialog" style="max-width:520px;width:92vw;">
-    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.2.3 · 9 套白天/黑夜皮肤 &amp; 吉祥物小航</h2>
+    <h2 class="dlg-title" style="color:var(--accent);">🎉 在线网页版已同步升级至 v3.3.0 · 液态玻璃主题 &amp; 实时昼夜 3D 地球</h2>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">仅本次更新提醒一次，关闭后不再打扰：</div>
     <ul style="margin:0 0 14px 18px;padding:0;font-size:0.83rem;line-height:1.65;color:#e2e8f0;">
       <li><b>🎨 全新暗黑清爽视觉</b>：砍掉首屏文字墙，12 个真实官方品牌 LOGO + 当前出口实时卡片 + 3 分页工具抽屉；</li>
@@ -625,7 +744,7 @@
     </ul>
     <div class="btns" style="justify-content:space-between;align-items:center;">
       <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="font-size:0.78rem;color:#38bdf8;text-decoration:none;font-weight:700;">⭐ GitHub: daguov6-beep/AirportManager</a>
-      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.2.3</button>
+      <button type="button" id="btnWebWhatsNewOk" class="btn btn-blue">✨ 太棒了，开始使用 v3.3.0</button>
     </div>
   </dialog>
 
@@ -2595,7 +2714,7 @@
       applyWebSkin(curId);
     })();
 
-    // 🔍 在线网页版分流命中模拟器（v3.2.3）
+    // 🔍 在线网页版分流命中模拟器（v3.3.0）
     (() => {
       const inp = document.getElementById("webTraceInput");
       const out = document.getElementById("webTraceOut");
@@ -2672,7 +2791,99 @@
           atmosphereColor: '#60a5fa',
           atmosphereAltitude: 0.20,
         },
+        daynight: {
+          globeImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-blue-marble.jpg',
+          bumpImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-topology.png',
+          atmosphereColor: '#5cc8fa',
+          atmosphereAltitude: 0.22,
+        },
       };
+
+      let dayNightCache = { dayData: null, nightData: null, loading: null, lastUrl: '', lastSunText: '' };
+      function computeSubsolarPoint(dateObj = new Date()) {
+        const start = Date.UTC(dateObj.getUTCFullYear(), 0, 0);
+        const dayOfYear = (dateObj.getTime() - start) / 86400000;
+        const declDeg = -23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
+        const utcHours = dateObj.getUTCHours() + dateObj.getUTCMinutes() / 60 + dateObj.getUTCSeconds() / 3600;
+        let lngDeg = ((12 - utcHours) * 15) % 360;
+        if (lngDeg > 180) lngDeg -= 360;
+        if (lngDeg < -180) lngDeg += 360;
+        return { latDeg: declDeg, lngDeg };
+      }
+      function loadCorsImg(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+      async function buildRealtimeDayNightDataUrl(dayUrl, nightUrl) {
+        const W = 1024, H = 512;
+        if (!dayNightCache.dayData || !dayNightCache.nightData) {
+          if (!dayNightCache.loading) {
+            dayNightCache.loading = Promise.all([loadCorsImg(dayUrl), loadCorsImg(nightUrl)]).then(([dImg, nImg]) => {
+              const c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+              const x1 = c1.getContext('2d'); x1.drawImage(dImg, 0, 0, W, H);
+              dayNightCache.dayData = x1.getImageData(0, 0, W, H).data;
+              const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
+              const x2 = c2.getContext('2d'); x2.drawImage(nImg, 0, 0, W, H);
+              dayNightCache.nightData = x2.getImageData(0, 0, W, H).data;
+            }).finally(() => { dayNightCache.loading = null; });
+          }
+          await dayNightCache.loading;
+        }
+        const { latDeg, lngDeg } = computeSubsolarPoint(new Date());
+        const d2r = Math.PI / 180;
+        const sinSunLat = Math.sin(latDeg * d2r);
+        const cosSunLat = Math.cos(latDeg * d2r);
+        const sunLngRad = lngDeg * d2r;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = W; outCanvas.height = H;
+        const ctx = outCanvas.getContext('2d');
+        const outImg = ctx.createImageData(W, H);
+        const out = outImg.data;
+        const day = dayNightCache.dayData;
+        const night = dayNightCache.nightData;
+
+        const cosLngDiff = new Float32Array(W);
+        for (let x = 0; x < W; x++) {
+          const lng = ((x / W) - 0.5) * 2 * Math.PI;
+          cosLngDiff[x] = Math.cos(lng - sunLngRad);
+        }
+        for (let y = 0; y < H; y++) {
+          const lat = (0.5 - y / H) * Math.PI;
+          const sinLat = Math.sin(lat);
+          const cosLat = Math.cos(lat);
+          const rowOff = y * W * 4;
+          for (let x = 0; x < W; x++) {
+            const cosZ = sinLat * sinSunLat + cosLat * cosSunLat * cosLngDiff[x];
+            let t = (cosZ + 0.14) / 0.30;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            const s = t * t * (3 - 2 * t);
+            const inv = 1 - s;
+            // Warm golden twilight glow along sunrise/sunset terminator
+            const dTw = (cosZ + 0.015) / 0.085;
+            const tw = dTw > -3 && dTw < 3 ? Math.exp(-dTw * dTw) * 0.36 : 0;
+            const i = rowOff + x * 4;
+            // Slightly boost night city lights contrast
+            const nr = Math.min(255, night[i] * 1.18);
+            const ng = Math.min(255, night[i + 1] * 1.15);
+            const nb = Math.min(255, night[i + 2] * 1.22);
+            out[i]     = Math.min(255, day[i] * s + nr * inv + 245 * tw);
+            out[i + 1] = Math.min(255, day[i + 1] * s + ng * inv + 132 * tw);
+            out[i + 2] = Math.min(255, day[i + 2] * s + nb * inv + 62 * tw);
+            out[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(outImg, 0, 0);
+        dayNightCache.lastUrl = outCanvas.toDataURL('image/jpeg', 0.88);
+        const ew = lngDeg >= 0 ? `${Math.round(lngDeg)}°E` : `${Math.round(-lngDeg)}°W`;
+        const ns = latDeg >= 0 ? `${Math.abs(latDeg).toFixed(1)}°N` : `${Math.abs(latDeg).toFixed(1)}°S`;
+        dayNightCache.lastSunText = `☀️ 实时昼夜 · 太阳直射 ${ns} ${ew}`;
+        return dayNightCache.lastUrl;
+      }
       const GEO = [
         { code: 'HK', name: '中国香港', lat: 22.32, lon: 114.17, re: /香港|🇭🇰|\bHK\b|Hong\s*Kong/i },
         { code: 'TW', name: '中国台湾', lat: 25.03, lon: 121.56, re: /台湾|台灣|台北|🇹🇼|\bTW\b|Taiwan/i },
@@ -2721,7 +2932,7 @@
         collapsed: false,
         fullscreen: false,
         autoSpin: true,
-        skin: (() => { try { return localStorage.getItem('am_web_globe_skin') === 'satellite' ? 'satellite' : 'night'; } catch { return 'night'; } })(),
+        skin: (() => { try { const v = localStorage.getItem('am_web_globe_skin'); return (v === 'satellite' || v === 'night' || v === 'daynight') ? v : 'daynight'; } catch { return 'daynight'; } })(),
         selectedAps: new Set(),
         selectedCountry: '',
         previewArc: null,
@@ -2811,12 +3022,20 @@
       }
 
       function applySkin(k) {
-        st.skin = k === 'satellite' ? 'satellite' : 'night';
+        st.skin = (k === 'satellite' || k === 'night' || k === 'daynight') ? k : 'daynight';
         try { localStorage.setItem('am_web_globe_skin', st.skin); } catch {}
         document.querySelectorAll('[data-wglobe-skin]').forEach((b) => b.classList.toggle('active', b.dataset.wglobeSkin === st.skin));
         if (!st.globe) return;
-        const cfg = SKINS[st.skin];
-        st.globe.globeImageUrl(cfg.globeImageUrl).bumpImageUrl(cfg.bumpImageUrl).atmosphereColor(cfg.atmosphereColor).atmosphereAltitude(cfg.atmosphereAltitude);
+        const cfg = SKINS[st.skin] || SKINS.daynight;
+        st.globe.bumpImageUrl(cfg.bumpImageUrl).atmosphereColor(cfg.atmosphereColor).atmosphereAltitude(cfg.atmosphereAltitude);
+        if (st.skin === 'daynight') {
+          st.globe.globeImageUrl(dayNightCache.lastUrl || cfg.globeImageUrl);
+          buildRealtimeDayNightDataUrl(SKINS.satellite.globeImageUrl, SKINS.night.globeImageUrl).then((u) => {
+            if (st.skin === 'daynight' && st.globe) st.globe.globeImageUrl(u);
+          }).catch(() => {});
+        } else {
+          st.globe.globeImageUrl(cfg.globeImageUrl);
+        }
       }
 
       function renderUIAndGlobe() {
@@ -2952,6 +3171,7 @@
           const ctrl = g.controls();
           if (ctrl) { ctrl.autoRotate = st.autoSpin; ctrl.autoRotateSpeed = 0.55; ctrl.enableDamping = true; ctrl.minDistance = 140; ctrl.maxDistance = 480; }
           st.globe = g;
+        applySkin(st.skin);
           resize();
           flyTo(26, 112, 2.05);
           renderUIAndGlobe();
@@ -3031,6 +3251,52 @@
       parseYamlSourcesToNodes();
       renderUIAndGlobe();
       boot();
+    })();
+  </script>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      function sync() {
+        const m = root.getAttribute('data-fl-mode') || 'light';
+        const c = root.getAttribute('data-fl-color') || 'sky';
+        const g = root.getAttribute('data-fl-glass') || 'standard';
+        const bm = document.getElementById('btnWflMode');
+        if (bm) bm.textContent = m === 'light' ? '🌙 暗夜' : '☀️ 浅色';
+        const bg = document.getElementById('btnWflGlass');
+        if (bg) bg.textContent = g === 'none' ? '💧 玻璃:关' : g === 'ultra' ? '💧 玻璃:极致' : '💧 玻璃:标准';
+        document.querySelectorAll('[data-wfl-c]').forEach((d) => d.classList.toggle('active', d.dataset.wflC === c));
+      }
+      document.querySelectorAll('[data-wfl-c]').forEach((d) => d.addEventListener('click', () => {
+        root.setAttribute('data-fl-color', d.dataset.wflC);
+        try { localStorage.setItem('am_fl_color', d.dataset.wflC); } catch {}
+        sync();
+      }));
+      document.getElementById('btnWflMode')?.addEventListener('click', () => {
+        const next = (root.getAttribute('data-fl-mode') || 'light') === 'light' ? 'dark' : 'light';
+        root.setAttribute('data-fl-mode', next);
+        root.setAttribute('data-theme-mode', next);
+        root.setAttribute('data-skin', next === 'light' ? 'lavender' : 'ag-dark');
+        try { localStorage.setItem('am_fl_mode', next); } catch {}
+        sync();
+      });
+      document.getElementById('btnWflGlass')?.addEventListener('click', () => {
+        const order = ['standard', 'ultra', 'none'];
+        const cur = root.getAttribute('data-fl-glass') || 'standard';
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        root.setAttribute('data-fl-glass', next);
+        try { localStorage.setItem('am_fl_glass', next); } catch {}
+        sync();
+      });
+      try { if (localStorage.getItem('am_fl_wmascot') === 'off') root.setAttribute('data-fl-wmascot', 'off'); } catch {}
+      document.getElementById('btnWflMascot')?.addEventListener('click', () => {
+        const isOff = root.getAttribute('data-fl-wmascot') === 'off';
+        const next = isOff ? 'on' : 'off';
+        root.setAttribute('data-fl-wmascot', next);
+        try { localStorage.setItem('am_fl_wmascot', next); } catch {}
+        const bm = document.getElementById('btnWflMascot');
+        if (bm) bm.textContent = next === 'off' ? '🦊 立绘:关' : '🦊 立绘';
+      });
+      sync();
     })();
   </script>
 </body>

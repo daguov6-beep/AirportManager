@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-13T12:40:00Z",
-  "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
+  "updatedAt": "2026-12-13T14:00:00Z",
+  "note": "默认 1800 秒（30 分钟）同步规则库；v3.3.0 起支持原生独立桌面窗口、实时昼夜 3D 地球、全套液态玻璃主题与免安装全栈热更新。",
   "broadcast": {
-    "id": "2026-12-13-4repos-rulesets-v323-hot10",
+    "id": "2026-12-13-v330-native-window-daynight-ui",
     "enabled": true,
     "level": "info",
-    "badge": "📚 四大顶级规则库融合",
-    "text": "✨ 实用能力升级（v3.2.3+hot10）：融合 Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 四大开源精选规则！默认开启 BT/迅雷/内网穿透直连防烧流 与 Telegram 官方全段 IP 秒连；另可选一键启用 GFWList 黑名单极省流、每日增强 Geo 数据库、PayPal/游戏/巴哈姆特/微软 场景包与 Windows 遥测拦截，双端零冲突热更新！",
-    "updatedAt": "2026-12-13T12:40:00Z"
+    "badge": "✨ v3.3.0 全新升级",
+    "text": "🚀 AirportManager v3.3.0 正式发布：支持独立桌面软件窗口与浏览器自由切换（关窗最小化到托盘 0 秒唤出）；全新薰衣草紫白界面 + 实时昼夜 3D 地球 + 小国旗在线地区，出站模式改为「智能分流 / 全走美国 / 极省流」一眼看懂；163 项流媒体/AI 实测与网页打不开自动换线全线升级，老版本热更新免重装直达新界面！",
+    "updatedAt": "2026-12-13T14:00:00Z"
   }
 }

@@ -3,15 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M32 10 L50 17 L48 36 L32 54 L16 36 L14 17 Z' fill='%23ffffff'/%3E%3Cpath d='M23 32 L30 39 L42 24' fill='none' stroke='%2316a34a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236950b8'/%3E%3Cstop offset='100%25' stop-color='%238b6ee2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M32 10 L50 17 L48 36 L32 54 L16 36 L14 17 Z' fill='%23ffffff'/%3E%3Cpath d='M23 32 L30 39 L42 24' fill='none' stroke='%23168a4a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>多机场账号保险箱与全自动聚合管家</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <script>
     (function () {
       try {
-        var s = localStorage.getItem('am_skin_v1') || 'lavender';
-        var lightSet = { 'lavender': 1, 'ag-light': 1, 'latte': 1 };
-        document.documentElement.setAttribute('data-skin', s);
-        document.documentElement.setAttribute('data-theme-mode', lightSet[s] ? 'light' : 'dark');
+        if (!localStorage.getItem('am_fl_palette_v33')) {
+          localStorage.setItem('am_fl_color', 'lavender');
+          localStorage.setItem('am_fl_font', 'editorial');
+          localStorage.setItem('am_fl_palette_v33', '1');
+        }
+        var flMode = localStorage.getItem('am_fl_mode') || 'light';
+        var flColor = localStorage.getItem('am_fl_color') || 'lavender';
+        var flGlass = localStorage.getItem('am_fl_glass') || 'standard';
+        var flAnim = localStorage.getItem('am_fl_anim') || 'slide';
+        var flBlurRail = localStorage.getItem('am_fl_rail_blur');
+        var flFont = localStorage.getItem('am_fl_font') || 'editorial';
+        var flMascotBg = localStorage.getItem('am_fl_mascot_bg') || 'standard';
+        var flScale = localStorage.getItem('am_fl_scale') || 'comfortable';
+        var root = document.documentElement;
+        root.setAttribute('data-fl-ui', '1');
+        root.setAttribute('data-fl-mode', flMode);
+        root.setAttribute('data-fl-color', flColor);
+        root.setAttribute('data-fl-glass', flGlass);
+        root.setAttribute('data-fl-anim', flAnim);
+        root.setAttribute('data-fl-rail-blur', flBlurRail === '0' ? '0' : '1');
+        root.setAttribute('data-fl-font', flFont);
+        root.setAttribute('data-fl-mascot-bg', flMascotBg);
+        root.setAttribute('data-fl-scale', flScale);
+        root.setAttribute('data-skin', flMode === 'light' ? 'lavender' : 'ag-dark');
+        root.setAttribute('data-theme-mode', flMode === 'light' ? 'light' : 'dark');
       } catch (e) {}
     })();
   </script>
@@ -2557,10 +2581,2047 @@
       font-size: 0.74rem;
       color: var(--muted);
     }
+
+    /* =====================================================================
+       🎨 AirportManager 现代液态玻璃主题体系 (7-Color)
+       ===================================================================== */
+    :root[data-fl-ui="1"] {
+      --fl-primary: #6950b8;
+      --fl-primary-hover: #563da6;
+      --fl-primary-soft: rgba(105, 80, 184, 0.1);
+      --fl-on-primary: #ffffff;
+      --fl-container: #efeafa;
+      --fl-on-container: #4e359b;
+      --fl-container-border: rgba(105, 80, 184, 0.24);
+      --fl-glow: rgba(105, 80, 184, 0.18);
+      --fl-secondary: #8b6ee2;
+
+      /* Harmonious Soft Lavender-White Canvas */
+      --bg: #f6f3fc;
+      --card: #ffffff;
+      --card-2: #faf8fe;
+      --surface-soft: #f3effb;
+      --surface-deep: #eae3f7;
+      --card-border: rgba(105, 80, 184, 0.12);
+      --input-bg: #f4f0fc;
+      --text: #1c1929;
+      --text-soft: #4a4460;
+      --muted: #7c7594;
+      --accent: var(--fl-primary);
+      --accent-fg: #ffffff;
+      --accent2: var(--fl-secondary);
+      --blue: var(--fl-primary);
+      --blue-hover: var(--fl-primary-hover);
+      --green: #168a4a;
+      --green-btn: #168a4a;
+      --green-hover: #14743e;
+      --gray-btn: #f1edf9;
+      --gray-hover: #e7e0f5;
+      --shadow-card: 0 4px 22px rgba(105, 80, 184, 0.06), 0 1px 3px rgba(28, 25, 41, 0.04);
+      --fl-glass-bg: rgba(255, 255, 255, 0.86);
+      --fl-glass-rail: rgba(255, 255, 255, 0.9);
+      --fl-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      --fl-divider: rgba(105, 80, 184, 0.09);
+      --fl-rail-w: 88px;
+      --fl-font: "Plus Jakarta Sans", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --fl-heading-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    }
+
+    /* Curated 7-Color Harmonious Tonal Seed Matrix (Lavender Default) */
+    :root[data-fl-color="lavender"] { --fl-primary:#6950b8; --fl-primary-hover:#563da6; --fl-primary-soft:rgba(105,80,184,0.1); --fl-container:#efeafa; --fl-on-container:#4e359b; --fl-container-border:rgba(105,80,184,0.24); --fl-glow:rgba(105,80,184,0.18); --fl-secondary:#8b6ee2; }
+    :root[data-fl-color="sky"]      { --fl-primary:#0ea5e9; --fl-primary-hover:#0284c7; --fl-primary-soft:rgba(14,165,233,0.1); --fl-container:#e0f2fe; --fl-on-container:#035388; --fl-container-border:rgba(14,165,233,0.28); --fl-glow:rgba(14,165,233,0.18); --fl-secondary:#38bdf8; }
+    :root[data-fl-color="brown"]    { --fl-primary:#795548; --fl-primary-hover:#5d4037; --fl-primary-soft:rgba(121,85,72,0.1); --fl-container:#f3e6e0; --fl-on-container:#4e342e; --fl-container-border:rgba(121,85,72,0.28); --fl-glow:rgba(121,85,72,0.16); --fl-secondary:#a1887f; }
+    :root[data-fl-color="mist"]     { --fl-primary:#607d8b; --fl-primary-hover:#455a64; --fl-primary-soft:rgba(96,125,139,0.1); --fl-container:#e6eef1; --fl-on-container:#2c424d; --fl-container-border:rgba(96,125,139,0.28); --fl-glow:rgba(187,201,204,0.24); --fl-secondary:#78909c; }
+    :root[data-fl-color="sage"]     { --fl-primary:#4f8f47; --fl-primary-hover:#3e7437; --fl-primary-soft:rgba(79,143,71,0.1); --fl-container:#e4f4df; --fl-on-container:#245221; --fl-container-border:rgba(79,143,71,0.28); --fl-glow:rgba(171,211,151,0.24); --fl-secondary:#6fb366; }
+    :root[data-fl-color="sakura"]   { --fl-primary:#b46b7a; --fl-primary-hover:#985261; --fl-primary-soft:rgba(180,107,122,0.1); --fl-container:#f8eaed; --fl-on-container:#6c2e3c; --fl-container-border:rgba(180,107,122,0.28); --fl-glow:rgba(216,192,195,0.26); --fl-secondary:#cf8b99; }
+    :root[data-fl-color="amber"]    { --fl-primary:#c88708; --fl-primary-hover:#a87004; --fl-primary-soft:rgba(200,135,8,0.1); --fl-container:#fef5d6; --fl-on-container:#6b4900; --fl-container-border:rgba(200,135,8,0.3); --fl-glow:rgba(234,179,8,0.18); --fl-secondary:#e5a928; }
+
+    /* Harmonious Deep Amethyst Dark & Pure Black AMOLED Modes */
+    :root[data-fl-ui="1"][data-fl-mode="dark"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] {
+      color-scheme: dark;
+      --bg: #13111c;
+      --card: #1c1929;
+      --card-2: #242034;
+      --surface-soft: #272239;
+      --surface-deep: #322c47;
+      --card-border: rgba(182, 157, 248, 0.14);
+      --input-bg: #171422;
+      --text: #f4f1ff;
+      --text-soft: #d1c9e6;
+      --muted: #9a90b5;
+      --gray-btn: #29243d;
+      --gray-hover: #352f4e;
+      --green: #4ade80;
+      --shadow-card: 0 8px 28px rgba(7, 5, 16, 0.45);
+      --fl-glass-bg: rgba(28, 25, 41, 0.8);
+      --fl-glass-rail: rgba(23, 20, 34, 0.84);
+      --fl-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      --fl-divider: rgba(182, 157, 248, 0.11);
+      --fl-container: rgba(159, 133, 255, 0.18);
+      --fl-on-container: #e9e1ff;
+      --fl-primary-soft: rgba(159, 133, 255, 0.14);
+    }
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] {
+      --bg: #000000;
+      --card: #0f0d16;
+      --card-2: #171422;
+      --surface-soft: #1b1728;
+      --fl-glass-bg: rgba(15, 13, 22, 0.82);
+      --fl-glass-rail: rgba(12, 10, 18, 0.88);
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] { --fl-primary:#9f85ff; --fl-primary-hover:#b19bff; --fl-secondary:#c4b2ff; --fl-container:rgba(159,133,255,0.2); --fl-on-container:#ece4ff; --fl-primary-soft:rgba(159,133,255,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="sky"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="sky"]      { --fl-primary:#5cc8fa; --fl-secondary:#8cdbfb; --fl-container:rgba(56,189,248,0.2); --fl-on-container:#cceeff; --fl-primary-soft:rgba(56,189,248,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="brown"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="brown"]    { --fl-primary:#d7b4a5; --fl-secondary:#e4c7ba; --fl-container:rgba(215,180,165,0.2); --fl-on-container:#f4e3dc; --fl-primary-soft:rgba(215,180,165,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="mist"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="mist"]     { --fl-primary:#b4c9cf; --fl-secondary:#cbe0e5; --fl-container:rgba(180,201,207,0.18); --fl-on-container:#e2eef1; --fl-primary-soft:rgba(180,201,207,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="sage"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="sage"]     { --fl-primary:#9cd68c; --fl-secondary:#bae5ae; --fl-container:rgba(156,214,140,0.2); --fl-on-container:#dcf7d4; --fl-primary-soft:rgba(156,214,140,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="sakura"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="sakura"]   { --fl-primary:#e6b8c1; --fl-secondary:#f2ced5; --fl-container:rgba(230,184,193,0.2); --fl-on-container:#fce8ec; --fl-primary-soft:rgba(230,184,193,0.14); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="amber"],
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="amber"]    { --fl-primary:#facc15; --fl-secondary:#fde047; --fl-container:rgba(250,204,21,0.2); --fl-on-container:#fef08a; --fl-primary-soft:rgba(250,204,21,0.14); }
+
+    /* Font Presets */
+    :root[data-fl-font="editorial"] {
+      --fl-font: "Plus Jakarta Sans", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --fl-heading-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    }
+    :root[data-fl-font="pingfang"] {
+      --fl-font: "PingFang SC", "PingFang TC", "HarmonyOS Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --fl-heading-font: var(--fl-font);
+    }
+    :root[data-fl-font="yahei"] {
+      --fl-font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --fl-heading-font: var(--fl-font);
+    }
+    :root[data-fl-font="system"] {
+      --fl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --fl-heading-font: var(--fl-font);
+    }
+    :root[data-fl-font="mono"] {
+      --fl-font: "JetBrains Mono", "Cascadia Code", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+      --fl-heading-font: var(--fl-font);
+    }
+
+    :root[data-fl-ui="1"] body {
+      font-family: var(--fl-font) !important;
+      background-color: var(--bg) !important;
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--fl-glow), transparent 46%),
+        radial-gradient(circle at 88% 16%, rgba(139, 110, 226, 0.08), transparent 44%),
+        radial-gradient(circle at 74% 88%, var(--fl-glow), transparent 48%) !important;
+      background-size: 100% 100% !important;
+      background-repeat: no-repeat !important;
+      background-attachment: fixed !important;
+      color: var(--text) !important;
+      padding-left: calc(var(--fl-rail-w) + 18px) !important;
+      padding-right: 22px !important;
+      padding-top: 16px !important;
+      padding-bottom: 84px !important;
+    }
+
+    /* Hide legacy redundant header/tabbar/right-rail clutter (elements stay in DOM for zero JS regressions!) */
+    :root[data-fl-ui="1"] main.container > header,
+    :root[data-fl-ui="1"] #am-tabbar,
+    :root[data-fl-ui="1"] .am-side-rail,
+    :root[data-fl-ui="1"] .am-rail-fab {
+      display: none !important;
+    }
+
+    /* 🦊 小航背景立绘透视层（专配液态玻璃，默认柔光显影，绝不干扰正文阅读） */
+    .fl-mascot-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .fl-mascot-bg img {
+      position: absolute;
+      left: clamp(92px, 12vw, 190px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(240px, 25vw, 340px);
+      height: auto;
+      opacity: 0.34;
+      filter: saturate(1.12) drop-shadow(0 18px 42px rgba(102, 83, 144, 0.22));
+      transition: opacity 0.25s ease, filter 0.25s ease;
+      user-select: none;
+    }
+    :root[data-fl-mode="dark"] .fl-mascot-bg img,
+    :root[data-fl-mode="amoled"] .fl-mascot-bg img {
+      opacity: 0.22;
+      filter: saturate(1.05) brightness(0.92) drop-shadow(0 18px 46px rgba(56, 189, 248, 0.18));
+    }
+    :root[data-fl-mascot-bg="off"] .fl-mascot-bg { display: none; }
+    :root[data-fl-mascot-bg="soft"] .fl-mascot-bg img { opacity: 0.2; }
+    :root[data-fl-mode="dark"][data-fl-mascot-bg="soft"] .fl-mascot-bg img,
+    :root[data-fl-mode="amoled"][data-fl-mascot-bg="soft"] .fl-mascot-bg img { opacity: 0.12; }
+    :root[data-fl-mascot-bg="vivid"] .fl-mascot-bg img { opacity: 0.56; }
+    :root[data-fl-mode="dark"][data-fl-mascot-bg="vivid"] .fl-mascot-bg img,
+    :root[data-fl-mode="amoled"][data-fl-mascot-bg="vivid"] .fl-mascot-bg img { opacity: 0.34; }
+
+    /* Tune Liquid Glass card translucency so 小航 glows through cleanly without tinting white cards */
+    :root[data-fl-ui="1"][data-fl-glass="standard"] { --fl-glass-bg: rgba(255, 255, 255, 0.86); }
+    :root[data-fl-ui="1"][data-fl-glass="ultra"]    { --fl-glass-bg: rgba(255, 255, 255, 0.72); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-glass="standard"] { --fl-glass-bg: rgba(28, 25, 41, 0.8); }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-glass="ultra"]    { --fl-glass-bg: rgba(28, 25, 41, 0.64); }
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-glass="standard"] { --fl-glass-bg: rgba(15, 13, 22, 0.84); }
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-glass="ultra"]    { --fl-glass-bg: rgba(15, 13, 22, 0.68); }
+
+    :root[data-fl-ui="1"] { --fl-rail-w: 80px; }
+    :root[data-fl-ui="1"] { --fl-rail-w: 88px; }
+    :root[data-fl-ui="1"] main.container {
+      position: relative;
+      z-index: 2;
+      max-width: 1320px !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    /* 🔎 4 档字号调节（默认舒适 18px 基准，宽屏/高分屏清晰大气） */
+    :root[data-fl-ui="1"][data-fl-scale="compact"]     { font-size: 16px; }
+    :root[data-fl-ui="1"][data-fl-scale="comfortable"] { font-size: 18px; }
+    :root[data-fl-ui="1"][data-fl-scale="large"]       { font-size: 20px; }
+    :root[data-fl-ui="1"][data-fl-scale="xlarge"]      { font-size: 22px; }
+
+    :root[data-fl-ui="1"] .fl-rail { width: 80px; padding: 12px 6px 10px; border-radius: 22px; }
+    :root[data-fl-ui="1"] .fl-rail-logo { width: 42px; height: 42px; border-radius: 14px; }
+    :root[data-fl-ui="1"] .fl-nav-btn { width: 66px; padding: 8px 2px 7px; font-size: 0.76rem; border-radius: 15px; }
+    :root[data-fl-ui="1"] .fl-nav-btn svg { width: 22px; height: 22px; }
+    :root[data-fl-ui="1"] .fl-page-title { font-size: 1.56rem; }
+    :root[data-fl-ui="1"] .fl-pill { padding: 6px 12px; font-size: 0.8rem; }
+    :root[data-fl-ui="1"] .fl-bento { gap: 16px; }
+    :root[data-fl-ui="1"] .fl-card { padding: 16px 18px; min-height: 182px; gap: 11px; border-radius: 20px !important; }
+    :root[data-fl-ui="1"] .fl-card-title { font-size: 1rem; }
+    :root[data-fl-ui="1"] .fl-split-globe-traffic { min-height: 168px; gap: 16px; }
+    :root[data-fl-ui="1"] .fl-mini-globe-slot { height: 170px; min-height: 170px; border-radius: 15px; }
+    :root[data-fl-ui="1"] .fl-mini-globe-slot .globe-canvas-wrap.is-mini-dock { min-height: 170px !important; }
+    :root[data-fl-ui="1"] .fl-speed-val { font-size: 1.22rem; }
+    :root[data-fl-ui="1"] .fl-spark-canvas { height: 46px; }
+    :root[data-fl-ui="1"] .fl-grade-ring { width: 52px; height: 52px; font-size: 1.38rem; border-width: 3px; }
+    :root[data-fl-ui="1"] .fl-ai-pill { padding: 6px 11px; font-size: 0.8rem; }
+    :root[data-fl-ui="1"] .fl-seg-btn { font-size: 0.82rem; padding: 7px 8px; }
+    :root[data-fl-ui="1"] .fl-switch-list { gap: 8px; }
+    :root[data-fl-ui="1"] .fl-switch-row { font-size: 0.86rem; }
+    :root[data-fl-ui="1"] .fl-ap-mini-list { gap: 8px; max-height: 122px; }
+    :root[data-fl-ui="1"] .fl-ap-mini-row { font-size: 0.84rem; }
+    :root[data-fl-ui="1"] .fl-sub-box { font-size: 0.84rem; }
+    :root[data-fl-ui="1"] .fl-tool-chip { padding: 7px 11px; font-size: 0.8rem; }
+    :root[data-fl-ui="1"] .fl-tonal-btn { font-size: 0.8rem; padding: 5px 11px; }
+    :root[data-fl-ui="1"] .fl-fab-sync { padding: 11px 18px; font-size: 0.88rem; border-radius: 16px; bottom: 54px; right: 22px; }
+    :root[data-fl-ui="1"] .fl-unlock-extras {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-isolation,
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-social-ip {
+      grid-column: auto !important;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-audit { grid-column: 1 / -1 !important; }
+    :root[data-fl-ui="1"] .fl-unlock-extras .policy-box,
+    :root[data-fl-ui="1"] .fl-unlock-extras .policy-group { padding: 15px 17px !important; }
+    @media (max-width: 960px) { :root[data-fl-ui="1"] .fl-unlock-extras { grid-template-columns: 1fr; } }
+
+    /* Left Vertical FlClash Frosted Navigation Rail */
+    .fl-rail {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      bottom: 14px;
+      width: 74px;
+      z-index: 60;
+      border-radius: 22px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 6px 12px;
+      gap: 6px;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    :root[data-fl-rail-blur="1"] .fl-rail {
+      background: var(--fl-glass-rail);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--shadow-card), var(--fl-glass-rim);
+    }
+    .fl-rail-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .fl-rail-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px var(--fl-glow);
+    }
+    .fl-rail-brand-name {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: -0.02em;
+    }
+    .fl-rail-nav {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      flex: 1;
+    }
+    .fl-nav-btn {
+      width: 60px;
+      padding: 8px 2px 7px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 600;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .fl-nav-btn svg { width: 20px; height: 20px; stroke-width: 1.9; }
+    .fl-nav-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+    .fl-nav-btn.active {
+      background: var(--fl-primary);
+      color: #ffffff;
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 5px 14px var(--fl-glow);
+    }
+    .fl-nav-btn.active svg { stroke: #ffffff; }
+    .fl-nav-btn .fl-nav-badge {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #10b981;
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .fl-nav-btn .fl-nav-badge.show { display: inline-flex; }
+    .fl-rail-foot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid var(--fl-divider);
+    }
+    #fl-nav-update[hidden] { display: none !important; }
+    #fl-nav-update {
+      background: rgba(16, 185, 129, 0.14);
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.36);
+    }
+
+    /* FlClash Slim Top Header */
+    .fl-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 4px 2px 6px;
+    }
+    .fl-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .fl-page-title {
+      font-family: var(--fl-heading-font);
+      font-size: 1.56rem;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      color: var(--text);
+      margin: 0;
+    }
+    .fl-ver-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      border: 1px solid var(--fl-container-border);
+    }
+    .fl-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      cursor: default;
+      transition: all 0.2s ease;
+    }
+    .fl-pill-btn { cursor: pointer; font-family: inherit; }
+    .fl-pill-btn:hover { border-color: var(--fl-container-border); color: var(--text); transform: translateY(-1px); }
+    .fl-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block; }
+    .fl-dot.ok { background: #16a34a; box-shadow: 0 0 8px rgba(22, 163, 74, 0.45); }
+    .fl-dot.warn { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.45); }
+    .fl-quick-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+    }
+    .fl-swatch-mini {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .fl-swatch-mini:hover { transform: scale(1.16); }
+    .fl-swatch-mini.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--fl-primary); }
+
+    /* Liquid Glass 3 Tiers: none | standard | ultra */
+    :root[data-fl-ui="1"] .fl-card,
+    :root[data-fl-ui="1"] .card,
+    :root[data-fl-ui="1"] .hero-card,
+    :root[data-fl-ui="1"] .globe-card,
+    :root[data-fl-ui="1"] .am-cockpit-card,
+    :root[data-fl-ui="1"] .status-showcase,
+    :root[data-fl-ui="1"] .airport-card,
+    :root[data-fl-ui="1"] .policy-box,
+    :root[data-fl-ui="1"] .policy-group {
+      border-radius: 20px !important;
+      border-color: var(--card-border) !important;
+      box-shadow: var(--shadow-card) !important;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    :root[data-fl-glass="none"] .fl-card,
+    :root[data-fl-glass="none"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="none"] .fl-quick-swatches {
+      background: var(--card) !important;
+      backdrop-filter: none !important;
+    }
+    :root[data-fl-glass="standard"] .fl-card,
+    :root[data-fl-glass="standard"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="standard"] .fl-quick-swatches,
+    :root[data-fl-glass="standard"] .card,
+    :root[data-fl-glass="standard"] .airport-card {
+      background: var(--fl-glass-bg) !important;
+      backdrop-filter: blur(16px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(165%) !important;
+      box-shadow: var(--shadow-card), var(--fl-glass-rim) !important;
+    }
+    :root[data-fl-glass="ultra"] .fl-card,
+    :root[data-fl-glass="ultra"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="ultra"] .fl-quick-swatches,
+    :root[data-fl-glass="ultra"] .card,
+    :root[data-fl-glass="ultra"] .airport-card {
+      background: var(--fl-glass-bg) !important;
+      backdrop-filter: blur(28px) saturate(210%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+      border-color: rgba(255, 255, 255, 0.34) !important;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.04) !important;
+    }
+    :root[data-fl-ui="1"] #fl-btn-top-add {
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-primary-hover)) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 4px 12px var(--fl-glow) !important;
+    }
+    :root[data-fl-ui="1"] #fl-btn-top-add:hover {
+      filter: brightness(1.07);
+      color: #ffffff !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] #fl-btn-top-add,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] #fl-btn-top-add,
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-nav-btn.active,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-nav-btn.active,
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-unlock-hero-btn,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-unlock-hero-btn,
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-quick-fix-btn,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-quick-fix-btn,
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-fab-sync,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-fab-sync {
+      color: #ffffff !important;
+      text-shadow: 0 1px 2px rgba(15, 10, 35, 0.38);
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] #fl-btn-top-add,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] #fl-btn-top-add,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .fl-nav-btn.active,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .fl-nav-btn.active,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .fl-unlock-hero-btn,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .fl-unlock-hero-btn,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .fl-quick-fix-btn,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .fl-quick-fix-btn {
+      background: linear-gradient(135deg, #6950b8, #7d62d4) !important;
+    }
+    :root[data-fl-mode="dark"][data-fl-glass="ultra"] .fl-card,
+    :root[data-fl-mode="amoled"][data-fl-glass="ultra"] .fl-card {
+      border-color: rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+
+    /* Tab Transition Animations: slide | fade */
+    @keyframes flTabSlideIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes flTabFadeIn {
+      from { opacity: 0; transform: scale(0.992); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .fl-anim-enter-slide { animation: flTabSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fl-anim-enter-fade  { animation: flTabFadeIn 0.22s ease-out both; }
+
+    /* =====================================================================
+       📊 Page 1: Exact Compact 2x3 FlClash Bento Grid
+       ===================================================================== */
+    .fl-bento {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .fl-bento { grid-template-columns: 1fr; }
+    }
+    .fl-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      min-height: 178px;
+      position: relative;
+      overflow: hidden;
+    }
+    .fl-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fl-card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .fl-tonal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: var(--surface-soft);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+    }
+    .fl-tonal-btn:hover {
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      border-color: var(--fl-container-border);
+    }
+    .fl-tonal-btn.primary {
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      border-color: var(--fl-container-border);
+    }
+
+    /* Row 1 Left: 50% Mini 3D Earth + 50% Live Traffic Sparkline */
+    .fl-split-globe-traffic {
+      display: grid;
+      grid-template-columns: 1.02fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 142px;
+    }
+    @media (max-width: 600px) {
+      .fl-split-globe-traffic { grid-template-columns: 1fr; }
+    }
+    .fl-mini-globe-slot {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+      min-height: 146px;
+      height: 148px;
+      background: radial-gradient(circle at 50% 45%, #16294a 0%, #091224 72%, #050a14 100%);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    .fl-mini-globe-slot .globe-canvas-wrap.is-mini-dock {
+      height: 100% !important;
+      min-height: 146px !important;
+      border: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+    }
+    .fl-mini-globe-slot .globe-canvas-wrap.is-mini-dock .globe-legend,
+    .fl-mini-globe-slot .globe-canvas-wrap.is-mini-dock .globe-hud-top {
+      display: none !important;
+    }
+    .fl-mini-globe-overlay-top {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      right: 7px;
+      z-index: 12;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .fl-mini-globe-overlay-bot {
+      position: absolute;
+      bottom: 7px;
+      left: 7px;
+      right: 7px;
+      z-index: 12;
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .fl-gbadge {
+      pointer-events: auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #e2f1ff;
+      background: rgba(9, 18, 36, 0.68);
+      border: 1px solid rgba(148, 210, 255, 0.28);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .fl-gbadge:hover { background: rgba(3, 169, 244, 0.45); color: #fff; }
+    .fl-traffic-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .fl-speed-nums {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .fl-speed-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .fl-speed-val {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .fl-speed-unit { font-size: 0.72rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
+    .fl-spark-canvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+      border-radius: 10px;
+    }
+    .fl-today-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .fl-progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-deep);
+      overflow: hidden;
+    }
+    .fl-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--fl-primary), var(--fl-secondary));
+      transition: width 0.35s ease;
+    }
+
+    /* Row 1 Right: Outbound Segmented Pills + Material 3 Switches */
+    .fl-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+    }
+    .fl-seg-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.18s ease;
+    }
+    .fl-seg-btn.active {
+      background: var(--card);
+      color: var(--fl-on-container);
+      border-color: var(--fl-container-border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .fl-switch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fl-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .fl-m3-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-deep);
+      border: 1.5px solid var(--card-border);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .fl-m3-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fl-m3-switch:checked {
+      background: var(--fl-primary);
+      border-color: var(--fl-primary);
+    }
+    .fl-m3-switch:checked::after {
+      transform: translateX(18px);
+    }
+
+    /* Row 2 Left: Split Multi-Airport + Country Flag Region Tiles */
+    .fl-ap-region-split {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 12px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 960px) {
+      .fl-ap-region-split { grid-template-columns: 1fr; }
+      .fl-region-half { border-left: none !important; padding-left: 0 !important; border-top: 1px solid var(--fl-divider); padding-top: 10px; }
+    }
+    .fl-ap-half {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .fl-half-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .fl-half-link {
+      border: none;
+      background: transparent;
+      color: var(--fl-primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .fl-half-link:hover { text-decoration: underline; }
+    .fl-ap-mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 176px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .fl-ap-mini-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+      font-size: 0.78rem;
+    }
+    .fl-ap-mini-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .fl-ap-mini-meta {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-weight: 700;
+      min-width: 0;
+    }
+    .fl-ap-mini-days {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fl-ap-mini-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .fl-ap-mini-bar .fl-progress-track { flex: 1; height: 5px; }
+    .fl-region-half {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      border-left: 1px solid var(--fl-divider);
+      padding-left: 12px;
+    }
+    .fl-dash-region-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      flex: 1;
+      align-content: start;
+    }
+    @media (min-width: 1480px) {
+      .fl-dash-region-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .fl-dash-rtile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      text-align: left;
+      min-width: 0;
+    }
+    .fl-dash-rtile:hover {
+      border-color: var(--fl-primary);
+      background: var(--fl-primary-soft);
+      transform: translateY(-1px);
+    }
+    .fl-dash-rtile .region-flag-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fl-dash-rtile .flag-svg-lg {
+      width: 26px;
+      height: 18px;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    }
+    .fl-dash-rtile .region-flag-wrap .live-dot {
+      position: absolute;
+      right: -3px;
+      bottom: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 1.5px solid var(--card);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+    }
+    .fl-dash-rtile-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fl-dash-rtile-cnt {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .fl-dash-region-foot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      padding-top: 2px;
+    }
+    .fl-dash-region-foot .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 7px rgba(34, 197, 94, 0.75);
+      flex-shrink: 0;
+    }
+
+    /* Row 2 Right: AI + Streaming Services & 163-Item Quick Test */
+    .fl-score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.34);
+      color: #15803d;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    :root[data-fl-mode="dark"] .fl-score-pill,
+    :root[data-fl-mode="amoled"] .fl-score-pill { color: #4ade80; }
+    .fl-ai-score-body {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+    .fl-dash-svc-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fl-dash-svc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-soft);
+    }
+    .fl-dash-svc-tag-ai { font-size: 0.7rem; font-weight: 700; color: #168a4a; }
+    .fl-dash-svc-tag-media { font-size: 0.7rem; font-weight: 700; color: var(--fl-primary); }
+    :root[data-fl-mode="dark"] .fl-dash-svc-tag-ai,
+    :root[data-fl-mode="amoled"] .fl-dash-svc-tag-ai { color: #4ade80; }
+    :root[data-fl-mode="dark"] .fl-dash-svc-tag-media,
+    :root[data-fl-mode="amoled"] .fl-dash-svc-tag-media { color: var(--fl-secondary); }
+    .fl-dash-svc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px 8px;
+    }
+    .fl-dash-svc-grid .svc-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+      min-width: 0;
+    }
+    .fl-dash-svc-grid .svc-item:hover {
+      border-color: var(--fl-primary);
+      background: var(--fl-primary-soft);
+      transform: translateY(-1px);
+    }
+    .fl-dash-svc-grid .svc-item-lbl {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .fl-dash-svc-grid .brand-ico-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: #ffffff;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .fl-dash-svc-grid .brand-ico-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .fl-dash-svc-grid .svc-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.55);
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    .fl-dash-svc-grid .svc-dot.ok { background: #22c55e; box-shadow: 0 0 7px rgba(34, 197, 94, 0.75); }
+    .fl-dash-svc-grid .svc-dot.warn { background: #f59e0b; box-shadow: 0 0 7px rgba(245, 158, 11, 0.7); }
+    .fl-dash-svc-grid .svc-dot.fail { background: #ef4444; box-shadow: 0 0 7px rgba(239, 68, 68, 0.7); }
+    .fl-unlock-hero-btn {
+      width: 100%;
+      margin-top: auto;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--fl-container-border);
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary));
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px var(--fl-glow);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .fl-unlock-hero-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* Row 3 Left & Right: Sub URL + Quick Diagnostic Tools */
+    .fl-sub-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--text);
+      overflow: hidden;
+    }
+    .fl-tools-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .fl-tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--surface-soft);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .fl-quick-fix-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 6px 5px 11px;
+      border-radius: 13px;
+      background: var(--fl-container);
+      border: 1.5px solid var(--fl-container-border);
+    }
+    .fl-quick-fix-bar input {
+      flex: 1;
+      min-width: 0;
+      border: none !important;
+      background: transparent !important;
+      color: var(--text) !important;
+      font-size: 0.8rem !important;
+      padding: 4px 2px !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    .fl-quick-fix-btn {
+      flex-shrink: 0;
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary));
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px var(--fl-glow);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .fl-quick-fix-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .fl-unlock-extras {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .fl-unlock-extras .policy-box,
+    .fl-unlock-extras .policy-group {
+      margin: 0 !important;
+      padding: 18px 20px !important;
+    }
+    .fl-tool-chip { padding: 6px 10px; font-size: 0.75rem; }
+    .fl-tool-chip:hover {
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      border-color: var(--fl-container-border);
+      transform: translateY(-1px);
+    }
+
+    /* =====================================================================
+       🧩 FlClash 3-Column Live Proxies & Strategy Group Grid (in Routing Tab)
+       ===================================================================== */
+    .fl-proxies-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .fl-proxy-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--fl-divider);
+    }
+    .fl-proxy-tab {
+      padding: 7px 13px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .fl-proxy-tab:hover { background: var(--surface-soft); color: var(--text); }
+    .fl-proxy-tab.active {
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      border-color: var(--fl-container-border);
+    }
+    .fl-proxy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      max-height: 350px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    @media (max-width: 960px) { .fl-proxy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .fl-proxy-grid { grid-template-columns: 1fr; } }
+    .fl-node-card {
+      padding: 11px 13px;
+      border-radius: 15px;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+    .fl-node-card:hover { border-color: var(--fl-container-border); transform: translateY(-1px); }
+    .fl-node-card.selected {
+      background: var(--fl-container);
+      border-color: var(--fl-primary);
+      box-shadow: 0 4px 14px var(--fl-glow);
+    }
+    .fl-node-name {
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fl-node-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+    }
+    .fl-node-proto {
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .fl-node-ms { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .fl-node-ms.fast { color: #16a34a; }
+    .fl-node-ms.mid  { color: #d97706; }
+    .fl-node-ms.slow { color: #ef4444; }
+    :root[data-fl-mode="dark"] .fl-node-ms.fast,
+    :root[data-fl-mode="amoled"] .fl-node-ms.fast { color: #4ade80; }
+
+    /* Floating Bottom-Right FlClash FAB */
+    .fl-rail { bottom: 56px; padding: 11px 6px 10px; gap: 4px; }
+    .fl-nav-btn { padding: 6px 2px 5px; gap: 3px; }
+    .fl-theme-drawer { padding: 14px 16px; gap: 10px; bottom: 56px; }
+    .fl-td-row { padding: 8px 13px; font-size: 0.81rem; }
+    .fl-color-dots { padding: 9px 12px; }
+    :root[data-fl-ui="1"] .kill-ticker { height: 42px; }
+    :root[data-fl-ui="1"] .kill-ticker-badge { font-size: 0.82rem; padding: 0 14px; position: relative; z-index: 2; }
+    :root[data-fl-ui="1"] .kill-ticker-track { position: relative; z-index: 1; padding: 0 14px; }
+    :root[data-fl-ui="1"] .kill-ticker-text { font-size: 0.88rem; padding-left: 100%; }
+    :root[data-fl-ui="1"][data-fl-mode="light"] #region-policy-alert-bar,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #chrome-geo-alert-bar,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #client-sync-alert-bar {
+      color: var(--text) !important;
+      background: var(--fl-container) !important;
+      border-color: var(--fl-container-border) !important;
+      font-weight: 600;
+    }
+    :root[data-fl-ui="1"] #region-policy-alert-bar, :root[data-fl-ui="1"] #chrome-geo-alert-bar { margin-right: 152px; }
+    .fl-fab-sync {
+      position: fixed;
+      right: 26px;
+      bottom: 58px;
+      z-index: 65;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 13px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary));
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px var(--fl-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .fl-fab-sync:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 32px var(--fl-glow); }
+    .fl-fab-sync:disabled { opacity: 0.65; cursor: wait; }
+
+    /* Right-hand FlClash Appearance & Liquid Glass Settings Drawer (Matches User Screenshot!) */
+    .fl-theme-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 88;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(3px);
+      display: none;
+    }
+    .fl-theme-backdrop.open { display: block; }
+    .fl-theme-drawer {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      z-index: 90;
+      border-radius: 24px;
+      background: var(--fl-glass-bg);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22), var(--fl-glass-rim);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transform: translateX(calc(100% + 28px));
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fl-theme-drawer.open { transform: translateX(0); }
+    .fl-td-sec-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .fl-td-group {
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      overflow: hidden;
+    }
+    .fl-td-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      border-bottom: 1px solid var(--fl-divider);
+      background: transparent;
+      width: 100%;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      text-align: left;
+      font-family: inherit;
+      transition: background 0.14s ease;
+    }
+    .fl-td-row:last-child { border-bottom: none; }
+    .fl-td-row:hover { background: var(--surface-soft); }
+    .fl-td-row.active { color: var(--fl-primary); font-weight: 800; background: var(--fl-container); }
+    .fl-color-dots {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      padding: 12px 14px;
+    }
+    .fl-color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      justify-self: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .fl-color-dot:hover { transform: scale(1.12); }
+    .fl-color-dot.active { box-shadow: 0 0 0 2.5px var(--card), 0 0 0 5px var(--fl-primary); }
+
+    /* Clean Light-Mode readability overrides for legacy dark-inline blocks inside policy/settings */
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-box,
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-group,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #quick-sub-form,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #security-audit-bar {
+      background: var(--fl-glass-bg) !important;
+      color: var(--text) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .status-showcase {
+      background: var(--fl-glass-bg) !important;
+      color: var(--text) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .status-showcase .region-tile,
+    :root[data-fl-ui="1"][data-fl-mode="light"] .status-showcase .svc-item {
+      background: var(--surface-soft) !important;
+      color: var(--text) !important;
+      border-color: var(--card-border) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .status-showcase #showcase-region-summary {
+      color: var(--text-soft) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-box [style*="rgba(2,6,23"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-box [style*="rgba(15,23,42"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-group [style*="rgba(15,23,42"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-group [style*="rgba(2,6,23"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip details > summary,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip label[style*="rgba(15,23,42"] {
+      background: var(--surface-soft) !important;
+      border-color: var(--card-border) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-update-drawer,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-alerts-drawer {
+      background: var(--card) !important;
+      color: var(--text) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-update-drawer [style*="color:#e2e8f0"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-update-drawer [style*="color:#cbd5e1"] {
+      color: var(--text-soft) !important;
+    }
+
+
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip [style*="color:#f9a8d4"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip [style*="color:#fbcfe8"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip [style*="color:#86efac"],
+    :root[data-fl-ui="1"][data-fl-mode="light"] #card-social-ip [style*="color:#cbd5e1"] { color: #1e293b !important; }
+
+
+    /* 🛡️ Full-Coverage Mathematical WCAG Light-Mode Contrast Guardrail (Covers ALL 45+ legacy dark-theme hex colors!) */
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#f1f5f9"], [style*="color: #f1f5f9"],
+      [style*="color:#f8fafc"], [style*="color: #f8fafc"],
+      [style*="color:#e2e8f0"], [style*="color: #e2e8f0"],
+      [style*="color:#f3f4f6"], [style*="color: #f3f4f6"],
+      [style*="color:#e5e7eb"], [style*="color: #e5e7eb"],
+      [style*="color:#fef2f2"], [style*="color:#f0f9ff"],
+      [style*="color:#e0f2fe"], [style*="color:#e2f1ff"]
+    ):not(.btn):not(button.btn-blue):not(button.btn-green):not(button.btn-red):not(button.btn-amber):not(.btn-unlock-hero):not(.fl-fab-sync):not(.fl-quick-fix-btn) {
+      color: #0f172a !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#cbd5e1"], [style*="color: #cbd5e1"],
+      [style*="color:#d1d5db"], [style*="color: #d1d5db"],
+      [style*="color:#9ca3af"], [style*="color: #9ca3af"],
+      [style*="color:#94a3b8"], [style*="color: #94a3b8"]
+    ):not(.btn) {
+      color: #334155 !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#bae6fd"], [style*="color: #bae6fd"],
+      [style*="color:#7dd3fc"], [style*="color: #7dd3fc"],
+      [style*="color:#93c5fd"], [style*="color: #93c5fd"],
+      [style*="color:#38bdf8"], [style*="color: #38bdf8"],
+      [style*="color:#7aa2f7"], [style*="color:#88c0d0"]
+    ):not(.btn) {
+      color: var(--fl-on-container) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#c4b5fd"], [style*="color:#a78bfa"],
+      [style*="color:#a5b4fc"], [style*="color:#ddd6fe"],
+      [style*="color:#c7d2fe"], [style*="color:#c084fc"],
+      [style*="color:#cba6f7"]
+    ):not(.btn) {
+      color: #5b21b6 !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#bbf7d0"], [style*="color:#a7f3d0"],
+      [style*="color:#d1fae5"], [style*="color:#dcfce7"],
+      [style*="color:#99f6e4"], [style*="color:#6ee7b7"],
+      [style*="color:#86efac"], [style*="color:#4ade80"],
+      [style*="color:#34d399"], [style*="color:#10b981"],
+      #chrome-geo-box, #chrome-geo-box *
+    ):not(.btn) {
+      color: #15803d !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#fde68a"], [style*="color:#fde047"],
+      [style*="color:#fed7aa"], [style*="color:#fcd34d"],
+      [style*="color:#fbbf24"]
+    ):not(.btn) {
+      color: #b45309 !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, .status-showcase, #security-audit-bar, .globe-side, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="color:#fca5a5"], [style*="color:#fecaca"],
+      [style*="color:#fecdd3"], [style*="color:#fda4af"],
+      [style*="color:#fb7185"], [style*="color:#f87171"],
+      [style*="color:#f9a8d4"], [style*="color:#fbcfe8"],
+      [style*="color:#f472b6"]
+    ):not(.btn) {
+      color: #be123c !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] :is(.policy-box, .policy-group, .card, .airport-card, .am-drawer, .am-cockpit-card, #guide-dialog, #airport-dialog, #whats-new-dialog, #route-trace-dialog) :is(
+      [style*="rgba(15,23,42"], [style*="rgba(15, 23, 42"],
+      [style*="rgba(2,6,23"], [style*="rgba(2, 6, 23"],
+      [style*="rgba(22,23,34"], [style*="rgba(30,41,59"],
+      [style*="rgba(17,24,39"], [style*="rgba(11,16,32"],
+      [style*="background:#0f172a"], [style*="background: #0f172a"],
+      [style*="background:#111827"], [style*="background:#090d18"]
+    ) {
+      background: var(--surface-soft) !important;
+      border-color: var(--card-border) !important;
+      color: var(--text) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-box .sub-panel,
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-box label,
+    :root[data-fl-ui="1"][data-fl-mode="light"] .policy-group label {
+      color: var(--text);
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] #region-policy-box > div,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #ai-memory-box > div,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #ai-audit-box > div,
+    :root[data-fl-ui="1"][data-fl-mode="light"] #logs-box,
+    :root[data-fl-ui="1"][data-fl-mode="light"] .log-item {
+      color: var(--text) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .btn-gray {
+      background: #efeafa !important;
+      color: #2c2445 !important;
+      border: 1px solid rgba(105, 80, 184, 0.16) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .btn-gray,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .btn-gray {
+      background: #2c2642 !important;
+      color: #f4f1ff !important;
+      border: 1px solid rgba(182, 157, 248, 0.24) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .btn-gray:hover:not(:disabled),
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .btn-gray:hover:not(:disabled) {
+      background: #383154 !important;
+      color: #ffffff !important;
+    }
+    :root[data-fl-ui="1"] .btn-blue,
+    :root[data-fl-ui="1"] button.btn-blue,
+    :root[data-fl-ui="1"] a.btn-blue {
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-primary-hover)) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .btn-blue,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .btn-blue,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .am-cpill.active,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .am-cpill.active,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] .fl-fab-sync,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] .fl-fab-sync {
+      background: linear-gradient(135deg, #6950b8, #7d62d4) !important;
+      color: #ffffff !important;
+      border-color: rgba(196, 178, 255, 0.28) !important;
+    }
+    :root[data-fl-ui="1"] .btn-green,
+    :root[data-fl-ui="1"] button.btn-green,
+    :root[data-fl-ui="1"] a.btn-green {
+      background: #168a4a !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+    :root[data-fl-ui="1"] .btn-red {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .btn-amber {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid #f59e0b !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .btn-amber,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .btn-amber {
+      background: rgba(245, 158, 11, 0.22) !important;
+      color: #fde68a !important;
+      border: 1px solid rgba(251, 191, 36, 0.48) !important;
+    }
+    :root[data-fl-ui="1"] .am-cpill.active {
+      background: var(--fl-primary) !important;
+      border-color: var(--fl-primary) !important;
+      color: #ffffff !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-seg-btn,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-seg-btn {
+      color: #c7bee2;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="dark"] .fl-seg-btn.active,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"] .fl-seg-btn.active {
+      background: #6950b8 !important;
+      color: #ffffff !important;
+      border-color: rgba(196, 178, 255, 0.35) !important;
+    }
+    :root[data-fl-ui="1"][data-fl-mode="light"] .am-drawer-head strong {
+      color: var(--fl-on-container) !important;
+    }
+    /* Mobile Responsive Bottom Rail */
+    @media (max-width: 780px) {
+      :root[data-fl-ui="1"] body {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        padding-bottom: 92px !important;
+      }
+      .fl-rail {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        height: 62px;
+        flex-direction: row;
+        padding: 4px 8px;
+        border-radius: 20px;
+      }
+      .fl-rail-brand, .fl-rail-foot { display: none; }
+      .fl-rail-nav { flex-direction: row; justify-content: space-around; }
+      .fl-nav-btn { width: auto; flex: 1; padding: 6px 2px; }
+      .fl-fab-sync { bottom: 82px; right: 14px; padding: 10px 15px; }
+    }
   </style>
 </head>
 <body>
+  <!-- 🦊 液态玻璃底层人物背景（小航） -->
+  <div id="fl-mascot-bg" class="fl-mascot-bg" aria-hidden="true">
+    <img src="/mascot.png" alt="" onerror="this.parentElement.style.display='none'" />
+  </div>
+  <!-- 🎨 左侧常驻毛玻璃导航栏 -->
+  <nav class="fl-rail" id="fl-rail" aria-label="主导航栏">
+    <div class="fl-rail-brand" id="fl-brand-home" title="返回仪表盘首页">
+      <div class="fl-rail-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+      </div>
+      <span class="fl-rail-brand-name">AM</span>
+    </div>
+    <div class="fl-rail-nav" id="fl-rail-nav">
+      <button type="button" class="fl-nav-btn active" data-fl-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+        <span>仪表盘</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="airports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="6" rx="2"/><rect x="2" y="14" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>
+        <span>机场池</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="routing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V9"/><line x1="12" y1="15" x2="12" y2="15"/></svg>
+        <span>智能分流</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="unlock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>解锁体检</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="globe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>全球地球</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </div>
+    <div class="fl-rail-foot">
+      <button type="button" class="fl-nav-btn" id="fl-nav-update" hidden title="发现免装热更新或新安装包">
+        <span class="fl-nav-badge show">NEW</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>新版本</span>
+      </button>
+      <a class="fl-nav-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="访问 AirportManager GitHub 开源仓库">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.36 9.36 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <button type="button" class="fl-nav-btn" id="fl-btn-open-theme" title="外观配色、液态玻璃与动画设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.75 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+        <span>外观</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 🎨 右侧外观与液态玻璃设置抽屉 -->
+  <div class="fl-theme-backdrop" id="fl-theme-backdrop"></div>
+  <aside class="fl-theme-drawer" id="fl-theme-drawer" aria-label="外观与液态玻璃设置">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <strong style="font-size:1rem;color:var(--text);">🎨 外观与液态玻璃</strong>
+      <button type="button" id="fl-theme-close" class="fl-tonal-btn">✕ 收起</button>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">🎨 主题色</div>
+      <div class="fl-td-group">
+        <div class="fl-color-dots" id="fl-color-dots">
+          <button type="button" class="fl-color-dot" data-pick-flcolor="lavender" style="background:#6950b8;" title="薰衣草皇家紫 (#6950B8 · 默认)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="sky" style="background:#0ea5e9;" title="晴空科技蓝 (#0EA5E9)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="brown" style="background:#795548;" title="经典暖褐棕 (#795548)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="mist" style="background:#bbc9cc;" title="莫兰迪冰灰青 (#BBC9CC)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="sage" style="background:#abd397;" title="莫兰迪鼠尾草绿 (#ABD397)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="sakura" style="background:#d8c0c3;" title="莫兰迪樱花粉灰 (#D8C0C3)"></button>
+          <button type="button" class="fl-color-dot" data-pick-flcolor="amber" style="background:#eab308;" title="奶油柠檬黄 (#EAB308)"></button>
+        </div>
+        <button type="button" class="fl-td-row" data-pick-flmode="light"><span>☀️ 浅色</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flmode="dark"><span>🌙 暗夜</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flmode="amoled"><span>⬛ 纯黑</span><span class="fl-check">✓</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">⇄ 选项卡动画</div>
+      <div class="fl-td-group">
+        <button type="button" class="fl-td-row" data-pick-flanim="slide"><span>滑动</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flanim="fade"><span>淡入</span><span class="fl-check">✓</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">💧 液态玻璃</div>
+      <div class="fl-td-group">
+        <button type="button" class="fl-td-row" data-pick-flglass="none"><span>无</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flglass="standard"><span>标准</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flglass="ultra"><span>极致</span><span class="fl-check">✓</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">🦊 小航立绘</div>
+      <div class="fl-td-group" style="display:grid;grid-template-columns:repeat(4,1fr);">
+        <button type="button" class="fl-td-row" data-pick-flmascot="off" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.76rem;">关闭</button>
+        <button type="button" class="fl-td-row" data-pick-flmascot="soft" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.76rem;">柔和</button>
+        <button type="button" class="fl-td-row" data-pick-flmascot="standard" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.76rem;">标准</button>
+        <button type="button" class="fl-td-row" data-pick-flmascot="vivid" style="justify-content:center;border-bottom:none;padding:8px 4px;font-size:0.76rem;">清晰</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">▦ 侧边栏</div>
+      <div class="fl-td-group">
+        <label class="fl-td-row" style="margin:0;">
+          <span>背景模糊</span>
+          <input type="checkbox" id="fl-chk-rail-blur" class="fl-m3-switch" checked />
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">🔎 字号</div>
+      <div class="fl-td-group" style="display:grid;grid-template-columns:repeat(4,1fr);">
+        <button type="button" class="fl-td-row" data-pick-flscale="compact" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.78rem;">紧凑</button>
+        <button type="button" class="fl-td-row" data-pick-flscale="comfortable" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.78rem;">舒适</button>
+        <button type="button" class="fl-td-row" data-pick-flscale="large" style="justify-content:center;border-bottom:none;border-right:1px solid var(--fl-divider);padding:8px 4px;font-size:0.78rem;">大字</button>
+        <button type="button" class="fl-td-row" data-pick-flscale="xlarge" style="justify-content:center;border-bottom:none;padding:8px 4px;font-size:0.78rem;">超大</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="fl-td-sec-title">A 字体</div>
+      <div class="fl-td-group">
+        <button type="button" class="fl-td-row" data-pick-flfont="editorial"><span>Aa 雅韵衬线 + 现代无衬线（默认）</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flfont="pingfang"><span>Aa PingFang SC / TC</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flfont="yahei"><span>Aa 微软雅黑 UI</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flfont="system"><span>Aa 系统默认</span><span class="fl-check">✓</span></button>
+        <button type="button" class="fl-td-row" data-pick-flfont="mono"><span>Aa 等宽极客</span><span class="fl-check">✓</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ⚡ 右下角悬浮同步 FAB -->
+  <button type="button" class="fl-fab-sync" id="fl-fab-sync" title="一键拉取全部机场最新订阅并重编译聚合规则">
+    <span>⚡ 同步生效</span>
+  </button>
+
   <main class="container">
+    <!-- 顶部极简状态栏 -->
+    <div class="fl-topbar" id="fl-topbar">
+      <div class="fl-topbar-left">
+        <h2 class="fl-page-title" id="fl-page-title">仪表盘</h2>
+        <span class="fl-ver-chip" id="fl-ver-chip">v3.3.0</span>
+      </div>
+      <div class="fl-topbar-right">
+        <span class="fl-pill" id="fl-pill-kernel"><span class="fl-dot" id="fl-dot-kernel"></span><span id="fl-txt-kernel">检测内核中...</span></span>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-pill-ipv6" title="点击复查物理网卡 IPv6 泄露风险"><span class="fl-dot ok" id="fl-dot-ipv6"></span><span id="fl-txt-ipv6">IPv6 正常</span></button>
+        <div class="fl-quick-swatches" title="快速切换主题色">
+          <button type="button" class="fl-swatch-mini" data-pick-flcolor="lavender" style="background:#6950b8;" title="薰衣草紫白（默认）"></button>
+          <button type="button" class="fl-swatch-mini" data-pick-flcolor="sky" style="background:#0ea5e9;" title="晴空蓝"></button>
+          <button type="button" class="fl-swatch-mini" data-pick-flcolor="sage" style="background:#abd397;" title="鼠尾草绿"></button>
+          <button type="button" class="fl-swatch-mini" data-pick-flcolor="sakura" style="background:#d8c0c3;" title="樱花粉灰"></button>
+        </div>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-mode-toggle" title="一键切换浅色 / 暗夜模式">🌙 暗夜</button>
+        <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="访问 GitHub 开源仓库">⭐ GitHub</a>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统默认浏览器中打开本面板">🌐 浏览器</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-theme" title="打开外观与液态玻璃设置">🎨 外观</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-add" style="background:var(--fl-primary);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px var(--fl-glow);">➕ 新增机场</button>
+      </div>
+    </div>
+
+    <!-- 📊 第一页：紧凑 2×3 仪表盘（含左上「一半3D地球 + 一半流量折线」+ 中右「AI洁净池成绩单」） -->
+    <section id="fl-dashboard-bento" class="fl-bento" data-fl-panel="dashboard" aria-label="总览仪表盘">
+      <!-- Row 1 Left: 一半 3D 地球 + 一半实时流量折线 -->
+      <div class="fl-card" id="fl-card-net-globe">
+        <div class="fl-card-head">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+            <span class="fl-card-title">🌍 地球 · 实时流量</span>
+            <span id="fl-mini-globe-count" style="font-size:0.71rem;color:var(--muted);font-weight:600;white-space:nowrap;"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="fl-tonal-btn" id="fl-mini-globe-skin" style="padding:3px 8px;font-size:0.72rem;" title="循环切换：🌗 实时昼夜 / 🌍 卫星 / 🌌 夜光">🌗 昼夜</button>
+            <button type="button" class="fl-tonal-btn" id="fl-mini-globe-test" style="padding:3px 7px;font-size:0.71rem;" title="超省流一键测速">⏱️</button>
+            <button type="button" class="fl-tonal-btn primary" id="fl-mini-globe-expand" style="padding:3px 8px;font-size:0.71rem;" title="展开完整 3D 卫星地球大屏">⛶ 大屏</button>
+            <span id="fl-live-conn-pill" hidden></span>
+          </div>
+        </div>
+        <div class="fl-split-globe-traffic">
+          <div class="fl-mini-globe-slot" id="fl-mini-globe-slot" title="拖拽旋转 3D 地球 · 点击右上角「⛶ 大屏」展开完整面板"></div>
+          <div class="fl-traffic-right">
+            <div class="fl-speed-nums">
+              <div class="fl-speed-row">
+                <span style="font-size:0.76rem;font-weight:700;color:var(--fl-secondary);">↑ 上传</span>
+                <span><span class="fl-speed-val" id="fl-up-val">0.0</span><span class="fl-speed-unit" id="fl-up-unit">KB/s</span></span>
+              </div>
+              <div class="fl-speed-row">
+                <span style="font-size:0.76rem;font-weight:700;color:var(--fl-primary);">↓ 下载</span>
+                <span><span class="fl-speed-val" id="fl-down-val">0.0</span><span class="fl-speed-unit" id="fl-down-unit">KB/s</span></span>
+              </div>
+            </div>
+            <canvas id="fl-spark-canvas" class="fl-spark-canvas" width="240" height="54"></canvas>
+            <div class="fl-today-bar-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span>今日流量 <strong id="fl-today-traffic" style="color:var(--text);">0.00 GB</strong></span>
+                <span id="fl-active-flows-txt">0 活跃连接</span>
+              </div>
+              <div class="fl-progress-track"><div class="fl-progress-fill" id="fl-today-fill" style="width:18%;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 1 Right: 出站与分流模式 -->
+      <div class="fl-card" id="fl-card-outbound">
+        <div class="fl-card-head">
+          <span class="fl-card-title">🧭 出站模式</span>
+          <button type="button" class="fl-tonal-btn" data-fl-jump="routing">规则 ›</button>
+        </div>
+        <div class="fl-seg" id="fl-outbound-seg">
+          <button type="button" class="fl-seg-btn active" data-fl-out="pro" title="智能分流：国内直连，AI 洁净池隔离，流媒体按区解锁，日常网页走低延迟节点">🎯 智能分流</button>
+          <button type="button" class="fl-seg-btn" data-fl-out="us" title="全走美国：所有海外流量统一锁定美国全池自动测速优选（国内网站依然直连）"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 全走美国</button>
+          <button type="button" class="fl-seg-btn" data-fl-out="gfw" title="极省流模式：仅受限海外名单走代理，其余未知站与冷门国内站全部直连">🛡️ 极省流</button>
+        </div>
+        <div class="fl-switch-list">
+          <label class="fl-switch-row" title="迅雷/BT/Tailscale/ZeroTier 进程直连防烧流"><span>BT / 迅雷防烧流</span><input type="checkbox" id="fl-sw-apps" class="fl-m3-switch" checked /></label>
+          <label class="fl-switch-row" title="Telegram 官方全段 IP CIDR 直连高速组"><span>Telegram 秒连</span><input type="checkbox" id="fl-sw-tg" class="fl-m3-switch" checked /></label>
+          <label class="fl-switch-row" title="开启代理层去广告规则 (REJECT)"><span>广告拦截</span><input type="checkbox" id="fl-sw-ad" class="fl-m3-switch" /></label>
+        </div>
+      </div>
+
+      <!-- Row 2 Left: 一分为二（左：主力机场订阅池 | 右：原版小国旗在线地区网格） -->
+      <div class="fl-card" id="fl-card-airports-mini">
+        <div class="fl-card-head">
+          <span class="fl-card-title" id="fl-ap-mini-title">✈️ 订阅池 · 在线地区</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="fl-tonal-btn primary" id="fl-btn-mini-sync">立即同步</button>
+            <button type="button" class="fl-tonal-btn" data-fl-jump="airports">管理 ›</button>
+          </div>
+        </div>
+        <div class="fl-ap-region-split">
+          <div class="fl-ap-half">
+            <div class="fl-half-subhead">
+              <span>主力与备用机场</span>
+              <span id="fl-ap-half-cnt" style="font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div class="fl-ap-mini-list" id="fl-ap-mini-list">
+              <div style="font-size:0.78rem;color:var(--muted);">正在加载机场池...</div>
+            </div>
+          </div>
+          <div class="fl-region-half">
+            <div class="fl-half-subhead">
+              <span>节点地区</span>
+              <button type="button" class="fl-half-link" id="fl-btn-dash-audit">实测数据 ›</button>
+            </div>
+            <div class="fl-dash-region-grid" id="fl-dash-region-grid"></div>
+            <div class="fl-dash-region-foot">
+              <span class="live-dot"></span>
+              <span id="fl-dash-region-summary">加载地区节点中...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 Right: 可用 AI 服务 + 可看流媒体 + 163 项一键实测 -->
+      <div class="fl-card" id="fl-card-ai-score">
+        <div class="fl-card-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="fl-card-title">🤖 AI &amp; 流媒体解锁</span>
+            <span class="fl-score-pill" id="fl-score-pill" title="最近一次全网实测成绩"><b id="fl-grade-letter">A</b> · <span id="fl-unlock-ok">--</span><span id="fl-unlock-total">/163</span></span>
+          </div>
+          <button type="button" class="fl-tonal-btn primary" id="fl-btn-run-unlock">🚀 解锁实测</button>
+        </div>
+        <div class="fl-ai-score-body" id="fl-ai-score-trigger" title="点击打开全网 163 项 AI 与流媒体实测成绩单">
+          <div class="fl-dash-svc-sec">
+            <div class="fl-dash-svc-head">
+              <span>可用的 AI 服务</span>
+              <span class="fl-dash-svc-tag-ai">洁净池已隔离港澳</span>
+            </div>
+            <div class="fl-dash-svc-grid">
+              <div class="svc-item" data-unlock-id="chatgpt"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/chatgpt.com.ico" alt="ChatGPT" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='CG'" /></span><span class="svc-item-lbl">ChatGPT</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="claude"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/claude.ai.ico" alt="Claude" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='CL'" /></span><span class="svc-item-lbl">Claude</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="gemini"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/gemini.google.com.ico" alt="Gemini" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='GM'" /></span><span class="svc-item-lbl">Gemini</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="copilot"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/copilot.microsoft.com.ico" alt="Copilot" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='CP'" /></span><span class="svc-item-lbl">Copilot</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="cursor"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/cursor.com.ico" alt="Cursor" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='CU'" /></span><span class="svc-item-lbl">Cursor</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="antigravity"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/antigravity.google.ico" alt="Antigravity" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='AG'" /></span><span class="svc-item-lbl">Antigravity</span><span class="svc-dot"></span></div>
+            </div>
+          </div>
+          <div class="fl-dash-svc-sec">
+            <div class="fl-dash-svc-head">
+              <span>可看的流媒体</span>
+              <span class="fl-dash-svc-tag-media">美区专线 / 日台英德韩分区</span>
+            </div>
+            <div class="fl-dash-svc-grid">
+              <div class="svc-item" data-unlock-id="youtube"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/youtube.com.ico" alt="YouTube" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='YT'" /></span><span class="svc-item-lbl">YouTube</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="tiktok"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/tiktok.com.ico" alt="TikTok" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='TT'" /></span><span class="svc-item-lbl">TikTok</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="netflix"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/netflix.com.ico" alt="Netflix" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='NF'" /></span><span class="svc-item-lbl">Netflix</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="samsungtv"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/samsungtvplus.com.ico" alt="Samsung TV+" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='ST'" /></span><span class="svc-item-lbl">Samsung TV+</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="twitch"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/twitch.tv.ico" alt="Twitch" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='TW'" /></span><span class="svc-item-lbl">Twitch</span><span class="svc-dot"></span></div>
+              <div class="svc-item" data-unlock-id="spotify"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/spotify.com.ico" alt="Spotify" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='SP'" /></span><span class="svc-item-lbl">Spotify</span><span class="svc-dot"></span></div>
+            </div>
+          </div>
+          <button type="button" class="fl-unlock-hero-btn" id="fl-btn-unlock-hero">
+            🚀 一键实测全网 163 项 AI 与流媒体解锁（含成绩单 / 分流建议 / 一键修复）
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 3 Left: 本机聚合订阅地址 -->
+      <div class="fl-card" id="fl-card-sub" style="min-height:142px;">
+        <div class="fl-card-head">
+          <span class="fl-card-title">🔗 聚合订阅</span>
+          <span style="font-size:0.72rem;color:var(--muted);font-weight:600;" id="fl-sub-nodes-hint">永久免改</span>
+        </div>
+        <div class="fl-sub-box">
+          <span id="fl-sub-url-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">http://127.0.0.1:25599/sub</span>
+          <button type="button" class="fl-tonal-btn primary" id="fl-btn-copy-sub">📋 复制</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <a class="fl-tonal-btn primary" id="fl-link-flclash" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ 推给 FlClash</a>
+          <a class="fl-tonal-btn" id="fl-link-verge" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 Verge</a>
+          <a class="fl-tonal-btn" id="fl-link-karing" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 Karing</a>
+          <a class="fl-tonal-btn" href="/api/export/yaml" download>📥 YAML</a>
+        </div>
+      </div>
+
+      <!-- Row 3 Right: 网页打不开极速换线（突出显示）+ 全量原有快捷工具 -->
+      <div class="fl-card" id="fl-card-tools" style="min-height:142px;">
+        <div class="fl-card-head">
+          <span class="fl-card-title">🌐 网页换线 &amp; 工具</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="fl-tonal-btn primary" id="fl-tool-learn" title="打开完整的自学习换线与历史域名列表">📋 换线记录</button>
+            <button type="button" class="fl-tonal-btn" id="fl-btn-check-upd">🔄 检查更新</button>
+          </div>
+        </div>
+        <div class="fl-quick-fix-bar">
+          <input type="text" id="fl-quick-fix-domain" placeholder="粘贴打不开的网址/域名，实测全区并自动换线..." />
+          <button type="button" id="fl-btn-quick-fix" class="fl-quick-fix-btn" title="0断流实测各地区谁能打开，自动换线并记住">⚡ 测通换线</button>
+        </div>
+        <div class="fl-tools-wrap">
+          <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-boost">⚡ 降延迟</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-adblock">🛡️ 广告净网</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-alerts">🔔 保底预警</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-guide">📖 使用说明</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-reset" title="恢复零分裂纯净黄金5轨稳态（保留全部机场与自定义域名）">🛟 恢复稳态</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 🧩 智能分流页专属：3 列实时策略组 & 节点延迟网格（仅在「智能分流」视图显示） -->
+    <section id="fl-proxies-section" class="fl-proxies-card am-tab-hidden" data-fl-panel="routing" aria-label="策略组与节点选择">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:0.98rem;color:var(--text);">⚡ 策略组与实时节点优选</strong>
+          <span id="fl-proxies-status" style="font-size:0.76rem;color:var(--muted);">连接本机 FlClash / Mihomo 中...</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="fl-proxy-search" placeholder="🔍 搜索节点..." style="width:160px;padding:6px 11px;border-radius:999px;font-size:0.78rem;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);" />
+          <button type="button" class="fl-tonal-btn primary" id="fl-btn-proxy-delay">⚡ 本组测速</button>
+          <button type="button" class="fl-tonal-btn" id="fl-btn-proxy-reload">🔄 刷新</button>
+        </div>
+      </div>
+      <div class="fl-proxy-tabs" id="fl-proxy-tabs"></div>
+      <div class="fl-proxy-grid" id="fl-proxy-grid">
+        <div style="font-size:0.8rem;color:var(--muted);padding:12px 4px;">启动 FlClash / Mihomo 后即可在此直接查看全部策略组延迟并一键切换节点。</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--fl-divider);">
+        <span style="font-size:0.75rem;color:var(--muted);align-self:center;margin-right:4px;">策略配置分区：</span>
+        <button type="button" class="fl-tonal-btn primary" data-fl-polsub="routing">⚡ 主力与四大规则库</button>
+        <button type="button" class="fl-tonal-btn" data-fl-polsub="download">⬇️ 下载中心</button>
+        <button type="button" class="fl-tonal-btn" data-fl-polsub="apps">🧩 应用进程分流</button>
+      </div>
+    </section>
+
     <header>
       <div class="brand">
         <h1><img src="/mascot.png" alt="小航" class="am-brand-mascot" onerror="this.style.display='none'" />多机场账号保险箱 & 全自动聚合管家 <span id="app-version-badge" style="font-size:0.76rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:var(--blue);border:1px solid rgba(56,189,248,0.35);vertical-align:middle;margin-left:6px;">v1.4.0</span></h1>
@@ -2800,17 +4861,18 @@
     <section id="globe-card" class="globe-card" data-tab-section="home" aria-label="3D WebGL 卫星地球节点分布与实时航线">
       <div class="globe-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <strong style="font-size:1rem;">🌍 全球节点 3D 卫星地球</strong>
-          <span id="globe-kpi-summary" style="font-size:0.78rem;color:var(--muted);">加载全球节点分布...</span>
-          <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.16);color:#4ade80;font-weight:700;">🛡️ 全部在本机处理</span>
+          <strong style="font-size:1rem;">🌍 全球地球</strong>
+          <span id="globe-kpi-summary" style="font-size:0.78rem;color:var(--muted);">加载中...</span>
+          <span id="globe-solar-badge" style="font-size:0.72rem;padding:2px 9px;border-radius:999px;background:var(--fl-container);color:var(--fl-on-container);font-weight:700;">🌗 实时昼夜</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <div class="globe-skin-switch" role="group" aria-label="地球视觉皮肤切换">
-            <button type="button" class="globe-skin-btn active" data-globe-skin="night" title="科技深蓝夜光大屏（NASA 夜间灯光 + 耀眼蓝大气光晕）">🌌 科技蓝夜光</button>
-            <button type="button" class="globe-skin-btn" data-globe-skin="satellite" title="NASA 真实卫星高清地形（真实山脉、森林、沙漠与 3D 起伏）">🌍 真实卫星地形</button>
+          <div class="globe-skin-switch" role="group" aria-label="地球模式">
+            <button type="button" class="globe-skin-btn active" data-globe-skin="daynight" title="按当前真实太阳经纬度实时渲染地球昼夜晨昏线与城市灯光">🌗 昼夜</button>
+            <button type="button" class="globe-skin-btn" data-globe-skin="satellite" title="全球高清卫星地形">🌍 卫星</button>
+            <button type="button" class="globe-skin-btn" data-globe-skin="night" title="全球城市夜光">🌌 夜光</button>
           </div>
-          <button type="button" id="btn-globe-speedtest" class="btn btn-blue btn-sm" style="border-radius:999px;padding:6px 14px;font-weight:800;">⏱️ 一键测速</button>
-          <button type="button" id="btn-globe-spin" class="btn btn-gray btn-sm">⏸ 暂停自转</button>
+          <button type="button" id="btn-globe-speedtest" class="btn btn-blue btn-sm" style="border-radius:999px;padding:6px 13px;font-weight:800;">⏱️ 测速</button>
+          <button type="button" id="btn-globe-spin" class="btn btn-gray btn-sm">⏸ 自转</button>
           <button type="button" id="btn-globe-reset" class="btn btn-gray btn-sm">🎯 回正</button>
           <button type="button" id="btn-globe-fullscreen" class="btn btn-gray btn-sm">⛶ 全屏</button>
           <button type="button" id="btn-globe-collapse" class="btn btn-gray btn-sm">▾ 收起</button>
@@ -2824,12 +4886,12 @@
           <span style="font-size:0.73rem;color:var(--muted);font-weight:700;margin-left:8px;">飞镜直达：</span>
           <div id="globe-region-jumps" style="display:flex;flex-wrap:wrap;gap:5px;">
             <button type="button" class="globe-chip active" data-jump-region="ALL">🌍 全球</button>
-            <button type="button" class="globe-chip" data-jump-region="US">🇺🇸 美国</button>
-            <button type="button" class="globe-chip" data-jump-region="JP">🇯🇵 日本</button>
-            <button type="button" class="globe-chip" data-jump-region="SG">🇸🇬 新加坡</button>
-            <button type="button" class="globe-chip" data-jump-region="HK">🇭🇰 香港</button>
-            <button type="button" class="globe-chip" data-jump-region="TW">🇹🇼 台湾</button>
-            <button type="button" class="globe-chip" data-jump-region="EU">🇪🇺 欧洲</button>
+            <button type="button" class="globe-chip" data-jump-region="US"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 美国</button>
+            <button type="button" class="globe-chip" data-jump-region="JP"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#fff"/><circle cx="14" cy="10" r="5.5" fill="#bc002d"/></svg> 日本</button>
+            <button type="button" class="globe-chip" data-jump-region="SG"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="10" fill="#ef3340"/><rect y="10" width="28" height="10" fill="#fff"/><circle cx="8" cy="5.2" r="3.2" fill="#fff"/><circle cx="9.2" cy="5.2" r="2.8" fill="#ef3340"/></svg> 新加坡</button>
+            <button type="button" class="globe-chip" data-jump-region="HK"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#de2910"/><circle cx="14" cy="10" r="4.2" fill="#fff"/></svg> 香港</button>
+            <button type="button" class="globe-chip" data-jump-region="TW"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#fe0000"/><rect width="14" height="10" fill="#000095"/><circle cx="7" cy="5" r="2.7" fill="#fff"/></svg> 台湾</button>
+            <button type="button" class="globe-chip" data-jump-region="EU"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#003399"/><circle cx="14" cy="10" r="5.2" fill="none" stroke="#ffcc00" stroke-width="1.5" stroke-dasharray="1.6 2.1"/></svg> 欧洲</button>
           </div>
         </div>
 
@@ -2857,7 +4919,7 @@
           <div class="globe-side">
             <div class="globe-panel-box" style="flex:0.86;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <strong style="font-size:0.82rem;color:#7dd3fc;">🛰️ 实时卫星航线（当前活跃连接）</strong>
+                <strong style="font-size:0.82rem;color:#7dd3fc;">🛰️ 实时航线</strong>
                 <span id="globe-flow-count" style="font-size:0.72rem;color:var(--muted);">0 条</span>
               </div>
               <div id="globe-flow-list" class="globe-panel-scroll">
@@ -2867,7 +4929,7 @@
 
             <div class="globe-panel-box" style="flex:1.14;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <strong id="globe-detail-title" style="font-size:0.82rem;color:#6ee7b7;">📍 全球地区节点排行（点击地区飞镜查看）</strong>
+                <strong id="globe-detail-title" style="font-size:0.82rem;color:#6ee7b7;">📍 地区排行</strong>
                 <button type="button" id="btn-globe-clear-country" class="btn btn-gray btn-sm" style="display:none;padding:2px 8px;font-size:0.7rem;">返回全部</button>
               </div>
               <div id="globe-node-list" class="globe-panel-scroll">
@@ -3015,6 +5077,9 @@
       </div>
     </section>
 
+    <!-- 🧩 解锁体检页专属组合区：完整收纳「AI 洁净池 & 锁区双轨隔离」「国内社交平台 IP 属地」「AI 防降智节点体检」 -->
+    <section id="fl-unlock-extras" class="fl-unlock-extras am-tab-hidden" data-fl-panel="unlock" aria-label="AI 洁净池与社交 IP 属地自定义"></section>
+
     <!-- 🌐 原生全量 152 项流媒体 & AI 解锁实测弹窗（100% 本地并发真测，无外部跳转） -->
     <dialog id="unlock-check-dialog" closedby="any">
       <div class="ul-shell">
@@ -3098,7 +5163,7 @@
             <div class="sub-panel">
               <label for="sel-gp-media" style="font-size:0.82rem;font-weight:700;color:#e5e7eb;">🎬 视频流媒体</label>
               <select id="sel-gp-media" style="padding:7px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;"></select>
-              <label for="sel-gp-usmedia" style="font-size:0.78rem;font-weight:600;color:#9ca3af;margin-top:4px;">🇺🇸 美区电视 / TikTok</label>
+              <label for="sel-gp-usmedia" style="font-size:0.78rem;font-weight:600;color:#9ca3af;margin-top:4px;"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 美区电视 / TikTok</label>
               <select id="sel-gp-usmedia" style="padding:6px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
             </div>
             <div class="sub-panel">
@@ -3293,7 +5358,7 @@
         </div>
 
         <!-- 序列 3 Right：AI 锁区智能隔离与洁净池防 Retry -->
-        <div class="policy-box" data-tab-item="routing">
+        <div id="card-ai-isolation" class="policy-box" data-tab-item="unlock">
           <div class="policy-title">
             <span>🤖 AI 洁净池 & 锁区双轨隔离 (防 Retry)</span>
             <span class="policy-hint">踢出脏 IP · 日常照跑港澳</span>
@@ -3569,6 +5634,20 @@
 
     <!-- 实时日志与自动守护设置 -->
     <section class="card" data-tab-section="home" aria-labelledby="guardian-title">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:14px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--card-border);">
+        <div>
+          <strong style="font-size:0.9rem;color:var(--text);">🖥️ 界面打开方式</strong>
+          <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">自由选择启动软件时用「独立软件窗口」还是「系统默认浏览器」打开（托盘右键随时可互切）</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="fl-seg" id="fl-launch-mode-seg" style="grid-template-columns:repeat(2,auto);min-width:210px;">
+            <button type="button" class="fl-seg-btn active" data-fl-launch="window">🖥️ 独立窗口</button>
+            <button type="button" class="fl-seg-btn" data-fl-launch="browser">🌐 浏览器</button>
+          </div>
+          <button type="button" class="fl-tonal-btn primary" id="fl-settings-open-browser">🌐 立即在浏览器打开</button>
+        </div>
+      </div>
+
       <div class="section-head" style="margin-bottom:10px;">
         <h2 id="guardian-title">⚙️ 自动守护、导出备份与实时日志</h2>
         <div class="btn-group">
@@ -5028,11 +7107,13 @@
       if ($('chrome-geo-alert-bar')) $('chrome-geo-alert-bar').style.display = 'none';
     });
     $('btn-chrome-geo-guide')?.addEventListener('click', () => {
-      openSideDrawer('audit');
+      if (typeof window.switchFlView === 'function') window.switchFlView('unlock');
+      else openSideDrawer('audit');
       setTimeout(() => $('chrome-geo-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
     });
     $('btn-region-policy-open')?.addEventListener('click', () => {
-      openSideDrawer('audit');
+      if (typeof window.switchFlView === 'function') window.switchFlView('unlock');
+      else openSideDrawer('audit');
       setTimeout(() => $('region-policy-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
     });
     $('btn-region-policy-ack')?.addEventListener('click', async () => {
@@ -6729,7 +8810,7 @@
 
       function syncHomeDots(results = []) {
         const byId = new Map(results.map((r) => [r.id, r]));
-        document.querySelectorAll('#showcase-unlock-trigger .svc-item[data-unlock-id]').forEach((el) => {
+        document.querySelectorAll('#showcase-unlock-trigger .svc-item[data-unlock-id], #fl-ai-score-trigger .svc-item[data-unlock-id]').forEach((el) => {
           const item = byId.get(el.dataset.unlockId);
           const dot = el.querySelector('.svc-dot');
           if (!item || !dot) return;
@@ -6895,6 +8976,23 @@
           return;
         }
         if (!lastReport || !Array.isArray(lastReport.results)) return;
+        try {
+          const allR = lastReport.results;
+          const okN = allR.filter((x) => x.status === 'ok').length;
+          const pct = allR.length ? (okN / allR.length) * 100 : 0;
+          const grade = pct >= 90 ? 'S' : pct >= 80 ? 'A' : pct >= 68 ? 'B' : pct >= 55 ? 'C' : 'D';
+          const pickCore = (kw) => {
+            const m = allR.find((x) => String(x.id || '').toLowerCase().includes(kw) || String(x.name || '').toLowerCase().includes(kw));
+            if (!m) return '';
+            if (m.status !== 'ok') return '受限';
+            const reg = m.region && m.region !== 'GLOBAL' ? m.region + ' ' : '';
+            return reg + (m.ms ? m.ms + 'ms' : '可用');
+          };
+          localStorage.setItem('am_last_unlock_summary_v1', JSON.stringify({
+            grade, ok: okN, total: allR.length,
+            core: { gemini: pickCore('gemini'), claude: pickCore('claude'), chatgpt: pickCore('chatgpt') || pickCore('openai'), netflix: pickCore('netflix') },
+          }));
+        } catch {}
         updateFixActionButtons();
         const stFilter = $('ul-status-filter')?.value || 'all';
         const q = ($('ul-search')?.value || '').trim().toLowerCase();
@@ -7399,8 +9497,16 @@
         .map((k) => ({ k, name: names[k], flag: flags[k], cnt: Number(regionStats?.[k] || 0) }))
         .filter((x) => x.cnt > 0);
       if (active.length === 0) {
-        box.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);">同步订阅后自动显示在线地区</div>';
-        if (sumEl) sumEl.textContent = '等待同步节点';
+        box.innerHTML = Object.keys(names).map((k) => `
+          <div class="region-tile" style="opacity:0.78;">
+            <div class="region-flag-wrap">${renderFlagSvg(k, 'lg')}</div>
+            <div>
+              <div style="font-size:0.86rem;font-weight:700;color:var(--text);">${names[k]}</div>
+              <div style="font-size:0.72rem;color:var(--muted);">待同步</div>
+            </div>
+          </div>
+        `).join('');
+        if (sumEl) sumEl.textContent = '支持 8 大热门地区 · 同步订阅后自动统计在线节点';
         return;
       }
       box.innerHTML = active.map((x) => `
@@ -8298,7 +10404,99 @@
           atmosphereColor: '#60a5fa',
           atmosphereAltitude: 0.20,
         },
+        daynight: {
+          globeImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-blue-marble.jpg',
+          bumpImageUrl: 'https://fastly.jsdelivr.net/npm/three-globe@2.42.0/example/img/earth-topology.png',
+          atmosphereColor: '#5cc8fa',
+          atmosphereAltitude: 0.22,
+        },
       };
+
+      let dayNightCache = { dayData: null, nightData: null, loading: null, lastUrl: '', lastSunText: '' };
+      function computeSubsolarPoint(dateObj = new Date()) {
+        const start = Date.UTC(dateObj.getUTCFullYear(), 0, 0);
+        const dayOfYear = (dateObj.getTime() - start) / 86400000;
+        const declDeg = -23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
+        const utcHours = dateObj.getUTCHours() + dateObj.getUTCMinutes() / 60 + dateObj.getUTCSeconds() / 3600;
+        let lngDeg = ((12 - utcHours) * 15) % 360;
+        if (lngDeg > 180) lngDeg -= 360;
+        if (lngDeg < -180) lngDeg += 360;
+        return { latDeg: declDeg, lngDeg };
+      }
+      function loadCorsImg(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+      async function buildRealtimeDayNightDataUrl(dayUrl, nightUrl) {
+        const W = 1024, H = 512;
+        if (!dayNightCache.dayData || !dayNightCache.nightData) {
+          if (!dayNightCache.loading) {
+            dayNightCache.loading = Promise.all([loadCorsImg(dayUrl), loadCorsImg(nightUrl)]).then(([dImg, nImg]) => {
+              const c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+              const x1 = c1.getContext('2d'); x1.drawImage(dImg, 0, 0, W, H);
+              dayNightCache.dayData = x1.getImageData(0, 0, W, H).data;
+              const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
+              const x2 = c2.getContext('2d'); x2.drawImage(nImg, 0, 0, W, H);
+              dayNightCache.nightData = x2.getImageData(0, 0, W, H).data;
+            }).finally(() => { dayNightCache.loading = null; });
+          }
+          await dayNightCache.loading;
+        }
+        const { latDeg, lngDeg } = computeSubsolarPoint(new Date());
+        const d2r = Math.PI / 180;
+        const sinSunLat = Math.sin(latDeg * d2r);
+        const cosSunLat = Math.cos(latDeg * d2r);
+        const sunLngRad = lngDeg * d2r;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = W; outCanvas.height = H;
+        const ctx = outCanvas.getContext('2d');
+        const outImg = ctx.createImageData(W, H);
+        const out = outImg.data;
+        const day = dayNightCache.dayData;
+        const night = dayNightCache.nightData;
+
+        const cosLngDiff = new Float32Array(W);
+        for (let x = 0; x < W; x++) {
+          const lng = ((x / W) - 0.5) * 2 * Math.PI;
+          cosLngDiff[x] = Math.cos(lng - sunLngRad);
+        }
+        for (let y = 0; y < H; y++) {
+          const lat = (0.5 - y / H) * Math.PI;
+          const sinLat = Math.sin(lat);
+          const cosLat = Math.cos(lat);
+          const rowOff = y * W * 4;
+          for (let x = 0; x < W; x++) {
+            const cosZ = sinLat * sinSunLat + cosLat * cosSunLat * cosLngDiff[x];
+            let t = (cosZ + 0.14) / 0.30;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            const s = t * t * (3 - 2 * t);
+            const inv = 1 - s;
+            // Warm golden twilight glow along sunrise/sunset terminator
+            const dTw = (cosZ + 0.015) / 0.085;
+            const tw = dTw > -3 && dTw < 3 ? Math.exp(-dTw * dTw) * 0.36 : 0;
+            const i = rowOff + x * 4;
+            // Slightly boost night city lights contrast
+            const nr = Math.min(255, night[i] * 1.18);
+            const ng = Math.min(255, night[i + 1] * 1.15);
+            const nb = Math.min(255, night[i + 2] * 1.22);
+            out[i]     = Math.min(255, day[i] * s + nr * inv + 245 * tw);
+            out[i + 1] = Math.min(255, day[i + 1] * s + ng * inv + 132 * tw);
+            out[i + 2] = Math.min(255, day[i + 2] * s + nb * inv + 62 * tw);
+            out[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(outImg, 0, 0);
+        dayNightCache.lastUrl = outCanvas.toDataURL('image/jpeg', 0.88);
+        const ew = lngDeg >= 0 ? `${Math.round(lngDeg)}°E` : `${Math.round(-lngDeg)}°W`;
+        const ns = latDeg >= 0 ? `${Math.abs(latDeg).toFixed(1)}°N` : `${Math.abs(latDeg).toFixed(1)}°S`;
+        dayNightCache.lastSunText = `☀️ 实时昼夜 · 太阳直射 ${ns} ${ew}`;
+        return dayNightCache.lastUrl;
+      }
 
       const state = {
         nodes: [],
@@ -8310,7 +10508,7 @@
         liveFlows: [],
         liveConnected: false,
         previewArc: null,
-        skin: (() => { try { return localStorage.getItem('am_globe_skin') === 'satellite' ? 'satellite' : 'night'; } catch { return 'night'; } })(),
+        skin: (() => { try { const v = localStorage.getItem('am_globe_skin'); return (v === 'satellite' || v === 'night' || v === 'daynight') ? v : 'daynight'; } catch { return 'daynight'; } })(),
         autoSpin: true,
         collapsed: (() => { try { return localStorage.getItem('am_globe_collapsed') === '1'; } catch { return false; } })(),
         fullscreen: false,
@@ -8405,19 +10603,37 @@
         try { state.globe.pointOfView({ lat, lng, altitude }, 850); } catch {}
       }
 
+      function syncMiniSkinLabel() {
+        const mb = document.getElementById('fl-mini-globe-skin');
+        if (mb) mb.textContent = state.skin === 'daynight' ? '🌗 昼夜' : state.skin === 'satellite' ? '🌍 卫星' : '🌌 夜光';
+      }
       function applySkin(skinKey) {
-        state.skin = skinKey === 'satellite' ? 'satellite' : 'night';
+        state.skin = (skinKey === 'satellite' || skinKey === 'night' || skinKey === 'daynight') ? skinKey : 'daynight';
         try { localStorage.setItem('am_globe_skin', state.skin); } catch {}
         document.querySelectorAll('[data-globe-skin]').forEach((b) => {
           b.classList.toggle('active', b.dataset.globeSkin === state.skin);
         });
+        syncMiniSkinLabel();
         if (!state.globe) return;
-        const cfg = SKINS[state.skin];
+        const cfg = SKINS[state.skin] || SKINS.daynight;
         state.globe
-          .globeImageUrl(cfg.globeImageUrl)
           .bumpImageUrl(cfg.bumpImageUrl)
           .atmosphereColor(cfg.atmosphereColor)
           .atmosphereAltitude(cfg.atmosphereAltitude);
+        const solarBadge = document.getElementById('globe-solar-badge');
+        if (state.skin === 'daynight') {
+          if (dayNightCache.lastUrl) state.globe.globeImageUrl(dayNightCache.lastUrl);
+          else state.globe.globeImageUrl(cfg.globeImageUrl);
+          buildRealtimeDayNightDataUrl(SKINS.satellite.globeImageUrl, SKINS.night.globeImageUrl).then((url) => {
+            if (state.skin === 'daynight' && state.globe) {
+              state.globe.globeImageUrl(url);
+              if (solarBadge) solarBadge.textContent = dayNightCache.lastSunText || '🌗 实时昼夜';
+            }
+          }).catch(() => {});
+        } else {
+          state.globe.globeImageUrl(cfg.globeImageUrl);
+          if (solarBadge) solarBadge.textContent = state.skin === 'satellite' ? '🌍 卫星' : '🌌 夜光';
+        }
       }
 
       function syncGlobeLayers() {
@@ -8499,10 +10715,44 @@
         }
       }
 
+      const globeOriginalParent = wrap.parentElement;
+      window.amGlobeDock = function (mode) {
+        const miniSlot = document.getElementById('fl-mini-globe-slot');
+        if (mode === 'mini' && miniSlot) {
+          if (wrap.parentElement !== miniSlot) miniSlot.insertBefore(wrap, miniSlot.firstChild);
+          wrap.classList.add('is-mini-dock');
+        } else if (globeOriginalParent) {
+          if (wrap.parentElement !== globeOriginalParent) globeOriginalParent.insertBefore(wrap, globeOriginalParent.firstChild);
+          wrap.classList.remove('is-mini-dock');
+        }
+        setTimeout(() => {
+          resizeGlobe();
+          if (state.globe) {
+            try { state.globe.pointOfView({ lat: 24, lng: 108, altitude: mode === 'mini' ? 1.48 : 2.15 }, 320); } catch {}
+          }
+          syncAnimationState();
+        }, 50);
+      };
+      window.amGlobeToggleSkin = function () {
+        const order = ['daynight', 'satellite', 'night'];
+        applySkin(order[(order.indexOf(state.skin) + 1) % order.length]);
+      };
+      setInterval(() => {
+        if (state.skin === 'daynight' && isGlobeVisible()) applySkin('daynight');
+      }, 5 * 60 * 1000);
+      window.amGlobeGetSummary = function () {
+        const clusters = computeCountryClusters();
+        return { regions: clusters.length, nodes: state.nodes.length, skin: state.skin };
+      };
+
       function isGlobeVisible() {
-        if (document.hidden || state.collapsed) return false;
+        if (document.hidden) return false;
+        if (wrap.classList.contains('is-mini-dock')) {
+          return wrap.offsetParent !== null;
+        }
+        if (state.collapsed) return false;
         if (card.classList.contains('am-tab-hidden')) return false;
-        return true;
+        return wrap.offsetParent !== null;
       }
 
       function syncAnimationState() {
@@ -8667,7 +10917,7 @@
         }
 
         if (!state.selectedCountry) {
-          if (titleEl) titleEl.textContent = '📍 全球地区分布（点击地区或地球光点飞镜）';
+          if (titleEl) titleEl.textContent = '📍 地区排行';
           if (clearBtn) clearBtn.style.display = 'none';
           if (!clusters.length) {
             list.innerHTML = '<div style="color:var(--muted);font-size:0.76rem;padding:8px 2px;">暂无可展示节点，请先在上方添加并同步至少一个机场。</div>';
@@ -8676,7 +10926,7 @@
           list.innerHTML = clusters.map((c) => `
             <div class="globe-node-item" data-pick-country="${esc(c.code)}">
               <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                <strong style="white-space:nowrap;">${esc(c.name)}</strong>
+                ${typeof renderFlagSvg === 'function' ? renderFlagSvg(c.code, 'xs') : ''}<strong style="white-space:nowrap;">${esc(c.name)}</strong>
                 <span style="font-size:0.7rem;color:var(--muted);">${c.count} 节点</span>
               </div>
               ${latPillHtml(c.bestMs)}
@@ -8956,6 +11206,808 @@
       setInterval(pollLiveFlows, 2500);
       setInterval(() => { if (isGlobeVisible()) loadGlobeNodes(); }, 30000);
     })();
+  </script>
+
+  <script>
+// =========================================================================
+// 🎨 现代液态玻璃仪表盘 + 实时网速与节点网格引擎
+// =========================================================================
+(function initFlClashShell() {
+  const root = document.documentElement;
+  const VIEW_TITLES = {
+    dashboard: '仪表盘',
+    airports: '机场池与流量',
+    routing: '智能分流与策略组',
+    unlock: 'AI 洁净池与解锁体检',
+    globe: '全球节点 3D 卫星地球',
+    settings: '系统守护与设置',
+  };
+
+  let currentView = (() => {
+    try {
+      const saved = localStorage.getItem('am_fl_view');
+      return VIEW_TITLES[saved] ? saved : 'dashboard';
+    } catch { return 'dashboard'; }
+  })();
+
+  function getViewTargets() {
+    const byId = (id) => document.getElementById(id);
+    return {
+      hero: document.querySelector('section.hero-card'),
+      bento: byId('fl-dashboard-bento'),
+      proxies: byId('fl-proxies-section'),
+      globe: byId('globe-card'),
+      mascot: byId('am-mascot-banner'),
+      cockpit: byId('traffic-cockpit-section'),
+      showcase: document.querySelector('section.status-showcase'),
+      policy: byId('policy-center-section'),
+      apHead: document.querySelector('.section-head[data-tab-section="home"]'),
+      quickSub: byId('quick-sub-form'),
+      apGrid: byId('airport-grid'),
+      guardian: byId('guardian-title')?.closest('section'),
+      secBar: byId('security-audit-bar'),
+      alertsAlways: [
+        byId('client-sync-alert-bar'),
+        byId('ipv6-leak-alert-bar'),
+        byId('chrome-geo-alert-bar'),
+        byId('region-policy-alert-bar'),
+      ],
+    };
+  }
+
+  function animateEl(el) {
+    if (!el) return;
+    const anim = root.getAttribute('data-fl-anim') || 'slide';
+    const cls = anim === 'fade' ? 'fl-anim-enter-fade' : 'fl-anim-enter-slide';
+    el.classList.remove('fl-anim-enter-slide', 'fl-anim-enter-fade');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function setHidden(el, hide) {
+    if (!el) return;
+    el.classList.toggle('am-tab-hidden', Boolean(hide));
+    if (!hide) animateEl(el);
+  }
+
+  let currentPolicySub = 'routing';
+  function setPolicySubTab(sub) {
+    currentPolicySub = ['routing', 'download', 'apps'].includes(sub) ? sub : 'routing';
+    document.querySelectorAll('[data-fl-polsub]').forEach((b) => {
+      b.classList.toggle('primary', b.dataset.flPolsub === currentPolicySub);
+    });
+    const pol = document.getElementById('policy-center-section');
+    if (!pol) return;
+    pol.querySelectorAll('[data-tab-item]').forEach((item) => {
+      item.classList.toggle('am-tab-hidden', item.dataset.tabItem !== currentPolicySub);
+    });
+    const titleEl = document.getElementById('policy-center-title');
+    if (titleEl) {
+      titleEl.textContent = currentPolicySub === 'download'
+        ? '⬇️ 下载中心 · 3 档智能下载分流'
+        : currentPolicySub === 'apps'
+          ? '🧩 指定应用进程分流'
+          : '⚡ 主力分流与四大开源规则库设置';
+    }
+  }
+
+  function switchFlView(viewName) {
+    const v = VIEW_TITLES[viewName] ? viewName : 'dashboard';
+    currentView = v;
+    try { localStorage.setItem('am_fl_view', v); } catch {}
+
+    const titleEl = document.getElementById('fl-page-title');
+    if (titleEl) titleEl.textContent = VIEW_TITLES[v];
+
+    document.querySelectorAll('#fl-rail-nav .fl-nav-btn[data-fl-view]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.flView === v);
+    });
+
+    const t = getViewTargets();
+    setHidden(t.hero, true);
+    setHidden(t.bento, v !== 'dashboard');
+    setHidden(t.proxies, v !== 'routing');
+    setHidden(t.policy, v !== 'routing');
+    if (v === 'routing') setPolicySubTab(currentPolicySub);
+
+    setHidden(t.apHead, v !== 'airports');
+    setHidden(t.quickSub, v !== 'airports');
+    setHidden(t.apGrid, v !== 'airports');
+    setHidden(t.cockpit, v !== 'airports');
+    setHidden(t.mascot, v !== 'airports');
+
+    setHidden(t.showcase, v !== 'unlock');
+    const unlockExtras = document.getElementById('fl-unlock-extras');
+    setHidden(unlockExtras, v !== 'unlock');
+    if (unlockExtras) {
+      for (const cid of ['card-ai-isolation', 'card-social-ip', 'card-ai-audit']) {
+        const el = document.getElementById(cid);
+        if (el) {
+          el.classList.remove('am-tab-hidden');
+          if (el.parentElement !== unlockExtras) unlockExtras.appendChild(el);
+        }
+      }
+    }
+    setHidden(t.globe, v !== 'globe');
+    setHidden(t.guardian, v !== 'settings');
+    if (t.secBar) t.secBar.style.display = v === 'settings' ? 'flex' : 'none';
+
+    for (const bar of t.alertsAlways) {
+      if (bar) bar.classList.toggle('am-tab-hidden', v !== 'dashboard');
+    }
+    const fabSync = document.getElementById('fl-fab-sync');
+    if (fabSync) fabSync.style.display = v === 'dashboard' ? 'none' : '';
+
+    if (typeof window.amGlobeDock === 'function') {
+      window.amGlobeDock(v === 'dashboard' ? 'mini' : 'full');
+    }
+    if (v === 'routing') loadFlProxies();
+    if (v === 'dashboard') pollLiveSpeed();
+  }
+  window.switchFlView = switchFlView;
+
+  document.getElementById('fl-rail-nav')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-fl-view]');
+    if (btn) switchFlView(btn.dataset.flView);
+  });
+  document.getElementById('fl-brand-home')?.addEventListener('click', () => switchFlView('dashboard'));
+  document.querySelectorAll('[data-fl-jump]').forEach((b) => {
+    b.addEventListener('click', () => switchFlView(b.dataset.flJump));
+  });
+  document.querySelectorAll('[data-fl-polsub]').forEach((b) => {
+    b.addEventListener('click', () => setPolicySubTab(b.dataset.flPolsub));
+  });
+
+  // === 🎨 Appearance & Liquid Glass Controls ===
+  const themeDrawer = document.getElementById('fl-theme-drawer');
+  const themeBackdrop = document.getElementById('fl-theme-backdrop');
+  function openThemeDrawer(open) {
+    themeDrawer?.classList.toggle('open', open);
+    themeBackdrop?.classList.toggle('open', open);
+  }
+  document.getElementById('fl-btn-open-theme')?.addEventListener('click', () => openThemeDrawer(true));
+  document.getElementById('fl-btn-top-theme')?.addEventListener('click', () => openThemeDrawer(true));
+  document.getElementById('fl-theme-close')?.addEventListener('click', () => openThemeDrawer(false));
+  themeBackdrop?.addEventListener('click', () => openThemeDrawer(false));
+
+  function syncThemeControlsUi() {
+    const mode = root.getAttribute('data-fl-mode') || 'light';
+    const color = root.getAttribute('data-fl-color') || 'lavender';
+    const glass = root.getAttribute('data-fl-glass') || 'standard';
+    const anim = root.getAttribute('data-fl-anim') || 'slide';
+    const font = root.getAttribute('data-fl-font') || 'editorial';
+    const blur = root.getAttribute('data-fl-rail-blur') !== '0';
+    const mascotBg = root.getAttribute('data-fl-mascot-bg') || 'standard';
+    const scale = root.getAttribute('data-fl-scale') || 'comfortable';
+    document.querySelectorAll('[data-pick-flmascot]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.pickFlmascot === mascotBg);
+    });
+    document.querySelectorAll('[data-pick-flscale]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.pickFlscale === scale);
+    });
+
+    document.querySelectorAll('[data-pick-flcolor]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.pickFlcolor === color);
+    });
+    document.querySelectorAll('[data-pick-flmode]').forEach((el) => {
+      const on = el.dataset.pickFlmode === mode;
+      el.classList.toggle('active', on);
+      const c = el.querySelector('.fl-check');
+      if (c) c.style.opacity = on ? '1' : '0';
+    });
+    document.querySelectorAll('[data-pick-flglass]').forEach((el) => {
+      const on = el.dataset.pickFlglass === glass;
+      el.classList.toggle('active', on);
+      const c = el.querySelector('.fl-check');
+      if (c) c.style.opacity = on ? '1' : '0';
+    });
+    document.querySelectorAll('[data-pick-flanim]').forEach((el) => {
+      const on = el.dataset.pickFlanim === anim;
+      el.classList.toggle('active', on);
+      const c = el.querySelector('.fl-check');
+      if (c) c.style.opacity = on ? '1' : '0';
+    });
+    document.querySelectorAll('[data-pick-flfont]').forEach((el) => {
+      const on = el.dataset.pickFlfont === font;
+      el.classList.toggle('active', on);
+      const c = el.querySelector('.fl-check');
+      if (c) c.style.opacity = on ? '1' : '0';
+    });
+    const rb = document.getElementById('fl-chk-rail-blur');
+    if (rb) rb.checked = blur;
+    const mt = document.getElementById('fl-btn-mode-toggle');
+    if (mt) mt.textContent = mode === 'light' ? '🌙 暗夜' : '☀️ 浅色';
+  }
+
+  function applyFlTheme(patch) {
+    if (patch.mode) {
+      root.setAttribute('data-fl-mode', patch.mode);
+      root.setAttribute('data-theme-mode', patch.mode === 'light' ? 'light' : 'dark');
+      root.setAttribute('data-skin', patch.mode === 'light' ? 'lavender' : 'ag-dark');
+      try { localStorage.setItem('am_fl_mode', patch.mode); } catch {}
+    }
+    if (patch.color) {
+      root.setAttribute('data-fl-color', patch.color);
+      try { localStorage.setItem('am_fl_color', patch.color); } catch {}
+    }
+    if (patch.glass) {
+      root.setAttribute('data-fl-glass', patch.glass);
+      try { localStorage.setItem('am_fl_glass', patch.glass); } catch {}
+    }
+    if (patch.anim) {
+      root.setAttribute('data-fl-anim', patch.anim);
+      try { localStorage.setItem('am_fl_anim', patch.anim); } catch {}
+    }
+    if (patch.font) {
+      root.setAttribute('data-fl-font', patch.font);
+      try { localStorage.setItem('am_fl_font', patch.font); } catch {}
+    }
+    if (patch.mascotBg) {
+      root.setAttribute('data-fl-mascot-bg', patch.mascotBg);
+      try { localStorage.setItem('am_fl_mascot_bg', patch.mascotBg); } catch {}
+    }
+    if (patch.scale) {
+      root.setAttribute('data-fl-scale', patch.scale);
+      try { localStorage.setItem('am_fl_scale', patch.scale); } catch {}
+    }
+    if (patch.railBlur !== undefined) {
+      root.setAttribute('data-fl-rail-blur', patch.railBlur ? '1' : '0');
+      try { localStorage.setItem('am_fl_rail_blur', patch.railBlur ? '1' : '0'); } catch {}
+    }
+    syncThemeControlsUi();
+    drawSparkline();
+  }
+
+  document.querySelectorAll('[data-pick-flcolor]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ color: b.dataset.pickFlcolor }));
+  });
+  document.querySelectorAll('[data-pick-flmode]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ mode: b.dataset.pickFlmode }));
+  });
+  document.querySelectorAll('[data-pick-flglass]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ glass: b.dataset.pickFlglass }));
+  });
+  document.querySelectorAll('[data-pick-flanim]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ anim: b.dataset.pickFlanim }));
+  });
+  document.querySelectorAll('[data-pick-flfont]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ font: b.dataset.pickFlfont }));
+  });
+  document.querySelectorAll('[data-pick-flmascot]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ mascotBg: b.dataset.pickFlmascot }));
+  });
+  document.querySelectorAll('[data-pick-flscale]').forEach((b) => {
+    b.addEventListener('click', () => applyFlTheme({ scale: b.dataset.pickFlscale }));
+  });
+  document.getElementById('fl-chk-rail-blur')?.addEventListener('change', (e) => {
+    applyFlTheme({ railBlur: e.target.checked });
+  });
+  document.getElementById('fl-btn-mode-toggle')?.addEventListener('click', () => {
+    const cur = root.getAttribute('data-fl-mode') || 'light';
+    applyFlTheme({ mode: cur === 'light' ? 'dark' : 'light' });
+  });
+  syncThemeControlsUi();
+
+  // === Wire Dashboard Quick Controls to Real Existing Buttons/Switches ===
+  document.getElementById('fl-btn-top-add')?.addEventListener('click', () => document.getElementById('btn-add-airport')?.click());
+  async function openInSystemBrowser() {
+    try {
+      const r = await fetch('/api/ui/open-browser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      if (d?.ok && typeof showToast === 'function') showToast('🌐 已在系统默认浏览器打开面板');
+    } catch {}
+  }
+  document.getElementById('fl-btn-open-browser')?.addEventListener('click', openInSystemBrowser);
+  document.getElementById('fl-settings-open-browser')?.addEventListener('click', openInSystemBrowser);
+
+  function syncLaunchModeUi(mode) {
+    document.querySelectorAll('#fl-launch-mode-seg [data-fl-launch]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.flLaunch === mode);
+    });
+  }
+  fetch('/api/ui/launch-mode').then((r) => r.json()).then((d) => { if (d?.ok) syncLaunchModeUi(d.mode); }).catch(() => {});
+  document.getElementById('fl-launch-mode-seg')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-fl-launch]');
+    if (!btn) return;
+    const mode = btn.dataset.flLaunch;
+    syncLaunchModeUi(mode);
+    try {
+      await fetch('/api/ui/launch-mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
+      if (typeof showToast === 'function') showToast(mode === 'browser' ? '✅ 下次启动将默认用浏览器打开' : '✅ 下次启动将默认用独立软件窗口打开');
+    } catch {}
+  });
+  document.getElementById('fl-btn-mini-sync')?.addEventListener('click', () => document.getElementById('btn-sync-all')?.click());
+  document.getElementById('fl-fab-sync')?.addEventListener('click', () => document.getElementById('btn-sync-all')?.click());
+  document.getElementById('fl-btn-copy-sub')?.addEventListener('click', () => document.getElementById('btn-copy-sub')?.click());
+  document.getElementById('fl-btn-check-upd')?.addEventListener('click', () => document.getElementById('btn-check-update')?.click());
+  document.getElementById('fl-btn-run-unlock')?.addEventListener('click', () => document.getElementById('btn-open-unlock-modal')?.click());
+  document.getElementById('fl-ai-score-trigger')?.addEventListener('click', () => document.getElementById('btn-open-unlock-modal')?.click());
+  document.getElementById('fl-btn-dash-audit')?.addEventListener('click', () => document.getElementById('btn-open-audit-from-card')?.click());
+  document.getElementById('fl-tool-trace')?.addEventListener('click', () => document.getElementById('btn-route-trace')?.click());
+  document.getElementById('fl-tool-boost')?.addEventListener('click', () => document.getElementById('btn-speed-boost')?.click());
+  document.getElementById('fl-tool-learn')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="learn"]')?.click());
+  document.getElementById('fl-tool-adblock')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="adblock"]')?.click());
+  document.getElementById('fl-tool-alerts')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="alerts"]')?.click());
+  document.getElementById('fl-tool-guide')?.addEventListener('click', () => document.getElementById('btn-open-guide')?.click());
+  document.getElementById('fl-tool-reset')?.addEventListener('click', () => document.getElementById('btn-reset-clean-routing')?.click());
+
+  function triggerQuickDomainFix() {
+    const qInp = document.getElementById('fl-quick-fix-domain');
+    const val = String(qInp?.value || '').trim();
+    document.querySelector('[data-drawer-btn="learn"]')?.click();
+    if (val) {
+      const realInp = document.getElementById('inp-learn-domain');
+      if (realInp) realInp.value = val;
+      setTimeout(() => document.getElementById('btn-auto-fix-domain')?.click(), 120);
+    }
+  }
+  document.getElementById('fl-btn-quick-fix')?.addEventListener('click', triggerQuickDomainFix);
+  document.getElementById('fl-quick-fix-domain')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); triggerQuickDomainFix(); }
+  });
+  document.getElementById('fl-nav-update')?.addEventListener('click', () => document.getElementById('btn-rail-update')?.click());
+  document.getElementById('fl-pill-ipv6')?.addEventListener('click', () => document.getElementById('btn-ipv6-leak-recheck')?.click());
+
+  document.getElementById('fl-mini-globe-skin')?.addEventListener('click', () => {
+    if (typeof window.amGlobeToggleSkin === 'function') window.amGlobeToggleSkin();
+  });
+  document.getElementById('fl-mini-globe-test')?.addEventListener('click', () => {
+    document.getElementById('btn-globe-speedtest')?.click();
+  });
+  document.getElementById('fl-mini-globe-expand')?.addEventListener('click', () => switchFlView('globe'));
+
+  document.getElementById('fl-outbound-seg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fl-out]');
+    if (!btn) return;
+    const m = btn.dataset.flOut;
+    const selLock = document.getElementById('sel-locked-region');
+    const chkGfw = document.getElementById('chk-blacklist-gfw');
+    const chkSimple = document.getElementById('chk-simple-mode');
+    if (m === 'pro') {
+      if (selLock) selLock.value = 'AUTO';
+      if (chkGfw) chkGfw.checked = false;
+      if (chkSimple) chkSimple.checked = false;
+    } else if (m === 'us') {
+      if (selLock) selLock.value = 'US';
+      if (chkGfw) chkGfw.checked = false;
+    } else if (m === 'gfw') {
+      if (selLock) selLock.value = 'AUTO';
+      if (chkGfw) chkGfw.checked = true;
+    }
+    if (typeof saveRouting === 'function') saveRouting({});
+  });
+  document.getElementById('fl-sw-apps')?.addEventListener('change', (e) => {
+    const el = document.getElementById('chk-direct-bypass-apps');
+    if (el) { el.checked = e.target.checked; el.dispatchEvent(new Event('change')); }
+  });
+  document.getElementById('fl-sw-tg')?.addEventListener('change', (e) => {
+    const el = document.getElementById('chk-telegram-cidr');
+    if (el) { el.checked = e.target.checked; el.dispatchEvent(new Event('change')); }
+  });
+  document.getElementById('fl-sw-ad')?.addEventListener('change', (e) => {
+    const el = document.getElementById('chk-adblock');
+    if (el) { el.checked = e.target.checked; el.dispatchEvent(new Event('change')); }
+  });
+
+  // === 📈 Real-time Traffic Sparkline (Pauses at 0% CPU when hidden/off-dashboard) ===
+  const upHist = new Array(22).fill(0);
+  const downHist = new Array(22).fill(0);
+  function fmtRate(bps) {
+    const v = Number(bps || 0);
+    if (v >= 1024 * 1024) return { num: (v / (1024 * 1024)).toFixed(1), unit: 'MB/s' };
+    if (v >= 1024) return { num: (v / 1024).toFixed(1), unit: 'KB/s' };
+    return { num: String(Math.round(v)), unit: 'B/s' };
+  }
+  function fmtBytesGB(b) {
+    const gb = Number(b || 0) / (1024 * 1024 * 1024);
+    return gb >= 0.01 ? `${gb.toFixed(2)} GB` : `${(Number(b || 0) / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  function drawSparkline() {
+    const c = document.getElementById('fl-spark-canvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    const maxVal = Math.max(1024 * 64, ...upHist, ...downHist);
+    const cs = getComputedStyle(root);
+    const cDown = cs.getPropertyValue('--fl-primary').trim() || '#03a9f4';
+    const cUp = cs.getPropertyValue('--fl-secondary').trim() || '#665390';
+
+    function drawCurve(arr, stroke, fillAlpha) {
+      ctx.beginPath();
+      arr.forEach((v, i) => {
+        const x = (i / (arr.length - 1)) * w;
+        const y = h - 5 - (Math.min(v, maxVal) / maxVal) * (h - 12);
+        if (i === 0) ctx.moveTo(x, y);
+        else {
+          const px = ((i - 1) / (arr.length - 1)) * w;
+          const py = h - 5 - (Math.min(arr[i - 1], maxVal) / maxVal) * (h - 12);
+          ctx.quadraticCurveTo(px + (x - px) * 0.5, py, x, y);
+        }
+      });
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = fillAlpha;
+      ctx.fill();
+    }
+    drawCurve(downHist, cDown, 'rgba(3, 169, 244, 0.14)');
+    drawCurve(upHist, cUp, 'rgba(102, 83, 144, 0.12)');
+  }
+
+  let accurateTodayBytes = -1;
+  let accurateRemainPct = -1;
+  async function pollAccurateTodayTraffic() {
+    if (document.hidden) return;
+    try {
+      const d = new Date();
+      const todayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const r = await fetch(`/api/traffic-stats?start=${todayKey}&end=${todayKey}&airportId=all`);
+      const j = await r.json();
+      if (j && j.ok && j.selected) {
+        accurateTodayBytes = Number(j.selected.periodUsedBytes || 0);
+        accurateRemainPct = j.finitePool?.remainPct != null ? Number(j.finitePool.remainPct) : -1;
+        const tt = document.getElementById('fl-today-traffic');
+        if (tt) tt.textContent = fmtBytesGB(accurateTodayBytes);
+        const tf = document.getElementById('fl-today-fill');
+        if (tf && accurateRemainPct >= 0) {
+          tf.style.width = `${Math.max(4, Math.min(100, Math.round(100 - accurateRemainPct)))}%`;
+          tf.title = `有限流量池剩余 ${accurateRemainPct}%`;
+        }
+      }
+    } catch {}
+  }
+  pollAccurateTodayTraffic();
+  setInterval(pollAccurateTodayTraffic, 15000);
+
+  async function pollLiveSpeed() {
+    if (document.hidden || currentView !== 'dashboard') return;
+    try {
+      const r = await fetch('/api/mihomo/live-speed');
+      const d = await r.json();
+      const pill = document.getElementById('fl-live-conn-pill');
+      const dotK = document.getElementById('fl-dot-kernel');
+      const txtK = document.getElementById('fl-txt-kernel');
+      if (d && d.connected) {
+        upHist.push(d.upBytesPerSec || 0); upHist.shift();
+        downHist.push(d.downBytesPerSec || 0); downHist.shift();
+        const u = fmtRate(d.upBytesPerSec);
+        const dw = fmtRate(d.downBytesPerSec);
+        const ue = document.getElementById('fl-up-val'), uu = document.getElementById('fl-up-unit');
+        const de = document.getElementById('fl-down-val'), du = document.getElementById('fl-down-unit');
+        if (ue) ue.textContent = u.num; if (uu) uu.textContent = u.unit;
+        if (de) de.textContent = dw.num; if (du) du.textContent = dw.unit;
+        const tt = document.getElementById('fl-today-traffic');
+        const sessionBytes = (d.uploadTotal || 0) + (d.downloadTotal || 0);
+        const shownToday = accurateTodayBytes >= 0 ? Math.max(accurateTodayBytes, sessionBytes) : sessionBytes;
+        if (tt) tt.textContent = fmtBytesGB(shownToday);
+        const af = document.getElementById('fl-active-flows-txt');
+        if (af) af.textContent = `${d.activeConnections || 0} 活跃连接`;
+        const tf = document.getElementById('fl-today-fill');
+        if (tf && accurateRemainPct < 0) tf.style.width = `${Math.min(100, Math.max(6, Math.round((shownToday / (10 * 1024 ** 3)) * 100)))}%`;
+        if (pill) pill.textContent = '● 实时连接中';
+        if (dotK) dotK.className = 'fl-dot ok';
+        if (txtK) txtK.textContent = '本机内核已连接';
+      } else if (pill) {
+        pill.textContent = '内核未连接';
+      }
+      drawSparkline();
+    } catch {}
+  }
+  drawSparkline();
+  setInterval(pollLiveSpeed, 2200);
+
+  // === 🚩 Crisp Inline SVG Country Flag Helper for Node Cards & Strategy Group Tabs ===
+  function inferCountryCodeFromLabel(text) {
+    const s = String(text || '');
+    const ri = s.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
+    if (ri) {
+      const cps = [...ri[0]].map((c) => c.codePointAt(0) - 0x1F1E6 + 65);
+      return String.fromCharCode(cps[0], cps[1]);
+    }
+    const rules = [
+      ['HK', /香港|港澳|\bHK\b|Hong\s*Kong/i],
+      ['TW', /台湾|台北|彰化|新北|\bTW\b|Taiwan/i],
+      ['SG', /新加坡|狮城|\bSG\b|Singapore/i],
+      ['JP', /日本|东京|大阪|埼玉|\bJP\b|Japan|Tokyo|Osaka/i],
+      ['US', /美国|美区|洛杉矶|圣何塞|西雅图|芝加哥|纽约|硅谷|达拉斯|\bUS\b|United\s*States/i],
+      ['GB', /英国|伦敦|\bUK\b|\bGB\b|Britain|London/i],
+      ['DE', /德国|法兰克福|\bDE\b|Germany|Frankfurt/i],
+      ['KR', /韩国|首尔|\bKR\b|Korea|Seoul/i],
+      ['CA', /加拿大|多伦多|温哥华|\bCA\b|Canada/i],
+      ['AU', /澳大利亚|澳洲|悉尼|\bAU\b|Australia/i],
+      ['FR', /法国|巴黎|\bFR\b|France/i],
+      ['NL', /荷兰|阿姆斯特丹|\bNL\b|Netherlands/i],
+      ['IN', /印度|孟买|\bIN\b|India/i],
+      ['TR', /土耳其|\bTR\b|Turkey/i],
+      ['RU', /俄罗斯|\bRU\b|Russia/i],
+      ['MY', /马来西亚|\bMY\b|Malaysia/i],
+      ['TH', /泰国|\bTH\b|Thailand/i],
+      ['VN', /越南|\bVN\b|Vietnam/i],
+      ['PH', /菲律宾|\bPH\b|Philippines/i],
+      ['ID', /印尼|印度尼西亚|\bID\b|Indonesia/i],
+      ['CN', /中国|大陆|回国|\bCN\b/i],
+    ];
+    for (const [code, re] of rules) {
+      if (re.test(s)) return code;
+    }
+    return '';
+  }
+  function formatLabelWithFlagSvg(rawLabel, size = 'xs') {
+    const clean = String(rawLabel || '').replace(/[\u{1F1E6}-\u{1F1FF}]{2}\s*/gu, '').trim();
+    const esc = clean.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const code = inferCountryCodeFromLabel(rawLabel);
+    if (code && typeof renderFlagSvg === 'function') {
+      return `${renderFlagSvg(code, size)} <span>${esc}</span>`;
+    }
+    return `<span>${esc}</span>`;
+  }
+
+  // === 🧩 FlClash 3-Column Live Proxies & Strategy Groups Grid ===
+  let proxyGroupsCache = [];
+  let selectedProxyGroup = '';
+  function renderFlProxies() {
+    const tabsEl = document.getElementById('fl-proxy-tabs');
+    const gridEl = document.getElementById('fl-proxy-grid');
+    const q = String(document.getElementById('fl-proxy-search')?.value || '').trim().toLowerCase();
+    if (!tabsEl || !gridEl) return;
+    if (!proxyGroupsCache.length) {
+      tabsEl.textContent = '';
+      gridEl.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);padding:10px 4px;">未检测到运行中的本机 FlClash / Mihomo 内核；启动代理客户端后点「🔄 刷新」即可直接查看并切换节点。</div>';
+      return;
+    }
+    if (!selectedProxyGroup || !proxyGroupsCache.some((g) => g.name === selectedProxyGroup)) {
+      selectedProxyGroup = proxyGroupsCache[0].name;
+    }
+    tabsEl.textContent = '';
+    for (const g of proxyGroupsCache) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `fl-proxy-tab${g.name === selectedProxyGroup ? ' active' : ''}`;
+      const shortName = g.name.replace(/\s*\([^)]*\)/g, '');
+      b.innerHTML = formatLabelWithFlagSvg(shortName, 'xs');
+      b.style.display = 'inline-flex';
+      b.style.alignItems = 'center';
+      b.style.gap = '5px';
+      b.title = `${g.name} (${g.type}) · 当前: ${g.now || '-'}`;
+      b.addEventListener('click', () => { selectedProxyGroup = g.name; renderFlProxies(); });
+      tabsEl.appendChild(b);
+    }
+    const cur = proxyGroupsCache.find((g) => g.name === selectedProxyGroup);
+    gridEl.textContent = '';
+    if (!cur) return;
+    const list = (cur.members || []).filter((m) => !q || m.name.toLowerCase().includes(q));
+    for (const m of list) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `fl-node-card${cur.now === m.name ? ' selected' : ''}`;
+      const msCls = m.delay > 0 ? (m.delay < 180 ? 'fast' : m.delay < 450 ? 'mid' : 'slow') : '';
+      const msTxt = m.delay > 0 ? `${m.delay}ms` : '—';
+      card.innerHTML = `<div class="fl-node-name" style="display:flex;align-items:center;gap:6px;" title="${m.name.replace(/"/g, '&quot;')}">${cur.now === m.name ? '<span style="color:var(--fl-primary);font-weight:900;">✓</span>' : ''}${formatLabelWithFlagSvg(m.name, 'xs')}</div><div class="fl-node-foot"><span class="fl-node-proto">${m.type}</span><span class="fl-node-ms ${msCls}">${msTxt}</span></div>`;
+      card.addEventListener('click', async () => {
+        if (!cur.canSelect) {
+          if (typeof showToast === 'function') showToast(`「${cur.name}」为自动优选组（${cur.type}），当前自动选中：${cur.now}`);
+          return;
+        }
+        const resp = await fetch('/api/mihomo/select', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ group: cur.name, name: m.name }),
+        });
+        const res = await resp.json();
+        if (res.ok) {
+          cur.now = m.name;
+          renderFlProxies();
+          if (typeof showToast === 'function') showToast(`✅ 已切换「${cur.name}」→ ${m.name}`);
+        } else if (typeof showToast === 'function') {
+          showToast(`切换失败：${res.error || '未知错误'}`);
+        }
+      });
+      gridEl.appendChild(card);
+    }
+  }
+
+  async function loadFlProxies() {
+    const stEl = document.getElementById('fl-proxies-status');
+    try {
+      const r = await fetch('/api/mihomo/proxies');
+      const d = await r.json();
+      if (d && d.connected) {
+        proxyGroupsCache = d.groups || [];
+        if (stEl) stEl.textContent = `已连接内核 · ${proxyGroupsCache.length} 个策略组`;
+      } else {
+        proxyGroupsCache = [];
+        if (stEl) stEl.textContent = '本机内核未运行';
+      }
+      renderFlProxies();
+    } catch {}
+  }
+  document.getElementById('fl-proxy-search')?.addEventListener('input', renderFlProxies);
+  document.getElementById('fl-btn-proxy-reload')?.addEventListener('click', loadFlProxies);
+  document.getElementById('fl-btn-proxy-delay')?.addEventListener('click', async (e) => {
+    if (!selectedProxyGroup) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = '⏳ 测速中...';
+    try {
+      await fetch('/api/mihomo/group-delay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ group: selectedProxyGroup }),
+      });
+      await loadFlProxies();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ 本组测速';
+    }
+  });
+
+  // === 🔄 Hydrate Bento Dashboard from appState ===
+  function syncBentoFromState() {
+    const st = typeof appState !== 'undefined' ? appState : null;
+    if (!st) return;
+
+    const verEl = document.getElementById('fl-ver-chip');
+    const effVer = st.hotfixInfo?.activeHotfixId || st.appVersion || '3.3.0';
+    if (verEl) verEl.textContent = `v${effVer}`;
+
+    const oldUpd = document.getElementById('btn-rail-update');
+    const newUpd = document.getElementById('fl-nav-update');
+    if (oldUpd && newUpd) newUpd.hidden = oldUpd.hidden;
+
+    const ipv6 = st.networkLeakCheck;
+    const dotV6 = document.getElementById('fl-dot-ipv6');
+    const txtV6 = document.getElementById('fl-txt-ipv6');
+    if (ipv6 && dotV6 && txtV6) {
+      dotV6.className = ipv6.hasRisk ? 'fl-dot warn' : 'fl-dot ok';
+      txtV6.textContent = ipv6.hasRisk ? '🚨 IPv6 泄露风险' : 'IPv6 正常';
+    }
+
+    const txtK = document.getElementById('fl-txt-kernel');
+    const dotK = document.getElementById('fl-dot-kernel');
+    if (txtK && dotK && (txtK.textContent.includes('检测') || txtK.textContent.includes('未运行'))) {
+      const procEl = document.getElementById('stat-proc');
+      if (procEl && procEl.textContent) {
+        const clean = procEl.textContent.replace(/^[●🟢🟡🔴⚪s]+/u, '').trim();
+        const isUp = clean.includes('运行') || /FlClash|Clash|Mihomo|Karing/i.test(clean);
+        txtK.textContent = /FlClash/i.test(clean) ? 'FlClash 运行中'
+          : /Clash Verge/i.test(clean) ? 'Clash Verge 运行中'
+          : /Karing/i.test(clean) ? 'Karing 运行中'
+          : clean.length > 22 ? clean.slice(0, 22) + '…' : clean;
+        dotK.className = isUp ? 'fl-dot ok' : 'fl-dot';
+      }
+    }
+
+    const mgCount = document.getElementById('fl-mini-globe-count');
+    if (mgCount && typeof window.amGlobeGetSummary === 'function') {
+      const gs = window.amGlobeGetSummary();
+      mgCount.textContent = gs.nodes > 0 ? `${gs.regions}区 · ${gs.nodes}节点` : '';
+    }
+
+    const r = st.settings?.routing || {};
+    const outMode = r.blacklistGfwMode ? 'gfw' : (r.lockedRegion === 'US' ? 'us' : 'pro');
+    document.querySelectorAll('#fl-outbound-seg [data-fl-out]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.flOut === outMode);
+    });
+    const swA = document.getElementById('fl-sw-apps'); if (swA) swA.checked = r.directBypassApps !== false;
+    const swT = document.getElementById('fl-sw-tg'); if (swT) swT.checked = r.telegramCidrFast !== false;
+    const swD = document.getElementById('fl-sw-ad'); if (swD) swD.checked = Boolean(r.adBlock?.enabled);
+
+    const aps = (st.airports || []).filter((a) => a.enabled);
+    const apTitle = document.getElementById('fl-ap-mini-title');
+    if (apTitle) apTitle.textContent = `✈️ 订阅池 (${aps.length}) · 在线地区`;
+    const apHalfCnt = document.getElementById('fl-ap-half-cnt');
+    if (apHalfCnt) apHalfCnt.textContent = `${aps.length} 已启用`;
+    const apList = document.getElementById('fl-ap-mini-list');
+    if (apList) {
+      if (!aps.length) {
+        apList.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">还没有启用中的机场，点右上角「➕ 新增机场」导入订阅链接即可自动聚合。</div>';
+      } else {
+        apList.textContent = '';
+        for (const a of aps) {
+          const row = document.createElement('div');
+          row.className = 'fl-ap-mini-row';
+          const q = a.quota || {};
+          const total = Number(q.total || 0);
+          const used = Number(q.used || 0);
+          const remain = q.remain != null ? Number(q.remain) : Math.max(0, total - used);
+          const isUnlim = total <= 0 || a.role === 'unlimited_main';
+          const remGB = !isUnlim ? Math.max(0, remain / (1024 ** 3)) : -1;
+          const totalGB = !isUnlim ? total / (1024 ** 3) : 0;
+          const remPct = !isUnlim && total > 0 ? Math.max(2, Math.min(100, Math.round((remain / total) * 100))) : 100;
+          const daysTxt = q.daysLeft != null ? (q.daysLeft <= 0 ? '已到期' : `${q.daysLeft}天`) : '长期';
+          const rightTxt = !isUnlim ? `剩 ${remGB.toFixed(remGB >= 100 ? 0 : 1)}G / ${totalGB.toFixed(0)}G` : '♾️ 不限';
+          const barColor = q.isExpired || q.isExhausted || q.isLowTraffic ? 'linear-gradient(90deg,#ef4444,#f97316)' : '';
+          row.innerHTML = `<div class="fl-ap-mini-top"><div class="fl-ap-mini-meta" title="${(a.name || '').replace(/"/g, '&quot;')} (${q.trafficText || rightTxt})">${a.name}</div><span class="fl-ap-mini-days">${daysTxt}</span></div><div class="fl-ap-mini-bar"><div class="fl-progress-track"><div class="fl-progress-fill" style="width:${remPct}%;${barColor ? 'background:' + barColor + ';' : ''}"></div></div><span style="font-size:0.68rem;font-weight:700;color:var(--text-soft);white-space:nowrap;font-variant-numeric:tabular-nums;">${rightTxt}</span></div>`;
+          apList.appendChild(row);
+        }
+      }
+    }
+
+    const subUrl = document.getElementById('local-sub-url')?.textContent || 'http://127.0.0.1:25599/sub';
+    const subTxt = document.getElementById('fl-sub-url-text');
+    if (subTxt) subTxt.textContent = subUrl;
+    const hintEl = document.getElementById('fl-sub-nodes-hint');
+    const aggNodes = st.lastAggregation?.totalNodes || 0;
+    if (hintEl && aggNodes > 0) hintEl.textContent = `${aggNodes} 节点`;
+
+    // Render beloved rectangular country flag tiles in Row 2 Left (right half)
+    const regGrid = document.getElementById('fl-dash-region-grid');
+    const regSum = document.getElementById('fl-dash-region-summary');
+    if (regGrid) {
+      const rsObj = st.lastAggregation?.regionStats || {};
+      const REGION_ORDER = [
+        { k: 'US', name: '美国' },
+        { k: 'JP', name: '日本' },
+        { k: 'SG', name: '新加坡' },
+        { k: 'HK', name: '港澳' },
+        { k: 'TW', name: '台湾' },
+        { k: 'KR', name: '韩国' },
+        { k: 'DE', name: '德国' },
+        { k: 'GB', name: '英国' },
+      ];
+      const activeRegs = REGION_ORDER
+        .map((r) => ({ ...r, cnt: Number(rsObj?.[r.k] || 0) }))
+        .filter((r) => r.cnt > 0);
+      const listToShow = activeRegs.length > 0 ? activeRegs : REGION_ORDER.slice(0, 6).map((r) => ({ ...r, cnt: 0 }));
+      const sig = listToShow.map((x) => `${x.k}:${x.cnt}`).join(',');
+      if (regGrid.dataset.sig !== sig) {
+        regGrid.dataset.sig = sig;
+        regGrid.innerHTML = listToShow.map((x) => {
+          const svg = typeof renderFlagSvg === 'function' ? renderFlagSvg(x.k, 'lg') : '';
+          const dotHtml = x.cnt > 0 ? '<span class="live-dot"></span>' : '';
+          const cntTxt = x.cnt > 0 ? `${x.cnt} 节点` : '待同步';
+          return `<button type="button" class="fl-dash-rtile" data-fl-region-jump="${x.k}" title="点击查看 ${x.name} 分流与实时节点">
+            <div class="region-flag-wrap">${svg}${dotHtml}</div>
+            <div style="min-width:0;">
+              <div class="fl-dash-rtile-name">${x.name}</div>
+              <div class="fl-dash-rtile-cnt">${cntTxt}</div>
+            </div>
+          </button>`;
+        }).join('');
+        regGrid.querySelectorAll('[data-fl-region-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => switchFlView('routing'));
+        });
+      }
+      if (regSum) {
+        regSum.textContent = activeRegs.length > 0
+          ? `${activeRegs.length} 个地区 · 全部在线`
+          : '同步订阅后显示各地区在线节点';
+      }
+    }
+
+    // Sync AI & Streaming Unlock Scorecard from real last unlock report
+    try {
+      const mem = st.aiMemorySummary;
+      const rawUl = localStorage.getItem('am_last_unlock_summary_v1');
+      if (rawUl) {
+        const u = JSON.parse(rawUl);
+        const gEl = document.getElementById('fl-grade-letter');
+        const okEl = document.getElementById('fl-unlock-ok');
+        const totEl = document.getElementById('fl-unlock-total');
+        if (gEl && u.grade) gEl.textContent = u.grade;
+        if (okEl && u.ok != null) okEl.textContent = String(u.ok);
+        if (totEl && u.total != null) totEl.textContent = `/${u.total}`;
+      } else if (mem && typeof mem.okCount === 'number') {
+        const okEl = document.getElementById('fl-unlock-ok');
+        const totEl = document.getElementById('fl-unlock-total');
+        if (okEl && okEl.textContent === '--') okEl.textContent = String(mem.okCount);
+        if (totEl && mem.totalCount > 0) totEl.textContent = ` 洁净节点`;
+      }
+    } catch {}
+  }
+
+  setTimeout(() => {
+    switchFlView(currentView);
+    syncBentoFromState();
+  }, 90);
+  setInterval(syncBentoFromState, 1600);
+})();
+
   </script>
 </body>
 </html>

@@ -13,6 +13,7 @@ jobs:
     runs-on: windows-latest
     env:
       NODE_PORTABLE_VERSION: '22.14.0'
+      WEBVIEW2_NUGET_VERSION: '1.0.2903.40'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,13 +42,23 @@ jobs:
           New-Item -ItemType Directory -Path "runtime" -Force | Out-Null
           Copy-Item "node-extract/node-v$ver-win-x64/node.exe" "runtime/node.exe" -Force
 
-      - name: Build native AirportManager.exe (Windows Tray App)
+      - name: Build native AirportManager.exe (Windows Standalone WebView2 + Tray App)
         shell: pwsh
         run: |
           .\launcher\make-icon.ps1 -OutPath "launcher\app.ico"
-          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           New-Item -ItemType Directory -Path "dist\bin" -Force | Out-Null
-          & $csc /nologo /target:winexe /optimize+ /utf8output "/win32icon:launcher\app.ico" "/out:dist\bin\AirportManager.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "launcher\AirportManager.cs"
+
+          # Download official signed Microsoft.Web.WebView2 NuGet package (zero binaries in Git)
+          $wv2Ver = $env:WEBVIEW2_NUGET_VERSION
+          $wv2Url = "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$wv2Ver"
+          Invoke-WebRequest -Uri $wv2Url -OutFile "webview2.nupkg.zip"
+          Expand-Archive -Path "webview2.nupkg.zip" -DestinationPath "webview2-pkg" -Force
+          Copy-Item "webview2-pkg\lib\net462\Microsoft.Web.WebView2.Core.dll" "dist\bin\Microsoft.Web.WebView2.Core.dll" -Force
+          Copy-Item "webview2-pkg\lib\net462\Microsoft.Web.WebView2.WinForms.dll" "dist\bin\Microsoft.Web.WebView2.WinForms.dll" -Force
+          Copy-Item "webview2-pkg\runtimes\win-x64\native\WebView2Loader.dll" "dist\bin\WebView2Loader.dll" -Force
+
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /platform:x64 /target:winexe /optimize+ /utf8output "/win32icon:launcher\app.ico" "/out:dist\bin\AirportManager.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:dist\bin\Microsoft.Web.WebView2.Core.dll /r:dist\bin\Microsoft.Web.WebView2.WinForms.dll "launcher\AirportManager.cs"
           if ($LASTEXITCODE -ne 0) { throw "Failed to compile AirportManager.exe" }
 
       - name: Package Clean Windows Portable ZIP & Source ZIP
@@ -59,8 +70,11 @@ jobs:
           $portApp = "$portRoot/app"
           New-Item -ItemType Directory -Path $srcDir, $portApp, "$portApp/runtime" -Force | Out-Null
 
-          # Clean portable layout: ONLY AirportManager.exe + app/ in root!
+          # Clean portable layout: AirportManager.exe + WebView2 runtime bindings + app/ in root!
           Copy-Item "dist/bin/AirportManager.exe" -Destination "$portRoot/AirportManager.exe" -Force
+          Copy-Item "dist/bin/Microsoft.Web.WebView2.Core.dll" -Destination "$portRoot/Microsoft.Web.WebView2.Core.dll" -Force
+          Copy-Item "dist/bin/Microsoft.Web.WebView2.WinForms.dll" -Destination "$portRoot/Microsoft.Web.WebView2.WinForms.dll" -Force
+          Copy-Item "dist/bin/WebView2Loader.dll" -Destination "$portRoot/WebView2Loader.dll" -Force
           Copy-Item "package.json", "server.mjs", "lib", "rules", "public", "docs", "LICENSE", "README.md" -Destination $portApp -Recurse -Force
           Copy-Item "runtime/node.exe" -Destination "$portApp/runtime/node.exe" -Force
 
@@ -108,6 +122,7 @@ jobs:
     runs-on: macos-latest
     env:
       NODE_PORTABLE_VERSION: '22.14.0'
+      WEBVIEW2_NUGET_VERSION: '1.0.2903.40'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

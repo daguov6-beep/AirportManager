@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="108" alt="AirportManager 图标">
+<img src="docs/images/logo.svg" width="104" alt="AirportManager 图标">
 
 # AirportManager
 
-**多机场订阅，一处打理。**
+**自动巡检换线 · 极速低延迟分流 · 多机场一处打理**
 
-开源零依赖、本机 `AES-256-GCM` 加密的多机场订阅聚合与智能分流管家，支持 **Windows · macOS · 在线网页版 · Docker / Cloudflare Worker**，一键输出通用 Clash / Mihomo 订阅。
+开源零依赖、本机 `AES-256-GCM` 加密的多机场聚合与智能分流管家。支持 **Windows 独立软件窗口 · macOS · 在线网页版 · Docker / Cloudflare Worker**，一键输出全平台通用 Clash / Mihomo 订阅。
 
 <p>
   <a href="https://github.com/daguov6-beep/AirportManager/releases/latest"><img src="https://img.shields.io/github/v/release/daguov6-beep/AirportManager?style=flat-square&color=0ea5e9&label=Release" alt="Release"></a>
@@ -26,7 +26,7 @@
 
 <br>
 
-[简体中文](./README.md) · [English](./README_EN.md) · [使用指南](./docs/USER_GUIDE.md) · [版本更新日志 (CHANGELOG)](./CHANGELOG.md) · [Releases](https://github.com/daguov6-beep/AirportManager/releases) · [反馈问题](https://github.com/daguov6-beep/AirportManager/issues)
+[简体中文](./README.md) · [English](./README_EN.md) · [使用指南](./docs/USER_GUIDE.md) · [版本更新日志 (CHANGELOG)](./CHANGELOG.md) · [Releases](https://github.com/daguov6-beep/AirportManager/releases) · [问题反馈](https://github.com/daguov6-beep/AirportManager/issues)
 
 </div>
 
@@ -34,44 +34,44 @@
 
 ## 📥 10 秒下载指南
 
-> 请进入 **[Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest)** 底部 `Assets` 按设备下载（不要点右上角绿色 `Code → Download ZIP` 源码包）：
+> 请进入 **[Releases 最新版页面](https://github.com/daguov6-beep/AirportManager/releases/latest)** 底部 `Assets` 按设备下载（不要点右上角绿色 `Code → Download ZIP`）：
 
-| 你的设备 | 推荐下载 / 使用方式 | 说明 |
+| 设备 | 推荐方式 | 说明 |
 | :--- | :--- | :--- |
-| **🪟 Windows** | **[`AirportManager-vX.X.X-Setup.exe`](https://github.com/daguov6-beep/AirportManager/releases/latest)** | 双击直接安装，托盘常驻守护（免装选 `Portable.zip`） |
+| **🪟 Windows** | **[`AirportManager-vX.X.X-Setup.exe`](https://github.com/daguov6-beep/AirportManager/releases/latest)** | 原生独立窗口，关窗缩进托盘守护，可随时切浏览器（免装选 `Portable.zip`） |
 | **🍎 macOS** | **[`macOS-arm64.dmg`](https://github.com/daguov6-beep/AirportManager/releases/latest)**（M 芯片）/ **`macOS-x64.dmg`**（Intel） | 拖入「应用程序」即可；首次放行：`xattr -cr /Applications/AirportManager.app` |
-| **📱 手机 / 免安装** | **[直接打开在线网页版](https://daguov6-beep.github.io/AirportManager/)** | 浏览器本地生成不断流动态 `.yaml`，零上传，通吃小火箭 / Karing / FlClash |
+| **📱 手机 / 免安装** | **[打开在线网页版](https://daguov6-beep.github.io/AirportManager/)** | 纯浏览器本地生成动态 `.yaml`，零上传，通吃小火箭 / Karing / FlClash |
 
 ---
 
-## 🎯 核心实用功能
+## 🎯 核心刚需能力
 
-**三步上手：添加多家订阅或自建节点 → 选定角色与分流 → 一键导入客户端**
+**为什么用 AirportManager？把多机场聚合、自动换节点、低延迟分流、AI 洁净解锁与流媒体实测全部自动化，配好一次长期省心。**
 
 <p align="center">
-  <img src="./docs/ui-preview.svg" alt="AirportManager 主控制面板预览" width="100%" />
+  <img src="./docs/images/dashboard-preview.png" alt="AirportManager 主界面预览" width="100%" />
 </p>
 
-| 核心能力 | 解决什么痛点 |
+| 核心卖点 | 真正解决什么问题 |
 | :--- | :--- |
-| **🔐 多机场聚合 & 本机加密管理** | 统一管理多家机场订阅与自建节点（VLESS/Hy2/Trojan/VMess/SS），本机 `AES-256-GCM` 加密零上传；支持官网换链自动同步、过滤假信息/广告/高倍率节点、大规模节点去重防卡顿 |
-| **🤖 AI 洁净池 & 节点战绩记忆** | 自动隔离港澳锁区与 `0.1倍` 低价脏池，统一 ChatGPT / Claude / Gemini / Antigravity / Cursor / OAuth 同出口零分裂；新节点自动嗅探记忆战绩，专治地区不可用与反复降智断连 |
-| **🌐 163 项解锁实测 & 真测一键修复** | 覆盖 163 项 AI、全球流媒体与多地区电视，流式 4 轮实测识别真解锁与假 200 封禁；一键修复经 2 轮真测打通后锁定高优先级容灾专线，修完直接能用 |
-| **⚖️ 角色权重 · 贵价省流 · 斩杀线保底** | 支持多角色组合（主力 / 无限流量 / AI 洁净 / 不限时备用），独立「贵价省流」保护开关、临期大流量自动抢救、剩余流量触底（≤2GB / 5%）自动锁死保底且绝不断网 |
-| **🎯 精细分流 · 防泄露 · 无感直连** | 独立美区电视/流媒体、亚太高带宽视频、低倍率大文件/游戏下载通道、国内社交 IP 自定义（省流模式）；内置 DNS/IPv6 防泄露、国内网盘/局域网/Tailscale 直连与分流命中追踪 |
-| **🔄 稳态守护 & 免重装维护** | 1 层平铺极速直测池 + 一键恢复纯净稳态 + 客户端同步自检；支持云端规则自动热刷与免安装包全栈热更新（SHA-256 校验 + 失败自动回滚），日常使用省心无打扰 |
+| **⚡ 自动巡检低延迟 & 断线秒切节点** | 后台定时巡检节点健康度，1 层平铺直测优选最快线路，自动剔除死节点、伪节点与高倍率节点；主节点超时或断线时**自动无感切换同区/备用节点**，告别手动反复换节点 |
+| **🎯 三档出站一键切换 & 四大开源规则库** | **智能分流**（国内直连、AI / 流媒体 / 日常各走最优线路）、**全走美国**（海外流量统一锁美区全池优选）、**极省流**（仅受限站走代理）一键切换；融合 Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 精华，默认 **BT / 迅雷 / 内网穿透直连防烧流**、**Telegram 全段 IP 秒连**，国内软件与网盘直连满速 |
+| **🌐 163 项流媒体 & AI 实测 + 真测一键修复** | 覆盖 163 项 AI 平台、全球流媒体与多地区电视，流式 4 轮并发真测识别真解锁与假 200 封禁，自动输出成绩单与分流建议；**一键修复经多轮真测打通后锁定高优先级专线**，修完直接可用 |
+| **🤖 AI 洁净池 · 防降智 · 网站打不开自动换线** | 自动隔离港澳锁区与低价脏 IP，统一全套 AI 关联域同出口 + 物理网卡 IPv6 泄露体检（专治地区受限与反复 Retry）；遇到任何网站打不开，贴上域名一键 0 断流实测全区并自动换线记住 |
+| **🔐 多机场加密聚合 & 流量权重保底** | 本机 `AES-256-GCM` 加密管理多家机场与自建节点（VLESS/Hy2/Trojan/VMess/SS），1 个永久本地链接通吃全端；支持多角色权重（主力 / 无限流 / AI 洁净 / 不限时备用）、临期大流量优先消耗与斩杀线锁死保底 |
+| **🖥️ 独立软件窗口 & 免装热更新守护** | 支持原生独立桌面窗口与默认浏览器自由切换；内置云端规则自动热刷与 SHA-256 校验全栈免装热更新（失败自动回滚），日常使用免重装、零打扰 |
 
 <p align="center">
-  <img src="./docs/unlock-fix-preview.svg" alt="AirportManager 163 项全网解锁实测与一键修复预览" width="100%" />
+  <img src="./docs/unlock-fix-preview.svg" alt="163 项流媒体与 AI 解锁实测及一键修复预览" width="100%" />
 </p>
 
-> 💡 想查看 3D 卫星地球数据大屏、驾驶舱流量仪表盘、9 套皮肤主题、热更新机制等**各版本新增与视觉扩展功能**，请前往 👉 **[完整版本更新日志（CHANGELOG.md）](./CHANGELOG.md)**。
+> 💡 外观主题（薰衣草紫白 / 7 色 / 深浅色）、实时昼夜 3D 地球大屏、节点实时网格与各版本迭代细节，统一归档在 👉 **[完整版本更新日志（CHANGELOG.md）](./CHANGELOG.md)**。
 
 ---
 
 ## 📱 全平台客户端兼容
 
-输出标准 Clash / Mihomo 通用订阅，一个链接通吃全平台主流客户端：
+输出标准 Clash / Mihomo 通用订阅，一个链接通吃全平台客户端：
 
 ![FlClash](https://img.shields.io/badge/FlClash-0ea5e9?style=for-the-badge)
 ![Clash Verge Rev](https://img.shields.io/badge/Clash%20Verge%20Rev-2563eb?style=for-the-badge)
