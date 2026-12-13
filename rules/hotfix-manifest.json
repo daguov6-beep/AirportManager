@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot5",
+  "hotfixId": "3.3.0+hot6",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "253b75c1af074b568ff30caf4cccd4c1f3c06135",
-  "publishedAt": "2026-12-13T10:39:23.989Z",
-  "title": "✨ v3.3.0+hot5 谷歌网盘/海外网盘上传加速 & 全流媒体伴生域防分裂",
+  "commitSha": "a741adb1de200c34792646b609ffc28660d57ee8",
+  "publishedAt": "2026-12-13T10:49:29.871Z",
+  "title": "✨ v3.3.0+hot6 广告净网合一高亮 + 分流追踪居中高对比度弹窗",
   "benefits": [
-    "☁️ Google Drive / Photos / Dropbox / OneDrive / MEGA / GitHub / HuggingFace 上传与下载统一走大带宽专线，防烧普通机场流量；下载组防抖容差调至 160ms 防上传中途切线掉速",
-    "🎬 Netflix / Disney+ / Twitch / Spotify / Prime Video 伴生 CDN 全量同出口防分裂，与 YouTube 一样更稳更流畅"
+    "🛡️ 首页「广告净网」合二为一并高亮展示（一键开关 + 直达选规则源），消除重复冲突",
+    "🔍 「分流追踪」改为屏幕正中毛玻璃浮层弹窗，输入文字与命中链路在浅色/暗夜模式下清晰锐利"
   ],
   "requiresRestart": true,
   "files": [
@@ -24,8 +24,8 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "c06b0b63d926deb4eb2e616fd1f0642dc49ff0f5f19a529d8683b7f9087be313",
-      "size": 628602
+      "sha256": "dce8cf82d0414a111177fb8e18e383785f66f06e03cbf50ad2dc5c901e833fab",
+      "size": 630914
     },
     {
       "path": "lib/ai-memory.mjs",
