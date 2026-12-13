@@ -1,14 +1,16 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot9",
+  "hotfixId": "3.2.3+hot10",
   "baseVersion": "3.2.3",
   "minAppVersion": "3.2.3",
-  "commitSha": "411b1f9305a6e936a9ab5f029cceb83d39c5c2ec",
-  "publishedAt": "2026-12-12T04:05:09.563Z",
-  "title": "🇺🇸 Chrome 稳定美区精确直连美国 AI 洁净组",
+  "commitSha": "d72f51e8b50d5deba75ec132a3a91d2ae92baba4",
+  "publishedAt": "2026-12-13T04:29:11.032Z",
+  "title": "📚 四大顶级开源规则库精华融合（防烧流 + Telegram 秒连 + 按需场景包）",
   "benefits": [
-    "🇺🇸 精准确保 clientservices.googleapis.com 命中「🇺🇸 美国AI洁净优选」（不再退化至普通美国测速组），让 Chrome X-Country 稳定返回 us",
-    "🚨 完整保留物理网卡 IPv6 / 运营商 IPv6 DNS 泄露高亮预警与 6 大 Gemini 伴生域名零分裂保护"
+    "🧲 默认开启 BT/迅雷/Tailscale/ZeroTier 进程直连防烧流（Loyalsoldier applications），再也不怕下载工具偷跑机场流量",
+    "✈️ 默认开启 Telegram 官方全段 IP 秒连（Loyalsoldier telegramcidr），传图看视频更快更稳",
+    "🛡️ 可选一键开启 GFWList 黑名单极省流模式、每日增强 GeoIP/GeoSite 数据库（v2ray-rules-dat）与 Windows 遥测拦截源",
+    "📦 可选按需勾选 PayPal 美区防风控 / 游戏平台全集 / 巴哈姆特台湾解锁 / Microsoft 精准加速 四大精选场景包，桌面端与在线网页版同步零冲突"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +21,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "f760e5ef7a6e2d443d9d0522792b5ee1212ed2c698246cc08ac5dd4c793f9eeb",
-      "size": 426784
+      "sha256": "13bcdf9d1e2e523c6e2e5a77b8f249efe1b9e51b6f113d686622a42c0ad26dff",
+      "size": 434980
     },
     {
       "path": "public/index.html",
-      "sha256": "d65d96a11f378a7740aea739c419ff4206080a28a14b90e53b19f063809ddaf5",
-      "size": 464866
+      "sha256": "8f9068cfd21db984e986e69ebeebb8e62a83d181b4b42420cac1cec40f6e520b",
+      "size": 470978
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -84,8 +86,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "68874e86f2ec167d0f788fc33816121d748637d19b65ad060dea6661535592c1",
-      "size": 766
+      "sha256": "4f64862322736ef051b41edf47cebc33dd925f5c0c2362eeb2726bc0419f3c60",
+      "size": 830
     },
     {
       "path": "rules/daily_fast.yaml",
