@@ -5389,6 +5389,10 @@
                 <input type="checkbox" id="chk-use-mrs" style="transform:scale(1.12);" />
                 <span><strong>⚡ 启用 Mihomo .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.78rem;">(体积降10倍 · 仅Mihomo内核)</span></span>
               </label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 2px;padding:6px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--card-border);">
+                <span style="font-size:0.76rem;color:var(--text-soft);font-weight:700;">📚 上游四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 · 每 12h 自动同步）</span>
+                <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:4px 10px;font-size:0.74rem;">🔄 立即同步规则库</button>
+              </div>
               <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/clash-rules applications.txt：让迅雷/qBittorrent/Motrix/Tailscale/ZeroTier/frp 等进程自动直连，防烧机场流量且不覆盖上方自定义应用规则">
                 <input type="checkbox" id="chk-direct-bypass-apps" checked style="transform:scale(1.12);" />
                 <span><strong>🧲 BT/迅雷/内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.78rem;">(Loyalsoldier applications · 默认开)</span></span>
@@ -11634,6 +11638,26 @@
     const legacy = document.getElementById('btn-sync-all');
     if (legacy) legacy.click();
   };
+  document.getElementById('btn-refresh-upstream-rules')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = '⏳ 正在同步上游规则...';
+    try {
+      const r = await (await fetch('/api/rules/hot-refresh', { method: 'POST' })).json();
+      const cnt = r?.refreshResult?.refreshed?.length || 0;
+      const geoTxt = r?.refreshResult?.geoRefreshed ? ' + GeoIP/GeoSite' : '';
+      if (typeof showToast === 'function') {
+        showToast(cnt > 0
+          ? `✅ 已同步最新上游规则库（共 ${cnt} 个规则源${geoTxt}，0 断流实时生效，无需重新导入）！`
+          : 'ℹ️ 未检测到运行中的 Mihomo 控制器；客户端内规则集也会每 24h 自动从上游拉取更新。');
+      }
+    } catch {
+      if (typeof showToast === 'function') showToast('同步上游规则库失败，请稍后重试');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔄 立即同步规则库';
+    }
+  });
   document.getElementById('fl-btn-top-sync')?.addEventListener('click', triggerTopSyncAll);
   document.getElementById('fl-btn-mini-sync')?.addEventListener('click', triggerTopSyncAll);
   document.getElementById('fl-fab-sync')?.addEventListener('click', triggerTopSyncAll);

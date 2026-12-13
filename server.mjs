@@ -5566,14 +5566,21 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
     if (stamp) _lastCloudRuleStamp = stamp;
 
     let refreshResult = null;
-    if (force || isChanged) {
+    const lastHotMs = _lastCloudRuleHotRefreshedAt ? Date.parse(_lastCloudRuleHotRefreshedAt) : 0;
+    const periodicUpstreamDue = !lastHotMs || (Date.now() - lastHotMs) >= 12 * 3600 * 1000;
+    if (force || isChanged || periodicUpstreamDue) {
       try {
         const state = loadVault();
-        refreshResult = await refreshMihomoRuleProviders(state.settings?.mihomoApi || {});
-        if (refreshResult?.ok && refreshResult.refreshed?.length > 0) {
+        const includeGeo = Boolean((force || periodicUpstreamDue) && state.settings?.routing?.useLoyalsoldierGeox);
+        refreshResult = await refreshMihomoRuleProviders(
+          state.settings?.mihomoApi || {},
+          /^(am_|community_|cn_|loyal_|bm7_|adblock_|games_)/i,
+          { refreshGeo: includeGeo }
+        );
+        if (refreshResult?.ok && (refreshResult.refreshed?.length > 0 || refreshResult.geoRefreshed)) {
           _lastCloudRuleHotRefreshedAt = new Date().toISOString();
           pushLog(
-            `⚡ 云端规则库已实时热刷生效（共 ${refreshResult.refreshed.length} 个规则源：${refreshResult.refreshed.join(', ')}），无需重启客户端！`
+            `⚡ 云端与四大开源规则库已实时同步生效（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），无需重启客户端！`
           );
         } else if (force && refreshResult && !refreshResult.ok) {
           pushLog(`ℹ️ 规则热刷新跳过：${refreshResult.reason || '未检测到运行中的 Mihomo 控制器'}`);
