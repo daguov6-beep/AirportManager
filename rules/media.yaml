@@ -1,12 +1,17 @@
 # AirportManager Official High-Bandwidth Video & Music Streaming Ruleset (2026 Full Coverage)
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
-  # YouTube
+  # YouTube (完整伴生域名同出口，防止手机端开头卡顿与 VPN 误报)
+  - DOMAIN,youtubei.googleapis.com
   - DOMAIN-SUFFIX,googlevideo.com
   - DOMAIN-SUFFIX,youtube.com
   - DOMAIN-SUFFIX,youtu.be
+  - DOMAIN-SUFFIX,yt.be
   - DOMAIN-SUFFIX,ytimg.com
   - DOMAIN-SUFFIX,yt3.ggpht.com
+  - DOMAIN-SUFFIX,yt4.ggpht.com
+  - DOMAIN-SUFFIX,youtube-nocookie.com
+  - DOMAIN-SUFFIX,youtubekids.com
   # Netflix
   - DOMAIN-SUFFIX,netflix.com
   - DOMAIN-SUFFIX,nflxvideo.net

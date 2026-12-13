@@ -473,6 +473,11 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   assert.ok(!defRes.yaml.includes('geox-url:'), 'geox-url must be OFF by default');
   assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
   assert.ok(matchDomainAgainstRules(defCheck.parsed.rules, 'gemini.google.com')?.includes('AI专属解锁'));
+  // YouTube 手机端伴生域名同出口防分裂校验（且不误伤 Google Play）
+  for (const ytDom of ['youtubei.googleapis.com', 'youtube.com', 'googlevideo.com', 'ytimg.com', 'yt3.ggpht.com', 'youtube-nocookie.com']) {
+    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, ytDom), '🎬 视频流媒体大带宽', `YouTube companion split-IP leak: ${ytDom}`);
+  }
+  assert.ok(matchDomainAgainstRules(defCheck.parsed.rules, 'play.google.com')?.includes('日常极速优选'), 'Google Play must stay on daily fast group');
 
   // 全量可选扩展压力测试：GFWList 黑名单极省流 + v2ray-rules-dat geox + win-spy(text) + 全部 4 个 blackmatrix7 场景包
   const fullRes = buildAggregatedClashYaml(MOCK_INPUTS, {

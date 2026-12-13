@@ -91,6 +91,7 @@ const GITHUB_GROUP = '🐙 GitHub高速直通';
 const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
 const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
+const MEDIA_CLOUD_DATACENTER_PENALTY_REGEX = /\b(?:AWS|Azure|GCP|Oracle|DigitalOcean|Vultr|Linode|Hetzner|OVH)\b/i;
 const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
 
 const REGION_DEFS = [
@@ -2064,7 +2065,7 @@ function buildAiBlockedRegex(customKeywordsStr) {
 
 // 内存中记录每个节点最近 10 次（滑动时间窗口）的连通与延迟样本：{ samples: [{ ok, delay, ts }] }
 const nodeHealthWindow = new Map();
-const HIGH_BANDWIDTH_REGEX = /BGP|IEPL|IPLC|CN2|GIA|9929|AWS|Azure|GCP|高速|极速|专线|三网|10G|大带宽/i;
+const HIGH_BANDWIDTH_REGEX = /BGP|IEPL|IPLC|CN2|GIA|9929|高速|极速|专线|三网|10G|大带宽/i;
 
 export function recordNodeSample(nodeName, ok, delayMs = null) {
   const rec = nodeHealthWindow.get(nodeName) || { samples: [] };
@@ -2894,6 +2895,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeMetaMap.get(nodeObj.name), 'media');
     if (asiaMediaRegions.has(classifyNodeRegion(nodeObj.rawName))) s += 18;
     if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
+    if (MEDIA_CLOUD_DATACENTER_PENALTY_REGEX.test(nodeObj.rawName)) s -= 18;
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
@@ -2906,15 +2908,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
-  // 若手动指定了流媒体主力则锁死主力+备用；否则统一采用 1 层大带宽 url-test (tolerance: 80ms, timeout: 1800ms, lazy: false) 自动避开晚高峰拥堵节点！
+  // 若手动指定了流媒体主力则锁死主力+备用；否则采用 1 层大带宽防抖 url-test (tolerance: 180ms) 防播放中途切节点引发 VPN 误报！
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
-    : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 80, 'media');
+    : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 180, 'media');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
     let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeObj.name ? nodeMetaMap.get(nodeObj.name) : null, 'media');
     if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
+    if (MEDIA_CLOUD_DATACENTER_PENALTY_REGEX.test(nodeObj.rawName)) s -= 18;
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
     return s;
   };
@@ -4031,6 +4034,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,byteintlapi.com,${US_MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,sgsnssdk.com,${US_MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,isnssdk.com,${US_MEDIA_GROUP}`,
+      `  # === 0.45 YouTube 伴生域置顶防分裂（必须排在 ggpht.com 日常规则之前，防手机油管开头卡顿与 VPN 误报） ===`,
+      `  - DOMAIN,youtubei.googleapis.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,yt3.ggpht.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,yt4.ggpht.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,youtube-nocookie.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,yt.be,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,youtubekids.com,${MEDIA_GROUP}`,
       `  # === 0.5 X (Twitter) 与 Google Play 强制极速通道（就算主选切在美国/AI节点，刷推特和下 Play 依然 65ms 秒开！） ===`,
       `  - DOMAIN-SUFFIX,x.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,twitter.com,${DAILY_FAST_GROUP}`,
