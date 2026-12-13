@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot4",
+  "hotfixId": "3.3.0+hot5",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "caf15d754b2f07ca269971c5444d7d0aae5bb7ef",
-  "publishedAt": "2026-12-13T10:22:08.800Z",
-  "title": "✨ v3.3.0+hot4 手机油管防开头卡顿 & 防 VPN 误报优化",
+  "commitSha": "253b75c1af074b568ff30caf4cccd4c1f3c06135",
+  "publishedAt": "2026-12-13T10:39:23.989Z",
+  "title": "✨ v3.3.0+hot5 谷歌网盘/海外网盘上传加速 & 全流媒体伴生域防分裂",
   "benefits": [
-    "📺 YouTube 全套伴生域名（含 youtubei.googleapis.com 与 yt3.ggpht.com）统一同出口零分裂，彻底消除手机端开头转圈卡顿",
-    "🛡️ 视频大带宽组优先避开 AWS/Azure/GCP 公有云机房 IP 并放宽防抖容差至 180ms，大幅降低 YouTube/Netflix VPN 警告，播放更稳更流畅"
+    "☁️ Google Drive / Photos / Dropbox / OneDrive / MEGA / GitHub / HuggingFace 上传与下载统一走大带宽专线，防烧普通机场流量；下载组防抖容差调至 160ms 防上传中途切线掉速",
+    "🎬 Netflix / Disney+ / Twitch / Spotify / Prime Video 伴生 CDN 全量同出口防分裂，与 YouTube 一样更稳更流畅"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "6d043ac9d3c3e493052d8b2c78d12737f249032ce2257fe77d9f7bfbc808231c",
-      "size": 439163
+      "sha256": "61945fd35ba5d4e02ef1d5b3eaea1fd648c7d4fba35c9ddff7e64b21c9ab6ad4",
+      "size": 441881
     },
     {
       "path": "public/index.html",
@@ -94,13 +94,13 @@
     },
     {
       "path": "rules/download.yaml",
-      "sha256": "ecb1b70353d83b4f071627562f5ef964888ffd7806e191fb63473577241e8b8a",
-      "size": 2295
+      "sha256": "435d02b0a7df8f7c59578c151b025686fc772629f98cdc1afd72273bfdc7554f",
+      "size": 3014
     },
     {
       "path": "rules/media.yaml",
-      "sha256": "48c4e7091439c6cfbb86a06237f43c2fe51dc36a8ede7be4af9977b987c0a522",
-      "size": 1579
+      "sha256": "c43c3c92871c0fb208f499f6dce25d60e5a19dc95da6275de7d2e0f99f0499e2",
+      "size": 1748
     },
     {
       "path": "rules/region_policy.json",
