@@ -594,9 +594,11 @@
           <div id="workerOutUrl" class="sub-box"></div>
           <div class="btns">
             <button type="button" id="btnCopyWorkerUrl" class="btn btn-blue btn-sm">📋 复制链接</button>
+            <a id="wClashAll" class="btn btn-blue btn-sm" href="#" title="通用 clash:// 协议，支持 Clash Verge / Mihomo Party / Nyanpasu / ClashX / Stash 等">⚡ 导入 Clash 系</a>
             <a id="wShadow" class="btn btn-green btn-sm" href="#">🚀 导入小火箭</a>
-            <a id="wKaring" class="btn btn-gray btn-sm" href="#">🦋 导入 Karing</a>
-            <a id="wFlClash" class="btn btn-gray btn-sm" href="#">⚡ 导入 FlClash</a>
+            <a id="wFlClash" class="btn btn-gray btn-sm" href="#">⚡ FlClash</a>
+            <a id="wKaring" class="btn btn-gray btn-sm" href="#">🦋 Karing</a>
+            <a id="wHiddify" class="btn btn-gray btn-sm" href="#">🛡️ Hiddify</a>
           </div>
         </div>
       </div>
@@ -2628,9 +2630,11 @@
       const subUrl = `${origin}/sub?${p.toString()}`;
       document.getElementById('workerOutUrl').textContent = subUrl;
       const enc = encodeURIComponent(subUrl);
+      document.getElementById('wClashAll').href = `clash://install-config?url=${enc}&name=AirportManager`;
       document.getElementById('wShadow').href = `shadowrocket://add/sub://${b64UrlEncode(subUrl)}?remark=AirportManager`;
       document.getElementById('wKaring').href = `karing://install-config?url=${enc}&name=AirportManager`;
       document.getElementById('wFlClash').href = `flclash://install-config?url=${enc}`;
+      document.getElementById('wHiddify').href = `hiddify://import/${enc}#AirportManager`;
       document.getElementById('workerOutWrap').hidden = false;
     });
 

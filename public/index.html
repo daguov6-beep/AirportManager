@@ -2813,7 +2813,7 @@
     :root[data-fl-ui="1"] .fl-seg-btn { font-size: 0.82rem; padding: 7px 8px; }
     :root[data-fl-ui="1"] .fl-switch-list { gap: 8px; }
     :root[data-fl-ui="1"] .fl-switch-row { font-size: 0.86rem; }
-    :root[data-fl-ui="1"] .fl-ap-mini-list { gap: 8px; max-height: 122px; }
+    :root[data-fl-ui="1"] .fl-ap-mini-list { gap: 8px; max-height: 238px; }
     :root[data-fl-ui="1"] .fl-ap-mini-row { font-size: 0.84rem; }
     :root[data-fl-ui="1"] .fl-sub-box { font-size: 0.84rem; }
     :root[data-fl-ui="1"] .fl-tool-chip { padding: 7px 11px; font-size: 0.8rem; }
@@ -3054,13 +3054,13 @@
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     :root[data-fl-glass="none"] .fl-card,
-    :root[data-fl-glass="none"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="none"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
     :root[data-fl-glass="none"] .fl-quick-swatches {
       background: var(--card) !important;
       backdrop-filter: none !important;
     }
     :root[data-fl-glass="standard"] .fl-card,
-    :root[data-fl-glass="standard"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="standard"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
     :root[data-fl-glass="standard"] .fl-quick-swatches,
     :root[data-fl-glass="standard"] .card,
     :root[data-fl-glass="standard"] .airport-card {
@@ -3070,7 +3070,7 @@
       box-shadow: var(--shadow-card), var(--fl-glass-rim) !important;
     }
     :root[data-fl-glass="ultra"] .fl-card,
-    :root[data-fl-glass="ultra"] .fl-pill:not(#fl-btn-top-add),
+    :root[data-fl-glass="ultra"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
     :root[data-fl-glass="ultra"] .fl-quick-swatches,
     :root[data-fl-glass="ultra"] .card,
     :root[data-fl-glass="ultra"] .airport-card {
@@ -3080,6 +3080,18 @@
       border-color: rgba(255, 255, 255, 0.34) !important;
       box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.04) !important;
     }
+    :root[data-fl-ui="1"] #fl-btn-top-sync {
+      background: linear-gradient(135deg, #168a4a, #10b981) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 12px rgba(22, 138, 74, 0.26) !important;
+    }
+    :root[data-fl-ui="1"] #fl-btn-top-sync:hover {
+      filter: brightness(1.07);
+      color: #ffffff !important;
+    }
+    :root[data-fl-ui="1"] #fl-btn-top-sync:disabled { opacity: 0.7; cursor: wait; }
     :root[data-fl-ui="1"] #fl-btn-top-add {
       background: linear-gradient(135deg, var(--fl-primary), var(--fl-primary-hover)) !important;
       color: #ffffff !important;
@@ -3397,7 +3409,7 @@
     /* Row 2 Left: Split Multi-Airport + Country Flag Region Tiles */
     .fl-ap-region-split {
       display: grid;
-      grid-template-columns: 0.88fr 1.12fr;
+      grid-template-columns: 1.05fr 0.95fr;
       gap: 12px;
       align-items: stretch;
       flex: 1;
@@ -3436,9 +3448,10 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 176px;
+      max-height: 238px;
       overflow-y: auto;
-      padding-right: 2px;
+      padding-right: 4px;
+      scrollbar-width: thin;
     }
     .fl-ap-mini-row {
       display: flex;
@@ -3701,7 +3714,86 @@
       transform: translateY(-1px);
     }
 
-    /* Row 3 Left & Right: Sub URL + Quick Diagnostic Tools */
+    /* Row 3 Left & Right: Sub URL + Prominent Grouped Client Importer + Quick Tools */
+    #fl-card-sub { overflow: visible !important; }
+    .fl-import-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+    .fl-import-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-primary-hover));
+      color: #ffffff !important;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px var(--fl-glow);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    :root[data-fl-mode="dark"][data-fl-color="lavender"] .fl-import-primary,
+    :root[data-fl-mode="amoled"][data-fl-color="lavender"] .fl-import-primary {
+      background: linear-gradient(135deg, #6950b8, #7d62d4);
+    }
+    .fl-import-primary:hover { transform: translateY(-1px); filter: brightness(1.07); }
+    .fl-clients-wrap { position: relative; display: inline-flex; }
+    .fl-clients-pop {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 8px);
+      width: 286px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 14px 36px rgba(28, 25, 41, 0.18);
+      z-index: 90;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fl-clients-pop.open { display: flex; }
+    .fl-clients-pop-sec {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 2px 4px 0;
+    }
+    .fl-clients-pop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .fl-client-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+      color: var(--text) !important;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .fl-client-item:hover {
+      border-color: var(--fl-primary);
+      background: var(--fl-container);
+      color: var(--fl-on-container) !important;
+    }
     .fl-sub-box {
       display: flex;
       align-items: center;
@@ -4415,6 +4507,7 @@
         <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="访问 GitHub 开源仓库">⭐ GitHub</a>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统默认浏览器中打开本面板">🌐 浏览器</button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-theme" title="打开外观与液态玻璃设置">🎨 外观</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-sync" title="一键拉取全部机场最新订阅并重新聚合分流规则">🔄 一键同步并聚合</button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-add" style="background:var(--fl-primary);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px var(--fl-glow);">➕ 新增机场</button>
       </div>
     </div>
@@ -4466,10 +4559,9 @@
           <span class="fl-card-title">🧭 出站模式</span>
           <button type="button" class="fl-tonal-btn" data-fl-jump="routing">规则 ›</button>
         </div>
-        <div class="fl-seg" id="fl-outbound-seg">
+        <div class="fl-seg" id="fl-outbound-seg" style="grid-template-columns:repeat(2,minmax(0,1fr));">
           <button type="button" class="fl-seg-btn active" data-fl-out="pro" title="智能分流：国内直连，AI 洁净池隔离，流媒体按区解锁，日常网页走低延迟节点">🎯 智能分流</button>
-          <button type="button" class="fl-seg-btn" data-fl-out="us" title="全走美国：所有海外流量统一锁定美国全池自动测速优选（国内网站依然直连）"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 全走美国</button>
-          <button type="button" class="fl-seg-btn" data-fl-out="gfw" title="极省流模式：仅受限海外名单走代理，其余未知站与冷门国内站全部直连">🛡️ 极省流</button>
+          <button type="button" class="fl-seg-btn" data-fl-out="gfw" title="极省流模式：仅受限海外名单走代理，其余未知站与冷门国内站全部直连">🛡️ 极省流模式</button>
         </div>
         <div class="fl-switch-list">
           <label class="fl-switch-row" title="迅雷/BT/Tailscale/ZeroTier 进程直连防烧流"><span>BT / 迅雷防烧流</span><input type="checkbox" id="fl-sw-apps" class="fl-m3-switch" checked /></label>
@@ -4555,21 +4647,33 @@
         </div>
       </div>
 
-      <!-- Row 3 Left: 本机聚合订阅地址 -->
+      <!-- Row 3 Left: 本机聚合订阅地址 + 归类全客户端一键导入 -->
       <div class="fl-card" id="fl-card-sub" style="min-height:142px;">
         <div class="fl-card-head">
           <span class="fl-card-title">🔗 聚合订阅</span>
-          <span style="font-size:0.72rem;color:var(--muted);font-weight:600;" id="fl-sub-nodes-hint">永久免改</span>
+          <span style="font-size:0.74rem;color:var(--muted);font-weight:700;" id="fl-sub-nodes-hint">永久免改</span>
         </div>
         <div class="fl-sub-box">
           <span id="fl-sub-url-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">http://127.0.0.1:25599/sub</span>
-          <button type="button" class="fl-tonal-btn primary" id="fl-btn-copy-sub">📋 复制</button>
+          <button type="button" class="fl-tonal-btn primary" id="fl-btn-copy-sub" style="padding:5px 12px;font-weight:800;">📋 复制</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <a class="fl-tonal-btn primary" id="fl-link-flclash" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ 推给 FlClash</a>
-          <a class="fl-tonal-btn" id="fl-link-verge" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 Verge</a>
-          <a class="fl-tonal-btn" id="fl-link-karing" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 Karing</a>
-          <a class="fl-tonal-btn" href="/api/export/yaml" download>📥 YAML</a>
+        <div class="fl-import-cta-row">
+          <a class="fl-import-primary" id="fl-link-clash-all" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager" title="通用 clash:// 协议，支持 Clash Verge Rev / Mihomo Party / Clash Nyanpasu / ClashX / Stash / Sparkle 等">⚡ 一键导入 Clash 系</a>
+          <div class="fl-clients-wrap" id="fl-clients-wrap">
+            <button type="button" class="fl-tonal-btn primary" id="fl-btn-more-clients" style="padding:7px 12px;font-weight:800;">📲 更多客户端 ▾</button>
+            <div class="fl-clients-pop" id="fl-clients-pop" role="menu">
+              <div class="fl-clients-pop-sec">🚀 独立协议一键唤起</div>
+              <div class="fl-clients-pop-grid">
+                <a class="fl-client-item" id="fl-link-flclash" href="flclash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub">⚡ FlClash</a>
+                <a class="fl-client-item" id="fl-link-karing" href="karing://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🦋 Karing</a>
+                <a class="fl-client-item" id="fl-link-hiddify" href="hiddify://import/http%3A%2F%2F127.0.0.1%3A25599%2Fsub#AirportManager">🛡️ Hiddify</a>
+                <a class="fl-client-item" id="fl-link-verge" href="clash://install-config?url=http%3A%2F%2F127.0.0.1%3A25599%2Fsub&name=AirportManager">🔥 Verge / Party</a>
+              </div>
+              <div class="fl-clients-pop-sec" style="margin-top:4px;">📋 其他客户端（复制链接粘贴即可）</div>
+              <button type="button" class="fl-client-item" id="fl-btn-pop-copy" style="width:100%;font-size:0.73rem;">📋 复制链接（v2rayN / NekoRay / Bettbox / OpenClash / 小火箭）</button>
+            </div>
+          </div>
+          <a class="fl-tonal-btn" href="/api/export/yaml" download style="padding:7px 11px;font-weight:700;">📥 YAML</a>
         </div>
       </div>
 
@@ -11516,9 +11620,28 @@
       if (typeof showToast === 'function') showToast(mode === 'browser' ? '✅ 下次启动将默认用浏览器打开' : '✅ 下次启动将默认用独立软件窗口打开');
     } catch {}
   });
-  document.getElementById('fl-btn-mini-sync')?.addEventListener('click', () => document.getElementById('btn-sync-all')?.click());
-  document.getElementById('fl-fab-sync')?.addEventListener('click', () => document.getElementById('btn-sync-all')?.click());
+  const triggerTopSyncAll = () => {
+    const legacy = document.getElementById('btn-sync-all');
+    if (legacy) legacy.click();
+  };
+  document.getElementById('fl-btn-top-sync')?.addEventListener('click', triggerTopSyncAll);
+  document.getElementById('fl-btn-mini-sync')?.addEventListener('click', triggerTopSyncAll);
+  document.getElementById('fl-fab-sync')?.addEventListener('click', triggerTopSyncAll);
   document.getElementById('fl-btn-copy-sub')?.addEventListener('click', () => document.getElementById('btn-copy-sub')?.click());
+  document.getElementById('fl-btn-pop-copy')?.addEventListener('click', () => {
+    document.getElementById('btn-copy-sub')?.click();
+    document.getElementById('fl-clients-pop')?.classList.remove('open');
+  });
+  document.getElementById('fl-btn-more-clients')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('fl-clients-pop')?.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('fl-clients-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById('fl-clients-pop')?.classList.remove('open');
+    }
+  });
   document.getElementById('fl-btn-check-upd')?.addEventListener('click', () => document.getElementById('btn-check-update')?.click());
   document.getElementById('fl-btn-run-unlock')?.addEventListener('click', () => document.getElementById('btn-open-unlock-modal')?.click());
   document.getElementById('fl-ai-score-trigger')?.addEventListener('click', () => document.getElementById('btn-open-unlock-modal')?.click());
@@ -11931,6 +12054,23 @@
     const subUrl = document.getElementById('local-sub-url')?.textContent || 'http://127.0.0.1:25599/sub';
     const subTxt = document.getElementById('fl-sub-url-text');
     if (subTxt) subTxt.textContent = subUrl;
+    const encSubUrl = encodeURIComponent(subUrl);
+    const lClashAll = document.getElementById('fl-link-clash-all');
+    if (lClashAll) lClashAll.href = `clash://install-config?url=${encSubUrl}&name=AirportManager`;
+    const lFl = document.getElementById('fl-link-flclash');
+    if (lFl) lFl.href = `flclash://install-config?url=${encSubUrl}`;
+    const lKar = document.getElementById('fl-link-karing');
+    if (lKar) lKar.href = `karing://install-config?url=${encSubUrl}&name=AirportManager`;
+    const lHid = document.getElementById('fl-link-hiddify');
+    if (lHid) lHid.href = `hiddify://import/${encSubUrl}#AirportManager`;
+    const lVrg = document.getElementById('fl-link-verge');
+    if (lVrg) lVrg.href = `clash://install-config?url=${encSubUrl}&name=AirportManager`;
+    const legSync = document.getElementById('btn-sync-all');
+    const topSync = document.getElementById('fl-btn-top-sync');
+    if (legSync && topSync) {
+      topSync.disabled = Boolean(legSync.disabled);
+      topSync.textContent = legSync.disabled ? '⏳ 正在同步聚合...' : '🔄 一键同步并聚合';
+    }
     const hintEl = document.getElementById('fl-sub-nodes-hint');
     const aggNodes = st.lastAggregation?.totalNodes || 0;
     if (hintEl && aggNodes > 0) hintEl.textContent = `${aggNodes} 节点`;
