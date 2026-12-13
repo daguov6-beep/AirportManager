@@ -1,33 +1,33 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.2.3+hot10",
-  "baseVersion": "3.2.3",
+  "hotfixId": "3.3.0",
+  "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "d72f51e8b50d5deba75ec132a3a91d2ae92baba4",
-  "publishedAt": "2026-12-13T04:29:11.032Z",
-  "title": "📚 四大顶级开源规则库精华融合（防烧流 + Telegram 秒连 + 按需场景包）",
+  "commitSha": "df65ce24a5a8a58c76d72923f06cc831af7ee8d7",
+  "publishedAt": "2026-12-13T09:34:52.807Z",
+  "title": "✨ AirportManager v3.3.0 薰衣草紫白全新界面 & 实时昼夜 3D 地球",
   "benefits": [
-    "🧲 默认开启 BT/迅雷/Tailscale/ZeroTier 进程直连防烧流（Loyalsoldier applications），再也不怕下载工具偷跑机场流量",
-    "✈️ 默认开启 Telegram 官方全段 IP 秒连（Loyalsoldier telegramcidr），传图看视频更快更稳",
-    "🛡️ 可选一键开启 GFWList 黑名单极省流模式、每日增强 GeoIP/GeoSite 数据库（v2ray-rules-dat）与 Windows 遥测拦截源",
-    "📦 可选按需勾选 PayPal 美区防风控 / 游戏平台全集 / 巴哈姆特台湾解锁 / Microsoft 精准加速 四大精选场景包，桌面端与在线网页版同步零冲突"
+    "🎨 全新薰衣草紫白界面与衬线大标题，浅色/暗夜高对比度全分页校准，7 色主题与液态玻璃自由切换",
+    "🌍 首页新增实时昼夜 3D 地球与一分为二「订阅池 + 圆角小国旗在线地区」+ 12 项 AI/流媒体实况",
+    "🧭 出站模式改名大白话「智能分流 / 全走美国 / 极省流」，内置实时策略组测速与一键换节点",
+    "🖥️ 下载 v3.3.0 安装包即可额外解锁 Windows 原生独立桌面窗口，关窗缩进托盘 0 秒唤出"
   ],
   "requiresRestart": true,
   "files": [
     {
       "path": "package.json",
-      "sha256": "d75aeb56af023d6d0944a3d3d9cd00384fa73c4ffba01f36a11c2c441d0f6661",
+      "sha256": "e2d7eba34ad097184529fcca32efc3e21ac49506dd4a75b12848e32746a3febb",
       "size": 416
     },
     {
       "path": "server.mjs",
-      "sha256": "13bcdf9d1e2e523c6e2e5a77b8f249efe1b9e51b6f113d686622a42c0ad26dff",
-      "size": 434980
+      "sha256": "81854140ccadfbb69345c206d362f4dffd99dbd6f5883f05fe560d56d31b232c",
+      "size": 437923
     },
     {
       "path": "public/index.html",
-      "sha256": "8f9068cfd21db984e986e69ebeebb8e62a83d181b4b42420cac1cec40f6e520b",
-      "size": 470978
+      "sha256": "cf99a5a950c99ba06d60811cf902333123c50c8172453b98206816d9a9231947",
+      "size": 619501
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -46,8 +46,8 @@
     },
     {
       "path": "lib/mihomo.mjs",
-      "sha256": "a7928530bfb3e117cafa651794e465c2182d9625d670680ceeec2cfdd730450e",
-      "size": 12584
+      "sha256": "eb6d91b5ebaec56814a8ab7ef3c4f2f52b42fac4ccb6abcc0e1729ee81dcfb98",
+      "size": 18532
     },
     {
       "path": "lib/rules-loader.mjs",
@@ -86,8 +86,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "4f64862322736ef051b41edf47cebc33dd925f5c0c2362eeb2726bc0419f3c60",
-      "size": 830
+      "sha256": "f953ae894d81d06a3183ac99165cfc54fb8814b29cb3fb519ece47215ea47f85",
+      "size": 883
     },
     {
       "path": "rules/daily_fast.yaml",
