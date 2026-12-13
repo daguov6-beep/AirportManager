@@ -975,6 +975,26 @@ function buildTrafficStatsResponse(state, queryStart, queryEnd, airportFilter = 
     const finiteRemain = unlimited ? null : Math.max(0, Number(q.remain ?? Math.max(0, finiteTotal - q.used)));
     const remainPct = (!unlimited && finiteTotal > 0) ? Math.round((finiteRemain / finiteTotal) * 1000) / 10 : null;
 
+    // 精确区分「按月重置套餐（季/年/多年付，expire 远大于 31 天）」与「当月/一次性总流量包」：
+    // 以 expire 的日号推算本自然月周期剩余天数 (1~31天)，彻底修复把「单月余量」拿去和「365~1500天总时长」相除导致的误报！
+    const roleList = Array.isArray(ap.roles) && ap.roles.length > 0 ? ap.roles : [ap.role || 'auto'];
+    const isNeverExpirePack = roleList.includes('backup_never_expire');
+    const isMonthlyCycle = Boolean(!unlimited && !isNeverExpirePack && q.daysLeft !== null && q.daysLeft > 31);
+    let cycleDaysLeft = q.daysLeft;
+    if (isMonthlyCycle) {
+      const nowD = new Date();
+      const todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+      let resetDom = todayStart.getDate();
+      const dm = String(q.expireDateStr || '').match(/^\d{4}-\d{2}-(\d{2})$/);
+      if (dm) resetDom = Math.min(28, Math.max(1, Number.parseInt(dm[1], 10) || 1));
+      let nextReset = new Date(todayStart.getFullYear(), todayStart.getMonth(), resetDom);
+      if (nextReset.getTime() <= todayStart.getTime()) {
+        nextReset = new Date(todayStart.getFullYear(), todayStart.getMonth() + 1, resetDom);
+      }
+      const diffDays = Math.ceil((nextReset.getTime() - todayStart.getTime()) / (24 * 3600 * 1000));
+      cycleDaysLeft = Math.max(1, Math.min(31, diffDays, q.daysLeft));
+    }
+
     let statusText = '消耗健康';
     let statusTone = 'good';
     if (unlimited) {
@@ -992,8 +1012,16 @@ function buildTrafficStatsResponse(state, queryStart, queryEnd, airportFilter = 
     } else if (q.isExpiringSoon && remainPct !== null && remainPct >= 35) {
       statusText = `临期余量多 · 剩${q.daysLeft}天`;
       statusTone = 'warn';
-    } else if (q.daysLeft !== null && dailyAvgBytes > 0 && finiteRemain / dailyAvgBytes < q.daysLeft) {
-      statusText = '按现速可能提前用完';
+    } else if (
+      !isNeverExpirePack &&
+      cycleDaysLeft !== null &&
+      cycleDaysLeft > 0 &&
+      dailyAvgBytes > 0 &&
+      remainPct !== null &&
+      remainPct < 85 &&
+      (finiteRemain / dailyAvgBytes) < cycleDaysLeft * 0.9
+    ) {
+      statusText = isMonthlyCycle ? '按现速本月可能用完' : '按现速可能提前用完';
       statusTone = 'warn';
     }
 
@@ -1011,6 +1039,8 @@ function buildTrafficStatsResponse(state, queryStart, queryEnd, airportFilter = 
       periodDownBytes: Math.round(periodDown),
       dailyAvgBytes: Math.round(dailyAvgBytes),
       daysLeft: q.daysLeft,
+      cycleDaysLeft,
+      isMonthlyCycle,
       expireDateStr: q.expireDateStr || '',
       statusText,
       statusTone,

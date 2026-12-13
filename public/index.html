@@ -10274,7 +10274,7 @@
           const rightTop = ap.isUnlimited ? '∞ 不限流量' : `剩 ${fmtTrafficBytes(ap.remainBytes)}`;
           const leftSub = ap.isUnlimited
             ? `区间 ${fmtTrafficBytes(ap.periodUsedBytes)}${ap.cycleUsedBytes > 0 ? ` · 周期 ${fmtTrafficBytes(ap.cycleUsedBytes)}` : ''}`
-            : `${ap.daysLeft !== null ? `剩 ${ap.daysLeft} 天` : '长期有效'} · 区间 ${fmtTrafficBytes(ap.periodUsedBytes)}`;
+            : `${ap.isMonthlyCycle && ap.cycleDaysLeft !== null ? `本月剩 ${ap.cycleDaysLeft} 天 (套餐${ap.daysLeft}天)` : (ap.daysLeft !== null ? `剩 ${ap.daysLeft} 天` : '长期有效')} · 区间 ${fmtTrafficBytes(ap.periodUsedBytes)}`;
           return `
             <div class="am-ap-chip">
               <div style="min-width:0;">
