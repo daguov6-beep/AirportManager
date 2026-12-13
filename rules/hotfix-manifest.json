@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot3",
+  "hotfixId": "3.3.0+hot4",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "2f145679fc3bf5adb0a6a0887a9d0625b9b8dd66",
-  "publishedAt": "2026-12-13T10:18:09.471Z",
-  "title": "✨ v3.3.0+hot3 上游四大开源规则库自动同步热刷",
+  "commitSha": "caf15d754b2f07ca269971c5444d7d0aae5bb7ef",
+  "publishedAt": "2026-12-13T10:22:08.800Z",
+  "title": "✨ v3.3.0+hot4 手机油管防开头卡顿 & 防 VPN 误报优化",
   "benefits": [
-    "📚 规则热刷全覆盖 Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 四大开源规则库及 GeoIP/GeoSite，每 12 小时自动无感同步",
-    "🔄 智能分流页新增「立即同步规则库」一键按钮，0 断流实时生效、无需重启客户端或重新导入"
+    "📺 YouTube 全套伴生域名（含 youtubei.googleapis.com 与 yt3.ggpht.com）统一同出口零分裂，彻底消除手机端开头转圈卡顿",
+    "🛡️ 视频大带宽组优先避开 AWS/Azure/GCP 公有云机房 IP 并放宽防抖容差至 180ms，大幅降低 YouTube/Netflix VPN 警告，播放更稳更流畅"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "196ac02f220393bedecfadbdd389fa0c4f2655fb463bcfbe49d210db53d06d02",
-      "size": 438437
+      "sha256": "6d043ac9d3c3e493052d8b2c78d12737f249032ce2257fe77d9f7bfbc808231c",
+      "size": 439163
     },
     {
       "path": "public/index.html",
@@ -99,8 +99,8 @@
     },
     {
       "path": "rules/media.yaml",
-      "sha256": "ca200d0c7aece6fc13f8487e8927b68e8f4ec2ff935d1e2fb3786ad3680a36b6",
-      "size": 1341
+      "sha256": "48c4e7091439c6cfbb86a06237f43c2fe51dc36a8ede7be4af9977b987c0a522",
+      "size": 1579
     },
     {
       "path": "rules/region_policy.json",
