@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot1",
+  "hotfixId": "3.3.0+hot2",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "74b83bee729934c78823565d63403b02d82befa1",
-  "publishedAt": "2026-12-13T09:50:21.225Z",
-  "title": "✨ v3.3.0+hot1 首页同步与全客户端归类导入升级",
+  "commitSha": "566f7850d0584b38ac570ceb17d9d8692381f24d",
+  "publishedAt": "2026-12-13T10:14:18.138Z",
+  "title": "✨ v3.3.0+hot2 一键同步聚合更醒目 + 无需重导清晰引导",
   "benefits": [
-    "🔄 顶栏新增醒目「一键同步并聚合」主按钮，打开即见、状态实时反馈",
-    "⚡ 「聚合订阅」升级为「一键导入 Clash 系」+「更多客户端 ▾」归类菜单，通吃全平台主流客户端",
-    "📋 首页机场余量池加高加宽，同时展示更多机场、告别狭小滚动框；出站模式精简为「智能分流 / 极省流模式」"
+    "🔄 首页「一键同步聚合」与顶栏按钮升级为薰衣草紫白同色系醒目主按钮",
+    "💡 聚合完成后明确提示「已导入客户端无需重新导入，只需在客户端点更新订阅即可生效」"
   ],
   "requiresRestart": true,
   "files": [
@@ -25,8 +24,8 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "fe5f88e8a5a0ac7d2c42cfe87398923ef242f00063db21faa0ea896cc82ce84e",
-      "size": 625584
+      "sha256": "5f14e89f7615a849d82877efe6a81e7a39108b2027c39ed419a30e4ebe0b034d",
+      "size": 626930
     },
     {
       "path": "lib/ai-memory.mjs",
