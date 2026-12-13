@@ -18,25 +18,30 @@ payload:
   - DOMAIN-SUFFIX,nflximg.net
   - DOMAIN-SUFFIX,nflxext.com
   - DOMAIN-SUFFIX,nflxso.net
+  - DOMAIN-SUFFIX,fast.com
   # Disney+
   - DOMAIN-SUFFIX,disneyplus.com
   - DOMAIN-SUFFIX,disney-plus.net
   - DOMAIN-SUFFIX,dssott.com
+  - DOMAIN-SUFFIX,disneystreaming.com
   - DOMAIN-SUFFIX,bamgrid.com
   # Amazon Prime Video
   - DOMAIN-SUFFIX,primevideo.com
   - DOMAIN-SUFFIX,aiv-cdn.net
   - DOMAIN-SUFFIX,aiv-delivery.net
+  - DOMAIN-SUFFIX,atv-ps.amazon.com
   # Twitch / Vimeo / Dailymotion
   - DOMAIN-SUFFIX,twitch.tv
   - DOMAIN-SUFFIX,ttvnw.net
   - DOMAIN-SUFFIX,jtvnw.net
+  - DOMAIN-SUFFIX,live-video.net
   - DOMAIN-SUFFIX,vimeo.com
   - DOMAIN-SUFFIX,dailymotion.com
   # Music Streaming (Spotify / SoundCloud)
   - DOMAIN-SUFFIX,spotify.com
   - DOMAIN-SUFFIX,scdn.co
   - DOMAIN-SUFFIX,spotifycdn.com
+  - DOMAIN,spclient.wg.spotify.com
   - DOMAIN-SUFFIX,soundcloud.com
   # Asia / TW / HK / SEA Streaming
   - DOMAIN-SUFFIX,bahamut.com.tw

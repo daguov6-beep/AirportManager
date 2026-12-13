@@ -1,9 +1,11 @@
 # AirportManager Official High-Traffic Download Ruleset (Models / Dev Packages / Game Platforms / Cloud Drives)
 # Auto-updated by Mihomo rule-providers every 24h without re-importing YAML.
 payload:
-  # GitHub Large Assets & Releases
+  # GitHub Large Assets, Uploads & Releases
+  - DOMAIN-SUFFIX,uploads.github.com
   - DOMAIN-SUFFIX,objects.githubusercontent.com
   - DOMAIN-SUFFIX,release-assets.githubusercontent.com
+  - DOMAIN-SUFFIX,pkg-containers.githubusercontent.com
   - DOMAIN-SUFFIX,codeload.github.com
   # AI Model Weights & Datasets (HuggingFace / XetHub / Civitai / PyTorch / NVIDIA)
   - DOMAIN-SUFFIX,cdn-lfs.huggingface.co
@@ -20,6 +22,7 @@ payload:
   - DOMAIN-SUFFIX,production.cloudflare.docker.com
   - DOMAIN-SUFFIX,ghcr.io
   - DOMAIN-SUFFIX,files.pythonhosted.org
+  - DOMAIN-SUFFIX,upload.pypi.org
   - DOMAIN-SUFFIX,pypi.org
   - DOMAIN-SUFFIX,registry.npmjs.org
   - DOMAIN-SUFFIX,yarnpkg.com
@@ -33,9 +36,25 @@ payload:
   - DOMAIN-SUFFIX,formulae.brew.sh
   - DOMAIN-SUFFIX,releases.ubuntu.com
   - DOMAIN-SUFFIX,archive.ubuntu.com
-  # Foreign Cloud Drives & File Hosts
+  # Foreign Cloud Drives & File Hosts (Upload + Download Unified)
+  - DOMAIN-SUFFIX,drive.google.com
   - DOMAIN-SUFFIX,drive.usercontent.google.com
+  - DOMAIN-SUFFIX,upload.drive.google.com
+  - DOMAIN,drivefrontend-pa.clients6.google.com
+  - DOMAIN,www.googleapis.com
+  - DOMAIN,content.googleapis.com
+  - DOMAIN-SUFFIX,photos.google.com
+  - DOMAIN,photosdata-pa.googleapis.com
+  - DOMAIN-SUFFIX,dropbox.com
+  - DOMAIN-SUFFIX,dropboxusercontent.com
+  - DOMAIN-SUFFIX,dropboxapi.com
+  - DOMAIN-SUFFIX,onedrive.live.com
+  - DOMAIN-SUFFIX,1drv.ms
+  - DOMAIN-SUFFIX,api.onedrive.com
+  - DOMAIN-SUFFIX,storage.live.com
   - DOMAIN-SUFFIX,mega.nz
+  - DOMAIN-SUFFIX,mega.co.nz
+  - DOMAIN-SUFFIX,mega.io
   - DOMAIN-SUFFIX,mediafire.com
   - DOMAIN-SUFFIX,pixeldrain.com
   - DOMAIN-SUFFIX,gofile.io

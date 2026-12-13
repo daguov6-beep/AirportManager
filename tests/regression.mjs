@@ -477,6 +477,16 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   for (const ytDom of ['youtubei.googleapis.com', 'youtube.com', 'googlevideo.com', 'ytimg.com', 'yt3.ggpht.com', 'youtube-nocookie.com']) {
     assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, ytDom), '🎬 视频流媒体大带宽', `YouTube companion split-IP leak: ${ytDom}`);
   }
+  for (const mediaComp of ['nflxext.com', 'dssott.com', 'jtvnw.net', 'live-video.net', 'spotifycdn.com', 'aiv-cdn.net']) {
+    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, mediaComp), '🎬 视频流媒体大带宽', `Streaming companion split-IP leak: ${mediaComp}`);
+  }
+  for (const driveDom of ['drive.google.com', 'www.googleapis.com', 'content.googleapis.com', 'drive.usercontent.google.com', 'dropbox.com', 'mega.co.nz', 'uploads.github.com', 'xethub.hf.co']) {
+    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, driveDom), '⬇️ 大文件下载专用', `Cloud transfer split leak: ${driveDom}`);
+  }
+  // 下载策略设为 direct 时，海外网盘上传域绝不误走 DIRECT
+  const directDlRes = buildAggregatedClashYaml(MOCK_INPUTS, { download: { enabled: true, strategy: 'direct' } });
+  const directDlCheck = assertZeroDangling(directDlRes.yaml, 'direct-dl-cloud-guard');
+  assert.ok(matchDomainAgainstRules(directDlCheck.parsed.rules, 'drive.google.com')?.includes('日常极速优选'), 'Google Drive must not route to DIRECT when download strategy is direct');
   assert.ok(matchDomainAgainstRules(defCheck.parsed.rules, 'play.google.com')?.includes('日常极速优选'), 'Google Play must stay on daily fast group');
 
   // 全量可选扩展压力测试：GFWList 黑名单极省流 + v2ray-rules-dat geox + win-spy(text) + 全部 4 个 blackmatrix7 场景包
