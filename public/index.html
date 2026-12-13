@@ -3803,6 +3803,89 @@
       background: var(--fl-container);
       color: var(--fl-on-container) !important;
     }
+    /* Centered Frosted Route Trace Modal (Light & Dark High-Contrast) */
+    #route-trace-modal[hidden] { display: none !important; }
+    #route-trace-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(24, 19, 44, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #route-trace-modal .modal {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 64px rgba(28, 25, 41, 0.28);
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+    #route-trace-modal #inp-trace-domain {
+      background: var(--input-bg) !important;
+      color: var(--text) !important;
+      border: 1.5px solid var(--fl-container-border) !important;
+      border-radius: 12px;
+      font-weight: 600;
+      caret-color: var(--fl-primary);
+    }
+    #route-trace-modal #inp-trace-domain::placeholder {
+      color: var(--muted) !important;
+      opacity: 0.9;
+    }
+    #route-trace-modal #trace-result-box {
+      background: var(--surface-soft) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--card-border) !important;
+      border-radius: 14px;
+    }
+    .fl-trace-step {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 7px;
+      background: var(--fl-container);
+      color: var(--fl-on-container);
+      font-weight: 700;
+    }
+    .fl-trace-step.final {
+      background: rgba(22, 138, 74, 0.16);
+      color: #168a4a;
+    }
+    :root[data-fl-mode="dark"] .fl-trace-step.final,
+    :root[data-fl-mode="amoled"] .fl-trace-step.final { color: #4ade80; }
+    .fl-trace-code {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .fl-adblock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      margin: 2px -9px -4px;
+      border-radius: 11px;
+      background: var(--fl-container);
+      border: 1px solid var(--fl-container-border);
+    }
+    .fl-adblock-row-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
     .fl-sub-box {
       display: flex;
       align-items: center;
@@ -4575,7 +4658,13 @@
         <div class="fl-switch-list">
           <label class="fl-switch-row" title="迅雷/BT/Tailscale/ZeroTier 进程直连防烧流"><span>BT / 迅雷防烧流</span><input type="checkbox" id="fl-sw-apps" class="fl-m3-switch" checked /></label>
           <label class="fl-switch-row" title="Telegram 官方全段 IP CIDR 直连高速组"><span>Telegram 秒连</span><input type="checkbox" id="fl-sw-tg" class="fl-m3-switch" checked /></label>
-          <label class="fl-switch-row" title="开启代理层去广告规则 (REJECT)"><span>广告拦截</span><input type="checkbox" id="fl-sw-ad" class="fl-m3-switch" /></label>
+          <div class="fl-adblock-row">
+            <div class="fl-adblock-row-left">
+              <span style="font-size:0.84rem;font-weight:800;color:var(--fl-on-container);">🛡️ 广告净网</span>
+              <button type="button" id="fl-tool-adblock" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;background:var(--card);border-color:var(--fl-container-border);" title="选择去广告规则源（秋风 / Windows遥测 / Anti-AD / 自定义）">⚙️ 选规则源 ›</button>
+            </div>
+            <input type="checkbox" id="fl-sw-ad" class="fl-m3-switch" title="一键开关代理层去广告 (REJECT)" />
+          </div>
         </div>
       </div>
 
@@ -4703,7 +4792,6 @@
         <div class="fl-tools-wrap">
           <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-boost">⚡ 降延迟</button>
-          <button type="button" class="fl-tool-chip" id="fl-tool-adblock">🛡️ 广告净网</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-alerts">🔔 保底预警</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-guide">📖 使用说明</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-reset" title="恢复零分裂纯净黄金5轨稳态（保留全部机场与自定义域名）">🛟 恢复稳态</button>
@@ -10330,15 +10418,15 @@
           const d = await resp.json();
           if (!resp.ok || !d.ok) throw new Error(d.error || '查询失败');
           const chainHtml = (d.chain || [d.targetGroup]).map((step, idx) =>
-            `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${idx === (d.chain.length - 1) ? 'rgba(34,197,94,0.2)' : 'rgba(56,189,248,0.16)'};color:${idx === (d.chain.length - 1) ? '#4ade80' : '#7dd3fc'};font-weight:600;">${escapeHtml(step)}</span>`
+            `<span class="fl-trace-step${idx === (d.chain.length - 1) ? ' final' : ''}">${escapeHtml(step)}</span>`
           ).join(' <span style="color:var(--muted);">→</span> ');
-          const delayBadge = d.finalDelayMs ? `<span style="margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
+          const delayBadge = d.finalDelayMs ? `<span class="fl-trace-step final" style="margin-left:8px;border-radius:999px;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
           box.innerHTML = `
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <div><strong>🎯 目标域名：</strong><code style="color:#f8fafc;">${escapeHtml(d.query)}</code></div>
+              <div><strong>🎯 目标域名：</strong><code class="fl-trace-code">${escapeHtml(d.query)}</code></div>
               <div style="color:var(--muted);font-size:0.78rem;">第 ${d.lineNumber} / ${d.totalRules} 条规则 · ${escapeHtml(d.note || '')}</div>
             </div>
-            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(148,163,184,0.15);color:#e2e8f0;">${escapeHtml(d.ruleLine)}</code></div>
+            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code class="fl-trace-code">${escapeHtml(d.ruleLine)}</code></div>
             <div style="margin-bottom:6px;"><strong>🛰️ 实时落地链路：</strong>${chainHtml}${delayBadge}</div>
             <div style="font-size:0.76rem;color:var(--muted);">${d.mihomoOnline ? '✅ 已联动本机 Mihomo 内核解析实时物理节点' : (d.targetGroup === 'DIRECT' || d.targetGroup === 'REJECT' ? '✅ 本地直连 / 拦截动作，无需经过代理节点' : 'ℹ️ 未检测到本机 Mihomo 外部控制器，仅展示静态策略组命中结果')}</div>
           `;
@@ -10458,15 +10546,15 @@
           const d = await resp.json();
           if (!resp.ok || !d.ok) throw new Error(d.error || '查询失败');
           const chainHtml = (d.chain || [d.targetGroup]).map((step, idx) =>
-            `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${idx === (d.chain.length - 1) ? 'rgba(34,197,94,0.2)' : 'rgba(56,189,248,0.16)'};color:${idx === (d.chain.length - 1) ? '#4ade80' : '#7dd3fc'};font-weight:600;">${escapeHtml(step)}</span>`
+            `<span class="fl-trace-step${idx === (d.chain.length - 1) ? ' final' : ''}">${escapeHtml(step)}</span>`
           ).join(' <span style="color:var(--muted);">→</span> ');
-          const delayBadge = d.finalDelayMs ? `<span style="margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
+          const delayBadge = d.finalDelayMs ? `<span class="fl-trace-step final" style="margin-left:8px;border-radius:999px;font-size:0.78rem;">${d.finalDelayMs}ms</span>` : '';
           box.innerHTML = `
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <div><strong>🎯 目标域名：</strong><code style="color:#f8fafc;">${escapeHtml(d.query)}</code></div>
+              <div><strong>🎯 目标域名：</strong><code class="fl-trace-code">${escapeHtml(d.query)}</code></div>
               <div style="color:var(--muted);font-size:0.78rem;">第 ${d.lineNumber} / ${d.totalRules} 条规则 · ${escapeHtml(d.note || '')}</div>
             </div>
-            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(148,163,184,0.15);color:#e2e8f0;">${escapeHtml(d.ruleLine)}</code></div>
+            <div style="margin-bottom:8px;"><strong>📜 命中规则：</strong><code class="fl-trace-code">${escapeHtml(d.ruleLine)}</code></div>
             <div style="margin-bottom:6px;"><strong>🛰️ 实时落地链路：</strong>${chainHtml}${delayBadge}</div>
             <div style="font-size:0.76rem;color:var(--muted);">${d.mihomoOnline ? '✅ 已联动本机 Mihomo 内核解析实时物理节点' : (d.targetGroup === 'DIRECT' || d.targetGroup === 'REJECT' ? '✅ 本地直连 / 拦截动作，无需经过代理节点' : 'ℹ️ 未检测到本机 Mihomo 外部控制器，仅展示静态策略组命中结果')}</div>
           `;
