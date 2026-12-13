@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot2",
+  "hotfixId": "3.3.0+hot3",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "566f7850d0584b38ac570ceb17d9d8692381f24d",
-  "publishedAt": "2026-12-13T10:14:18.138Z",
-  "title": "✨ v3.3.0+hot2 一键同步聚合更醒目 + 无需重导清晰引导",
+  "commitSha": "2f145679fc3bf5adb0a6a0887a9d0625b9b8dd66",
+  "publishedAt": "2026-12-13T10:18:09.471Z",
+  "title": "✨ v3.3.0+hot3 上游四大开源规则库自动同步热刷",
   "benefits": [
-    "🔄 首页「一键同步聚合」与顶栏按钮升级为薰衣草紫白同色系醒目主按钮",
-    "💡 聚合完成后明确提示「已导入客户端无需重新导入，只需在客户端点更新订阅即可生效」"
+    "📚 规则热刷全覆盖 Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 四大开源规则库及 GeoIP/GeoSite，每 12 小时自动无感同步",
+    "🔄 智能分流页新增「立即同步规则库」一键按钮，0 断流实时生效、无需重启客户端或重新导入"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +19,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "81854140ccadfbb69345c206d362f4dffd99dbd6f5883f05fe560d56d31b232c",
-      "size": 437923
+      "sha256": "196ac02f220393bedecfadbdd389fa0c4f2655fb463bcfbe49d210db53d06d02",
+      "size": 438437
     },
     {
       "path": "public/index.html",
-      "sha256": "5f14e89f7615a849d82877efe6a81e7a39108b2027c39ed419a30e4ebe0b034d",
-      "size": 626930
+      "sha256": "c06b0b63d926deb4eb2e616fd1f0642dc49ff0f5f19a529d8683b7f9087be313",
+      "size": 628602
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -44,8 +44,8 @@
     },
     {
       "path": "lib/mihomo.mjs",
-      "sha256": "eb6d91b5ebaec56814a8ab7ef3c4f2f52b42fac4ccb6abcc0e1729ee81dcfb98",
-      "size": 18532
+      "sha256": "3fe53479be010aaeb8016a4c169af29d46530b56d74ab1dfb6b5492167f56d83",
+      "size": 19191
     },
     {
       "path": "lib/rules-loader.mjs",
