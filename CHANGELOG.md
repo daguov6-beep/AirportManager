@@ -4,6 +4,21 @@
 
 ---
 
+## v3.2.3+hot10（2026-12-13 · 四大开源规则库精华融合 + 双端同步热更新）
+
+### 📚 融合四大顶级开源规则库（零冲突、零劫持、按需可选）
+- **默认开启（零副作用即享）**：
+  - **🧲 BT / 迅雷 / 内网穿透进程直连防烧流**（`Loyalsoldier/clash-rules` `applications.txt`）：自动放行迅雷、qBittorrent、Motrix、Tailscale、ZeroTier、frp 等下载/内网进程直连，自动启用 `find-process-mode: strict`，且严格排在用户自定义应用进程规则下方不抢优先级。
+  - **✈️ Telegram 官方全段 IP 秒连**（`Loyalsoldier/clash-rules` `telegramcidr.txt`）：官方 IPv4/IPv6 CIDR 段走高速出口（`no-resolve`），图片视频加载更快。
+- **可选按需开启（默认关闭防误伤）**：
+  - **🛡️ GFWList 黑名单极省流模式**（`gfwlist` + `Loyalsoldier/clash-rules` `gfw.txt` / `proxy.txt` / `tld-not-cn.txt`）：仅名单内海外站走代理、未知站与冷门国内站自动直连，且严格位于 AI / 流媒体 / 下载规则下方，不破坏核心分流。
+  - **🧬 每日增强 GeoIP / GeoSite 数据库**（`Loyalsoldier/v2ray-rules-dat`）：支持 Mihomo 自动每 24 小时热更新增强版 `geoip.dat` / `geosite.dat`。
+  - **📦 精选细分场景扩展包**（`blackmatrix7/ios_rule_script`）：提供 **💳 PayPal 美区防风控**、**🎮 游戏平台全集**、**🎌 巴哈姆特 / 动画疯（台湾）**、**🪟 Microsoft 服务精准加速** 四大精选包，按需勾选。
+  - **🕵️ Windows 隐私遥测拦截源**（`Loyalsoldier/v2ray-rules-dat` `win-spy.txt`，精确声明 `format: text`）：纳入去广告规则源下拉选项。
+- **在线网页版同步净化**：同步四大规则库核心开关至在线网页版，并彻底移除网页版遗留的 4 个第三方 AI 规则源，消除 `challenges.cloudflare.com` 被误劫持的隐患。
+
+---
+
 ## v3.2.3+hot8（2026-12-11 · 全栈安全热更新）
 
 ### 🚨 Wi-Fi / 物理网卡 IPv6 & 运营商 IPv6 DNS 泄露高亮强预警

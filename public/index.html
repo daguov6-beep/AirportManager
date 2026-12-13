@@ -3210,6 +3210,43 @@
                 <input type="checkbox" id="chk-use-mrs" style="transform:scale(1.12);" />
                 <span><strong>⚡ 启用 Mihomo .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.78rem;">(体积降10倍 · 仅Mihomo内核)</span></span>
               </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/clash-rules applications.txt：让迅雷/qBittorrent/Motrix/Tailscale/ZeroTier/frp 等进程自动直连，防烧机场流量且不覆盖上方自定义应用规则">
+                <input type="checkbox" id="chk-direct-bypass-apps" checked style="transform:scale(1.12);" />
+                <span><strong>🧲 BT/迅雷/内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.78rem;">(Loyalsoldier applications · 默认开)</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/clash-rules telegramcidr.txt：Telegram 官方全段 IPv4/IPv6 CIDR 走高速组 (no-resolve)，收发大图秒连">
+                <input type="checkbox" id="chk-telegram-cidr" checked style="transform:scale(1.12);" />
+                <span><strong>✈️ Telegram 官方全段 IP 秒连</strong> <span style="color:var(--muted);font-size:0.78rem;">(Loyalsoldier telegramcidr · 默认开)</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 gfwlist + Loyalsoldier (gfw/proxy/tld-not-cn)：仅名单内海外站走代理，未知站与冷门国内站自动直连，极度省流；AI/流媒体/下载不受影响">
+                <input type="checkbox" id="chk-blacklist-gfw" style="transform:scale(1.12);" />
+                <span><strong>🛡️ GFWList 黑名单极省流模式</strong> <span style="color:var(--muted);font-size:0.78rem;">(未知国内站直连 · 默认关)</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/v2ray-rules-dat：自动每日更新高精度增强版 geoip.dat / geosite.dat（仅 Mihomo 内核生效）">
+                <input type="checkbox" id="chk-loyalsoldier-geox" style="transform:scale(1.12);" />
+                <span><strong>🧬 每日增强 GeoIP/GeoSite 数据库</strong> <span style="color:var(--muted);font-size:0.78rem;">(v2ray-rules-dat · 仅Mihomo)</span></span>
+              </label>
+              <details style="margin-top:2px;background:rgba(15,23,42,0.5);border:1px solid rgba(51,65,85,0.6);border-radius:10px;padding:8px 10px;">
+                <summary style="cursor:pointer;font-size:0.84rem;color:#93c5fd;font-weight:700;user-select:none;">📦 精选细分场景扩展包 (blackmatrix7 · 按需勾选) ▾</summary>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
+                    <input type="checkbox" class="extra-pack-chk" value="paypal" style="transform:scale(1.08);" />
+                    <span><strong>💳 PayPal 金融防风控</strong> <span style="color:var(--muted);font-size:0.76rem;">(优先走美区洁净组，减少异地风控)</span></span>
+                  </label>
+                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
+                    <input type="checkbox" class="extra-pack-chk" value="game" style="transform:scale(1.08);" />
+                    <span><strong>🎮 游戏平台全集</strong> <span style="color:var(--muted);font-size:0.76rem;">(Steam/Epic/PSN/Xbox/Nintendo 商城与社区)</span></span>
+                  </label>
+                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
+                    <input type="checkbox" class="extra-pack-chk" value="bahamut" style="transform:scale(1.08);" />
+                    <span><strong>🎌 巴哈姆特 / 动画疯</strong> <span style="color:var(--muted);font-size:0.76rem;">(优先走台湾线路解锁)</span></span>
+                  </label>
+                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
+                    <input type="checkbox" class="extra-pack-chk" value="microsoft" style="transform:scale(1.08);" />
+                    <span><strong>🪟 Microsoft 精准加速</strong> <span style="color:var(--muted);font-size:0.76rem;">(OneDrive/Office/Teams 走日常高速)</span></span>
+                  </label>
+                </div>
+              </details>
             </div>
 
             <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
@@ -3222,6 +3259,7 @@
                   <option value="awavenue">AWAvenue 秋风广告规则 (TG-Twilight · 低误杀推荐)</option>
                   <option value="anti_ad">anti-AD 综合广告规则 (privacy-protection-tools)</option>
                   <option value="loyalsoldier">Loyalsoldier clash-rules reject (经典全量广告域)</option>
+                  <option value="loyalsoldier_winspy">Loyalsoldier v2ray-rules-dat win-spy (拦截 Windows 隐私遥测)</option>
                   <option value="custom">自定义导入规则源 (支持自定义名称与 URL)</option>
                 </select>
                 <a id="link-adblock-repo" href="https://github.com/TG-Twilight/AWAvenue-Ads-Rule" target="_blank" rel="noopener" style="font-size:0.82rem;color:var(--blue);text-decoration:none;white-space:nowrap;">查看来源 ↗</a>
@@ -4072,6 +4110,12 @@
       if ($('chk-simple-mode')) $('chk-simple-mode').checked = data.settings?.routing?.routingProfile === 'simple';
       if ($('chk-exclude-high-rate')) $('chk-exclude-high-rate').checked = data.settings?.routing?.excludeHighRateNodes !== false;
       if ($('chk-use-mrs')) $('chk-use-mrs').checked = Boolean(data.settings?.routing?.useMrsRules);
+      if ($('chk-direct-bypass-apps')) $('chk-direct-bypass-apps').checked = data.settings?.routing?.directBypassApps !== false;
+      if ($('chk-telegram-cidr')) $('chk-telegram-cidr').checked = data.settings?.routing?.telegramCidrFast !== false;
+      if ($('chk-blacklist-gfw')) $('chk-blacklist-gfw').checked = Boolean(data.settings?.routing?.blacklistGfwMode);
+      if ($('chk-loyalsoldier-geox')) $('chk-loyalsoldier-geox').checked = Boolean(data.settings?.routing?.useLoyalsoldierGeox);
+      const activeExtraPacks = new Set(Array.isArray(data.settings?.routing?.extraRulePacks) ? data.settings.routing.extraRulePacks : []);
+      document.querySelectorAll('.extra-pack-chk').forEach((el) => { el.checked = activeExtraPacks.has(el.value); });
       $('inp-custom-filter').value = data.settings?.routing?.customFilterKeywords || '';
       const ad = data.settings?.routing?.adBlock || {};
       $('chk-adblock').checked = Boolean(ad.enabled);
@@ -5852,6 +5896,11 @@
         routingProfile: ($('chk-simple-mode') && $('chk-simple-mode').checked) ? 'simple' : 'pro',
         excludeHighRateNodes: $('chk-exclude-high-rate') ? $('chk-exclude-high-rate').checked : true,
         useMrsRules: $('chk-use-mrs') ? $('chk-use-mrs').checked : false,
+        directBypassApps: $('chk-direct-bypass-apps') ? $('chk-direct-bypass-apps').checked : true,
+        telegramCidrFast: $('chk-telegram-cidr') ? $('chk-telegram-cidr').checked : true,
+        blacklistGfwMode: $('chk-blacklist-gfw') ? $('chk-blacklist-gfw').checked : false,
+        useLoyalsoldierGeox: $('chk-loyalsoldier-geox') ? $('chk-loyalsoldier-geox').checked : false,
+        extraRulePacks: [...document.querySelectorAll('.extra-pack-chk:checked')].map((el) => el.value),
         customFilterKeywords: $('inp-custom-filter').value,
         adBlock: {
           enabled: $('chk-adblock').checked,
@@ -5940,6 +5989,11 @@
     $('chk-simple-mode')?.addEventListener('change', () => saveRouting({}));
     $('chk-exclude-high-rate')?.addEventListener('change', () => saveRouting({}));
     $('chk-use-mrs')?.addEventListener('change', () => saveRouting({}));
+    $('chk-direct-bypass-apps')?.addEventListener('change', () => saveRouting({}));
+    $('chk-telegram-cidr')?.addEventListener('change', () => saveRouting({}));
+    $('chk-blacklist-gfw')?.addEventListener('change', () => saveRouting({}));
+    $('chk-loyalsoldier-geox')?.addEventListener('change', () => saveRouting({}));
+    document.querySelectorAll('.extra-pack-chk').forEach((el) => el.addEventListener('change', () => saveRouting({})));
     $('chk-adblock').addEventListener('change', () => saveRouting({}));
     $('sel-adblock-source').addEventListener('change', () => {
       updateAdBlockSourceUi();

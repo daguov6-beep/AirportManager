@@ -413,6 +413,10 @@
         <label class="chk" style="margin:0;" title="仿原机场订阅：不拦截 UDP 443，减少多出口分裂"><input type="checkbox" id="chkWebSimpleMode" /><span>🎯 黄金5轨零冲突 (默认已关UDP443拦截)</span></label>
         <label class="chk" style="margin:0;"><input type="checkbox" id="chkWebExcludeHighRate" checked /><span>💰 自动避开高倍率节点 (1.5x/2x/3倍+)</span></label>
         <label class="chk" style="margin:0;" title="仅 Mihomo 内核 (FlClash / Clash Verge Rev / Mihomo Party / Karing) 支持"><input type="checkbox" id="chkWebUseMrs" /><span>⚡ 启用 Mihomo .mrs 二进制规则集 (体积降10倍)</span></label>
+        <label class="chk" style="margin:0;" title="Loyalsoldier/clash-rules applications.txt：BT/迅雷/Tailscale/ZeroTier 进程直连防烧流"><input type="checkbox" id="chkWebDirectApps" checked /><span>🧲 BT/迅雷/内网穿透直连防烧流</span></label>
+        <label class="chk" style="margin:0;" title="Loyalsoldier/clash-rules telegramcidr.txt：Telegram 官方全段 IP 秒连"><input type="checkbox" id="chkWebTgCidr" checked /><span>✈️ Telegram 官方全段 IP 秒连</span></label>
+        <label class="chk" style="margin:0;" title="gfwlist + Loyalsoldier 黑名单极省流模式：未知站与冷门国内站直连"><input type="checkbox" id="chkWebBlacklistGfw" /><span>🛡️ GFWList 黑名单极省流模式 (可选)</span></label>
+        <label class="chk" style="margin:0;" title="Loyalsoldier/v2ray-rules-dat 每日增强 GeoIP/GeoSite（仅 Mihomo）"><input type="checkbox" id="chkWebGeox" /><span>🧬 每日增强 Geo 数据库 (可选)</span></label>
       </div>
       <div class="btns" style="margin-top:14px;">
         <button type="button" id="btnBuildDynamic" class="btn btn-green" style="flex:1.4;min-width:230px;padding:12px 16px;font-size:0.94rem;">🔄 导出动态自更新 .yaml（FlClash / Karing / Verge 推荐）</button>
@@ -1220,30 +1224,42 @@
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
         `    path: ./ruleset/am_download.yaml`,
         `    interval: ${amRuleSyncInterval}`,
-        `  ai_openai:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
-        `    path: ./ruleset/ai_openai.yaml`,
-        `    interval: 86400`,
-        `  ai_claude:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
-        `    path: ./ruleset/ai_claude.yaml`,
-        `    interval: 86400`,
-        `  ai_gemini:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
-        `    path: ./ruleset/ai_gemini.yaml`,
-        `    interval: 86400`,
-        `  ai_copilot:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
-        `    path: ./ruleset/ai_copilot.yaml`,
-        `    interval: 86400`,
+        ...(document.getElementById("chkWebDirectApps")?.checked !== false ? [
+          `  cn_applications:`,
+          `    type: http`,
+          `    behavior: classical`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/applications.txt"`,
+          `    path: ./ruleset/cn_applications.yaml`,
+          `    interval: 86400`,
+        ] : []),
+        ...(document.getElementById("chkWebTgCidr")?.checked !== false ? [
+          `  cn_telegramcidr:`,
+          `    type: http`,
+          `    behavior: ipcidr`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/telegramcidr.txt"`,
+          `    path: ./ruleset/cn_telegramcidr.yaml`,
+          `    interval: 86400`,
+        ] : []),
+        ...(document.getElementById("chkWebBlacklistGfw")?.checked ? [
+          `  loyal_gfw:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"`,
+          `    path: ./ruleset/loyal_gfw.yaml`,
+          `    interval: 86400`,
+          `  loyal_proxy:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"`,
+          `    path: ./ruleset/loyal_proxy.yaml`,
+          `    interval: 86400`,
+          `  loyal_tld_not_cn:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/tld-not-cn.txt"`,
+          `    path: ./ruleset/loyal_tld_not_cn.yaml`,
+          `    interval: 86400`,
+        ] : []),
         ...(document.getElementById("chkWebUseMrs")?.checked ? [`  cn_private:`,`    type: http`,`    behavior: domain`,`    format: mrs`,`    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs"`,`    path: ./ruleset/cn_private.mrs`] : [`  cn_private:`,`    type: http`,`    behavior: domain`,`    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,`    path: ./ruleset/cn_private.yaml`]),
         `    interval: 86400`,
         `  cn_lancidr:`,
@@ -1283,6 +1299,7 @@
       const sc = webSocialStatic.cloudTarget;
       const rules = [
         ...webSocialStatic.topLines,
+        ...(document.getElementById('chkWebDirectApps')?.checked !== false ? ['  - RULE-SET,cn_applications,DIRECT'] : []),
         `  - RULE-SET,community_direct,DIRECT`,
         `  - RULE-SET,community_ai,${aiGroupName}`,
         `  - RULE-SET,community_us,${usMediaGroupName}`,
@@ -1329,10 +1346,6 @@
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - DOMAIN,clientservices.googleapis.com,${rgs.some((x) => x.name === REGION_MAP.US.name) ? REGION_MAP.US.name : usMediaGroupName}`,
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
-        `  - RULE-SET,ai_openai,${aiGroupName}`,
-        `  - RULE-SET,ai_claude,${aiGroupName}`,
-        `  - RULE-SET,ai_gemini,${aiGroupName}`,
-        `  - RULE-SET,ai_copilot,${aiGroupName}`,
         `  - RULE-SET,am_daily_fast,${autoLabel}`,
         `  - DOMAIN-SUFFIX,play.google.com,${autoLabel}`,
         `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${autoLabel}`,
@@ -1447,6 +1460,7 @@
         `  - DOMAIN-SUFFIX,huawei.com,${sd}`,
         '  - DOMAIN-SUFFIX,apple.com,DIRECT',
         '  - DOMAIN-SUFFIX,icloud.com,DIRECT',
+        ...(document.getElementById('chkWebTgCidr')?.checked !== false ? [`  - RULE-SET,cn_telegramcidr,${autoLabel},no-resolve`] : []),
         '  - RULE-SET,cn_private,DIRECT',
         '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
         '  - RULE-SET,cn_apple,DIRECT',
@@ -1456,13 +1470,18 @@
         `  - RULE-SET,cn_cncidr,${sd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
         `  - GEOIP,CN,${sd},no-resolve`,
+        ...(document.getElementById('chkWebBlacklistGfw')?.checked ? [
+          '  - RULE-SET,loyal_gfw,🚀 日常上网主选',
+          '  - RULE-SET,loyal_proxy,🚀 日常上网主选',
+          '  - RULE-SET,loyal_tld_not_cn,🚀 日常上网主选',
+        ] : []),
         ...(sd === 'DIRECT' ? ['  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'] : []),
-        `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
+        `  - MATCH,${document.getElementById('chkWebBlacklistGfw')?.checked ? 'DIRECT' : opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
       return {
         nodeCount: valid.length,
-        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nfind-process-mode: off\nunified-delay: true\ntcp-concurrent: true\nglobal-client-fingerprint: chrome\nkeep-alive-interval: 30\nkeep-alive-idle: 120\nprofile:\n  store-selected: true\n  store-fake-ip: true\nhosts:\n  "services.googleapis.cn": services.googleapis.com\n  "dns.alidns.com": [223.5.5.5, 223.6.6.6]\n  "doh.pub": [120.53.53.53, 1.12.12.12]\ndns:\n  enable: true\n  cache-algorithm: arc\n  prefer-h3: false\n  direct-nameserver-follow-policy: false\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.pool.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "captive.apple.com"\n    - "connectivitycheck.gstatic.com"\n    - "localhost.ptlogin2.qq.com"\n    - "localhost.work.weixin.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n    - "+.battlenet.com.cn"\n    - "+.srv.nintendo.net"\n    - "+.stun.playstation.net"\n    - "xbox.*.microsoft.com"\n    - "*.music.163.com"\n    - "*.y.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  direct-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "dl.google.com,dl.l.google.com,c.android.clients.google.com,checkin.gstatic.com,redirector.c.play.google.com,redirector.gcpcdn.gvt1.com,redirector.gvt1.com,redirector.xn--ngstr-lra8j.com,services.googleapis.cn,+.googleapis.cn,+.googleapis-cn.com,+.gstatic-cn.com,+.gvt1-cn.com,+.gvt2-cn.com,+.gvt1.com,+.gvt2.com,+.gvt3.com,+.xn--ngstr-lra8j.com,+.play.google.com,+.play.googleapis.com,+.play-fe.googleapis.com,+.playatoms-pa.googleapis.com,+.android.googleapis.com,+.android.clients.google.com,+.fcm.googleapis.com,+.firebaseinstallations.googleapis.com,+.mtalk.google.com,+.ota.googlezip.net":\n      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\n    "+.cn,+.com.cn,+.net.cn,+.org.cn,+.edu.cn,+.gov.cn,+.qq.com,+.weixin.qq.com,+.baidu.com,+.taobao.com,+.jd.com,+.bilibili.com,+.douyin.com,+.xiaohongshu.com,+.163.com,+.mi.com,+.huawei.com,+.aliyuncs.com,+.myqcloud.com":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\nsniffer:\n  enable: true\n  force-dns-mapping: true\n  parse-pure-ip: true\n  override-destination: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\n  skip-domain:\n    - "Mijia Cloud"\n    - "+.push.apple.com"\n    - "+.apple.com"\n    - "+.stun.*.*"\n  skip-dst-address:\n    - "91.105.192.0/23"\n    - "91.108.4.0/22"\n    - "91.108.8.0/21"\n    - "91.108.16.0/21"\n    - "91.108.56.0/22"\n    - "95.161.64.0/20"\n    - "149.154.160.0/20"\n    - "185.76.151.0/24"\n    - "194.221.250.50/32"\n    - "2001:67c:4e0::/44"\n    - "2001:b28:f230::/44"\n    - "2a0a:f280::/29"\n    - "127.0.0.0/8"\n    - "10.0.0.0/8"\n    - "172.16.0.0/12"\n    - "192.168.0.0/16"\n    - "100.64.0.0/10"\n    - "169.254.0.0/16"\n    - "::1/128"\n    - "fc00::/7"\n    - "fe80::/10"\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
+        yaml: `mixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nfind-process-mode: ${document.getElementById('chkWebDirectApps')?.checked !== false ? 'strict' : 'off'}\n${document.getElementById('chkWebGeox')?.checked ? 'geodata-mode: true\ngeo-auto-update: true\ngeo-update-interval: 24\ngeox-url:\n  geoip: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"\n  geosite: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"\n' : ''}unified-delay: true\ntcp-concurrent: true\nglobal-client-fingerprint: chrome\nkeep-alive-interval: 30\nkeep-alive-idle: 120\nprofile:\n  store-selected: true\n  store-fake-ip: true\nhosts:\n  "services.googleapis.cn": services.googleapis.com\n  "dns.alidns.com": [223.5.5.5, 223.6.6.6]\n  "doh.pub": [120.53.53.53, 1.12.12.12]\ndns:\n  enable: true\n  cache-algorithm: arc\n  prefer-h3: false\n  direct-nameserver-follow-policy: false\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.pool.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "captive.apple.com"\n    - "connectivitycheck.gstatic.com"\n    - "localhost.ptlogin2.qq.com"\n    - "localhost.work.weixin.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n    - "+.battlenet.com.cn"\n    - "+.srv.nintendo.net"\n    - "+.stun.playstation.net"\n    - "xbox.*.microsoft.com"\n    - "*.music.163.com"\n    - "*.y.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  direct-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "dl.google.com,dl.l.google.com,c.android.clients.google.com,checkin.gstatic.com,redirector.c.play.google.com,redirector.gcpcdn.gvt1.com,redirector.gvt1.com,redirector.xn--ngstr-lra8j.com,services.googleapis.cn,+.googleapis.cn,+.googleapis-cn.com,+.gstatic-cn.com,+.gvt1-cn.com,+.gvt2-cn.com,+.gvt1.com,+.gvt2.com,+.gvt3.com,+.xn--ngstr-lra8j.com,+.play.google.com,+.play.googleapis.com,+.play-fe.googleapis.com,+.playatoms-pa.googleapis.com,+.android.googleapis.com,+.android.clients.google.com,+.fcm.googleapis.com,+.firebaseinstallations.googleapis.com,+.mtalk.google.com,+.ota.googlezip.net":\n      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\n    "+.cn,+.com.cn,+.net.cn,+.org.cn,+.edu.cn,+.gov.cn,+.qq.com,+.weixin.qq.com,+.baidu.com,+.taobao.com,+.jd.com,+.bilibili.com,+.douyin.com,+.xiaohongshu.com,+.163.com,+.mi.com,+.huawei.com,+.aliyuncs.com,+.myqcloud.com":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\nsniffer:\n  enable: true\n  force-dns-mapping: true\n  parse-pure-ip: true\n  override-destination: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\n  skip-domain:\n    - "Mijia Cloud"\n    - "+.push.apple.com"\n    - "+.apple.com"\n    - "+.stun.*.*"\n  skip-dst-address:\n    - "91.105.192.0/23"\n    - "91.108.4.0/22"\n    - "91.108.8.0/21"\n    - "91.108.16.0/21"\n    - "91.108.56.0/22"\n    - "95.161.64.0/20"\n    - "149.154.160.0/20"\n    - "185.76.151.0/24"\n    - "194.221.250.50/32"\n    - "2001:67c:4e0::/44"\n    - "2001:b28:f230::/44"\n    - "2a0a:f280::/29"\n    - "127.0.0.0/8"\n    - "10.0.0.0/8"\n    - "172.16.0.0/12"\n    - "192.168.0.0/16"\n    - "100.64.0.0/10"\n    - "169.254.0.0/16"\n    - "::1/128"\n    - "fc00::/7"\n    - "fe80::/10"\nproxies:\n${valid.map((n) => serializeProxyEntry(n, n.uniqName)).join('\n')}\nproxy-groups:\n${groups}\n${rp}rules:\n${rules}\n`,
       };
     }
 
@@ -1679,30 +1698,42 @@
         `    url: "https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/download.yaml"`,
         `    path: ./ruleset/am_download.yaml`,
         `    interval: ${amRuleSyncInterval}`,
-        `  ai_openai:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"`,
-        `    path: ./ruleset/ai_openai.yaml`,
-        `    interval: 86400`,
-        `  ai_claude:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Claude/Claude.yaml"`,
-        `    path: ./ruleset/ai_claude.yaml`,
-        `    interval: 86400`,
-        `  ai_gemini:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml"`,
-        `    path: ./ruleset/ai_gemini.yaml`,
-        `    interval: 86400`,
-        `  ai_copilot:`,
-        `    type: http`,
-        `    behavior: classical`,
-        `    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"`,
-        `    path: ./ruleset/ai_copilot.yaml`,
-        `    interval: 86400`,
+        ...(document.getElementById("chkWebDirectApps")?.checked !== false ? [
+          `  cn_applications:`,
+          `    type: http`,
+          `    behavior: classical`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/applications.txt"`,
+          `    path: ./ruleset/cn_applications.yaml`,
+          `    interval: 86400`,
+        ] : []),
+        ...(document.getElementById("chkWebTgCidr")?.checked !== false ? [
+          `  cn_telegramcidr:`,
+          `    type: http`,
+          `    behavior: ipcidr`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/telegramcidr.txt"`,
+          `    path: ./ruleset/cn_telegramcidr.yaml`,
+          `    interval: 86400`,
+        ] : []),
+        ...(document.getElementById("chkWebBlacklistGfw")?.checked ? [
+          `  loyal_gfw:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"`,
+          `    path: ./ruleset/loyal_gfw.yaml`,
+          `    interval: 86400`,
+          `  loyal_proxy:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"`,
+          `    path: ./ruleset/loyal_proxy.yaml`,
+          `    interval: 86400`,
+          `  loyal_tld_not_cn:`,
+          `    type: http`,
+          `    behavior: domain`,
+          `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/tld-not-cn.txt"`,
+          `    path: ./ruleset/loyal_tld_not_cn.yaml`,
+          `    interval: 86400`,
+        ] : []),
         ...(document.getElementById("chkWebUseMrs")?.checked ? [`  cn_private:`,`    type: http`,`    behavior: domain`,`    format: mrs`,`    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs"`,`    path: ./ruleset/cn_private.mrs`] : [`  cn_private:`,`    type: http`,`    behavior: domain`,`    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"`,`    path: ./ruleset/cn_private.yaml`]),
         `    interval: 86400`,
         `  cn_lancidr:`,
@@ -1742,6 +1773,7 @@
       const dd = webSocialDyn.domesticTarget;
       const rules = [
         ...webSocialDyn.topLines,
+        ...(document.getElementById('chkWebDirectApps')?.checked !== false ? ['  - RULE-SET,cn_applications,DIRECT'] : []),
         `  - RULE-SET,community_direct,DIRECT`,
         `  - RULE-SET,community_ai,${aiGroupName}`,
         `  - RULE-SET,community_us,${usMediaGroupName}`,
@@ -1788,10 +1820,6 @@
         ...(opts.adReject ? ['  - RULE-SET,AWAvenue-Ads,REJECT'] : []),
         `  - DOMAIN,clientservices.googleapis.com,${rgs.some((x) => x.name === REGION_MAP.US.name) ? REGION_MAP.US.name : usMediaGroupName}`,
         `  - RULE-SET,am_ai_extra,${aiGroupName}`,
-        `  - RULE-SET,ai_openai,${aiGroupName}`,
-        `  - RULE-SET,ai_claude,${aiGroupName}`,
-        `  - RULE-SET,ai_gemini,${aiGroupName}`,
-        `  - RULE-SET,ai_copilot,${aiGroupName}`,
         `  - RULE-SET,am_daily_fast,${autoLabel}`,
         `  - DOMAIN-SUFFIX,play.google.com,${autoLabel}`,
         `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${autoLabel}`,
@@ -1862,6 +1890,7 @@
         `  - DOMAIN-SUFFIX,douyin.com,${dd}`,
         `  - DOMAIN-SUFFIX,bilibili.com,${dd}`,
         `  - DOMAIN-SUFFIX,baidu.com,${dd}`,
+        ...(document.getElementById('chkWebTgCidr')?.checked !== false ? [`  - RULE-SET,cn_telegramcidr,${autoLabel},no-resolve`] : []),
         '  - RULE-SET,cn_private,DIRECT',
         '  - RULE-SET,cn_lancidr,DIRECT,no-resolve',
         '  - RULE-SET,cn_apple,DIRECT',
@@ -1871,8 +1900,13 @@
         `  - RULE-SET,cn_cncidr,${dd},no-resolve`,
         '  - GEOIP,LAN,DIRECT,no-resolve',
         `  - GEOIP,CN,${dd},no-resolve`,
+        ...(document.getElementById('chkWebBlacklistGfw')?.checked ? [
+          '  - RULE-SET,loyal_gfw,🚀 日常上网主选',
+          '  - RULE-SET,loyal_proxy,🚀 日常上网主选',
+          '  - RULE-SET,loyal_tld_not_cn,🚀 日常上网主选',
+        ] : []),
         ...(dd === 'DIRECT' ? ['  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'] : []),
-        `  - MATCH,${opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
+        `  - MATCH,${document.getElementById('chkWebBlacklistGfw')?.checked ? 'DIRECT' : opts.defaultMatch === 'DIRECT' ? 'DIRECT' : opts.defaultMatch === 'AI' ? aiGroupName : (opts.defaultMatch === 'DOWNLOAD' && opts.dlSplit) ? '⬇️ 大文件下载专用' : '🚀 日常上网主选'}`,
       ].join('\n');
 
       const dynSocialActive = dd !== 'DIRECT' || (opts.socialRules && opts.socialRules.length > 0);
@@ -1885,7 +1919,7 @@
             ...(opts.socialSaveTraffic !== false ? ['+.bilivideo.com', '+.bilivideo.cn', '+.hdslb.com', '+.douyinvod.com', '+.douyinpic.com', '+.douyincdn.com', '+.byteimg.com', '+.xhscdn.com', '+.sinaimg.cn', '+.zhimg.com', '+.mmbiz.qpic.cn'] : []),
           ].map((p) => `    - "${p}"\n`).join('');
       const dynAdDnsLine = opts.adReject ? '    "rule-set:AWAvenue-Ads": rcode://success\n' : '';
-      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、30 分钟自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nfind-process-mode: off\nunified-delay: true\ntcp-concurrent: true\nglobal-client-fingerprint: chrome\nkeep-alive-interval: 30\nkeep-alive-idle: 120\nprofile:\n  store-selected: true\n  store-fake-ip: true\nhosts:\n  "services.googleapis.cn": services.googleapis.com\n  "dns.alidns.com": [223.5.5.5, 223.6.6.6]\n  "doh.pub": [120.53.53.53, 1.12.12.12]\ndns:\n  enable: true\n  cache-algorithm: arc\n  prefer-h3: false\n  direct-nameserver-follow-policy: false\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "rule-set:cn_private,cn_apple,cn_icloud"\n${dynCnFilterLine}    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.pool.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "captive.apple.com"\n    - "connectivitycheck.gstatic.com"\n    - "localhost.ptlogin2.qq.com"\n    - "localhost.work.weixin.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n    - "+.battlenet.com.cn"\n    - "+.srv.nintendo.net"\n    - "+.stun.playstation.net"\n    - "xbox.*.microsoft.com"\n    - "*.music.163.com"\n    - "*.y.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  direct-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "dl.google.com,dl.l.google.com,c.android.clients.google.com,checkin.gstatic.com,redirector.c.play.google.com,redirector.gcpcdn.gvt1.com,redirector.gvt1.com,redirector.xn--ngstr-lra8j.com,services.googleapis.cn,+.googleapis.cn,+.googleapis-cn.com,+.gstatic-cn.com,+.gvt1-cn.com,+.gvt2-cn.com,+.gvt1.com,+.gvt2.com,+.gvt3.com,+.xn--ngstr-lra8j.com,+.play.google.com,+.play.googleapis.com,+.play-fe.googleapis.com,+.playatoms-pa.googleapis.com,+.android.googleapis.com,+.android.clients.google.com,+.fcm.googleapis.com,+.firebaseinstallations.googleapis.com,+.mtalk.google.com,+.ota.googlezip.net":\n      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n${dynAdDnsLine}    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\n    "+.cn,+.com.cn,+.net.cn,+.org.cn,+.edu.cn,+.gov.cn,+.qq.com,+.weixin.qq.com,+.baidu.com,+.taobao.com,+.jd.com,+.bilibili.com,+.douyin.com,+.xiaohongshu.com,+.163.com,+.mi.com,+.huawei.com,+.aliyuncs.com,+.myqcloud.com":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\nsniffer:\n  enable: true\n  force-dns-mapping: true\n  parse-pure-ip: true\n  override-destination: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\n  skip-domain:\n    - "Mijia Cloud"\n    - "+.push.apple.com"\n    - "+.apple.com"\n    - "+.stun.*.*"\n  skip-dst-address:\n    - "91.105.192.0/23"\n    - "91.108.4.0/22"\n    - "91.108.8.0/21"\n    - "91.108.16.0/21"\n    - "91.108.56.0/22"\n    - "95.161.64.0/20"\n    - "149.154.160.0/20"\n    - "185.76.151.0/24"\n    - "194.221.250.50/32"\n    - "2001:67c:4e0::/44"\n    - "2001:b28:f230::/44"\n    - "2a0a:f280::/29"\n    - "127.0.0.0/8"\n    - "10.0.0.0/8"\n    - "172.16.0.0/12"\n    - "192.168.0.0/16"\n    - "100.64.0.0/10"\n    - "169.254.0.0/16"\n    - "::1/128"\n    - "fc00::/7"\n    - "fe80::/10"\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
+      return `# AirportManager 动态自更新订阅 (https://github.com/daguov6-beep/AirportManager | GNU AGPL-3.0)\n# 保持当前连接不断开，每小时后台自动同步原机场节点、30 分钟自动同步最新分流规则\nmixed-port: 7890\nallow-lan: false\nipv6: false\nmode: rule\nlog-level: info\nfind-process-mode: ${document.getElementById('chkWebDirectApps')?.checked !== false ? 'strict' : 'off'}\n${document.getElementById('chkWebGeox')?.checked ? 'geodata-mode: true\ngeo-auto-update: true\ngeo-update-interval: 24\ngeox-url:\n  geoip: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"\n  geosite: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"\n' : ''}unified-delay: true\ntcp-concurrent: true\nglobal-client-fingerprint: chrome\nkeep-alive-interval: 30\nkeep-alive-idle: 120\nprofile:\n  store-selected: true\n  store-fake-ip: true\nhosts:\n  "services.googleapis.cn": services.googleapis.com\n  "dns.alidns.com": [223.5.5.5, 223.6.6.6]\n  "doh.pub": [120.53.53.53, 1.12.12.12]\ndns:\n  enable: true\n  cache-algorithm: arc\n  prefer-h3: false\n  direct-nameserver-follow-policy: false\n  ipv6: false\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  fake-ip-filter:\n    - "rule-set:cn_private,cn_apple,cn_icloud"\n${dynCnFilterLine}    - "*.lan"\n    - "*.local"\n    - "*.home.arpa"\n    - "*.ts.net"\n    - "controlplane.tailscale.com"\n    - "log.tailscale.io"\n    - "login.tailscale.com"\n    - "time.*.com"\n    - "time.apple.com"\n    - "time.windows.com"\n    - "ntp.*.com"\n    - "*.ntp.org"\n    - "+.pool.ntp.org"\n    - "+.stun.*.*"\n    - "+.msftconnecttest.com"\n    - "+.msftncsi.com"\n    - "captive.apple.com"\n    - "connectivitycheck.gstatic.com"\n    - "localhost.ptlogin2.qq.com"\n    - "localhost.work.weixin.qq.com"\n    - "szshort.weixin.qq.com"\n    - "long.weixin.qq.com"\n    - "ping.tencent.com"\n    - "*.update.microsoft.com"\n    - "delivery.mp.microsoft.com"\n    - "*.download.windowsupdate.com"\n    - "lancache.steamcontent.com"\n    - "+.battlenet.com.cn"\n    - "+.srv.nintendo.net"\n    - "+.stun.playstation.net"\n    - "xbox.*.microsoft.com"\n    - "*.music.163.com"\n    - "*.y.qq.com"\n  respect-rules: true\n  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n  proxy-server-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  direct-nameserver:\n    - https://223.5.5.5/dns-query\n    - https://1.12.12.12/dns-query\n  nameserver:\n    - https://1.1.1.1/dns-query\n    - https://8.8.8.8/dns-query\n  nameserver-policy:\n    "dl.google.com,dl.l.google.com,c.android.clients.google.com,checkin.gstatic.com,redirector.c.play.google.com,redirector.gcpcdn.gvt1.com,redirector.gvt1.com,redirector.xn--ngstr-lra8j.com,services.googleapis.cn,+.googleapis.cn,+.googleapis-cn.com,+.gstatic-cn.com,+.gvt1-cn.com,+.gvt2-cn.com,+.gvt1.com,+.gvt2.com,+.gvt3.com,+.xn--ngstr-lra8j.com,+.play.google.com,+.play.googleapis.com,+.play-fe.googleapis.com,+.playatoms-pa.googleapis.com,+.android.googleapis.com,+.android.clients.google.com,+.fcm.googleapis.com,+.firebaseinstallations.googleapis.com,+.mtalk.google.com,+.ota.googlezip.net":\n      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n${dynAdDnsLine}    "rule-set:cn_private,cn_direct,cn_apple,cn_icloud":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\n    "+.cn,+.com.cn,+.net.cn,+.org.cn,+.edu.cn,+.gov.cn,+.qq.com,+.weixin.qq.com,+.baidu.com,+.taobao.com,+.jd.com,+.bilibili.com,+.douyin.com,+.xiaohongshu.com,+.163.com,+.mi.com,+.huawei.com,+.aliyuncs.com,+.myqcloud.com":\n      - https://223.5.5.5/dns-query\n      - https://1.12.12.12/dns-query\nsniffer:\n  enable: true\n  force-dns-mapping: true\n  parse-pure-ip: true\n  override-destination: true\n  sniff:\n    HTTP:\n      ports: [80, 8080-8880]\n      override-destination: true\n    TLS:\n      ports: [443, 8443]\n    QUIC:\n      ports: [443, 8443]\n  skip-domain:\n    - "Mijia Cloud"\n    - "+.push.apple.com"\n    - "+.apple.com"\n    - "+.stun.*.*"\n  skip-dst-address:\n    - "91.105.192.0/23"\n    - "91.108.4.0/22"\n    - "91.108.8.0/21"\n    - "91.108.16.0/21"\n    - "91.108.56.0/22"\n    - "95.161.64.0/20"\n    - "149.154.160.0/20"\n    - "185.76.151.0/24"\n    - "194.221.250.50/32"\n    - "2001:67c:4e0::/44"\n    - "2001:b28:f230::/44"\n    - "2a0a:f280::/29"\n    - "127.0.0.0/8"\n    - "10.0.0.0/8"\n    - "172.16.0.0/12"\n    - "192.168.0.0/16"\n    - "100.64.0.0/10"\n    - "169.254.0.0/16"\n    - "::1/128"\n    - "fc00::/7"\n    - "fe80::/10"\nproxy-providers:\n${providerYaml}\nproxy-groups:\n${groupChunks.join('\n')}\n${rp}\nrules:\n${rules}\n`;
     }
 
     // ==================== 一行一行机场导入列表管理 ====================

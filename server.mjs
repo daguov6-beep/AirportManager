@@ -161,6 +161,37 @@ export const ROUTING_PRESETS = {
   },
 };
 
+export const EXTRA_RULE_PACKS = {
+  paypal: {
+    id: 'paypal',
+    name: '💳 PayPal 金融防风控 (优先美区洁净组)',
+    repo: 'https://github.com/blackmatrix7/ios_rule_script',
+    url: 'https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/PayPal/PayPal.yaml',
+    behavior: 'classical',
+  },
+  game: {
+    id: 'game',
+    name: '🎮 游戏平台全集 (Steam/Epic/PSN/Xbox/Nintendo)',
+    repo: 'https://github.com/blackmatrix7/ios_rule_script',
+    url: 'https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Game/Game.yaml',
+    behavior: 'classical',
+  },
+  bahamut: {
+    id: 'bahamut',
+    name: '🎌 巴哈姆特 / 动画疯 (优先台湾组)',
+    repo: 'https://github.com/blackmatrix7/ios_rule_script',
+    url: 'https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Bahamut/Bahamut.yaml',
+    behavior: 'classical',
+  },
+  microsoft: {
+    id: 'microsoft',
+    name: '🪟 Microsoft 服务精准加速 (OneDrive/Office/Teams)',
+    repo: 'https://github.com/blackmatrix7/ios_rule_script',
+    url: 'https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Microsoft/Microsoft.yaml',
+    behavior: 'classical',
+  },
+};
+
 export const ADBLOCK_SOURCES = {
   awavenue: {
     name: 'AWAvenue 秋风广告规则 (轻量低误杀·推荐)',
@@ -179,9 +210,16 @@ export const ADBLOCK_SOURCES = {
   loyalsoldier: {
     name: 'Loyalsoldier clash-rules reject (经典全量广告域)',
     repo: 'https://github.com/Loyalsoldier/clash-rules',
-    url: 'https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/reject.txt',
+    url: 'https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/reject.txt',
     behavior: 'domain',
     format: 'yaml',
+  },
+  loyalsoldier_winspy: {
+    name: 'Loyalsoldier v2ray-rules-dat win-spy (拦截 Windows 隐私遥测)',
+    repo: 'https://github.com/Loyalsoldier/v2ray-rules-dat',
+    url: 'https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/win-spy.txt',
+    behavior: 'domain',
+    format: 'text',
   },
   custom: {
     name: '自定义导入规则源 (支持自定义名称与 URL)',
@@ -220,6 +258,16 @@ function createDefaultState() {
         excludeHighRateNodes: true,
         // 开关 1.6：Mihomo .mrs 二进制规则集加速（默认关闭以保持全客户端 100% 兼容，推荐 FlClash / Clash Verge Rev / Mihomo Party / Karing 开启）
         useMrsRules: false,
+        // 开关 1.61：Loyalsoldier/clash-rules 实用直连防烧流（BT/迅雷/Tailscale/ZeroTier/frp 进程直连，排在用户自定义应用规则下方）
+        directBypassApps: true,
+        // 开关 1.62：Loyalsoldier/clash-rules Telegram 官方全段 IP 秒连（no-resolve）
+        telegramCidrFast: true,
+        // 开关 1.63：GFWList 黑名单极省流模式（Loyalsoldier gfw/proxy/tld-not-cn，未知国内站直连；默认关闭）
+        blacklistGfwMode: false,
+        // 开关 1.64：Loyalsoldier/v2ray-rules-dat 每日增强版 GeoIP/GeoSite（geox-url，默认关闭）
+        useLoyalsoldierGeox: false,
+        // 开关 1.65：blackmatrix7 精选细分场景扩展包（paypal/game/bahamut/microsoft，默认全关按需勾选）
+        extraRulePacks: [],
         // 开关 1.7：分流复杂度架构（'simple' = 🧘 原生极简模式：仿原机场仅 3 轨零撕裂零怪病 | 'pro' = 🎛️ 专业多轨分流模式）
         routingProfile: 'pro',
         // 开关 1.8：是否拦截海外 HTTP/3 (QUIC UDP 443)（默认关闭，避免影响 TikTok / Google Play 手机端视频流）
@@ -3254,6 +3302,59 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    path: ./ruleset/cn_cncidr.yaml`,
       `    interval: 86400`,
     ]),
+    ...(routingCfg.directBypassApps !== false ? [
+      `  # 来源: https://github.com/Loyalsoldier/clash-rules (BT/迅雷/代理与内网穿透进程直连防烧流防回环)`,
+      `  cn_applications:`,
+      `    type: http`,
+      `    behavior: classical`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/applications.txt"`,
+      `    path: ./ruleset/cn_applications.yaml`,
+      `    interval: 86400`,
+    ] : []),
+    ...(routingCfg.telegramCidrFast !== false ? [
+      `  # 来源: https://github.com/Loyalsoldier/clash-rules (Telegram 官方全段 IPv4/IPv6 CIDR)`,
+      `  cn_telegramcidr:`,
+      `    type: http`,
+      `    behavior: ipcidr`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/telegramcidr.txt"`,
+      `    path: ./ruleset/cn_telegramcidr.yaml`,
+      `    interval: 86400`,
+    ] : []),
+    ...(routingCfg.blacklistGfwMode === true ? [
+      `  # 来源: https://github.com/Loyalsoldier/clash-rules + https://github.com/gfwlist/gfwlist (每日编译 GFWList 黑名单极省流模式)`,
+      `  loyal_gfw:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"`,
+      `    path: ./ruleset/loyal_gfw.yaml`,
+      `    interval: 86400`,
+      `  loyal_proxy:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"`,
+      `    path: ./ruleset/loyal_proxy.yaml`,
+      `    interval: 86400`,
+      `  loyal_tld_not_cn:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/tld-not-cn.txt"`,
+      `    path: ./ruleset/loyal_tld_not_cn.yaml`,
+      `    interval: 86400`,
+    ] : []),
+    ...((Array.isArray(routingCfg.extraRulePacks) ? routingCfg.extraRulePacks : [])
+      .filter((k) => EXTRA_RULE_PACKS[k])
+      .flatMap((k) => {
+        const pk = EXTRA_RULE_PACKS[k];
+        return [
+          `  # 精选细分场景: ${pk.name} (来源: ${pk.repo})`,
+          `  bm7_${pk.id}:`,
+          `    type: http`,
+          `    behavior: ${pk.behavior}`,
+          `    url: ${JSON.stringify(pk.url)}`,
+          `    path: ./ruleset/bm7_${pk.id}.yaml`,
+          `    interval: 86400`,
+        ];
+      })),
   ];
 
   // 可选：代理层去广告 rule-providers（标明开源规则来源，支持用户自定义导入）
@@ -3272,8 +3373,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `  adblock_rules:`,
         `    type: http`,
         `    behavior: ${adBehavior}`,
+        ...(srcDef.format === 'text' ? [`    format: text`] : []),
         `    url: ${JSON.stringify(adUrl)}`,
-        `    path: ./ruleset/adblock_rules.yaml`,
+        `    path: ./ruleset/adblock_rules.${srcDef.format === 'text' ? 'txt' : 'yaml'}`,
         `    interval: 86400`,
       ];
       adRuleLines = [
@@ -3653,7 +3755,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `ipv6: false`,
     `mode: rule`,
     `log-level: info`,
-    `find-process-mode: ${appRuleLines.length > 0 ? 'strict' : 'off'}`,
+    `find-process-mode: ${(appRuleLines.length > 0 || routingCfg.directBypassApps !== false) ? 'strict' : 'off'}`,
+    ...(routingCfg.useLoyalsoldierGeox === true ? [
+      `# 来源: https://github.com/Loyalsoldier/v2ray-rules-dat (每日增强版 GeoIP / GeoSite)`,
+      `geo-auto-update: true`,
+      `geo-update-interval: 24`,
+      `geox-url:`,
+      `  geoip: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"`,
+      `  geosite: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"`,
+    ] : []),
     `unified-delay: true`,
     `tcp-concurrent: true`,
     `global-client-fingerprint: chrome`,
@@ -3810,6 +3920,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,1.1.1.1/32,${DAILY_FAST_GROUP},no-resolve`,
     `  - IP-CIDR,8.8.8.8/32,${DAILY_FAST_GROUP},no-resolve`,
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流 ===`, ...appRuleLines] : []),
+    ...(routingCfg.directBypassApps !== false ? [`  # === 🧲 Loyalsoldier BT/迅雷/内网穿透进程直连防烧流 ===`, `  - RULE-SET,cn_applications,DIRECT`] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流 ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
     ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
@@ -4047,6 +4158,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - RULE-SET,cn_lancidr,DIRECT,no-resolve`,
     `  - RULE-SET,cn_apple,DIRECT`,
     `  - RULE-SET,cn_icloud,DIRECT`,
+    ...(routingCfg.telegramCidrFast !== false ? [`  # === ✈️ Telegram 官方全段 IP 秒连 (Loyalsoldier/clash-rules) ===`, `  - RULE-SET,cn_telegramcidr,${lockedRegionActive ? LOCKED_REGION_GROUP : (isSimpleMode ? MAIN_SELECT_GROUP : DAILY_FAST_GROUP)},no-resolve`] : []),
     `  - RULE-SET,cn_direct,DIRECT`,
     `  - RULE-SET,cn_cncidr,DIRECT,no-resolve`,
     `  - GEOIP,CN,DIRECT,no-resolve`,
@@ -4109,7 +4221,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
       `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
       `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})：全部海外流量统一从该国节点优选` : '🧘 原生极简模式：其余全部海外流量统一走单一主出口'} ===`,
-      `  - MATCH,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      ...(routingCfg.blacklistGfwMode === true ? [
+        `  # === 🛡️ GFWList 黑名单极省流模式 (Loyalsoldier/clash-rules + gfwlist) ===`,
+        `  - RULE-SET,loyal_gfw,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+        `  - RULE-SET,loyal_proxy,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+        `  - RULE-SET,loyal_tld_not_cn,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+        `  - MATCH,DIRECT`,
+      ] : [
+        `  - MATCH,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+      ]),
     ] : [
       `  # === 1. 纯 AI 核心洁净分流（零第三方黑盒劫持，绝不抢占推特 / Cloudflare验证 / 普通 Google 服务！） ===`,
       `  - DOMAIN,clientservices.googleapis.com,${chromeUsTarget}`,
@@ -4192,7 +4312,23 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,githubassets.com,${GITHUB_GROUP}`,
       `  - DOMAIN-SUFFIX,github.io,${GITHUB_GROUP}`,
       `  - DOMAIN-SUFFIX,ghcr.io,${GITHUB_GROUP}`,
-      `  - MATCH,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+      ...((Array.isArray(routingCfg.extraRulePacks) ? routingCfg.extraRulePacks : [])
+        .filter((k) => EXTRA_RULE_PACKS[k])
+        .map((k) => {
+          if (k === 'paypal') return `  - RULE-SET,bm7_paypal,${chromeUsTarget}`;
+          if (k === 'game') return `  - RULE-SET,bm7_game,${dlTarget}`;
+          if (k === 'bahamut') return `  - RULE-SET,bm7_bahamut,${activeRegionSet.has('🇹🇼 台湾测速组') ? '🇹🇼 台湾测速组' : MEDIA_GROUP}`;
+          return `  - RULE-SET,bm7_microsoft,${MAIN_SELECT_GROUP}`;
+        })),
+      ...(routingCfg.blacklistGfwMode === true ? [
+        `  # === 🛡️ GFWList 黑名单极省流模式 (Loyalsoldier/clash-rules + gfwlist · 未知国内站全直连) ===`,
+        `  - RULE-SET,loyal_gfw,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - RULE-SET,loyal_proxy,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - RULE-SET,loyal_tld_not_cn,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - MATCH,DIRECT`,
+      ] : [
+        `  - MATCH,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+      ]),
     ]),
     ``,
   ];
@@ -5895,6 +6031,7 @@ function startServer() {
           lanIp,
           presets: ROUTING_PRESETS,
           adBlockSources: ADBLOCK_SOURCES,
+          extraRulePacksCatalog: EXTRA_RULE_PACKS,
           processes,
           activeProxyPort,
           autostartEnabled,
@@ -8517,6 +8654,21 @@ function startServer() {
         }
         if (body.filterJunkNodes !== undefined) {
           state.settings.routing.filterJunkNodes = Boolean(body.filterJunkNodes);
+        }
+        if (body.directBypassApps !== undefined) {
+          state.settings.routing.directBypassApps = Boolean(body.directBypassApps);
+        }
+        if (body.telegramCidrFast !== undefined) {
+          state.settings.routing.telegramCidrFast = Boolean(body.telegramCidrFast);
+        }
+        if (body.blacklistGfwMode !== undefined) {
+          state.settings.routing.blacklistGfwMode = Boolean(body.blacklistGfwMode);
+        }
+        if (body.useLoyalsoldierGeox !== undefined) {
+          state.settings.routing.useLoyalsoldierGeox = Boolean(body.useLoyalsoldierGeox);
+        }
+        if (Array.isArray(body.extraRulePacks)) {
+          state.settings.routing.extraRulePacks = [...new Set(body.extraRulePacks.filter((k) => EXTRA_RULE_PACKS[k]))];
         }
         if (body.customFilterKeywords !== undefined) {
           state.settings.routing.customFilterKeywords = String(body.customFilterKeywords).trim();

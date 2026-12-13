@@ -425,6 +425,76 @@ test('11. 🚨 物理网卡 IPv6 & 运营商 IPv6 DNS 泄露检测（精准抓�
   assert.ok(pubHtml.includes('id="ipv6-leak-alert-bar"') && pubHtml.includes('id="ipv6-leak-guide-box"'));
 });
 
+test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7）双端零冲突融合校验', () => {
+  const extractRuleProviders = (yamlText) => {
+    const names = new Set();
+    let inRp = false;
+    for (const line of yamlText.split(/\r?\n/)) {
+      if (/^[a-zA-Z0-9_-]+:/.test(line)) {
+        inRp = line.startsWith('rule-providers:');
+        continue;
+      }
+      if (inRp) {
+        const m = line.match(/^  ([A-Za-z0-9_-]+):$/);
+        if (m) names.add(m[1]);
+      }
+    }
+    return names;
+  };
+  const assertZeroDangling = (yamlText, label) => {
+    const parsed = parseYamlStructure(yamlText);
+    const providers = extractRuleProviders(yamlText);
+    for (const rl of parsed.rules) {
+      const p = rl.split(',');
+      if (p[0] === 'RULE-SET') {
+        assert.ok(providers.has(p[1]), `[${label}] 悬空 RULE-SET 引用: ${p[1]}`);
+        assert.ok(parsed.groupNames.has(p[2]), `[${label}] 悬空策略组引用: ${p[2]} (rule: ${rl})`);
+      } else if (p[0] === 'MATCH') {
+        assert.ok(parsed.groupNames.has(p[1]), `[${label}] 悬空 MATCH 引用: ${p[1]}`);
+      }
+    }
+    return { parsed, providers };
+  };
+
+  // 默认模式：开启 BT/迅雷/内网穿透直连 + Telegram CIDR 秒连，不开启黑名单/Geox/可选场景包
+  const defRes = buildAggregatedClashYaml(MOCK_INPUTS, {});
+  const defCheck = assertZeroDangling(defRes.yaml, 'default-4repos');
+  assert.ok(defRes.yaml.includes('find-process-mode: strict'), 'Default mode with directBypassApps must enable find-process-mode: strict');
+  assert.ok(defCheck.providers.has('cn_applications'), 'Missing cn_applications provider by default');
+  assert.ok(defCheck.providers.has('cn_telegramcidr'), 'Missing cn_telegramcidr provider by default');
+  assert.ok(!defCheck.providers.has('loyal_gfw'), 'loyal_gfw must be OFF by default');
+  assert.ok(!defRes.yaml.includes('geox-url:'), 'geox-url must be OFF by default');
+  assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
+  assert.ok(matchDomainAgainstRules(defCheck.parsed.rules, 'gemini.google.com')?.includes('AI专属解锁'));
+
+  // 全量可选扩展压力测试：GFWList 黑名单极省流 + v2ray-rules-dat geox + win-spy(text) + 全部 4 个 blackmatrix7 场景包
+  const fullRes = buildAggregatedClashYaml(MOCK_INPUTS, {
+    directBypassApps: true,
+    telegramCidrFast: true,
+    blacklistGfwMode: true,
+    useLoyalsoldierGeox: true,
+    extraRulePacks: ['paypal', 'game', 'bahamut', 'microsoft'],
+    adBlock: { enabled: true, source: 'loyalsoldier_winspy' },
+  });
+  const fullCheck = assertZeroDangling(fullRes.yaml, 'full-4repos');
+  assert.ok(fullRes.yaml.includes('geox-url:') && fullRes.yaml.includes('Loyalsoldier/v2ray-rules-dat@release/geoip.dat'), 'Missing Loyalsoldier geox-url');
+  assert.ok(fullRes.yaml.includes('win-spy.txt') && fullRes.yaml.includes('format: text'), 'win-spy.txt must declare format: text');
+  for (const reqProv of ['cn_applications', 'cn_telegramcidr', 'loyal_gfw', 'loyal_proxy', 'loyal_tld_not_cn', 'bm7_paypal', 'bm7_game', 'bm7_bahamut', 'bm7_microsoft']) {
+    assert.ok(fullCheck.providers.has(reqProv), `Missing expected provider: ${reqProv}`);
+  }
+  assert.ok(fullCheck.parsed.rules.includes('MATCH,DIRECT'), 'GFWList blacklist mode must end with MATCH,DIRECT');
+  assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
+  assert.ok(matchDomainAgainstRules(fullCheck.parsed.rules, 'gemini.google.com')?.includes('AI专属解锁'));
+  assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'qq.com'), 'DIRECT');
+
+  // 桌面端与在线网页版同步校验（网页版彻底移除旧 blackmatrix7 AI 劫持源）
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  assert.ok(pubHtml.includes('id="chk-direct-bypass-apps"') && pubHtml.includes('id="chk-telegram-cidr"') && pubHtml.includes('id="chk-blacklist-gfw"') && pubHtml.includes('id="chk-loyalsoldier-geox"') && pubHtml.includes('loyalsoldier_winspy'));
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
+  assert.ok(!webHtml.includes('OpenAI/OpenAI.yaml') && !webHtml.includes('Claude/Claude.yaml') && !webHtml.includes('Gemini/Gemini.yaml') && !webHtml.includes('Copilot/Copilot.yaml'), 'web/index.html must not keep legacy blackmatrix7 AI providers');
+  assert.ok(webHtml.includes('applications.txt') && webHtml.includes('telegramcidr.txt') && webHtml.includes('gfw.txt') && webHtml.includes('v2ray-rules-dat@release/geoip.dat'));
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

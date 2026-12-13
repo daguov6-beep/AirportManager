@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-11T11:09:00Z",
+  "updatedAt": "2026-12-13T12:40:00Z",
   "note": "默认 1800 秒（30 分钟）同步规则库；v3.2.3 起内置 5 分钟规则秒级热刷与免安装全栈热更新引擎。",
   "broadcast": {
-    "id": "2026-12-11-ipv6-nic-leak-shield-v323-hot8",
+    "id": "2026-12-13-4repos-rulesets-v323-hot10",
     "enabled": true,
     "level": "info",
-    "badge": "🚨 Wi-Fi IPv6 防送中体检",
-    "text": "✨ 实用新能力上线（v3.2.3+hot8）：新增「物理网卡 IPv6 & 运营商 IPv6 DNS 泄露高亮预警」（0 子进程零误报），自动揪出绕过代理把 Chrome 刷回 cn 导致 Gemini 弹 (1060) 的 Wi-Fi IPv6 隐患并附 10 秒关闭教程，叠加 clientservices.googleapis.com 精准走美国稳定返回 us！",
-    "updatedAt": "2026-12-11T11:09:00Z"
+    "badge": "📚 四大顶级规则库融合",
+    "text": "✨ 实用能力升级（v3.2.3+hot10）：融合 Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 四大开源精选规则！默认开启 BT/迅雷/内网穿透直连防烧流 与 Telegram 官方全段 IP 秒连；另可选一键启用 GFWList 黑名单极省流、每日增强 Geo 数据库、PayPal/游戏/巴哈姆特/微软 场景包与 Windows 遥测拦截，双端零冲突热更新！",
+    "updatedAt": "2026-12-13T12:40:00Z"
   }
 }
