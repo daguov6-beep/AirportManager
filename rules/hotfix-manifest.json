@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot6",
+  "hotfixId": "3.3.0+hot7",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "a741adb1de200c34792646b609ffc28660d57ee8",
-  "publishedAt": "2026-12-13T10:49:29.871Z",
-  "title": "✨ v3.3.0+hot6 广告净网合一高亮 + 分流追踪居中高对比度弹窗",
+  "commitSha": "edd6a3a2d8007c98f51218f7c576fc98906d6f92",
+  "publishedAt": "2026-12-13T10:57:15.625Z",
+  "title": "✨ v3.3.0+hot7 按月重置套餐流量统计精准校准",
   "benefits": [
-    "🛡️ 首页「广告净网」合二为一并高亮展示（一键开关 + 直达选规则源），消除重复冲突",
-    "🔍 「分流追踪」改为屏幕正中毛玻璃浮层弹窗，输入文字与命中链路在浅色/暗夜模式下清晰锐利"
+    "📊 年付/季付按月重置机场自动按「本月周期剩余天数 (1~31天)」计算消耗健康度，彻底修复把单月余量除以 365~1500 天误报「提前用完」的误差",
+    "🗓️ 机场流量卡片同步清晰展示「本月剩 X 天 (套餐 Y 天)」，月度余量与总有效期一目了然"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +19,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "61945fd35ba5d4e02ef1d5b3eaea1fd648c7d4fba35c9ddff7e64b21c9ab6ad4",
-      "size": 441881
+      "sha256": "51f72671995f5c1eda2d169a170ee35434e77653469635281d41295e8a386a92",
+      "size": 443522
     },
     {
       "path": "public/index.html",
-      "sha256": "dce8cf82d0414a111177fb8e18e383785f66f06e03cbf50ad2dc5c901e833fab",
-      "size": 630914
+      "sha256": "09fd1161cbe32505288994abd48bd36935118d50e39eec03e768869b3aa97549",
+      "size": 631029
     },
     {
       "path": "lib/ai-memory.mjs",
