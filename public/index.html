@@ -3080,18 +3080,27 @@
       border-color: rgba(255, 255, 255, 0.34) !important;
       box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.04) !important;
     }
-    :root[data-fl-ui="1"] #fl-btn-top-sync {
-      background: linear-gradient(135deg, #168a4a, #10b981) !important;
+    :root[data-fl-ui="1"] #fl-btn-top-sync,
+    :root[data-fl-ui="1"] #fl-btn-mini-sync {
+      background: linear-gradient(135deg, var(--fl-primary), var(--fl-secondary)) !important;
       color: #ffffff !important;
       border-color: transparent !important;
       font-weight: 800 !important;
-      box-shadow: 0 4px 12px rgba(22, 138, 74, 0.26) !important;
+      box-shadow: 0 4px 12px var(--fl-glow) !important;
     }
-    :root[data-fl-ui="1"] #fl-btn-top-sync:hover {
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] #fl-btn-top-sync,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] #fl-btn-top-sync,
+    :root[data-fl-ui="1"][data-fl-mode="dark"][data-fl-color="lavender"] #fl-btn-mini-sync,
+    :root[data-fl-ui="1"][data-fl-mode="amoled"][data-fl-color="lavender"] #fl-btn-mini-sync {
+      background: linear-gradient(135deg, #6950b8, #7d62d4) !important;
+    }
+    :root[data-fl-ui="1"] #fl-btn-top-sync:hover,
+    :root[data-fl-ui="1"] #fl-btn-mini-sync:hover {
       filter: brightness(1.07);
       color: #ffffff !important;
     }
-    :root[data-fl-ui="1"] #fl-btn-top-sync:disabled { opacity: 0.7; cursor: wait; }
+    :root[data-fl-ui="1"] #fl-btn-top-sync:disabled,
+    :root[data-fl-ui="1"] #fl-btn-mini-sync:disabled { opacity: 0.7; cursor: wait; }
     :root[data-fl-ui="1"] #fl-btn-top-add {
       background: linear-gradient(135deg, var(--fl-primary), var(--fl-primary-hover)) !important;
       color: #ffffff !important;
@@ -4575,7 +4584,7 @@
         <div class="fl-card-head">
           <span class="fl-card-title" id="fl-ap-mini-title">✈️ 订阅池 · 在线地区</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="fl-tonal-btn primary" id="fl-btn-mini-sync">立即同步</button>
+            <button type="button" class="fl-tonal-btn primary" id="fl-btn-mini-sync" style="padding:5px 12px;">🔄 一键同步聚合</button>
             <button type="button" class="fl-tonal-btn" data-fl-jump="airports">管理 ›</button>
           </div>
         </div>
@@ -4675,6 +4684,7 @@
           </div>
           <a class="fl-tonal-btn" href="/api/export/yaml" download style="padding:7px 11px;font-weight:700;">📥 YAML</a>
         </div>
+        <div style="font-size:0.71rem;color:var(--muted);line-height:1.4;">💡 首次点「⚡ 一键导入」；以后改配置或点「🔄 一键同步聚合」后，<strong>无需重新导入</strong>，在代理软件里点一下「更新订阅」即可生效。</div>
       </div>
 
       <!-- Row 3 Right: 网页打不开极速换线（突出显示）+ 全量原有快捷工具 -->
@@ -7778,7 +7788,7 @@
       showToast('正在全量同步所有启用机场并重新聚合...');
       try {
         await fetch('/api/sync-all', { method: 'POST' });
-        showToast('全量聚合完成！');
+        showToast('✅ 聚合同步完成！已导入过客户端【无需重新导入】，只需在代理软件里点一下「更新订阅」即可生效（首次请点下方「⚡ 一键导入」）。');
         await refreshState();
       } finally {
         btn.disabled = false;
@@ -12067,9 +12077,14 @@
     if (lVrg) lVrg.href = `clash://install-config?url=${encSubUrl}&name=AirportManager`;
     const legSync = document.getElementById('btn-sync-all');
     const topSync = document.getElementById('fl-btn-top-sync');
+    const miniSync = document.getElementById('fl-btn-mini-sync');
     if (legSync && topSync) {
       topSync.disabled = Boolean(legSync.disabled);
       topSync.textContent = legSync.disabled ? '⏳ 正在同步聚合...' : '🔄 一键同步并聚合';
+    }
+    if (legSync && miniSync) {
+      miniSync.disabled = Boolean(legSync.disabled);
+      miniSync.textContent = legSync.disabled ? '⏳ 同步聚合中...' : '🔄 一键同步聚合';
     }
     const hintEl = document.getElementById('fl-sub-nodes-hint');
     const aggNodes = st.lastAggregation?.totalNodes || 0;
