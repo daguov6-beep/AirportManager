@@ -254,6 +254,13 @@ function createDefaultState() {
         useAiIsolation: true,
         aiBlockedKeywords: '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU',
         aiPreferredAirports: [],
+        aiCleanMonitor: {
+          enabled: true,
+          intervalHours: 6,
+          autoApply: false,
+          lastCheckedAt: '',
+          lastAutoAppliedAt: '',
+        },
         clientViewMode: 'region_compact',
         autoPruneDeadNodes: true,
         // 开关 1：过滤订阅里的广告/流量提示假节点（默认开启）
@@ -2808,8 +2815,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - name: ${JSON.stringify(AI_FAST_DIRECT_GROUP)}`,
       `    type: url-test`,
       `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
-      `    interval: 120`,
-      `    tolerance: 200`,
+      `    interval: 600`,
+      `    tolerance: 350`,
       `    timeout: 1500`,
       `    lazy: false`,
       `    proxies:`,
@@ -2841,17 +2848,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         if (matched.length > 0) {
           const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
           aiCompactGroups.push(cleanLabel);
-          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, fastInterval, 200, 'ai'));
+          extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, Math.max(fastInterval, 600), 350, 'ai'));
         }
       }
       if (backupAiSafeNodes.length > 0) aiCompactGroups.push(BACKUP_AI_POOL_GROUP);
       aiMasterYaml =
         aiCompactGroups.length > 0
-          ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, fastInterval)
-          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), fastInterval, 200, 'ai');
+          ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, Math.max(fastInterval, 600))
+          : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), Math.max(fastInterval, 600), 350, 'ai');
     } else {
       const aiPreferredPool = aiPreferredObjs.length > 0 ? aiPreferredObjs.map((n) => n.name) : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name));
-      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, fastInterval, 200, 'ai');
+      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, Math.max(fastInterval, 600), 350, 'ai');
     }
   } else if (!useAiIsolation) {
     const chain = hasBackupSplit ? [...activeRegionGroupNames, BACKUP_POOL_GROUP] : activeRegionGroupNames;
@@ -4156,6 +4163,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ]),
     `  # === 0.7 Cloudflare Turnstile 人机验证 + 纯 AI 核心洁净分流（严格置顶于去广告规则与国内直连之前，杜绝广告规则误杀 AI/验证！） ===`,
     `  - DOMAIN,challenges.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+    `  - DOMAIN,turnstile.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     `  - DOMAIN,clientservices.googleapis.com,${chromeUsTarget}`,
     `  - RULE-SET,am_ai_extra,${aiTarget}`,
     `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
@@ -4203,8 +4211,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,perplexity.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,cursor.sh,${aiTarget}`,
     `  - DOMAIN-SUFFIX,cursor.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,cursor-cdn.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,windsurf.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,githubcopilot.com,${aiTarget}`,
+    `  - DOMAIN-SUFFIX,copilot.github.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,${aiTarget}`,
     `  - DOMAIN-SUFFIX,x.ai,${aiTarget}`,
     `  - DOMAIN-SUFFIX,grok.com,${aiTarget}`,
@@ -5730,6 +5740,202 @@ function startBackgroundWatchers() {
   setInterval(() => {
     flushLocalTrafficDeltas();
   }, 3 * 60 * 1000);
+
+  // 5. 🛰️ AI 洁净度雷达后台静默评估（默认每 6 小时检查一次，0 断流走隔离通道，默认仅提醒不自动切 IP）
+  setInterval(() => {
+    const st = loadVault();
+    const mon = st.settings?.routing?.aiCleanMonitor || {};
+    if (mon.enabled === false || aiCleanEvalLock) return;
+    const intervalMs = Math.max(1, Number(mon.intervalHours || 6)) * 3600 * 1000;
+    const lastMs = mon.lastCheckedAt ? Date.parse(mon.lastCheckedAt) : 0;
+    if (!lastMs || Date.now() - lastMs >= intervalMs) {
+      runAiCleanPoolEvaluation(st, { trigger: 'schedule', log: pushLog }).catch(() => {});
+    }
+  }, 15 * 60 * 1000);
+}
+
+let aiCleanEvalLock = false;
+const BLOCKED_AI_COUNTRIES = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU', 'VE']);
+const CHEAP_DIRTY_AP_RE = /(公益|免费|白嫖|0\.1\s*[x倍]|0\.01\s*[x倍]|低倍率|实验)/i;
+
+export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log = pushLog } = {}) {
+  if (aiCleanEvalLock) return state.lastAiCleanReport || { ok: false, reason: 'busy' };
+  aiCleanEvalLock = true;
+  try {
+    const { ctrlBase, proxiesData, authHeaders } = await detectMihomoController(state.settings?.mihomoApi, 1800);
+    if (!ctrlBase || !proxiesData) {
+      return { ok: false, skipped: true, reason: '本机代理客户端未运行，已跳过本轮静默评估' };
+    }
+    const proxyPort = await detectActiveLocalProxyPort(state.settings?.localProxyPorts || [7890, 7897, 7891, 10809]);
+    const blockedKws = parseKeywords(state.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU');
+    const isBlockedNode = (name) => {
+      const s = String(name || '').toLowerCase();
+      return blockedKws.some((k) => s.includes(k.toLowerCase()));
+    };
+    const enabledAirports = (state.airports || []).filter((ap) => {
+      if (!ap || !ap.enabled) return false;
+      const q = ap.quota || {};
+      if (q.expire && Number(q.expire) > 0 && Number(q.expire) * 1000 < Date.now()) return false;
+      if (q.total && Number(q.total) > 0) {
+        const used = Number(q.upload || 0) + Number(q.download || 0);
+        if (used >= Number(q.total) * 0.99) return false;
+      }
+      return true;
+    });
+    const allProxyNames = Object.keys(proxiesData || {}).filter((k) => {
+      const p = proxiesData[k];
+      return p && p.type && !['Selector', 'URLTest', 'Fallback', 'LoadBalance', 'Direct', 'Reject', 'Compatible', 'Pass', 'Relay'].includes(p.type);
+    });
+    const results = [];
+    for (const ap of enabledAirports) {
+      const prefix = `[${ap.name}] `;
+      const candidates = allProxyNames
+        .filter((n) => n.startsWith(prefix) && !isBlockedNode(n) && !isJunkNodeName(n))
+        .sort((a, b) => {
+          const scoreRegion = (x) => (/美国|US|United States/i.test(x) ? 0 : /日本|JP|Japan|新加坡|SG|Singapore/i.test(x) ? 1 : 2);
+          return scoreRegion(a) - scoreRegion(b);
+        })
+        .slice(0, 2);
+      if (candidates.length === 0) {
+        results.push({
+          airport: ap.name,
+          score: 15,
+          grade: 'C',
+          delayMs: 0,
+          exitCountry: '--',
+          isResidential: false,
+          isp: '',
+          geminiOk: false,
+          chatgptOk: false,
+          note: '无可用非锁区 AI 节点',
+        });
+        continue;
+      }
+      let best = null;
+      for (const nodeName of candidates) {
+        const [gemDelay, gptDelay] = await Promise.all([
+          mihomoProbeNodeDelay(ctrlBase, authHeaders, nodeName, 'https://gemini.google.com/app', '200-399', 2600),
+          mihomoProbeNodeDelay(ctrlBase, authHeaders, nodeName, 'https://chatgpt.com', '200-403', 2600),
+        ]);
+        const exitInfo = proxyPort
+          ? await queryNodeExitViaIsolatedProbe(ctrlBase, authHeaders, proxyPort, nodeName, '🩺 体检专用通道', 2400).catch(() => null)
+          : null;
+        const geminiOk = gemDelay > 0;
+        const chatgptOk = gptDelay > 0;
+        const avgDelay = geminiOk && chatgptOk ? Math.round((gemDelay + gptDelay) / 2) : (gemDelay || gptDelay || 0);
+        let score = 0;
+        // 1. AI 实通与延迟 (50分)
+        if (geminiOk) score += 22;
+        if (chatgptOk) score += 13;
+        if (avgDelay > 0) {
+          if (avgDelay <= 220) score += 15;
+          else if (avgDelay <= 380) score += 11;
+          else if (avgDelay <= 600) score += 6;
+          else score += 2;
+        }
+        // 2. 出口纯净度与真实落地国 (30分)
+        const ec = String(exitInfo?.exitCountry || '').toUpperCase();
+        if (ec && BLOCKED_AI_COUNTRIES.has(ec)) {
+          score -= 35; // 假落地/送中重罚
+        } else if (exitInfo) {
+          score += exitInfo.isResidential ? 30 : 18;
+        } else {
+          score += 12;
+        }
+        // 3. 套餐/线路特征 (20分)
+        const cheapHit = CHEAP_DIRTY_AP_RE.test(ap.name) || CHEAP_DIRTY_AP_RE.test(nodeName);
+        score += cheapHit ? 6 : 20;
+        score = Math.max(0, Math.min(100, Math.round(score)));
+        const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 50 ? 'B' : 'C';
+        const noteParts = [];
+        if (ec && BLOCKED_AI_COUNTRIES.has(ec)) noteParts.push(`实测落地 ${ec}(锁区风险)`);
+        else if (exitInfo) noteParts.push(exitInfo.isResidential ? `${ec} 住宅/纯净IP` : `${ec} 机房IP`);
+        if (avgDelay > 500) noteParts.push(`延迟偏高 ${avgDelay}ms`);
+        if (!geminiOk) noteParts.push('Gemini探测超时');
+        const candRes = {
+          airport: ap.name,
+          sampleNode: nodeName,
+          score,
+          grade,
+          delayMs: avgDelay,
+          exitCountry: ec || '--',
+          isResidential: Boolean(exitInfo?.isResidential),
+          isp: exitInfo?.isp || '',
+          geminiOk,
+          chatgptOk,
+          note: noteParts.join(' · ') || 'AI 实通稳定',
+        };
+        if (!best || candRes.score > best.score) best = candRes;
+      }
+      if (best) results.push(best);
+    }
+    results.sort((a, b) => b.score - a.score || (a.delayMs || 9999) - (b.delayMs || 9999));
+
+    // 监测当前 AI 主组延迟与跨区落差
+    const aiGroup = proxiesData['🤖 AI专属解锁 (隔离港澳锁区)'] || {};
+    const usGroup = proxiesData['🇺🇸 美国AI洁净优选'] || {};
+    const liveAiNode = aiGroup.now || '';
+    const liveAiDelay = Number((proxiesData[liveAiNode]?.history || []).slice(-1)[0]?.delay || 0);
+    const liveUsNode = usGroup.now || '';
+    const liveUsDelay = Number((proxiesData[liveUsNode]?.history || []).slice(-1)[0]?.delay || 0);
+    const alerts = [];
+    const currentPref = Array.isArray(state.settings?.routing?.aiPreferredAirports) ? state.settings.routing.aiPreferredAirports : [];
+    if (currentPref.length >= 4 || (currentPref.length === 0 && enabledAirports.length >= 4)) {
+      alerts.push(`当前 AI 池混用了 ${currentPref.length || enabledAirports.length} 个机场，建议收敛为 Top 1–2 洁净机场以降低脏 IP 风险`);
+    }
+    if (liveAiDelay > 500) {
+      alerts.push(`当前 AI 主出口延迟偏高（${liveAiDelay}ms），建议切换更稳的洁净机场或置顶低延迟节点`);
+    }
+    const aiRegionNow = classifyNodeRegion(liveAiNode);
+    if (liveAiNode && liveUsNode && aiRegionNow && aiRegionNow !== 'US' && liveUsDelay > 0 && liveUsDelay + 180 < liveAiDelay) {
+      alerts.push(`当前 AI 主组落在 ${aiRegionNow}（${liveAiDelay}ms），而美区洁净优选仅 ${liveUsDelay}ms，存在跨区高延迟落差`);
+    }
+
+    // 推荐 Top 1–2 洁净机场（硬熔断保底：至少保留得分最高 1 个）
+    const topQualified = results.filter((r) => r.grade === 'S' || r.grade === 'A').slice(0, 2).map((r) => r.airport);
+    const recommendedAirports = topQualified.length > 0 ? topQualified : (results[0] ? [results[0].airport] : []);
+
+    // 防跳 IP 冷却托管：仅在用户显式开启 autoApply、距上次自动切换 >= 24h、且当前池含 C 级或落后 >= 25 分时才自动更新
+    const mon = state.settings.routing.aiCleanMonitor || (state.settings.routing.aiCleanMonitor = { enabled: true, intervalHours: 6, autoApply: false, lastCheckedAt: '', lastAutoAppliedAt: '' });
+    const nowIso = new Date().toISOString();
+    mon.lastCheckedAt = nowIso;
+    let autoApplied = false;
+    if (mon.autoApply && recommendedAirports.length > 0) {
+      const lastAutoMs = mon.lastAutoAppliedAt ? Date.parse(mon.lastAutoAppliedAt) : 0;
+      const cooldownOk = !lastAutoMs || (Date.now() - lastAutoMs >= 24 * 3600 * 1000);
+      const curList = currentPref.length > 0 ? currentPref : enabledAirports.map((a) => a.name);
+      const curScores = curList.map((n) => results.find((r) => r.airport === n)?.score ?? 50);
+      const hasGradeC = curList.some((n) => (results.find((r) => r.airport === n)?.grade || 'B') === 'C');
+      const curAvg = curScores.length ? curScores.reduce((a, b) => a + b, 0) / curScores.length : 0;
+      const recTopScore = results[0]?.score || 0;
+      const diffSet = JSON.stringify([...curList].sort()) !== JSON.stringify([...recommendedAirports].sort());
+      if (cooldownOk && diffSet && (hasGradeC || recTopScore - curAvg >= 25)) {
+        state.settings.routing.aiPreferredAirports = recommendedAirports;
+        mon.lastAutoAppliedAt = nowIso;
+        autoApplied = true;
+        log(`🛰️ AI 洁净度雷达自动托管生效（24h 防抖）：已收敛为 ${recommendedAirports.join('、')}`);
+      }
+    }
+
+    const report = {
+      ok: true,
+      trigger,
+      checkedAt: nowIso,
+      results,
+      recommendedAirports,
+      alerts,
+      liveStatus: { liveAiNode, liveAiDelay, liveUsNode, liveUsDelay },
+      autoApplied,
+    };
+    state.lastAiCleanReport = report;
+    saveVault(state);
+    if (autoApplied) {
+      await regenerateAggregatedConfig(state, log).catch(() => {});
+    }
+    return report;
+  } finally {
+    aiCleanEvalLock = false;
+  }
 }
 
 // ==================== HTTP API ====================
@@ -6105,6 +6311,7 @@ function startServer() {
           lastAggregation: state.lastAggregation,
           lastProbeReport: state.lastProbeReport || null,
           lastAiAudit: state.lastAiAudit || null,
+          lastAiCleanReport: state.lastAiCleanReport || null,
           lastBandwidthAudit: state.lastBandwidthAudit || null,
           aiMemorySummary: summarizeAiMemory(state),
           chromeGeoCheck: readChromeVariationsCountry(),
@@ -6519,6 +6726,40 @@ function startServer() {
             .catch(() => {});
         }
         sendJson(res, { ok: true, learnedRules: state.settings.routing.learnedRules });
+        return;
+      }
+
+      // 🛰️ AI 洁净度雷达：自动/手动 0 断流评估各机场 AI 纯净度并给出 Top 1–2 推荐（防跳 IP）
+      if (req.method === 'GET' && url.pathname === '/api/ai-clean-radar') {
+        const state = loadVault();
+        sendJson(res, {
+          ok: true,
+          monitor: state.settings?.routing?.aiCleanMonitor || { enabled: true, intervalHours: 6, autoApply: false },
+          report: state.lastAiCleanReport || null,
+          aiPreferredAirports: state.settings?.routing?.aiPreferredAirports || [],
+        });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/ai-clean-radar/run') {
+        const state = loadVault();
+        const report = await runAiCleanPoolEvaluation(state, { trigger: 'manual', log: pushLog });
+        sendJson(res, report);
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/ai-clean-radar/apply') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const rec = Array.isArray(body.airports) && body.airports.length > 0
+          ? body.airports.map((s) => String(s).trim()).filter(Boolean)
+          : (state.lastAiCleanReport?.recommendedAirports || []);
+        if (rec.length === 0) {
+          sendJson(res, { ok: false, error: '暂无可采纳的推荐机场，请先点击「立即评估」' }, 400);
+          return;
+        }
+        state.settings.routing.aiPreferredAirports = rec;
+        saveVault(state);
+        await regenerateAggregatedConfig(state, pushLog);
+        sendJson(res, { ok: true, aiPreferredAirports: rec });
         return;
       }
 
@@ -8706,6 +8947,15 @@ function startServer() {
         if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
         if (Array.isArray(body.aiPreferredAirports)) {
           state.settings.routing.aiPreferredAirports = body.aiPreferredAirports.map((s) => String(s).trim()).filter(Boolean);
+        }
+        if (body.aiCleanMonitor && typeof body.aiCleanMonitor === 'object') {
+          const prevMon = state.settings.routing.aiCleanMonitor || {};
+          state.settings.routing.aiCleanMonitor = {
+            ...prevMon,
+            enabled: body.aiCleanMonitor.enabled !== false,
+            intervalHours: Math.max(1, Math.min(24, Number(body.aiCleanMonitor.intervalHours || prevMon.intervalHours || 6))),
+            autoApply: Boolean(body.aiCleanMonitor.autoApply),
+          };
         }
         if (body.clientViewMode && ['region_compact', 'detailed'].includes(body.clientViewMode)) {
           state.settings.routing.clientViewMode = body.clientViewMode;

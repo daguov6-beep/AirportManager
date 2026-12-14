@@ -1523,6 +1523,9 @@
         
         `  - DOMAIN-SUFFIX,cursor.sh,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,cursor-cdn.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,copilot.github.com,${aiGroupName}`,
+        `  - DOMAIN,turnstile.cloudflare.com,${autoLabel}`,
         `  - DOMAIN-SUFFIX,x.ai,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,grok.com,${aiGroupName}`,
         `  - RULE-SET,am_media,${mediaGroupName}`,
@@ -2020,6 +2023,9 @@
         `  - DOMAIN,jnn-pa.googleapis.com,${aiGroupName}`,
         `  - DOMAIN,ogads-pa.clients6.google.com,${aiGroupName}`,
         `  - DOMAIN-SUFFIX,cursor.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,cursor-cdn.com,${aiGroupName}`,
+        `  - DOMAIN-SUFFIX,copilot.github.com,${aiGroupName}`,
+        `  - DOMAIN,turnstile.cloudflare.com,${autoLabel}`,
         `  - RULE-SET,am_media,${mediaGroupName}`,
         `  - DOMAIN,youtubei.googleapis.com,${mediaGroupName}`,
       `  - DOMAIN-SUFFIX,yt3.ggpht.com,${mediaGroupName}`,
@@ -2763,6 +2769,7 @@
       if (!inp || !out) return;
       const WEB_RULES = [
         ["DOMAIN", "challenges.cloudflare.com", "🚀 日常上网主选", "Cloudflare 人机验证防 IP 分裂置顶规则"],
+      ["DOMAIN", "turnstile.cloudflare.com", "🚀 日常上网主选", "Cloudflare Turnstile 验证防广告误杀规则"],
         ["DOMAIN-SUFFIX", "steamserver.net", "DIRECT", "游戏平台国内 CDN 下载直连"],
         ["DOMAIN-SUFFIX", "dl.steam.clngaa.com", "DIRECT", "Steam 国内 CDN 下载直连"],
         ["DOMAIN-SUFFIX", "bilibili.com", "DIRECT", "国内直连规则集 (cn_direct)"],

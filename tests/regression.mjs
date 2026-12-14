@@ -516,9 +516,20 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   // 🛡️ 去广告规则必须严格排在 Cloudflare Turnstile 与 AI 规则之后（防误杀），且排在 cn_direct 之前（保持去广告有效）
   const adRuleIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('adblock_rules'));
   const cfIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('challenges.cloudflare.com'));
+  const turnstileIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('turnstile.cloudflare.com'));
+  const cursorCdnIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('cursor-cdn.com'));
+  const copilotGhIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('copilot.github.com'));
   const geminiIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('gemini.google.com'));
   const cnDirectIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('RULE-SET,cn_direct'));
-  assert.ok(adRuleIdx > cfIdx && adRuleIdx > geminiIdx && adRuleIdx < cnDirectIdx, `adblock_rules order unsafe: ad=${adRuleIdx}, cf=${cfIdx}, gemini=${geminiIdx}, cn=${cnDirectIdx}`);
+  assert.ok(
+    adRuleIdx > cfIdx && adRuleIdx > turnstileIdx && adRuleIdx > cursorCdnIdx && adRuleIdx > copilotGhIdx && adRuleIdx > geminiIdx && adRuleIdx < cnDirectIdx,
+    `adblock_rules order unsafe: ad=${adRuleIdx}, cf=${cfIdx}, turnstile=${turnstileIdx}, cursorCdn=${cursorCdnIdx}, copilotGh=${copilotGhIdx}, gemini=${geminiIdx}, cn=${cnDirectIdx}`
+  );
+  // 🛡️ 防跳 IP 校验：AI 测速组 interval >= 600 且 tolerance >= 350
+  const aiFastGroup = (fullCheck.parsed['proxy-groups'] || []).find((g) => g.name === '⚡ AI洁净极速直测');
+  if (aiFastGroup) {
+    assert.ok(Number(aiFastGroup.interval) >= 600 && Number(aiFastGroup.tolerance) >= 350, `AI fast group anti-hop guard failed: ${JSON.stringify(aiFastGroup)}`);
+  }
 
   // 桌面端与在线网页版同步校验（网页版彻底移除旧 blackmatrix7 AI 劫持源）
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');

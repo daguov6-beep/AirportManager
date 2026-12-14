@@ -5584,6 +5584,28 @@
             <div style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;">🏆 <strong>指定 AI 专属优质机场</strong>（勾选后踢出烂机场脏 IP，专治 Antigravity/Claude 反复 Retry；不勾=全部）：</div>
             <div id="ai-airport-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
+          <!-- 🛰️ AI 洁净度雷达（0 断流 · 防跳 IP） -->
+          <div id="ai-clean-radar-box" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(105,80,184,0.07);border:1px solid rgba(105,80,184,0.22);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <div style="font-size:0.8rem;font-weight:700;color:var(--text);">🛰️ AI 洁净度雷达 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（0 断流隔离实测 · 防跳 IP）</span></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="btn-ai-radar-run" class="btn btn-gray btn-sm" style="padding:4px 10px;font-size:0.74rem;">🔍 立即评估</button>
+                <button type="button" id="btn-ai-radar-apply" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.74rem;display:none;">✨ 一键采纳 Top 1–2</button>
+              </div>
+            </div>
+            <div id="ai-radar-alerts" style="display:none;font-size:0.73rem;color:#b45309;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:7px;padding:6px 9px;line-height:1.45;"></div>
+            <div id="ai-radar-results" style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.74rem;color:var(--muted);">尚未评估，点击「立即评估」即可 0 断流评分各机场 AI 纯净度</div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:0.74rem;color:var(--muted);padding-top:2px;border-top:1px dashed rgba(105,80,184,0.18);">
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" id="chk-ai-radar-enabled" checked />
+                <span>每 6 小时静默评估提醒</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="默认关闭以杜绝跳 IP；开启后也带 24 小时冷却防抖，仅在当前池跌至 C 级或落后 ≥25 分时才自动收敛">
+                <input type="checkbox" id="chk-ai-radar-auto" />
+                <span>跌至 C 级自动托管（24h 防抖防跳 IP）</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <!-- 序列 4 全宽独立一排：大文件下载专用分流区（3 档智能下载策略） -->
@@ -6371,6 +6393,7 @@
       if (typeof refreshTrafficCockpit === 'function') refreshTrafficCockpit();
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
+      renderAiCleanRadar(data.lastAiCleanReport || null, data.settings?.routing?.aiCleanMonitor || {});
       renderGeneralPrimaryPanel(
         data.settings?.routing?.generalPrimary || {},
         data.settings?.routing?.defaultWebsiteTarget || 'MAIN',
@@ -8176,6 +8199,11 @@
         useAiIsolation: $('chk-ai-isolation').checked,
         aiBlockedKeywords: $('inp-ai-blocked').value,
         aiPreferredAirports: [...document.querySelectorAll('.ai-ap-chk:checked')].map((el) => el.value),
+        aiCleanMonitor: {
+          enabled: $('chk-ai-radar-enabled') ? $('chk-ai-radar-enabled').checked : true,
+          intervalHours: 6,
+          autoApply: $('chk-ai-radar-auto') ? $('chk-ai-radar-auto').checked : false,
+        },
         clientViewMode: opts.clientViewMode || (appState?.settings?.routing?.clientViewMode || 'region_compact'),
         autoPruneDeadNodes: $('chk-auto-prune').checked,
         filterJunkNodes: $('chk-filter-junk').checked,
@@ -8247,6 +8275,83 @@
     });
     $('chk-ai-isolation').addEventListener('change', () => saveRouting({}));
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
+    function renderAiCleanRadar(report, mon) {
+      const enChk = $('chk-ai-radar-enabled');
+      const autoChk = $('chk-ai-radar-auto');
+      if (enChk && mon) enChk.checked = mon.enabled !== false;
+      if (autoChk && mon) autoChk.checked = Boolean(mon.autoApply);
+      const resBox = $('ai-radar-results');
+      const alertBox = $('ai-radar-alerts');
+      const applyBtn = $('btn-ai-radar-apply');
+      if (!resBox) return;
+      if (!report || !Array.isArray(report.results) || report.results.length === 0) {
+        resBox.textContent = '尚未评估，点击「立即评估」即可 0 断流评分各机场 AI 纯净度';
+        if (alertBox) alertBox.style.display = 'none';
+        if (applyBtn) applyBtn.style.display = 'none';
+        return;
+      }
+      if (alertBox) {
+        if (Array.isArray(report.alerts) && report.alerts.length > 0) {
+          alertBox.style.display = 'block';
+          alertBox.innerHTML = report.alerts.map((a) => `⚠️ ${escapeHtml(a)}`).join('<br/>');
+        } else {
+          alertBox.style.display = 'none';
+        }
+      }
+      const gradeStyle = (g) => g === 'S'
+        ? 'background:rgba(16,185,129,0.16);color:#047857;border-color:rgba(16,185,129,0.38);'
+        : g === 'A'
+          ? 'background:rgba(59,130,246,0.14);color:#1d4ed8;border-color:rgba(59,130,246,0.34);'
+          : g === 'B'
+            ? 'background:rgba(245,158,11,0.14);color:#b45309;border-color:rgba(245,158,11,0.34);'
+            : 'background:rgba(244,63,94,0.14);color:#be123c;border-color:rgba(244,63,94,0.35);';
+      resBox.innerHTML = report.results.map((r) => {
+        const dTxt = r.delayMs > 0 ? `${r.delayMs}ms` : '超时';
+        const ipTag = r.exitCountry && r.exitCountry !== '--' ? (r.isResidential ? `${r.exitCountry}住宅` : `${r.exitCountry}机房`) : '未测IP';
+        return `<span title="${escapeAttr(r.note || '')}" style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;border:1px solid;${gradeStyle(r.grade)}font-weight:600;"><span>${escapeHtml(r.grade)}级(${r.score})</span><span>${escapeHtml(r.airport)}</span><span style="opacity:0.8;font-weight:500;">${escapeHtml(dTxt)}·${escapeHtml(ipTag)}</span></span>`;
+      }).join('');
+      if (applyBtn) {
+        const rec = Array.isArray(report.recommendedAirports) ? report.recommendedAirports : [];
+        applyBtn.style.display = rec.length > 0 ? 'inline-flex' : 'none';
+        applyBtn.textContent = rec.length > 0 ? `✨ 一键采纳推荐 (${rec.length}个)` : '✨ 一键采纳 Top 1–2';
+      }
+    }
+    if ($('chk-ai-radar-enabled')) $('chk-ai-radar-enabled').addEventListener('change', () => saveRouting({}));
+    if ($('chk-ai-radar-auto')) $('chk-ai-radar-auto').addEventListener('change', () => saveRouting({}));
+    if ($('btn-ai-radar-run')) {
+      $('btn-ai-radar-run').addEventListener('click', async () => {
+        const btn = $('btn-ai-radar-run');
+        btn.disabled = true;
+        btn.textContent = '⏳ 0 断流实测中...';
+        try {
+          const r = await api('/api/ai-clean-radar/run', { method: 'POST', body: '{}' });
+          if (r && r.ok) {
+            renderAiCleanRadar(r, appState?.settings?.routing?.aiCleanMonitor || {});
+            toast(`AI 洁净度评估完成（推荐：${(r.recommendedAirports || []).join('、') || '无'}）`, 'ok');
+          } else {
+            toast(r?.reason || '评估跳过：请确认代理客户端正在运行', 'err');
+          }
+        } catch (e) {
+          toast('评估失败: ' + e.message, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔍 立即评估';
+        }
+      });
+    }
+    if ($('btn-ai-radar-apply')) {
+      $('btn-ai-radar-apply').addEventListener('click', async () => {
+        try {
+          const r = await api('/api/ai-clean-radar/apply', { method: 'POST', body: '{}' });
+          if (r && r.ok) {
+            toast(`已采纳洁净 AI 机场：${(r.aiPreferredAirports || []).join('、')}（客户端点一次「更新订阅」即生效）`, 'ok');
+            await loadState();
+          }
+        } catch (e) {
+          toast('采纳失败: ' + e.message, 'err');
+        }
+      });
+    }
     document.querySelectorAll('button[data-viewmode]').forEach((b) => {
       b.addEventListener('click', () => saveRouting({ clientViewMode: b.dataset.viewmode }));
     });
