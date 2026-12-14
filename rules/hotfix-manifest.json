@@ -1,14 +1,13 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot7",
+  "hotfixId": "3.3.0+hot8",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "edd6a3a2d8007c98f51218f7c576fc98906d6f92",
-  "publishedAt": "2026-12-13T10:57:15.625Z",
-  "title": "✨ v3.3.0+hot7 按月重置套餐流量统计精准校准",
+  "commitSha": "238e066fc10e8d2190fb8cd13ff27e10fe3117d3",
+  "publishedAt": "2026-12-14T10:46:38.078Z",
+  "title": "✨ v3.3.0+hot8 修复手机 TikTok 评论与搜索显示没网",
   "benefits": [
-    "📊 年付/季付按月重置机场自动按「本月周期剩余天数 (1~31天)」计算消耗健康度，彻底修复把单月余量除以 365~1500 天误报「提前用完」的误差",
-    "🗓️ 机场流量卡片同步清晰展示「本月剩 X 天 (套餐 Y 天)」，月度余量与总有效期一目了然"
+    "🎵 补齐 TikTok 国际版全套评论与搜索伴生域（tiktokv.eu / tiktokw.com / bytegecko-i18n.com / byteintl.com / byteoversea.net 等）并置顶于广告拦截规则之上，彻底修复开去广告后评论与搜索提示没网（零影响国内抖音）"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,8 +18,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "51f72671995f5c1eda2d169a170ee35434e77653469635281d41295e8a386a92",
-      "size": 443522
+      "sha256": "f02f40183a95296452996a6c6c306e65c0c42bb8f3651842284a501ac65a3afd",
+      "size": 445340
     },
     {
       "path": "public/index.html",
@@ -109,8 +108,8 @@
     },
     {
       "path": "rules/us_streaming.yaml",
-      "sha256": "1acb2467905ae5a2be739f64a77cd3b46e423c21e6c6eb91f3e846d3b01bf4ac",
-      "size": 3075
+      "sha256": "de2de728f405a5f77b86068b9cb4d30d6646894130aa326d3bcb2802ab96f3c2",
+      "size": 3513
     }
   ]
 }
