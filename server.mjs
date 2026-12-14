@@ -5767,7 +5767,10 @@ export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log 
       return { ok: false, skipped: true, reason: '本机代理客户端未运行，已跳过本轮静默评估' };
     }
     const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts || [7890, 7897, 7891, 10809]);
-    const blockedKws = parseKeywords(state.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU');
+    const blockedKws = String(state.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU')
+      .split(/[,，\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const isBlockedNode = (name) => {
       const s = String(name || '').toLowerCase();
       return blockedKws.some((k) => s.includes(k.toLowerCase()));
@@ -5790,7 +5793,7 @@ export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log 
     for (const ap of enabledAirports) {
       const prefix = `[${ap.name}] `;
       const candidates = allProxyNames
-        .filter((n) => n.startsWith(prefix) && !isBlockedNode(n) && !isJunkNodeName(n))
+        .filter((n) => n.startsWith(prefix) && !isBlockedNode(n) && !isJunkInfoNode(n))
         .sort((a, b) => {
           const scoreRegion = (x) => (/美国|US|United States/i.test(x) ? 0 : /日本|JP|Japan|新加坡|SG|Singapore/i.test(x) ? 1 : 2);
           return scoreRegion(a) - scoreRegion(b);
@@ -5930,7 +5933,7 @@ export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log 
     state.lastAiCleanReport = report;
     saveVault(state);
     if (autoApplied) {
-      await regenerateAggregatedConfig(state, log).catch(() => {});
+      await rebuildMasterAggregation(state, log).catch(() => {});
     }
     return report;
   } finally {
@@ -6758,7 +6761,7 @@ function startServer() {
         }
         state.settings.routing.aiPreferredAirports = rec;
         saveVault(state);
-        await regenerateAggregatedConfig(state, pushLog);
+        await rebuildMasterAggregation(state, pushLog);
         sendJson(res, { ok: true, aiPreferredAirports: rec });
         return;
       }
