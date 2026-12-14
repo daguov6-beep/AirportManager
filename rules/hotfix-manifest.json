@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot8",
+  "hotfixId": "3.3.0+hot9",
   "baseVersion": "3.3.0",
   "minAppVersion": "3.2.3",
-  "commitSha": "238e066fc10e8d2190fb8cd13ff27e10fe3117d3",
-  "publishedAt": "2026-12-14T10:46:38.078Z",
-  "title": "✨ v3.3.0+hot8 修复手机 TikTok 评论与搜索显示没网",
+  "commitSha": "1e1776edddc9abfcabaacef86a67e0dd99c124e3",
+  "publishedAt": "2026-12-14T10:53:56.193Z",
+  "title": "✨ v3.3.0+hot9 AI 与 Cloudflare 验证永久免疫去广告误杀",
   "benefits": [
-    "🎵 补齐 TikTok 国际版全套评论与搜索伴生域（tiktokv.eu / tiktokw.com / bytegecko-i18n.com / byteintl.com / byteoversea.net 等）并置顶于广告拦截规则之上，彻底修复开去广告后评论与搜索提示没网（零影响国内抖音）"
+    "🛡️ 将 AI 全套洁净规则与 Cloudflare Turnstile 验证严格置顶于广告拦截规则之上，彻底杜绝去广告规则库误杀 Gemini / Antigravity / ChatGPT / Claude，同时保留国内与海外网页去广告能力"
   ],
   "requiresRestart": true,
   "files": [
@@ -18,8 +18,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "f02f40183a95296452996a6c6c306e65c0c42bb8f3651842284a501ac65a3afd",
-      "size": 445340
+      "sha256": "8e433c0caa38fd8d0f188fbc0db829fcf4130bf6c582399d141be8a153fcda9b",
+      "size": 442081
     },
     {
       "path": "public/index.html",
