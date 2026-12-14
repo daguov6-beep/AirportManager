@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.0+hot9",
-  "baseVersion": "3.3.0",
-  "minAppVersion": "3.2.3",
-  "commitSha": "1e1776edddc9abfcabaacef86a67e0dd99c124e3",
-  "publishedAt": "2026-12-14T10:53:56.193Z",
-  "title": "✨ v3.3.0+hot9 AI 与 Cloudflare 验证永久免疫去广告误杀",
+  "hotfixId": "3.3.1+hot1",
+  "baseVersion": "3.3.1",
+  "minAppVersion": "3.3.1",
+  "commitSha": "ce0e884690199e108b8a00c978e623cd73c3a876",
+  "publishedAt": "2026-12-14T11:03:01.514Z",
+  "title": "✨ AirportManager 3.3.1 体验升级",
   "benefits": [
-    "🛡️ 将 AI 全套洁净规则与 Cloudflare Turnstile 验证严格置顶于广告拦截规则之上，彻底杜绝去广告规则库误杀 Gemini / Antigravity / ChatGPT / Claude，同时保留国内与海外网页去广告能力"
+    "✨ 界面与核心引擎已就绪，免装安装包即可直接升级体验"
   ],
   "requiresRestart": true,
   "files": [
     {
       "path": "package.json",
-      "sha256": "e2d7eba34ad097184529fcca32efc3e21ac49506dd4a75b12848e32746a3febb",
+      "sha256": "ca836da99207133fd712dd834d0fc0b36b22a97d67d5b0c0b2514b7aa3564a65",
       "size": 416
     },
     {
       "path": "server.mjs",
-      "sha256": "8e433c0caa38fd8d0f188fbc0db829fcf4130bf6c582399d141be8a153fcda9b",
-      "size": 442081
+      "sha256": "16951ecf9bcfa80aeb1e1935f8764356498cb32840b6918ed10120fe78e8cb75",
+      "size": 454670
     },
     {
       "path": "public/index.html",
-      "sha256": "09fd1161cbe32505288994abd48bd36935118d50e39eec03e768869b3aa97549",
-      "size": 631029
+      "sha256": "b4cfd9b7eacd5a956ad72ba88f69f29c4d20a5938f6111622d46ef88012f9f9b",
+      "size": 637963
     },
     {
       "path": "lib/ai-memory.mjs",
