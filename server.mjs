@@ -5766,7 +5766,7 @@ export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log 
     if (!ctrlBase || !proxiesData) {
       return { ok: false, skipped: true, reason: '本机代理客户端未运行，已跳过本轮静默评估' };
     }
-    const proxyPort = await detectActiveLocalProxyPort(state.settings?.localProxyPorts || [7890, 7897, 7891, 10809]);
+    const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts || [7890, 7897, 7891, 10809]);
     const blockedKws = parseKeywords(state.settings?.routing?.aiBlockedKeywords || '香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU');
     const isBlockedNode = (name) => {
       const s = String(name || '').toLowerCase();
