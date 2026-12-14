@@ -480,6 +480,11 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   for (const mediaComp of ['nflxext.com', 'dssott.com', 'jtvnw.net', 'live-video.net', 'spotifycdn.com', 'aiv-cdn.net']) {
     assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, mediaComp), '🎬 视频流媒体大带宽', `Streaming companion split-IP leak: ${mediaComp}`);
   }
+  // TikTok 评论/搜索伴生域置顶防分裂 & 防去广告误杀（且不误伤国内抖音）
+  for (const ttDom of ['tiktok.com', 'tiktokv.eu', 'tiktokw.com', 'bytegecko-i18n.com', 'byteintl.com', 'byteoversea.net', 'ttlivecdn.com']) {
+    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, ttDom), '🇺🇸 美区电视/流媒体', `TikTok comment/search companion leak: ${ttDom}`);
+  }
+  assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, 'douyin.com'), 'DIRECT', 'Douyin must stay DIRECT');
   for (const driveDom of ['drive.google.com', 'www.googleapis.com', 'content.googleapis.com', 'drive.usercontent.google.com', 'dropbox.com', 'mega.co.nz', 'uploads.github.com', 'xethub.hf.co']) {
     assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, driveDom), '⬇️ 大文件下载专用', `Cloud transfer split leak: ${driveDom}`);
   }

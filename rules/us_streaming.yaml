@@ -78,12 +78,25 @@ payload:
   - DOMAIN-SUFFIX,tiktokcdn-eu.com
   - DOMAIN-SUFFIX,tiktokv.com
   - DOMAIN-SUFFIX,tiktokv.us
+  - DOMAIN-SUFFIX,tiktokv.eu
+  - DOMAIN-SUFFIX,tiktokw.com
   - DOMAIN-SUFFIX,tiktokw.us
+  - DOMAIN-SUFFIX,tiktokw.eu
+  - DOMAIN-SUFFIX,tiktokrow-cdn.com
+  - DOMAIN-SUFFIX,tiktokglobalshop.com
+  - DOMAIN-SUFFIX,tiktokglobalshopv.com
+  - DOMAIN-SUFFIX,ttlivecdn.com
   - DOMAIN-SUFFIX,ttwstatic.com
   - DOMAIN-SUFFIX,tik-tokapi.com
+  - DOMAIN-KEYWORD,tiktok
   - DOMAIN-SUFFIX,musical.ly
   - DOMAIN-SUFFIX,muscdn.com
   - DOMAIN-SUFFIX,byteoversea.com
+  - DOMAIN-SUFFIX,byteoversea.net
+  - DOMAIN-SUFFIX,bytegecko-i18n.com
+  - DOMAIN-SUFFIX,byteintl.com
+  - DOMAIN-SUFFIX,byteintlstatic.com
+  - DOMAIN-SUFFIX,byteeffecttos-g.com
   - DOMAIN-SUFFIX,ibytedtos.com
   - DOMAIN-SUFFIX,ibyteimg.com
   - DOMAIN-SUFFIX,ipstatp.com
