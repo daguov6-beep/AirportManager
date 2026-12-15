@@ -5644,95 +5644,6 @@
           </div>
         </div>
 
-        <!-- 🏠 节点详细配置 · 家庭宽带精准分流居中弹窗（6 大类 + 18 单平台 + 自定义标签，机场卡片就地弹出零跳页！） -->
-        <dialog id="res-routing-modal" style="max-width:740px;width:92vw;border:1px solid var(--card-border);border-radius:16px;padding:0;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(15,23,42,0.36);">
-          <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-height:86vh;overflow-y:auto;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--card-border);padding-bottom:10px;">
-              <div>
-                <div style="font-size:1.02rem;font-weight:800;">🏠 节点详细配置 · 家庭宽带精准分流</div>
-                <div id="res-routing-badge" style="font-size:0.74rem;color:var(--muted);margin-top:2px;">⚪ 尚未绑定家宽机场</div>
-              </div>
-              <button type="button" id="btn-res-modal-x" class="btn btn-gray btn-sm" style="padding:4px 10px;">✕</button>
-            </div>
-
-            <!-- 快捷方案模板 + 实时耗流预估 -->
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.2);">
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                <span style="font-size:0.74rem;font-weight:700;">一键方案：</span>
-                <button type="button" id="btn-res-preset-ai" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🛡️ 纯 AI 省流</button>
-                <button type="button" id="btn-res-preset-pro" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.73rem;">💼 AI + 支付/电商/注册风控</button>
-                <button type="button" id="btn-res-preset-clear" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🧹 清空仅留自定义</button>
-              </div>
-              <div id="res-traffic-est" style="font-size:0.74rem;font-weight:700;color:#047857;">已选 1 项 · 预估耗流：🟢 极低</div>
-            </div>
-
-            <div style="font-size:0.74rem;color:var(--muted);line-height:1.5;">
-              优先级高于普通流媒体与日常分流，<strong>没打 ✓ 的平台继续走你的普通/无限流量机场</strong>，一滴家宽流量都不浪费；家宽断线时自动容灾兜底。
-            </div>
-
-            <!-- 1-4 核心低耗风控类 -->
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              <div style="font-size:0.78rem;font-weight:800;">🔒 高风控 · 极省流核心业务（推荐按需勾选）</div>
-              <div style="display:flex;flex-wrap:wrap;gap:7px;">
-                <button type="button" id="btn-res-ai" class="role-chip-btn on" data-res-flag="includeAi" title="Claude / ChatGPT / Gemini / Antigravity / Cursor / Grok / Perplexity">🤖 AI 与编程 🟢</button>
-                <button type="button" id="btn-res-payment" class="role-chip-btn" data-res-flag="payment" title="PayPal / Stripe / Wise / Revolut / Payoneer / Airwallex / Mercury / Paddle">💳 海外支付与数字银行 🟢</button>
-                <button type="button" id="btn-res-ecommerce" class="role-chip-btn" data-res-flag="ecommerce" title="Amazon 卖家 / Shopify / eBay / Etsy / TikTok Shop / Meta & Google 广告后台 / Temu">🛒 跨境电商与广告后台 🟢</button>
-                <button type="button" id="btn-res-accounts" class="role-chip-btn" data-res-flag="accounts" title="Apple ID / iCloud / Cloudflare 人机验证 / ProtonMail / Binance / OKX / Coinbase / Bybit">🔐 账号注册与交易所风控 🟢</button>
-              </div>
-            </div>
-
-            <!-- 5 社媒起号与内容运营（10 平台单选） -->
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              <div style="font-size:0.78rem;font-weight:800;">📱 社媒起号与内容运营 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🟠 中~高耗流：仅发帖/养号/运营才勾，随便刷别勾）</span></div>
-              <div style="display:flex;flex-wrap:wrap;gap:7px;">
-                <button type="button" class="role-chip-btn" data-res-plat="tiktok">TikTok 🟠</button>
-                <button type="button" class="role-chip-btn" data-res-plat="youtube">YouTube 🟠</button>
-                <button type="button" class="role-chip-btn" data-res-plat="instagram">Instagram 🟠</button>
-                <button type="button" class="role-chip-btn" data-res-plat="x">X (Twitter) 🟢</button>
-                <button type="button" class="role-chip-btn" data-res-plat="facebook">Facebook 🟠</button>
-                <button type="button" class="role-chip-btn" data-res-plat="reddit">Reddit 🟢</button>
-                <button type="button" class="role-chip-btn" data-res-plat="linkedin">LinkedIn 🟢</button>
-                <button type="button" class="role-chip-btn" data-res-plat="threads">Threads 🟢</button>
-                <button type="button" class="role-chip-btn" data-res-plat="pinterest">Pinterest 🟢</button>
-                <button type="button" class="role-chip-btn" data-res-plat="discord">Discord 🟢</button>
-              </div>
-            </div>
-
-            <!-- 6 严查家宽流媒体（8 平台单选） -->
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              <div style="font-size:0.78rem;font-weight:800;">🎬 严查家宽的流媒体 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🔴 高耗流：仅普通机场提示“检测到代理”时单勾）</span></div>
-              <div style="display:flex;flex-wrap:wrap;gap:7px;">
-                <button type="button" class="role-chip-btn" data-res-plat="netflix">Netflix 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="disney">Disney+ 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="hbomax">HBO Max 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="hulu">Hulu 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="spotify">Spotify 🟠</button>
-                <button type="button" class="role-chip-btn" data-res-plat="twitch">Twitch 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="primevideo">Prime Video 🔴</button>
-                <button type="button" class="role-chip-btn" data-res-plat="appletv">Apple TV+ 🔴</button>
-              </div>
-            </div>
-
-            <!-- 7 自定义网站 -->
-            <div style="display:flex;flex-direction:column;gap:7px;">
-              <div style="font-size:0.78rem;font-weight:800;">✏️ 自定义网站走家宽 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（任意海外银行、电商或指定网站，自动清洗 https://）</span></div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <input id="inp-res-add-domain" type="text" placeholder="输入域名按回车或点添加，如 paypal.com、mybank.com" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.8rem;" />
-                <button type="button" id="btn-res-add-domain" class="btn btn-gray btn-sm" style="padding:6px 12px;">+ 添加网站</button>
-              </div>
-              <input id="inp-res-custom-domains" type="hidden" value="" />
-              <div id="res-custom-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:22px;"></div>
-            </div>
-
-            <div id="res-modal-feedback" style="display:none;padding:8px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.76rem;color:#047857;font-weight:700;"></div>
-
-            <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid var(--card-border);padding-top:10px;">
-              <button type="button" id="btn-res-modal-close" class="btn btn-gray">关闭</button>
-              <button type="button" id="btn-res-modal-save" class="btn btn-blue">💾 保存并自动聚合</button>
-            </div>
-          </div>
-        </dialog>
-
         <!-- 序列 4 全宽独立一排：大文件下载专用分流区（3 档智能下载策略） -->
         <div class="policy-box" data-tab-item="download" style="grid-column:1 / -1;padding:18px 20px;gap:12px;">
           <div class="policy-title" style="font-size:0.98rem;">
@@ -6077,6 +5988,90 @@
   </main>
 
   <!-- 原生 Modal Dialog：编辑 / 新增机场凭据 -->
+  <!-- 🏠 节点详细配置 · 家庭宽带精准分流居中弹窗（挂在 body 顶层，任何标签页点击立即可见！） -->
+  <dialog id="res-routing-modal" closedby="any" style="max-width:740px;width:92vw;border:1px solid var(--card-border);border-radius:16px;padding:0;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(15,23,42,0.36);">
+    <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-height:86vh;overflow-y:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--card-border);padding-bottom:10px;">
+        <div>
+          <div style="font-size:1.02rem;font-weight:800;">🏠 节点详细配置 · 家庭宽带精准分流</div>
+          <div id="res-routing-badge" style="font-size:0.74rem;color:var(--muted);margin-top:2px;">⚪ 尚未绑定家宽机场</div>
+        </div>
+        <button type="button" id="btn-res-modal-x" class="btn btn-gray btn-sm" style="padding:4px 10px;">✕</button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.2);">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span style="font-size:0.74rem;font-weight:700;">一键方案：</span>
+          <button type="button" id="btn-res-preset-ai" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🛡️ 纯 AI 省流</button>
+          <button type="button" id="btn-res-preset-pro" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.73rem;">💼 AI + 支付/电商/注册风控</button>
+          <button type="button" id="btn-res-preset-clear" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🧹 清空仅留自定义</button>
+        </div>
+        <div id="res-traffic-est" style="font-size:0.74rem;font-weight:700;color:#047857;">已选 1 项 · 预估耗流：🟢 极低</div>
+      </div>
+
+      <div style="font-size:0.74rem;color:var(--muted);line-height:1.5;">
+        优先级高于普通流媒体与日常分流，<strong>没打 ✓ 的平台继续走你的普通/无限流量机场</strong>，一滴家宽流量都不浪费；家宽断线时自动容灾兜底。
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:0.78rem;font-weight:800;">🔒 高风控 · 极省流核心业务（推荐按需勾选）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <button type="button" id="btn-res-ai" class="role-chip-btn on" data-res-flag="includeAi" title="Claude / ChatGPT / Gemini / Antigravity / Cursor / Grok / Perplexity">🤖 AI 与编程 🟢</button>
+          <button type="button" id="btn-res-payment" class="role-chip-btn" data-res-flag="payment" title="PayPal / Stripe / Wise / Revolut / Payoneer / Airwallex / Mercury / Paddle">💳 海外支付与数字银行 🟢</button>
+          <button type="button" id="btn-res-ecommerce" class="role-chip-btn" data-res-flag="ecommerce" title="Amazon 卖家 / Shopify / eBay / Etsy / TikTok Shop / Meta & Google 广告后台 / Temu">🛒 跨境电商与广告后台 🟢</button>
+          <button type="button" id="btn-res-accounts" class="role-chip-btn" data-res-flag="accounts" title="Apple ID / iCloud / Cloudflare 人机验证 / ProtonMail / Binance / OKX / Coinbase / Bybit">🔐 账号注册与交易所风控 🟢</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:0.78rem;font-weight:800;">📱 社媒起号与内容运营 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🟠 中~高耗流：仅发帖/养号/运营才勾，随便刷别勾）</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <button type="button" class="role-chip-btn" data-res-plat="tiktok">TikTok 🟠</button>
+          <button type="button" class="role-chip-btn" data-res-plat="youtube">YouTube 🟠</button>
+          <button type="button" class="role-chip-btn" data-res-plat="instagram">Instagram 🟠</button>
+          <button type="button" class="role-chip-btn" data-res-plat="x">X (Twitter) 🟢</button>
+          <button type="button" class="role-chip-btn" data-res-plat="facebook">Facebook 🟠</button>
+          <button type="button" class="role-chip-btn" data-res-plat="reddit">Reddit 🟢</button>
+          <button type="button" class="role-chip-btn" data-res-plat="linkedin">LinkedIn 🟢</button>
+          <button type="button" class="role-chip-btn" data-res-plat="threads">Threads 🟢</button>
+          <button type="button" class="role-chip-btn" data-res-plat="pinterest">Pinterest 🟢</button>
+          <button type="button" class="role-chip-btn" data-res-plat="discord">Discord 🟢</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:0.78rem;font-weight:800;">🎬 严查家宽的流媒体 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🔴 高耗流：仅普通机场提示“检测到代理”时单勾）</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <button type="button" class="role-chip-btn" data-res-plat="netflix">Netflix 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="disney">Disney+ 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="hbomax">HBO Max 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="hulu">Hulu 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="spotify">Spotify 🟠</button>
+          <button type="button" class="role-chip-btn" data-res-plat="twitch">Twitch 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="primevideo">Prime Video 🔴</button>
+          <button type="button" class="role-chip-btn" data-res-plat="appletv">Apple TV+ 🔴</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <div style="font-size:0.78rem;font-weight:800;">✏️ 自定义网站走家宽 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（任意海外银行、电商或指定网站，自动清洗 https://）</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="inp-res-add-domain" type="text" placeholder="输入域名按回车或点添加，如 paypal.com、mybank.com" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.8rem;" />
+          <button type="button" id="btn-res-add-domain" class="btn btn-gray btn-sm" style="padding:6px 12px;">+ 添加网站</button>
+        </div>
+        <input id="inp-res-custom-domains" type="hidden" value="" />
+        <div id="res-custom-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:22px;"></div>
+      </div>
+
+      <div id="res-modal-feedback" style="display:none;padding:8px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.76rem;color:#047857;font-weight:700;"></div>
+
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid var(--card-border);padding-top:10px;">
+        <button type="button" id="btn-res-modal-close" class="btn btn-gray">关闭</button>
+        <button type="button" id="btn-res-modal-save" class="btn btn-blue">💾 保存并自动聚合</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="airport-dialog" closedby="any" aria-labelledby="dialog-title">
     <h1 id="dialog-title">编辑机场账号与订阅</h1>
     <form id="airport-form">
@@ -8576,6 +8571,7 @@
     function openResRoutingModal() {
       const dlg = $('res-routing-modal');
       if (!dlg) return;
+      if (dlg.parentElement !== document.body) document.body.appendChild(dlg);
       renderResidentialRoutingCard(appState?.settings?.routing?.residentialRouting || {}, appState?.airports || []);
       if ($('res-modal-feedback')) $('res-modal-feedback').style.display = 'none';
       if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
