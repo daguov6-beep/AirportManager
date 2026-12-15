@@ -11344,6 +11344,21 @@
       function syncGlobeLayers() {
         if (!state.globe) return;
         const clusters = computeCountryClusters();
+        // 确保所有正在跑实时飞线的国家（如韩国 KR 等）必有立体点、波纹环与国家名称标签！
+        const clusterCodeSet = new Set(clusters.map((c) => c.code));
+        for (const f of state.liveFlows) {
+          if (!f.countryCode || f.lat == null || f.lon == null || clusterCodeSet.has(f.countryCode)) continue;
+          clusterCodeSet.add(f.countryCode);
+          clusters.push({
+            code: f.countryCode,
+            name: f.countryName || f.countryCode,
+            lat: f.lat,
+            lon: f.lon,
+            count: 1,
+            bestMs: null,
+            nodes: [],
+          });
+        }
 
         // 1. 3D 节点立体柱状点
         const points = clusters.map((c) => ({
