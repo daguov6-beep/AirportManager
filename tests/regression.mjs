@@ -513,6 +513,9 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
   assert.ok(matchDomainAgainstRules(fullCheck.parsed.rules, 'gemini.google.com')?.includes('AI专属解锁'));
   assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'qq.com'), 'DIRECT');
+  assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'youdao.com'), 'DIRECT');
+  assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'dict.youdao.com'), 'DIRECT');
+  assert.equal(matchDomainAgainstRules(fullCheck.parsed.rules, 'ydstatic.com'), 'DIRECT');
   // 🛡️ 去广告规则必须严格排在 Cloudflare Turnstile 与 AI 规则之后（防误杀），且排在 cn_direct 之前（保持去广告有效）
   const adRuleIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('adblock_rules'));
   const cfIdx = fullCheck.parsed.rules.findIndex((r) => r.includes('challenges.cloudflare.com'));

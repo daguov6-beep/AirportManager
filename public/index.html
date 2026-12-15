@@ -5572,6 +5572,10 @@
           <div style="font-size:0.75rem;color:#7dd3fc;background:rgba(14,165,233,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 10px;line-height:1.45;">
             ✨ <strong>核心卖点</strong>：廉价机场美国节点常因脏 IP / 送中 IP / 掐断 gRPC 导致 <strong>Antigravity / Claude / Cursor 反复 Retry</strong>。勾选下方优质纯净机场，自动将烂机场踢出 AI 池（便宜机场照常跑视频与大文件）！
           </div>
+          <div id="ai-live-exit-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.76rem;color:var(--text);">
+            <span id="ai-live-exit-text">📡 正在检测当前 AI 实时出口...</span>
+            <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🔄 刷新出口</button>
+          </div>
           <label class="checkbox-row" style="margin:2px 0;">
             <input type="checkbox" id="chk-ai-isolation" checked />
             <span><strong>启用 AI 锁区隔离</strong>（Antigravity / ChatGPT / Claude / Gemini / Cursor 自动避开锁区）</span>
@@ -6410,6 +6414,7 @@
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
       renderAiCleanRadar(data.lastAiCleanReport || null, data.settings?.routing?.aiCleanMonitor || {});
+      refreshAiLiveExitBar();
       renderGeneralPrimaryPanel(
         data.settings?.routing?.generalPrimary || {},
         data.settings?.routing?.defaultWebsiteTarget || 'MAIN',
@@ -8339,6 +8344,37 @@
       b.addEventListener('click', () => saveRouting({ ispFilter: b.dataset.isp }));
     });
     $('chk-ai-isolation').addEventListener('change', () => saveRouting({}));
+    async function refreshAiLiveExitBar() {
+      const bar = $('ai-live-exit-bar');
+      const txt = $('ai-live-exit-text');
+      if (!bar || !txt) return;
+      try {
+        const r = await api('/api/ai-live-exit');
+        if (!r || !r.online) {
+          bar.style.background = 'rgba(148,163,184,0.1)';
+          bar.style.borderColor = 'rgba(148,163,184,0.28)';
+          txt.innerHTML = '⚪ <strong>当前 AI 实时出口</strong>：未检测到本机代理客户端控制器在线';
+          return;
+        }
+        const dStr = r.delayMs > 0 ? `${r.delayMs}ms` : '待测速';
+        if (r.isResidential) {
+          bar.style.background = 'rgba(16,185,129,0.13)';
+          bar.style.borderColor = 'rgba(16,185,129,0.38)';
+          txt.innerHTML = `📡 <strong>当前 AI / 反重力实际出口</strong>：<span style="color:#047857;font-weight:800;">🏠 家庭宽带生效中</span> · <code>${escapeHtml(r.leafNode)}</code>（${escapeHtml(dStr)}）`;
+        } else if (r.inExpectedPool) {
+          bar.style.background = 'rgba(59,130,246,0.11)';
+          bar.style.borderColor = 'rgba(59,130,246,0.32)';
+          txt.innerHTML = `📡 <strong>当前 AI / 反重力实际出口</strong>：<code>${escapeHtml(r.leafNode)}</code>（${escapeHtml(dStr)}）`;
+        } else {
+          bar.style.background = 'rgba(245,158,11,0.15)';
+          bar.style.borderColor = 'rgba(245,158,11,0.45)';
+          txt.innerHTML = `⚠️ <strong>当前 AI 出口尚未切到家宽/专享</strong>（仍在走 <code>${escapeHtml(r.leafNode)}</code>）→ 请去代理客户端点一次 <strong>「更新订阅」</strong> 即可切换！`;
+        }
+      } catch {
+        txt.textContent = '⚪ 当前 AI 实时出口：检测失败';
+      }
+    }
+    if ($('btn-refresh-ai-exit')) $('btn-refresh-ai-exit').addEventListener('click', () => refreshAiLiveExitBar());
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
     function renderAiCleanRadar(report, mon) {
       const enChk = $('chk-ai-radar-enabled');

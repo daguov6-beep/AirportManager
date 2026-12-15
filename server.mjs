@@ -2897,12 +2897,21 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   }
 
   // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点（或勾选了「连 AI 也优先用通用主力」），将其插入 AI 专属解锁组最前
+  // 🛡️ 严格联动：若用户已指定家宽/AI专享机场，旧的普通机场置顶节点绝不越权抢占！
   const pinnedAiNodes = Array.isArray(routingCfg.pinnedAiNodes)
-    ? routingCfg.pinnedAiNodes.filter((name) => allNodes.some((n) => n.name === name))
+    ? routingCfg.pinnedAiNodes.filter((name) => {
+        const nodeObj = allNodes.find((n) => n.name === name);
+        if (!nodeObj) return false;
+        if (aiPrefAirports.length > 0 && !aiPrefAirports.includes(nodeObj.airportTag)) return false;
+        return true;
+      })
     : [];
   const topAiEntries = [...pinnedAiNodes];
   if (gpIncludeAi && resolvedGeneralPrimary && !topAiEntries.includes(resolvedGeneralPrimary)) {
-    topAiEntries.push(resolvedGeneralPrimary);
+    const gpNodeObj = allNodes.find((n) => n.name === resolvedGeneralPrimary);
+    if (aiPrefAirports.length === 0 || (gpNodeObj && aiPrefAirports.includes(gpNodeObj.airportTag))) {
+      topAiEntries.push(resolvedGeneralPrimary);
+    }
   }
   if (topAiEntries.length > 0 && aiMasterYaml) {
     // 严格去重注入：先移除下方已存在的同名项再置顶，彻底杜绝重复节点导致客户端拒绝加载 YAML！
@@ -4243,6 +4252,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - DOMAIN-SUFFIX,quark.cn,DIRECT`,
     `  - DOMAIN-SUFFIX,aliyundrive.com,DIRECT`,
     `  - DOMAIN-SUFFIX,alipan.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,youdao.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,ydstatic.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,163.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,126.com,DIRECT`,
+    `  - DOMAIN-SUFFIX,126.net,DIRECT`,
     `  - DOMAIN-SUFFIX,115.com,DIRECT`,
     `  - DOMAIN-SUFFIX,xunlei.com,DIRECT`,
     `  - DOMAIN-SUFFIX,baidu.com,DIRECT`,
@@ -6746,6 +6760,31 @@ function startServer() {
         return;
       }
 
+function pruneStalePinnedAiNodes(state, log = pushLog) {
+  const pinned = Array.isArray(state.settings?.routing?.pinnedAiNodes) ? state.settings.routing.pinnedAiNodes : [];
+  if (pinned.length === 0) return 0;
+  const explicit = Array.isArray(state.settings?.routing?.aiPreferredAirports) ? state.settings.routing.aiPreferredAirports.filter(Boolean) : [];
+  const roleVips = (state.airports || [])
+    .filter((a) => a && a.enabled)
+    .filter((a) => {
+      const rs = resolveEffectiveAirportRoles(a, a.quota, explicit);
+      return rs.includes('residential_ai_only') || rs.includes('residential_all') || rs.includes('ai_vip');
+    })
+    .map((a) => a.name);
+  const allowed = new Set([...explicit, ...roleVips]);
+  if (allowed.size === 0) return 0;
+  const kept = pinned.filter((nodeName) => {
+    const m = String(nodeName).match(/^\[([^\]]+)\]\s/);
+    return m ? allowed.has(m[1]) : false;
+  });
+  const removed = pinned.length - kept.length;
+  if (removed > 0) {
+    state.settings.routing.pinnedAiNodes = kept;
+    log(`🧹 已自动清理 ${removed} 个非当前家宽/AI 池的旧置顶节点，确保 AI 流量不被旧节点截胡`);
+  }
+  return removed;
+}
+
       // 🛰️ AI 洁净度雷达：自动/手动 0 断流评估各机场 AI 纯净度并给出 Top 1–2 推荐（防跳 IP）
       if (req.method === 'GET' && url.pathname === '/api/ai-clean-radar') {
         const state = loadVault();
@@ -6763,6 +6802,53 @@ function startServer() {
         sendJson(res, report);
         return;
       }
+      // 📡 实时读取当前代理客户端中 AI 专属组的真实落地节点（一眼核验反重力/AI 是否真正走在家庭宽带上）
+      if (req.method === 'GET' && url.pathname === '/api/ai-live-exit') {
+        const state = loadVault();
+        const explicit = Array.isArray(state.settings?.routing?.aiPreferredAirports) ? state.settings.routing.aiPreferredAirports.filter(Boolean) : [];
+        const resApNames = [];
+        const vipApNames = [];
+        for (const a of (state.airports || [])) {
+          if (!a || !a.enabled) continue;
+          const rs = resolveEffectiveAirportRoles(a, a.quota, explicit);
+          if (rs.includes('residential_ai_only') || rs.includes('residential_all')) resApNames.push(a.name);
+          if (rs.includes('ai_vip') || rs.includes('residential_ai_only') || rs.includes('residential_all')) vipApNames.push(a.name);
+        }
+        const expectedPool = [...new Set([...explicit, ...vipApNames])];
+        const { ctrlBase, proxiesData } = await detectMihomoController(state.settings?.mihomoApi, 1400);
+        if (!ctrlBase || !proxiesData) {
+          sendJson(res, { ok: true, online: false, expectedPool, resApNames });
+          return;
+        }
+        const resolveLeaf = (name, depth = 0) => {
+          if (!name || depth > 8) return name || '';
+          const p = proxiesData[name];
+          if (!p || !p.now) return name;
+          return resolveLeaf(p.now, depth + 1);
+        };
+        const aiMasterName = '🤖 AI专属解锁 (隔离港澳锁区)';
+        const leafNode = resolveLeaf(aiMasterName);
+        const leafObj = proxiesData[leafNode] || {};
+        const lastHist = Array.isArray(leafObj.history) && leafObj.history.length > 0 ? leafObj.history[leafObj.history.length - 1] : null;
+        const delayMs = Number(lastHist?.delay || 0);
+        const apMatch = String(leafNode).match(/^\[([^\]]+)\]\s/);
+        const airportName = apMatch ? apMatch[1] : '';
+        const isResidential = Boolean(airportName && resApNames.includes(airportName));
+        const inExpectedPool = expectedPool.length === 0 ? true : Boolean(airportName && expectedPool.includes(airportName));
+        sendJson(res, {
+          ok: true,
+          online: true,
+          leafNode,
+          airportName,
+          delayMs,
+          isResidential,
+          inExpectedPool,
+          expectedPool,
+          resApNames,
+        });
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/ai-clean-radar/apply') {
         const body = await readJsonBody(req).catch(() => ({}));
         const state = loadVault();
@@ -6774,9 +6860,10 @@ function startServer() {
           return;
         }
         state.settings.routing.aiPreferredAirports = rec;
+        const prunedPins = pruneStalePinnedAiNodes(state, pushLog);
         saveVault(state);
         await rebuildMasterAggregation(state, pushLog);
-        sendJson(res, { ok: true, aiPreferredAirports: rec });
+        sendJson(res, { ok: true, aiPreferredAirports: rec, prunedPins });
         return;
       }
 
@@ -8964,6 +9051,7 @@ function startServer() {
         if (body.aiBlockedKeywords !== undefined) state.settings.routing.aiBlockedKeywords = String(body.aiBlockedKeywords).trim();
         if (Array.isArray(body.aiPreferredAirports)) {
           state.settings.routing.aiPreferredAirports = body.aiPreferredAirports.map((s) => String(s).trim()).filter(Boolean);
+          pruneStalePinnedAiNodes(state, pushLog);
         }
         if (body.aiCleanMonitor && typeof body.aiCleanMonitor === 'object') {
           const prevMon = state.settings.routing.aiCleanMonitor || {};
@@ -9161,6 +9249,9 @@ function startServer() {
           }
           ap.roles = cleaned.includes('backup_never_expire') ? ['backup_never_expire'] : cleaned;
           ap.role = ap.roles.length > 0 ? ap.roles[0] : 'auto';
+          if (ap.roles.includes('residential_ai_only') || ap.roles.includes('residential_all') || ap.roles.includes('ai_vip')) {
+            pruneStalePinnedAiNodes(state, pushLog);
+          }
         }
         if (body.syncMode !== undefined) ap.syncMode = body.syncMode === 'sub_only' ? 'sub_only' : 'auto';
         if (body.panelUrls !== undefined) {
