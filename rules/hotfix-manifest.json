@@ -3,8 +3,8 @@
   "hotfixId": "3.3.1+hot1",
   "baseVersion": "3.3.1",
   "minAppVersion": "3.3.1",
-  "commitSha": "ebb324e8ea8989d1225ea50f0eb579ebbdd758ff",
-  "publishedAt": "2026-12-14T11:05:23.668Z",
+  "commitSha": "853e8fa81acabe06162fea038b2d2bbddbada7d3",
+  "publishedAt": "2026-12-15T05:34:29.792Z",
   "title": "✨ AirportManager 3.3.1 体验升级",
   "benefits": [
     "✨ 界面与核心引擎已就绪，免装安装包即可直接升级体验"
@@ -18,13 +18,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "6c9d3b2407ce7ca04c02126e4c1b7d686ae98c508f29413f8b1cfcb9f28f8bde",
-      "size": 454730
+      "sha256": "8e545248ddd98fa1897b2470fb7a2af0876e0540a8d7db1b89847c5fd7b349f6",
+      "size": 456327
     },
     {
       "path": "public/index.html",
-      "sha256": "b4cfd9b7eacd5a956ad72ba88f69f29c4d20a5938f6111622d46ef88012f9f9b",
-      "size": 637963
+      "sha256": "69d9328c59204be08639793daa2bbfac7b995f6df5b9a5ad576cb4c6625055e9",
+      "size": 645386
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -33,8 +33,8 @@
     },
     {
       "path": "lib/globe.mjs",
-      "sha256": "7eb9b8a973b67dd6832aaf3e5ee94aceb55b011c60d464eaba5b45f60ff20f8c",
-      "size": 19075
+      "sha256": "17deab86ed41cfe7521dbbe10aa8d2322b1e6c62a26d3e3f69121870c2a5d568",
+      "size": 22359
     },
     {
       "path": "lib/hotfix.mjs",
