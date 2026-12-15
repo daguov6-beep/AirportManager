@@ -520,6 +520,7 @@ function loadVault() {
           appRouting: { ...def.settings.routing.appRouting, ...(dec.settings?.routing?.appRouting || {}) },
         },
         autoSync: { ...def.settings.autoSync, ...(dec.settings?.autoSync || {}) },
+        autoUpdate: { ...def.settings.autoUpdate, ...(dec.settings?.autoUpdate || {}) },
         autoFailover: { ...def.settings.autoFailover, ...(dec.settings?.autoFailover || {}) },
         alerts: { ...def.settings.alerts, ...(dec.settings?.alerts || {}) },
         mihomoApi: { ...def.settings.mihomoApi, ...(dec.settings?.mihomoApi || {}) },
@@ -5768,7 +5769,11 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
       return { ok: false, error: 'cloud_config_unreachable', stamp: _lastCloudRuleStamp, broadcast: _lastCloudBroadcast };
     }
     if (json.broadcast && typeof json.broadcast === 'object') {
-      _lastCloudBroadcast = json.broadcast;
+      const incomingTs = Date.parse(json.broadcast.updatedAt || '') || 0;
+      const currentTs = Date.parse(_lastCloudBroadcast?.updatedAt || '') || 0;
+      if (!_lastCloudBroadcast || incomingTs >= currentTs) {
+        _lastCloudBroadcast = json.broadcast;
+      }
     }
     const stamp = `${json.updatedAt || ''}|${json.broadcast?.id || ''}`;
     const prevStamp = _lastCloudRuleStamp;
