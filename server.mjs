@@ -2151,10 +2151,12 @@ export function computeNodeStabilityScore(nodeName, customSamples = null) {
   return Math.round((successScore + jitterScore + latencyScore + bwBonus + lowRatePenalty) * 10) / 10;
 }
 
-export const VALID_AIRPORT_ROLES = ['auto', 'unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+export const VALID_AIRPORT_ROLES = ['auto', 'unlimited_main', 'residential_ai_only', 'residential_all', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
 
 export const AIRPORT_ROLE_META = {
   unlimited_main: { icon: '♾️', short: '♾️无限流量', label: '♾️ 无限流量主力·海外统一出口' },
+  residential_ai_only: { icon: '🏠', short: '🏠家宽·仅AI', label: '🏠 家庭宽带·仅给 AI（100%专供AI，自动避开视频/下载/日常）' },
+  residential_all: { icon: '🏠', short: '🏠家宽·AI+风控', label: '🏠 家庭宽带·AI+风控/解锁（AI最高优先+TikTok/电商登录，避开大文件下载）' },
   ai_vip: { icon: '💎', short: '💎AI洁净', label: '💎 AI洁净优先·纯净IP' },
   monthly_main: { icon: '📅', short: '📅月付主力', label: '📅 月付主力·优先消耗' },
   bulk_download: { icon: '⬇️', short: '⬇️便宜大碗', label: '⬇️ 便宜大碗·下载/视频' },
@@ -2162,7 +2164,7 @@ export const AIRPORT_ROLE_META = {
 };
 
 export function resolveEffectiveAirportRoles(ap, quota, aiPreferredAirports = []) {
-  const validMulti = ['unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+  const validMulti = ['unlimited_main', 'residential_ai_only', 'residential_all', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
   if (Array.isArray(ap?.roles) && ap.roles.length > 0) {
     const cleaned = [...new Set(ap.roles.filter((r) => validMulti.includes(r)))];
     if (cleaned.includes('backup_never_expire')) return ['backup_never_expire'];
@@ -2291,6 +2293,8 @@ function evaluateCostTier(meta) {
 
 function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal') {
   if (scene === 'ai') {
+    if (role === 'residential_ai_only') return 55 + mBonus + pBonus;
+    if (role === 'residential_all') return 50 + mBonus + pBonus;
     if (role === 'ai_vip') return 35 + mBonus + pBonus;
     if (role === 'unlimited_main') return 14 + pBonus;
     if (role === 'monthly_main') return 6 + Math.round(mBonus * 0.5) + pBonus;
@@ -2299,6 +2303,8 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
   }
   if (scene === 'media') {
     if (role === 'unlimited_main') return 55 + pBonus;
+    if (role === 'residential_all') return costTier === 'strict_protect' ? -20 : 36 + mBonus + pBonus;
+    if (role === 'residential_ai_only') return -48;
     if (role === 'bulk_download') return 22 + mBonus + pBonus;
     if (role === 'monthly_main') return 14 + mBonus + pBonus;
     if (role === 'ai_vip') {
@@ -2313,6 +2319,7 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
     if (role === 'unlimited_main') return 65 + pBonus;
     if (role === 'bulk_download') return 40 + mBonus + pBonus;
     if (role === 'monthly_main') return 15 + mBonus + pBonus;
+    if (role === 'residential_ai_only' || role === 'residential_all') return -55;
     if (role === 'ai_vip') {
       if (costTier === 'strict_protect') return -40;
       if (costTier === 'small_quota') return -20;
@@ -2323,6 +2330,8 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
   }
   // daily
   if (role === 'unlimited_main') return 55 + pBonus;
+  if (role === 'residential_ai_only') return -40;
+  if (role === 'residential_all') return costTier === 'strict_protect' ? -18 : 8 + pBonus;
   if (role === 'monthly_main') return 12 + mBonus + pBonus;
   if (role === 'bulk_download') return 4 + mBonus + pBonus;
   if (role === 'ai_vip') {
@@ -2791,7 +2800,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const explicitAiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
     ? routingCfg.aiPreferredAirports.filter(Boolean)
     : [];
-  const roleAiVipAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('ai_vip')).map((ap) => ap.name);
+  const roleAiVipAirports = perAirport
+    .filter((ap) => {
+      const rs = ap.roles || [ap.role];
+      return rs.includes('ai_vip') || rs.includes('residential_ai_only') || rs.includes('residential_all');
+    })
+    .map((ap) => ap.name);
   const aiPrefAirports = [...new Set([...explicitAiPrefAirports, ...roleAiVipAirports])];
   const aiPureFastGroupName = '⚡ AI非港全节点最低延迟';
   if (clientViewMode === 'detailed' && aiSafeAll.length > 0) {
@@ -9136,8 +9150,15 @@ function startServer() {
         if (body.costProtect !== undefined) ap.costProtect = Boolean(body.costProtect);
         if (body.role !== undefined && VALID_AIRPORT_ROLES.includes(body.role)) ap.role = body.role;
         if (Array.isArray(body.roles)) {
-          const validMulti = ['unlimited_main', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
-          const cleaned = [...new Set(body.roles.filter((r) => validMulti.includes(r)))];
+          const validMulti = ['unlimited_main', 'residential_ai_only', 'residential_all', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+          let cleaned = [...new Set(body.roles.filter((r) => validMulti.includes(r)))];
+          // 🏠 家宽两档互斥（仅保留最新选择的一档）
+          if (cleaned.includes('residential_ai_only') && cleaned.includes('residential_all')) {
+            const keep = body.roles.lastIndexOf('residential_ai_only') > body.roles.lastIndexOf('residential_all')
+              ? 'residential_ai_only'
+              : 'residential_all';
+            cleaned = cleaned.filter((r) => r !== (keep === 'residential_ai_only' ? 'residential_all' : 'residential_ai_only'));
+          }
           ap.roles = cleaned.includes('backup_never_expire') ? ['backup_never_expire'] : cleaned;
           ap.role = ap.roles.length > 0 ? ap.roles[0] : 'auto';
         }

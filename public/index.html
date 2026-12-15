@@ -5582,7 +5582,9 @@
           </div>
           <div style="margin-top:4px;">
             <div style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;">🏆 <strong>指定 AI 专属优质机场</strong>（勾选后踢出烂机场脏 IP，专治 Antigravity/Claude 反复 Retry；不勾=全部）：</div>
+            <div id="ai-dilution-warn" style="display:none;margin-bottom:6px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.36);font-size:0.74rem;color:#b45309;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
             <div id="ai-airport-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <div id="ai-postfix-banner" style="display:none;margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.75rem;color:#047857;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
           </div>
           <!-- 🛰️ AI 洁净度雷达（0 断流 · 防跳 IP） -->
           <div id="ai-clean-radar-box" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(105,80,184,0.07);border:1px solid rgba(105,80,184,0.22);display:flex;flex-direction:column;gap:8px;">
@@ -6020,6 +6022,8 @@
           <select id="ap-role" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
             <option value="auto">✨ 自动识别（不限时自动归备用·月付归主力）</option>
             <option value="unlimited_main">♾️ 无限流量主力（不限量·海外单出口防分裂·包下载）</option>
+            <option value="residential_ai_only">🏠 家庭宽带 · 仅给 AI（100%专供AI，自动避开视频/下载/日常）</option>
+            <option value="residential_all">🏠 家庭宽带 · AI+风控/解锁（AI最高优先+TikTok/电商登录，避开大文件下载）</option>
             <option value="ai_vip">💎 AI洁净优先·纯净IP（优先供AI，按余量自动放开流媒体）</option>
             <option value="monthly_main">📅 月付主力·优先消耗（临近月底自动加权防清零）</option>
             <option value="bulk_download">⬇️ 便宜大碗·下载/视频（大流量主力，踢出AI池）</option>
@@ -6177,12 +6181,17 @@
         const hasPanelLogin = ap.panelUrls?.length > 0 && ap.email && ap.hasPassword;
         const roleLabels = {
           unlimited_main: '♾️无限流量',
+          residential_ai_only: '🏠家宽·仅AI',
+          residential_all: '🏠家宽·AI+风控',
           ai_vip: '💎AI洁净',
           monthly_main: '📅月付主力',
           bulk_download: '⬇️便宜大碗',
           backup_never_expire: '🔋不限时备用',
         };
         const curRoles = Array.isArray(ap.effectiveRoles) && ap.effectiveRoles.length > 0 ? ap.effectiveRoles : [ap.effectiveRole || 'monthly_main'];
+        const hasResAi = curRoles.includes('residential_ai_only');
+        const hasResAll = curRoles.includes('residential_all');
+        const hasRes = hasResAi || hasResAll;
         const roleChipDefs = [
           { k: 'unlimited_main', label: '♾️ 无限流量' },
           { k: 'ai_vip', label: '💎 AI洁净' },
@@ -6190,7 +6199,14 @@
           { k: 'bulk_download', label: '⬇️ 便宜大碗' },
           { k: 'backup_never_expire', label: '🔋 备用0消耗' },
         ];
-        const roleChipsHtml = roleChipDefs.map((d) => {
+        const resChipHtml = hasRes
+          ? `<span style="display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);">
+              <button type="button" class="role-chip-btn on" style="border:none;background:transparent;padding:2px 5px;" data-role-chip="${ap.id}" data-role-key="${hasResAi ? 'residential_ai_only' : 'residential_all'}" title="点击关闭家庭宽带标记">🏠 家宽</button>
+              <button type="button" class="role-chip-btn ${hasResAi ? 'on' : ''}" style="padding:1px 6px;font-size:0.68rem;" data-role-chip="${ap.id}" data-role-key="residential_ai_only" data-res-switch="1" title="100% 仅给 AI 洁净池使用，自动避开日常/视频/下载">仅AI</button>
+              <button type="button" class="role-chip-btn ${hasResAll ? 'on' : ''}" style="padding:1px 6px;font-size:0.68rem;" data-role-chip="${ap.id}" data-role-key="residential_all" data-res-switch="1" title="专供 AI + TikTok/跨境电商/强风控登录，自动避开大文件下载">AI+风控</button>
+            </span>`
+          : `<button type="button" class="role-chip-btn" data-role-chip="${ap.id}" data-role-key="residential_ai_only" title="点亮家庭宽带（住宅原生IP），可二选一：仅给 AI 或 AI+风控/解锁">🏠 家庭宽带</button>`;
+        const roleChipsHtml = resChipHtml + roleChipDefs.map((d) => {
           const on = curRoles.includes(d.k);
           const cls = on ? (d.k === 'backup_never_expire' ? 'role-chip-btn on-backup' : 'role-chip-btn on') : 'role-chip-btn';
           return `<button type="button" class="${cls}" data-role-chip="${ap.id}" data-role-key="${d.k}" title="支持多选双重角色（例如 ♾️无限 + 💎AI洁净）；🔋备用与其他角色互斥">${d.label}</button>`;
@@ -7518,6 +7534,22 @@
       }
     });
 
+    function showPostFixSyncBanner(actionLabel = '操作已完成') {
+      const box = $('ai-postfix-banner');
+      if (!box) return;
+      const subUrl = appState?.localSubUrl || 'http://127.0.0.1:25599/sub';
+      box.style.display = 'flex';
+      box.innerHTML = `<span style="flex:1;min-width:220px;"><strong>✅ ${escapeHtml(actionLabel)} · 已自动完成本地聚合</strong>（无需再点「一键聚合」或重新导入）→ 最后只需去代理客户端点一次 <strong>「更新订阅」</strong> 即生效！</span>
+        <span style="display:inline-flex;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.72rem;" id="btn-postfix-copy">📋 复制订阅</button>
+          <button type="button" class="btn btn-gray btn-sm" style="padding:3px 7px;font-size:0.72rem;" id="btn-postfix-close">×</button>
+        </span>`;
+      const cpBtn = $('btn-postfix-copy');
+      if (cpBtn) cpBtn.onclick = () => { navigator.clipboard?.writeText(subUrl).then(() => showToast('📋 已复制本地聚合订阅链接')); };
+      const clBtn = $('btn-postfix-close');
+      if (clBtn) clBtn.onclick = () => { box.style.display = 'none'; };
+    }
+
     $('btn-clear-ai-pin')?.addEventListener('click', async () => {
       await fetch('/api/ai-node-audit/pin', {
         method: 'POST',
@@ -7525,6 +7557,7 @@
         body: JSON.stringify({ action: 'clear' }),
       });
       showToast('🔄 已清空 AI 置顶节点并重新编译订阅');
+      showPostFixSyncBanner('已清空 AI 置顶节点');
       await refreshState();
     });
 
@@ -7538,6 +7571,7 @@
         body: JSON.stringify({ nodeName }),
       });
       showToast(`⭐ 已将「${nodeName}」置顶为 AI 专属解锁首选！去客户端点刷新订阅即生效`);
+      showPostFixSyncBanner(`已置顶「${nodeName}」`);
       await refreshState();
     });
 
@@ -8112,14 +8146,45 @@
 
     function renderAiAirportChips(prefList, airports) {
       const box = $('ai-airport-chips');
+      const warnBox = $('ai-dilution-warn');
       if (!box) return;
       const prefSet = new Set(Array.isArray(prefList) ? prefList : []);
+      const vipNames = [];
+      const nonVipChecked = [];
       box.textContent = '';
       for (const ap of airports) {
+        const rs = Array.isArray(ap.effectiveRoles) ? ap.effectiveRoles : [ap.effectiveRole || ''];
+        const isRes = rs.includes('residential_ai_only') || rs.includes('residential_all');
+        const isVip = isRes || rs.includes('ai_vip');
+        if (isVip) vipNames.push(ap.name);
+        const checked = prefSet.has(ap.name) || isVip;
+        if (!isVip && prefSet.has(ap.name)) nonVipChecked.push(ap.name);
+        const badge = isRes ? ' <span style="font-size:0.68rem;color:#047857;font-weight:700;">🏠家宽</span>' : (rs.includes('ai_vip') ? ' <span style="font-size:0.68rem;color:#6950b8;font-weight:700;">💎专享</span>' : '');
         const lbl = document.createElement('label');
         lbl.className = 'chip-toggle';
-        lbl.innerHTML = `<input type="checkbox" class="ai-ap-chk" value="${escapeAttr(ap.name)}" ${prefSet.has(ap.name) ? 'checked' : ''} /><span>${escapeHtml(ap.name)}</span>`;
+        if (isVip) lbl.style.borderColor = isRes ? 'rgba(16,185,129,0.5)' : 'rgba(105,80,184,0.45)';
+        lbl.innerHTML = `<input type="checkbox" class="ai-ap-chk" value="${escapeAttr(ap.name)}" ${checked ? 'checked' : ''} /><span>${escapeHtml(ap.name)}${badge}</span>`;
         box.appendChild(lbl);
+      }
+      if (warnBox) {
+        if (vipNames.length > 0 && nonVipChecked.length > 0) {
+          warnBox.style.display = 'flex';
+          warnBox.innerHTML = `<span style="flex:1;min-width:200px;">⚠️ 检测到你已设为专享（<strong>${escapeHtml(vipNames.join('、'))}</strong>），但同时混勾了 ${nonVipChecked.length} 个普通机场，可能稀释家宽/AI 纯净度。</span>
+            <button type="button" id="btn-keep-vip-only" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.72rem;flex-shrink:0;">✨ 仅保留家宽/AI专享</button>`;
+          const kBtn = $('btn-keep-vip-only');
+          if (kBtn) {
+            kBtn.onclick = async () => {
+              const r = await api('/api/ai-clean-radar/apply', { method: 'POST', body: JSON.stringify({ airports: vipNames }) });
+              if (r && r.ok) {
+                showToast(`✨ 已收敛 AI 洁净池，仅保留：${vipNames.join('、')}`);
+                showPostFixSyncBanner('已收敛为仅保留家宽/AI专享');
+                await loadState();
+              }
+            };
+          }
+        } else {
+          warnBox.style.display = 'none';
+        }
       }
       if (!airports.length) {
         box.innerHTML = '<span style="font-size:0.76rem;color:var(--muted);">暂无机场</span>';
@@ -8345,6 +8410,7 @@
           const r = await api('/api/ai-clean-radar/apply', { method: 'POST', body: '{}' });
           if (r && r.ok) {
             toast(`已采纳洁净 AI 机场：${(r.aiPreferredAirports || []).join('、')}（客户端点一次「更新订阅」即生效）`, 'ok');
+            showPostFixSyncBanner(`已采纳洁净 AI 机场 (${(r.aiPreferredAirports || []).length}个)`);
             await loadState();
           }
         } catch (e) {
@@ -8601,9 +8667,24 @@
       const ap = appState?.airports?.find((x) => x.id === id);
       if (!ap) return;
       const cur = new Set(Array.isArray(ap.effectiveRoles) && ap.effectiveRoles.length > 0 ? ap.effectiveRoles : [ap.effectiveRole || 'monthly_main']);
+      const isResSwitch = chip.dataset.resSwitch === '1';
       if (key === 'backup_never_expire') {
         if (cur.has('backup_never_expire')) { cur.delete('backup_never_expire'); cur.add('monthly_main'); }
         else { cur.clear(); cur.add('backup_never_expire'); }
+      } else if (isResSwitch) {
+        cur.delete('backup_never_expire');
+        cur.delete('residential_ai_only');
+        cur.delete('residential_all');
+        cur.add(key);
+      } else if (key === 'residential_ai_only' || key === 'residential_all') {
+        cur.delete('backup_never_expire');
+        if (cur.has('residential_ai_only') || cur.has('residential_all')) {
+          cur.delete('residential_ai_only');
+          cur.delete('residential_all');
+          if (cur.size === 0) cur.add('monthly_main');
+        } else {
+          cur.add('residential_ai_only');
+        }
       } else {
         cur.delete('backup_never_expire');
         if (cur.has(key)) {
@@ -9371,7 +9452,7 @@
               : '';
             const refreshHint = data.needClientRefresh
               ? `<div style="margin-top:8px;padding:8px 11px;border-radius:8px;background:rgba(16,185,129,0.22);color:#a7f3d0;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;white-space:normal;word-break:break-word;">
-                  <span style="flex:1;min-width:220px;">⚡ 已写入本地聚合订阅 <code>/sub</code>！请到 FlClash / Clash Verge 点一次「更新订阅」，再点右侧按钮复测即可看到红卡变绿！</span>
+                  <span style="flex:1;min-width:220px;">✅ 已自动完成本地聚合 <code>/sub</code>（无需再点「一键聚合」或重新导入）→ 最后只需去代理客户端点一次「更新订阅」，再点右侧按钮复测即可看到红卡变绿！</span>
                   <button type="button" data-ul-retest-now="1" class="btn btn-green btn-sm" style="flex-shrink:0;">🔄 我已更新订阅，立即复测</button>
                 </div>`
               : '';
@@ -10965,7 +11046,7 @@
         }));
         state.globe.pointsData(points);
 
-        // 2. 实时卫星飞线（本机 -> 活跃出口国家 + 手动预览航线）
+        // 2. 实时卫星飞线（所有国家柔和拓扑连线 + 活跃出口高亮飞线 + 手动预览航线，确保新增欧洲/全球节点立即可见连线）
         const arcs = [];
         const activeCountries = new Set();
         for (const f of state.liveFlows) {
@@ -10976,8 +11057,21 @@
             endLat: f.lat,
             endLng: f.lon,
             color: catColor(f.category),
-            stroke: 0.62,
+            stroke: 0.65,
             label: `${catBadge(f.category)} ${f.host} → ${f.countryName} (${f.nodeName})`,
+          });
+        }
+        // 为尚未跑实时流量的已拥有国家补柔和拓扑连线（欧洲/小众国家新增后立即显示连线）
+        for (const c of clusters) {
+          if (activeCountries.has(c.code)) continue;
+          arcs.push({
+            startLat: state.home.lat,
+            startLng: state.home.lon,
+            endLat: c.lat,
+            endLng: c.lon,
+            color: ['rgba(105,80,184,0.28)', 'rgba(56,189,248,0.42)'],
+            stroke: 0.26,
+            label: `🌐 已覆盖 · ${c.name} (${c.count} 节点${c.bestMs ? ' · ' + c.bestMs + 'ms' : ''})`,
           });
         }
         if (state.previewArc && Date.now() < state.previewArc.until) {
@@ -11009,8 +11103,8 @@
         }
         state.globe.ringsData(rings);
 
-        // 4. 高清悬浮国家/延迟标签（最多展示 Top 14 保持地球清爽不重叠）
-        const labelClusters = clusters.slice(0, 14);
+        // 4. 高清悬浮国家/延迟标签（放宽至 Top 30，确保新增欧洲/小众国家全部显示名称）
+        const labelClusters = clusters.slice(0, 30);
         if (state.selectedCountry && !labelClusters.some((x) => x.code === state.selectedCountry)) {
           const sel = clusters.find((x) => x.code === state.selectedCountry);
           if (sel) labelClusters.push(sel);
