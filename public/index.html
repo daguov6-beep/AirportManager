@@ -1368,28 +1368,51 @@
       margin: 6px 0 8px 0;
     }
     .role-chip-btn {
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      border: 1px solid rgba(71, 85, 105, 0.75);
-      background: rgba(15, 23, 42, 0.7);
+      border: 1px dashed rgba(100, 116, 139, 0.7);
+      background: rgba(15, 23, 42, 0.55);
       color: #94a3b8;
       font-size: 0.73rem;
       font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       transition: all 0.14s ease;
     }
+    .role-chip-btn::before {
+      content: '○';
+      font-size: 0.7rem;
+      opacity: 0.65;
+    }
+    .role-chip-btn.no-dot::before { content: none; }
     .role-chip-btn:hover { border-color: #38bdf8; color: #e2e8f0; }
     .role-chip-btn.on {
-      border-color: rgba(56, 189, 248, 0.75);
-      background: rgba(14, 165, 233, 0.22);
-      color: #e0f2fe;
+      border-style: solid;
+      border-color: #38bdf8;
+      background: #0284c7;
+      color: #ffffff;
       font-weight: 700;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+    }
+    .role-chip-btn.on::before {
+      content: '✓';
+      font-weight: 900;
+      opacity: 1;
     }
     .role-chip-btn.on-backup {
-      border-color: rgba(20, 184, 166, 0.8);
-      background: rgba(20, 184, 166, 0.22);
-      color: #99f6e4;
+      border-style: solid;
+      border-color: #10b981;
+      background: #059669;
+      color: #ffffff;
       font-weight: 700;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28);
+    }
+    .role-chip-btn.on-backup::before {
+      content: '✓';
+      font-weight: 900;
+      opacity: 1;
     }
     /* 🌐 原生 150 项流媒体/AI 解锁实测弹窗 & 主页卡片交互 */
     .svc-clickable-box {
@@ -1999,28 +2022,31 @@
       font-size: 0.72rem; font-weight: 800; color: var(--muted);
       padding: 4px 2px 2px; display: flex; align-items: center; justify-content: space-between;
     }
-    /* 修复浅色模式下角色标签 / 状态胶囊 / 进度条 / 保险箱行的可读性 */
+    /* 修复浅色模式下角色标签 / 状态胶囊 / 进度条 / 保险箱行的可读性（强反差 ✓/○ 一眼分清选中与未选） */
     :root[data-theme-mode="light"] .role-chip-btn {
-      background: var(--surface-soft) !important;
-      border-color: var(--card-border) !important;
-      color: var(--text-soft) !important;
+      background: #ffffff !important;
+      border: 1px dashed #cbd5e1 !important;
+      color: #64748b !important;
     }
     :root[data-theme-mode="light"] .role-chip-btn:hover {
       border-color: var(--accent) !important;
-      color: var(--text) !important;
-      background: var(--surface-deep) !important;
+      border-style: solid !important;
+      color: var(--accent) !important;
+      background: #f5f3ff !important;
     }
     :root[data-theme-mode="light"] .role-chip-btn.on {
-      background: color-mix(in srgb, var(--accent) 13%, #ffffff) !important;
-      border-color: var(--accent) !important;
-      color: var(--accent) !important;
+      background: #6950b8 !important;
+      border: 1px solid #583da8 !important;
+      color: #ffffff !important;
       font-weight: 700 !important;
+      box-shadow: 0 2px 6px rgba(105, 80, 184, 0.28) !important;
     }
     :root[data-theme-mode="light"] .role-chip-btn.on-backup {
-      background: #d1fae5 !important;
-      border-color: #059669 !important;
-      color: #065f46 !important;
+      background: #059669 !important;
+      border: 1px solid #047857 !important;
+      color: #ffffff !important;
       font-weight: 700 !important;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.26) !important;
     }
     :root[data-theme-mode="light"] .pill-ok {
       background: #dcfce7 !important;
@@ -2833,7 +2859,8 @@
       flex-direction: column;
       justify-content: flex-start;
     }
-    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-audit { grid-column: 1 / -1 !important; }
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-audit,
+:root[data-fl-ui="1"] .fl-unlock-extras #card-residential-routing { grid-column: 1 / -1 !important; }
     :root[data-fl-ui="1"] .fl-unlock-extras .policy-box,
     :root[data-fl-ui="1"] .fl-unlock-extras .policy-group { padding: 15px 17px !important; }
     @media (max-width: 960px) { :root[data-fl-ui="1"] .fl-unlock-extras { grid-template-columns: 1fr; } }
@@ -5574,7 +5601,10 @@
           </div>
           <div id="ai-live-exit-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.76rem;color:var(--text);">
             <span id="ai-live-exit-text">📡 正在检测当前 AI 实时出口...</span>
-            <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🔄 刷新出口</button>
+            <span style="display:inline-flex;gap:6px;flex-shrink:0;">
+              <button type="button" id="btn-open-res-from-ai" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;" data-open-res-cfg="1">🏠 家宽详细分流</button>
+              <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🔄 刷新出口</button>
+            </span>
           </div>
           <label class="checkbox-row" style="margin:2px 0;">
             <input type="checkbox" id="chk-ai-isolation" checked />
@@ -5613,6 +5643,95 @@
             </div>
           </div>
         </div>
+
+        <!-- 🏠 节点详细配置 · 家庭宽带精准分流居中弹窗（6 大类 + 18 单平台 + 自定义标签，机场卡片就地弹出零跳页！） -->
+        <dialog id="res-routing-modal" style="max-width:740px;width:92vw;border:1px solid var(--card-border);border-radius:16px;padding:0;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(15,23,42,0.36);">
+          <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-height:86vh;overflow-y:auto;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--card-border);padding-bottom:10px;">
+              <div>
+                <div style="font-size:1.02rem;font-weight:800;">🏠 节点详细配置 · 家庭宽带精准分流</div>
+                <div id="res-routing-badge" style="font-size:0.74rem;color:var(--muted);margin-top:2px;">⚪ 尚未绑定家宽机场</div>
+              </div>
+              <button type="button" id="btn-res-modal-x" class="btn btn-gray btn-sm" style="padding:4px 10px;">✕</button>
+            </div>
+
+            <!-- 快捷方案模板 + 实时耗流预估 -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.2);">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <span style="font-size:0.74rem;font-weight:700;">一键方案：</span>
+                <button type="button" id="btn-res-preset-ai" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🛡️ 纯 AI 省流</button>
+                <button type="button" id="btn-res-preset-pro" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.73rem;">💼 AI + 支付/电商/注册风控</button>
+                <button type="button" id="btn-res-preset-clear" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.73rem;">🧹 清空仅留自定义</button>
+              </div>
+              <div id="res-traffic-est" style="font-size:0.74rem;font-weight:700;color:#047857;">已选 1 项 · 预估耗流：🟢 极低</div>
+            </div>
+
+            <div style="font-size:0.74rem;color:var(--muted);line-height:1.5;">
+              优先级高于普通流媒体与日常分流，<strong>没打 ✓ 的平台继续走你的普通/无限流量机场</strong>，一滴家宽流量都不浪费；家宽断线时自动容灾兜底。
+            </div>
+
+            <!-- 1-4 核心低耗风控类 -->
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:0.78rem;font-weight:800;">🔒 高风控 · 极省流核心业务（推荐按需勾选）</div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                <button type="button" id="btn-res-ai" class="role-chip-btn on" data-res-flag="includeAi" title="Claude / ChatGPT / Gemini / Antigravity / Cursor / Grok / Perplexity">🤖 AI 与编程 🟢</button>
+                <button type="button" id="btn-res-payment" class="role-chip-btn" data-res-flag="payment" title="PayPal / Stripe / Wise / Revolut / Payoneer / Airwallex / Mercury / Paddle">💳 海外支付与数字银行 🟢</button>
+                <button type="button" id="btn-res-ecommerce" class="role-chip-btn" data-res-flag="ecommerce" title="Amazon 卖家 / Shopify / eBay / Etsy / TikTok Shop / Meta & Google 广告后台 / Temu">🛒 跨境电商与广告后台 🟢</button>
+                <button type="button" id="btn-res-accounts" class="role-chip-btn" data-res-flag="accounts" title="Apple ID / iCloud / Cloudflare 人机验证 / ProtonMail / Binance / OKX / Coinbase / Bybit">🔐 账号注册与交易所风控 🟢</button>
+              </div>
+            </div>
+
+            <!-- 5 社媒起号与内容运营（10 平台单选） -->
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:0.78rem;font-weight:800;">📱 社媒起号与内容运营 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🟠 中~高耗流：仅发帖/养号/运营才勾，随便刷别勾）</span></div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                <button type="button" class="role-chip-btn" data-res-plat="tiktok">TikTok 🟠</button>
+                <button type="button" class="role-chip-btn" data-res-plat="youtube">YouTube 🟠</button>
+                <button type="button" class="role-chip-btn" data-res-plat="instagram">Instagram 🟠</button>
+                <button type="button" class="role-chip-btn" data-res-plat="x">X (Twitter) 🟢</button>
+                <button type="button" class="role-chip-btn" data-res-plat="facebook">Facebook 🟠</button>
+                <button type="button" class="role-chip-btn" data-res-plat="reddit">Reddit 🟢</button>
+                <button type="button" class="role-chip-btn" data-res-plat="linkedin">LinkedIn 🟢</button>
+                <button type="button" class="role-chip-btn" data-res-plat="threads">Threads 🟢</button>
+                <button type="button" class="role-chip-btn" data-res-plat="pinterest">Pinterest 🟢</button>
+                <button type="button" class="role-chip-btn" data-res-plat="discord">Discord 🟢</button>
+              </div>
+            </div>
+
+            <!-- 6 严查家宽流媒体（8 平台单选） -->
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:0.78rem;font-weight:800;">🎬 严查家宽的流媒体 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（🔴 高耗流：仅普通机场提示“检测到代理”时单勾）</span></div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                <button type="button" class="role-chip-btn" data-res-plat="netflix">Netflix 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="disney">Disney+ 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="hbomax">HBO Max 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="hulu">Hulu 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="spotify">Spotify 🟠</button>
+                <button type="button" class="role-chip-btn" data-res-plat="twitch">Twitch 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="primevideo">Prime Video 🔴</button>
+                <button type="button" class="role-chip-btn" data-res-plat="appletv">Apple TV+ 🔴</button>
+              </div>
+            </div>
+
+            <!-- 7 自定义网站 -->
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div style="font-size:0.78rem;font-weight:800;">✏️ 自定义网站走家宽 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（任意海外银行、电商或指定网站，自动清洗 https://）</span></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="inp-res-add-domain" type="text" placeholder="输入域名按回车或点添加，如 paypal.com、mybank.com" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.8rem;" />
+                <button type="button" id="btn-res-add-domain" class="btn btn-gray btn-sm" style="padding:6px 12px;">+ 添加网站</button>
+              </div>
+              <input id="inp-res-custom-domains" type="hidden" value="" />
+              <div id="res-custom-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:22px;"></div>
+            </div>
+
+            <div id="res-modal-feedback" style="display:none;padding:8px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.76rem;color:#047857;font-weight:700;"></div>
+
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid var(--card-border);padding-top:10px;">
+              <button type="button" id="btn-res-modal-close" class="btn btn-gray">关闭</button>
+              <button type="button" id="btn-res-modal-save" class="btn btn-blue">💾 保存并自动聚合</button>
+            </div>
+          </div>
+        </dialog>
 
         <!-- 序列 4 全宽独立一排：大文件下载专用分流区（3 档智能下载策略） -->
         <div class="policy-box" data-tab-item="download" style="grid-column:1 / -1;padding:18px 20px;gap:12px;">
@@ -6204,12 +6323,27 @@
           { k: 'backup_never_expire', label: '🔋 备用0消耗' },
         ];
         const resChipHtml = hasRes
-          ? `<span style="display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);">
-              <button type="button" class="role-chip-btn on" style="border:none;background:transparent;padding:2px 5px;" data-role-chip="${ap.id}" data-role-key="${hasResAi ? 'residential_ai_only' : 'residential_all'}" title="点击关闭家庭宽带标记">🏠 家宽</button>
-              <button type="button" class="role-chip-btn ${hasResAi ? 'on' : ''}" style="padding:1px 6px;font-size:0.68rem;" data-role-chip="${ap.id}" data-role-key="residential_ai_only" data-res-switch="1" title="100% 仅给 AI 洁净池使用，自动避开日常/视频/下载">仅AI</button>
-              <button type="button" class="role-chip-btn ${hasResAll ? 'on' : ''}" style="padding:1px 6px;font-size:0.68rem;" data-role-chip="${ap.id}" data-role-key="residential_all" data-res-switch="1" title="专供 AI + TikTok/跨境电商/强风控登录，自动避开大文件下载">AI+风控</button>
-            </span>`
-          : `<button type="button" class="role-chip-btn" data-role-chip="${ap.id}" data-role-key="residential_ai_only" title="点亮家庭宽带（住宅原生IP），可二选一：仅给 AI 或 AI+风控/解锁">🏠 家庭宽带</button>`;
+          ? `<button type="button" class="role-chip-btn on-backup" data-role-chip="${ap.id}" data-role-key="${hasResAi ? 'residential_ai_only' : 'residential_all'}" title="已设为家庭宽带（住宅原生IP），点击可取消">🏠 家庭宽带</button>`
+          : `<button type="button" class="role-chip-btn" data-role-chip="${ap.id}" data-role-key="residential_ai_only" title="点亮后标记为家庭宽带（住宅原生IP），并在下方展开详细分流配置">🏠 家庭宽带</button>`;
+        const resSummaryStripHtml = hasRes ? (() => {
+          const rc = appState?.settings?.routing?.residentialRouting || {};
+          const items = [];
+          if (rc.includeAi !== false) items.push('🤖AI');
+          if (rc.payment) items.push('💳支付');
+          if (rc.ecommerce) items.push('🛒电商');
+          if (rc.accounts) items.push('🔐注册/交易所');
+          const plats = Array.isArray(rc.platforms) ? rc.platforms : [];
+          if (plats.length > 0) items.push(`📱${plats.length}个平台`);
+          const custCnt = String(rc.customDomains || '').split(/[\n,，;；\s]+/).filter(Boolean).length;
+          if (custCnt > 0) items.push(`✏️${custCnt}个自定义站`);
+          const highFlow = plats.some((p) => ['netflix', 'disney', 'hbomax', 'hulu', 'twitch', 'primevideo', 'appletv'].includes(p));
+          const midFlow = plats.some((p) => ['tiktok', 'youtube', 'instagram', 'facebook', 'spotify'].includes(p));
+          const est = highFlow ? '🔴高耗流' : (midFlow ? '🟠中耗流' : '🟢极省流');
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.11);border:1px solid rgba(16,185,129,0.34);font-size:0.74rem;color:#047857;">
+            <span><strong>🏠 家宽接管：</strong>${escapeHtml(items.length ? items.join(' + ') : '暂未选业务')} <span style="opacity:0.85;">(${est})</span></span>
+            <button type="button" class="btn btn-green btn-sm" style="padding:3px 9px;font-size:0.72rem;" data-open-res-cfg="1">⚙️ 打开详细分流配置 ▸</button>
+          </div>`;
+        })() : '';
         const roleChipsHtml = resChipHtml + roleChipDefs.map((d) => {
           const on = curRoles.includes(d.k);
           const cls = on ? (d.k === 'backup_never_expire' ? 'role-chip-btn on-backup' : 'role-chip-btn on') : 'role-chip-btn';
@@ -6247,6 +6381,7 @@
           </div>
 
           <div class="role-chips-row" title="点击可多选双重角色（自动保存）">${roleChipsHtml}</div>
+          ${resSummaryStripHtml}
 
           <div class="progress-track" title="已用 ${pct}%">
             <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
@@ -6414,6 +6549,7 @@
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
       renderAiCleanRadar(data.lastAiCleanReport || null, data.settings?.routing?.aiCleanMonitor || {});
+      renderResidentialRoutingCard(data.settings?.routing?.residentialRouting || {}, data.airports || []);
       refreshAiLiveExitBar();
       renderGeneralPrimaryPanel(
         data.settings?.routing?.generalPrimary || {},
@@ -8274,6 +8410,14 @@
           intervalHours: 6,
           autoApply: $('chk-ai-radar-auto') ? $('chk-ai-radar-auto').checked : false,
         },
+        residentialRouting: {
+          includeAi: $('btn-res-ai') ? $('btn-res-ai').classList.contains('on') : true,
+          payment: Boolean($('btn-res-payment')?.classList.contains('on')),
+          ecommerce: Boolean($('btn-res-ecommerce')?.classList.contains('on')),
+          accounts: Boolean($('btn-res-accounts')?.classList.contains('on')),
+          platforms: [...document.querySelectorAll('#res-routing-modal button[data-res-plat].on')].map((b) => b.dataset.resPlat),
+          customDomains: $('inp-res-custom-domains') ? $('inp-res-custom-domains').value : '',
+        },
         clientViewMode: opts.clientViewMode || (appState?.settings?.routing?.clientViewMode || 'region_compact'),
         autoPruneDeadNodes: $('chk-auto-prune').checked,
         filterJunkNodes: $('chk-filter-junk').checked,
@@ -8374,6 +8518,140 @@
         txt.textContent = '⚪ 当前 AI 实时出口：检测失败';
       }
     }
+    function getResCustomDomainList() {
+      return [...new Set(String($('inp-res-custom-domains')?.value || '')
+        .split(/[\n,，;；\s]+/)
+        .map((s) => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/^\.+|\.+$/g, ''))
+        .filter((d) => d && !d.includes('*') && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))];
+    }
+    function renderResCustomTags() {
+      const box = $('res-custom-tags');
+      if (!box) return;
+      const list = getResCustomDomainList();
+      if (!list.length) {
+        box.innerHTML = '<span style="font-size:0.72rem;color:var(--muted);">暂未添加自定义网站（例如想让某个小众海外银行或工具站走家宽可在此添加）</span>';
+        return;
+      }
+      box.innerHTML = list.map((d) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(105,80,184,0.14);border:1px solid rgba(105,80,184,0.38);font-size:0.73rem;font-weight:700;color:var(--text);">🌐 ${escapeHtml(d)} <button type="button" data-del-res-dom="${escapeAttr(d)}" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:900;padding:0 2px;">×</button></span>`).join('');
+    }
+    function updateResTrafficEstimate() {
+      const el = $('res-traffic-est');
+      if (!el) return;
+      let cnt = 0;
+      if ($('btn-res-ai')?.classList.contains('on')) cnt++;
+      if ($('btn-res-payment')?.classList.contains('on')) cnt++;
+      if ($('btn-res-ecommerce')?.classList.contains('on')) cnt++;
+      if ($('btn-res-accounts')?.classList.contains('on')) cnt++;
+      const plats = [...document.querySelectorAll('#res-routing-modal button[data-res-plat].on')].map((b) => b.dataset.resPlat);
+      cnt += plats.length + getResCustomDomainList().length;
+      const highFlow = plats.some((p) => ['netflix', 'disney', 'hbomax', 'hulu', 'twitch', 'primevideo', 'appletv'].includes(p));
+      const midFlow = plats.some((p) => ['tiktok', 'youtube', 'instagram', 'facebook', 'spotify'].includes(p));
+      const lvl = highFlow ? '🔴 较高（含高清流媒体）' : (midFlow ? '🟠 中等（含视频社媒）' : '🟢 极低（纯省流风控）');
+      el.textContent = `已选 ${cnt} 项 · 预估耗流：${lvl}`;
+      el.style.color = highFlow ? '#be123c' : (midFlow ? '#b45309' : '#047857');
+    }
+    function renderResidentialRoutingCard(resCfg, airports) {
+      const badge = $('res-routing-badge');
+      const resAps = (airports || []).filter((a) => {
+        const rs = Array.isArray(a.effectiveRoles) ? a.effectiveRoles : [a.effectiveRole || ''];
+        return rs.includes('residential_ai_only') || rs.includes('residential_all');
+      });
+      if (badge) {
+        badge.textContent = resAps.length > 0
+          ? `🟢 已绑定 ${resAps.length} 个家宽：${resAps.map((a) => a.name).join('、')}`
+          : '⚪ 提示：请先在机场池给你的家宽点亮「🏠 家庭宽带」开关';
+      }
+      if ($('btn-res-ai')) $('btn-res-ai').classList.toggle('on', resCfg?.includeAi !== false);
+      if ($('btn-res-payment')) $('btn-res-payment').classList.toggle('on', Boolean(resCfg?.payment));
+      if ($('btn-res-ecommerce')) $('btn-res-ecommerce').classList.toggle('on', Boolean(resCfg?.ecommerce));
+      if ($('btn-res-accounts')) $('btn-res-accounts').classList.toggle('on', Boolean(resCfg?.accounts));
+      const plats = new Set(Array.isArray(resCfg?.platforms) ? resCfg.platforms : []);
+      document.querySelectorAll('#res-routing-modal button[data-res-plat]').forEach((b) => {
+        b.classList.toggle('on', plats.has(b.dataset.resPlat));
+      });
+      if ($('inp-res-custom-domains')) $('inp-res-custom-domains').value = resCfg?.customDomains || '';
+      renderResCustomTags();
+      updateResTrafficEstimate();
+    }
+    function openResRoutingModal() {
+      const dlg = $('res-routing-modal');
+      if (!dlg) return;
+      renderResidentialRoutingCard(appState?.settings?.routing?.residentialRouting || {}, appState?.airports || []);
+      if ($('res-modal-feedback')) $('res-modal-feedback').style.display = 'none';
+      if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+    }
+    $('res-routing-modal')?.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('button[data-del-res-dom]');
+      if (delBtn) {
+        const target = delBtn.dataset.delResDom;
+        const next = getResCustomDomainList().filter((d) => d !== target);
+        if ($('inp-res-custom-domains')) $('inp-res-custom-domains').value = next.join(', ');
+        renderResCustomTags();
+        updateResTrafficEstimate();
+        return;
+      }
+      const flagBtn = e.target.closest('button[data-res-flag]');
+      const platBtn = e.target.closest('button[data-res-plat]');
+      if (flagBtn || platBtn) {
+        (flagBtn || platBtn).classList.toggle('on');
+        updateResTrafficEstimate();
+      }
+    });
+    const addResCustomDomainFromInput = () => {
+      const inp = $('inp-res-add-domain');
+      if (!inp || !inp.value.trim()) return;
+      const merged = [...new Set([...getResCustomDomainList(), ...inp.value.split(/[\n,，;；\s]+/).map((s) => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/^\.+|\.+$/g, '')).filter((d) => d && !d.includes('*') && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))])];
+      if ($('inp-res-custom-domains')) $('inp-res-custom-domains').value = merged.join(', ');
+      inp.value = '';
+      renderResCustomTags();
+      updateResTrafficEstimate();
+    };
+    $('btn-res-add-domain')?.addEventListener('click', addResCustomDomainFromInput);
+    $('inp-res-add-domain')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addResCustomDomainFromInput(); } });
+    $('btn-res-preset-ai')?.addEventListener('click', () => {
+      $('btn-res-ai')?.classList.add('on');
+      $('btn-res-payment')?.classList.remove('on');
+      $('btn-res-ecommerce')?.classList.remove('on');
+      $('btn-res-accounts')?.classList.remove('on');
+      document.querySelectorAll('#res-routing-modal button[data-res-plat]').forEach((b) => b.classList.remove('on'));
+      updateResTrafficEstimate();
+    });
+    $('btn-res-preset-pro')?.addEventListener('click', () => {
+      $('btn-res-ai')?.classList.add('on');
+      $('btn-res-payment')?.classList.add('on');
+      $('btn-res-ecommerce')?.classList.add('on');
+      $('btn-res-accounts')?.classList.add('on');
+      document.querySelectorAll('#res-routing-modal button[data-res-plat]').forEach((b) => b.classList.remove('on'));
+      updateResTrafficEstimate();
+    });
+    $('btn-res-preset-clear')?.addEventListener('click', () => {
+      $('btn-res-ai')?.classList.remove('on');
+      $('btn-res-payment')?.classList.remove('on');
+      $('btn-res-ecommerce')?.classList.remove('on');
+      $('btn-res-accounts')?.classList.remove('on');
+      document.querySelectorAll('#res-routing-modal button[data-res-plat]').forEach((b) => b.classList.remove('on'));
+      updateResTrafficEstimate();
+    });
+    $('btn-res-modal-x')?.addEventListener('click', () => $('res-routing-modal')?.close());
+    $('btn-res-modal-close')?.addEventListener('click', () => $('res-routing-modal')?.close());
+    $('btn-res-modal-save')?.addEventListener('click', async () => {
+      addResCustomDomainFromInput();
+      await saveRouting({});
+      const fb = $('res-modal-feedback');
+      if (fb) {
+        fb.style.display = 'block';
+        fb.textContent = '✅ 已保存并自动完成本地聚合（无需再点「一键聚合」）→ 最后只需去代理客户端点一次「更新订阅」即生效！';
+      }
+      showToast('💾 已保存家庭宽带详细分流配置并自动聚合');
+      showPostFixSyncBanner('已更新家庭宽带详细分流配置');
+      await refreshState();
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('button[data-open-res-cfg]')) {
+        openResRoutingModal();
+      }
+    });
+
     if ($('btn-refresh-ai-exit')) $('btn-refresh-ai-exit').addEventListener('click', () => refreshAiLiveExitBar());
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
     function renderAiCleanRadar(report, mon) {
@@ -8696,6 +8974,7 @@
         return;
       }
 
+      if (e.target.closest('button[data-open-res-cfg]')) return;
       const chip = e.target.closest('button[data-role-chip]');
       if (!chip) return;
       const id = chip.dataset.roleChip;
@@ -9006,8 +9285,8 @@
     async function fetchCloudBroadcast() {
       const ts = Date.now();
       const urls = [
-        `https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json?t=${ts}`,
         `https://raw.githubusercontent.com/daguov6-beep/AirportManager/main/rules/config.json?t=${ts}`,
+        `https://fastly.jsdelivr.net/gh/daguov6-beep/AirportManager@main/rules/config.json?t=${ts}`,
       ];
       for (const u of urls) {
         try {

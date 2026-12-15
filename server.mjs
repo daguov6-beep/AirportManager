@@ -302,6 +302,15 @@ function createDefaultState() {
           preferredRegions: ['HK_MO', 'SG', 'JP'],
           customDomains: '',
         },
+        // 🏠 家庭宽带精准分流（6 大类 + 自定义网站，默认仅 AI 走家宽，0 浪费家宽流量）
+        residentialRouting: {
+          includeAi: true,
+          payment: false,
+          ecommerce: false,
+          accounts: false,
+          platforms: [],
+          customDomains: '',
+        },
         // 指定应用进程分流 (PROCESS-NAME, 配合 Mihomo find-process-mode: strict 精准接管指定 .exe / App)
         appRouting: {
           enabled: true,
@@ -318,6 +327,7 @@ function createDefaultState() {
       },
       autoUpdate: {
         autoInstallSilent: false,
+        autoHotfixSilent: true,
       },
       autoFailover: {
         enabled: true,
@@ -506,6 +516,7 @@ function loadVault() {
           ...(dec.settings?.routing || {}),
           adBlock: { ...def.settings.routing.adBlock, ...(dec.settings?.routing?.adBlock || {}) },
           download: { ...def.settings.routing.download, ...(dec.settings?.routing?.download || {}) },
+          residentialRouting: { ...def.settings.routing.residentialRouting, ...(dec.settings?.routing?.residentialRouting || {}) },
           appRouting: { ...def.settings.routing.appRouting, ...(dec.settings?.routing?.appRouting || {}) },
         },
         autoSync: { ...def.settings.autoSync, ...(dec.settings?.autoSync || {}) },
@@ -2800,10 +2811,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const explicitAiPrefAirports = Array.isArray(routingCfg.aiPreferredAirports)
     ? routingCfg.aiPreferredAirports.filter(Boolean)
     : [];
+  const resIncludeAi = routingCfg.residentialRouting?.includeAi !== false;
   const roleAiVipAirports = perAirport
     .filter((ap) => {
       const rs = ap.roles || [ap.role];
-      return rs.includes('ai_vip') || rs.includes('residential_ai_only') || rs.includes('residential_all');
+      const isRes = rs.includes('residential_ai_only') || rs.includes('residential_all');
+      return rs.includes('ai_vip') || (isRes && resIncludeAi);
     })
     .map((ap) => ap.name);
   const aiPrefAirports = [...new Set([...explicitAiPrefAirports, ...roleAiVipAirports])];
@@ -2923,6 +2936,105 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       '    proxies:\n',
       `    proxies:\n${pinnedLines.join('\n')}\n`
     );
+  }
+
+  // 🏠 家庭宽带专享独立策略组（仅装入标为 🏠 家庭宽带 的机场节点，断线无缝兜底 AI_MASTER_GROUP，绝不断网）
+  const RESIDENTIAL_GROUP = '🏠 家庭宽带专享';
+  const resApNames = perAirport
+    .filter((ap) => {
+      const rs = ap.roles || [ap.role];
+      return rs.includes('residential_ai_only') || rs.includes('residential_all');
+    })
+    .map((ap) => ap.name);
+  const resSafeNodes = allNodes
+    .filter((n) => resApNames.includes(n.airportTag))
+    .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+  const resLeafNames = sortNodesByStability(
+    (resSafeNodes.length > 0 ? resSafeNodes : allNodes.filter((n) => resApNames.includes(n.airportTag))).map((n) => n.name),
+    nodeMetaMap,
+    'ai'
+  );
+  const hasResidentialGroup = resLeafNames.length > 0;
+  if (hasResidentialGroup) {
+    extraGroupsYaml.push([
+      `  - name: ${JSON.stringify(RESIDENTIAL_GROUP)}`,
+      `    type: fallback`,
+      `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
+      `    interval: 600`,
+      `    timeout: 1800`,
+      `    proxies:`,
+      ...resLeafNames.map((n) => `      - ${JSON.stringify(n)}`),
+      `      - ${JSON.stringify(AI_MASTER_GROUP)}`,
+    ].join('\n'));
+  }
+
+  // 🏠 家庭宽带精准分流规则（6 大类按需勾选：海外支付 / 跨境电商 / 账号注册与交易所 / 具体单个社媒流媒体运营平台 / 自定义网站）
+  const RES_PLATFORM_DOMAINS = {
+    tiktok: ['tiktok.com', 'tiktokv.com', 'tiktokv.us', 'tiktokv.eu', 'tiktokw.com', 'tiktokw.us', 'tiktokw.eu', 'tiktokcdn.com', 'tiktokcdn-us.com', 'tiktokcdn-eu.com', 'byteoversea.com', 'byteoversea.net', 'byteintl.com', 'ttwstatic.com', 'musical.ly', 'tik-tokapi.com'],
+    youtube: ['youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'youtubei.googleapis.com', 'studio.youtube.com', 'yt3.ggpht.com', 'yt4.ggpht.com'],
+    instagram: ['instagram.com', 'cdninstagram.com', 'ig.me'],
+    x: ['x.com', 'twitter.com', 'twimg.com', 't.co'],
+    facebook: ['facebook.com', 'fbcdn.net', 'fb.com', 'messenger.com'],
+    reddit: ['reddit.com', 'redd.it', 'redditstatic.com', 'redditmedia.com'],
+    linkedin: ['linkedin.com', 'licdn.com'],
+    threads: ['threads.net', 'threads.com'],
+    pinterest: ['pinterest.com', 'pinimg.com'],
+    discord: ['discord.com', 'discord.gg', 'discordapp.com', 'discordapp.net'],
+    netflix: ['netflix.com', 'netflix.net', 'nflxvideo.net', 'nflximg.net', 'nflxso.net'],
+    disney: ['disneyplus.com', 'disney-plus.net', 'bamgrid.com', 'dssott.com', 'disneystreaming.com'],
+    hbomax: ['max.com', 'hbomax.com', 'hbo.com', 'warnermediacdn.com'],
+    hulu: ['hulu.com', 'huluim.com', 'hulustream.com'],
+    spotify: ['spotify.com', 'scdn.co', 'spotifycdn.com'],
+    twitch: ['twitch.tv', 'ttvnw.net', 'jtvnw.net'],
+    primevideo: ['primevideo.com', 'aiv-cdn.net', 'aiv-delivery.net'],
+    appletv: ['tv.apple.com'],
+  };
+  const RES_PAYMENT_DOMAINS = [
+    'paypal.com', 'paypalobjects.com', 'stripe.com', 'stripe.network',
+    'wise.com', 'transferwise.com', 'revolut.com', 'payoneer.com',
+    'worldfirst.com', 'airwallex.com', 'mercury.com', 'braintreegateway.com',
+    'adyen.com', 'paddle.com', 'lemonsqueezy.com', 'cash.app', 'venmo.com',
+    'skrill.com', 'brex.com',
+  ];
+  const RES_ECOMMERCE_DOMAINS = [
+    'sellercentral.amazon.com', 'amazon.com', 'shopify.com', 'myshopify.com',
+    'ebay.com', 'etsy.com', 'business.facebook.com', 'adsmanager.facebook.com',
+    'ads.google.com', 'tiktokshop.com', 'seller-us.tiktok.com',
+    'temu.com', 'shein.com', 'walmart.com', 'aliexpress.com', 'shopee.com', 'lazada.com', 'rakuten.co.jp',
+  ];
+  const RES_ACCOUNTS_DOMAINS = [
+    'appleid.apple.com', 'idmsa.apple.com', 'icloud.com',
+    'challenges.cloudflare.com', 'turnstile.cloudflare.com',
+    'proton.me', 'protonmail.com', 'tuta.com', 'tutanota.com',
+    'binance.com', 'okx.com', 'coinbase.com', 'bybit.com', 'bitget.com', 'kraken.com', 'gate.io',
+  ];
+  const resCfg = routingCfg.residentialRouting || {};
+  const residentialRuleLines = [];
+  if (hasResidentialGroup) {
+    const resTarget = RESIDENTIAL_GROUP;
+    const seenResDom = new Set();
+    const addResDom = (d) => {
+      const clean = String(d || '').trim().toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .replace(/[\/?#].*$/, '')
+        .replace(/:\d+$/, '')
+        .replace(/^\.+|\.+$/g, '');
+      if (!clean || clean.includes('*') || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean) || seenResDom.has(clean)) return;
+      seenResDom.add(clean);
+      residentialRuleLines.push(`  - DOMAIN-SUFFIX,${clean},${resTarget}`);
+    };
+    if (resCfg.payment) RES_PAYMENT_DOMAINS.forEach(addResDom);
+    if (resCfg.ecommerce) RES_ECOMMERCE_DOMAINS.forEach(addResDom);
+    if (resCfg.accounts) RES_ACCOUNTS_DOMAINS.forEach(addResDom);
+    if (Array.isArray(resCfg.platforms)) {
+      for (const pk of resCfg.platforms) {
+        const list = RES_PLATFORM_DOMAINS[pk];
+        if (list) list.forEach(addResDom);
+      }
+    }
+    if (resCfg.customDomains) {
+      String(resCfg.customDomains).split(/[\n,，;；\s]+/).forEach(addResDom);
+    }
   }
 
   // 🩺 独立体检通道（仅用于 AI 防降智节点体检时查询 ip-api.com 出口属性，绝不切换用户日常/AI 策略组，0 断流！）
@@ -4020,6 +4132,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
     ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
+    ...(residentialRuleLines.length > 0 ? [`  # === 🏠 家庭宽带专享精准分流（按需勾选的支付/电商/指定运营平台/自定义网站，高于普通流媒体与去广告） ===`, ...residentialRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive ? communityRuleLines : []),
     ...(isSimpleMode || lockedRegionActive ? [
       `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})` : '🧘 原生极简模式'}：TikTok 与 Google Play 全域统一走主出口（排在 -cn 与国内直连之前，100% 同出口零撕裂！） ===`,
@@ -5584,7 +5697,16 @@ async function downloadAndInstallUpdate() {
 let _lastCloudRuleStamp = '';
 let _lastCloudRuleCheckAt = 0;
 let _lastCloudRuleHotRefreshedAt = '';
-let _lastCloudBroadcast = null;
+let _lastCloudBroadcast = (() => {
+  try {
+    const p = path.join(__dirname, 'rules', 'config.json');
+    if (fs.existsSync(p)) {
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (j && j.broadcast && typeof j.broadcast === 'object') return j.broadcast;
+    }
+  } catch {}
+  return null;
+})();
 let _cloudRuleCheckPromise = null;
 let syncLock = false;
 
@@ -5695,14 +5817,24 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
 // ==================== 后台守护定时器 ====================
 
 function startBackgroundWatchers() {
-  // 启动 8 秒后静默检测一次安装包与热更新，之后每 6 小时自动检测一次（不弹窗、仅点亮右侧小方块）
+  const runSilentHotfixCheck = async () => {
+    try {
+      const info = await hotfixManager.checkHotfix({ silent: true });
+      const st = loadVault();
+      if (info && info.hasHotfix && st.settings?.autoUpdate?.autoHotfixSilent !== false) {
+        pushLog(`⚡ 检测到新版静默热更新 (${info.latestVersion || ''})，正在后台校验 SHA-256 并无感自动应用（无需点击）...`);
+        await hotfixManager.applyHotfix({ force: false }).catch(() => {});
+      }
+    } catch {}
+  };
+  // 启动 8 秒后静默检测一次安装包与热更新，之后每 6 小时自动检测并无感静默热更（不弹窗、带 SHA-256 校验与 10 秒自动回滚）
   setTimeout(() => {
     checkAppUpdate({ silent: true }).catch(() => {});
-    hotfixManager.checkHotfix({ silent: true }).catch(() => {});
+    runSilentHotfixCheck();
   }, 8 * 1000);
   setInterval(() => {
     checkAppUpdate({ silent: true }).catch(() => {});
-    hotfixManager.checkHotfix({ silent: true }).catch(() => {});
+    runSilentHotfixCheck();
   }, 6 * 60 * 60 * 1000);
 
   // 云端规则库实时监听：启动 12 秒记录基线，之后每 5 分钟静默轮询；一旦云端发布新规则立刻热刷 Mihomo 规则源
@@ -9060,6 +9192,22 @@ function pruneStalePinnedAiNodes(state, log = pushLog) {
             enabled: body.aiCleanMonitor.enabled !== false,
             intervalHours: Math.max(1, Math.min(24, Number(body.aiCleanMonitor.intervalHours || prevMon.intervalHours || 6))),
             autoApply: Boolean(body.aiCleanMonitor.autoApply),
+          };
+        }
+        if (body.residentialRouting && typeof body.residentialRouting === 'object') {
+          const validResPlats = [
+            'tiktok', 'youtube', 'instagram', 'x', 'facebook', 'reddit', 'linkedin', 'threads', 'pinterest', 'discord',
+            'netflix', 'disney', 'hbomax', 'hulu', 'spotify', 'twitch', 'primevideo', 'appletv',
+          ];
+          state.settings.routing.residentialRouting = {
+            includeAi: body.residentialRouting.includeAi !== false,
+            payment: Boolean(body.residentialRouting.payment),
+            ecommerce: Boolean(body.residentialRouting.ecommerce),
+            accounts: Boolean(body.residentialRouting.accounts),
+            platforms: Array.isArray(body.residentialRouting.platforms)
+              ? [...new Set(body.residentialRouting.platforms.filter((p) => validResPlats.includes(p)))]
+              : [],
+            customDomains: String(body.residentialRouting.customDomains || '').trim(),
           };
         }
         if (body.clientViewMode && ['region_compact', 'detailed'].includes(body.clientViewMode)) {

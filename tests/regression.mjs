@@ -537,6 +537,7 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   // 桌面端与在线网页版同步校验（网页版彻底移除旧 blackmatrix7 AI 劫持源）
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
   assert.ok(pubHtml.includes('id="chk-direct-bypass-apps"') && pubHtml.includes('id="chk-telegram-cidr"') && pubHtml.includes('id="chk-blacklist-gfw"') && pubHtml.includes('id="chk-loyalsoldier-geox"') && pubHtml.includes('loyalsoldier_winspy'));
+  assert.ok(pubHtml.includes('id="res-routing-modal"') && pubHtml.includes('btn-res-accounts') && pubHtml.includes('btn-res-preset-pro'), 'Residential detail modal missing in public/index.html');
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
   assert.ok(!webHtml.includes('OpenAI/OpenAI.yaml') && !webHtml.includes('Claude/Claude.yaml') && !webHtml.includes('Gemini/Gemini.yaml') && !webHtml.includes('Copilot/Copilot.yaml'), 'web/index.html must not keep legacy blackmatrix7 AI providers');
   assert.ok(webHtml.includes('applications.txt') && webHtml.includes('telegramcidr.txt') && webHtml.includes('gfw.txt') && webHtml.includes('v2ray-rules-dat@release/geoip.dat'));
