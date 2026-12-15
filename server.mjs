@@ -205,6 +205,20 @@ export const ADBLOCK_SOURCES = {
     behavior: 'classical',
     format: 'yaml',
   },
+  adguard_lite: {
+    name: '🛡️ AdGuard 融合精简版 (AdGuard DNS+EasyList · 每8h更新 · 推荐)',
+    repo: 'https://github.com/217heidai/adblockfilters',
+    url: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomolite.yaml',
+    behavior: 'domain',
+    format: 'yaml',
+  },
+  adguard_full: {
+    name: '🛡️ AdGuard 融合全量强效版 (AdGuard 全家桶+中文区 · 每8h更新)',
+    repo: 'https://github.com/217heidai/adblockfilters',
+    url: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomo.yaml',
+    behavior: 'domain',
+    format: 'yaml',
+  },
   anti_ad: {
     name: 'anti-AD 综合去广告规则 (中文区高覆盖)',
     repo: 'https://github.com/privacy-protection-tools/anti-AD',
@@ -5793,10 +5807,25 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
           { refreshGeo: includeGeo }
         );
         if (refreshResult?.ok && (refreshResult.refreshed?.length > 0 || refreshResult.geoRefreshed)) {
-          _lastCloudRuleHotRefreshedAt = new Date().toISOString();
+          const nowIso = new Date().toISOString();
+          _lastCloudRuleHotRefreshedAt = nowIso;
+          const hhmm = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+          const hasAd = refreshResult.refreshed.some((n) => /adblock/i.test(n));
           pushLog(
             `⚡ 云端与四大开源规则库已实时同步生效（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），无需重启客户端！`
           );
+          // 📰 每次自动更新规则后同步推送底部新闻滚动快讯（仅当比当前云端公告更新时才覆盖）
+          const prevTs = Date.parse(_lastCloudBroadcast?.updatedAt || '') || 0;
+          if (Date.now() >= prevTs) {
+            _lastCloudBroadcast = {
+              id: `auto-rules-${nowIso.slice(0, 16)}`,
+              enabled: true,
+              level: 'info',
+              badge: '📰 自动更新快讯',
+              text: `⚡ 已于 ${hhmm} 后台静默同步最新${hasAd ? ' AdGuard/去广告规则与 ' : ' '}云端及开源规则库（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），0 断流实时生效！`,
+              updatedAt: nowIso,
+            };
+          }
         } else if (force && refreshResult && !refreshResult.ok) {
           pushLog(`ℹ️ 规则热刷新跳过：${refreshResult.reason || '未检测到运行中的 Mihomo 控制器'}`);
         }
