@@ -3,8 +3,8 @@
   "hotfixId": "3.3.2+hot1",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.2",
-  "commitSha": "73875a8d965eac61b7ab7b9282ce00c9e7743d04",
-  "publishedAt": "2026-12-16T13:43:15.100Z",
+  "commitSha": "783d1c9b156899bcaa5894c56b3a1207eedbb16a",
+  "publishedAt": "2026-12-16T13:44:36.135Z",
   "title": "✨ AirportManager 3.3.2 体验升级",
   "benefits": [
     "✨ 界面与核心引擎已就绪，免装安装包即可直接升级体验"
@@ -83,8 +83,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "d98c0c576b83e2ba875f1f5e25595944be8d0408d93f0f82841717802b83234d",
-      "size": 763
+      "sha256": "1df34021460cb7167dcbb2508a7ca91c71909f880de1bd30e7ca5683dbbdd9da",
+      "size": 724
     },
     {
       "path": "rules/daily_fast.yaml",
