@@ -58,6 +58,12 @@ payload:
   - DOMAIN,aicode.googleapis.com
   - DOMAIN,jnn-pa.googleapis.com
   - DOMAIN,ogads-pa.clients6.google.com
+  - DOMAIN-SUFFIX,geminiweb-pa.clients6.google.com
+  - DOMAIN-SUFFIX,geminiweb-pa.googleapis.com
+  - DOMAIN-SUFFIX,gemini.gstatic.com
+  - DOMAIN-SUFFIX,chromemodelexecution-pa.googleapis.com
+  - DOMAIN-SUFFIX,chromeskills.pa.googleapis.com
+  - DOMAIN-SUFFIX,oauthaccountmanager.googleapis.com
   - DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com
   - DOMAIN-SUFFIX,geller-pa.googleapis.com
   - DOMAIN-SUFFIX,scone-pa.googleapis.com
