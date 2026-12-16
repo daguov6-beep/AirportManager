@@ -3,8 +3,8 @@
   "hotfixId": "3.3.1+hot1",
   "baseVersion": "3.3.1",
   "minAppVersion": "3.3.1",
-  "commitSha": "6885b24b02f1831ff436aeb1b91c515e4e1d94be",
-  "publishedAt": "2026-12-15T12:39:49.077Z",
+  "commitSha": "a8cfcc8c23cbf500da0d6c03ed65f5bb1d7ed503",
+  "publishedAt": "2026-12-16T08:41:14.074Z",
   "title": "✨ AirportManager 3.3.1 体验升级",
   "benefits": [
     "✨ 界面与核心引擎已就绪，免装安装包即可直接升级体验"
@@ -18,8 +18,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "287a94e53e09610b1c125b5a5697a59cf373bae9862acf2b859d2b566167f103",
-      "size": 470622
+      "sha256": "e1802e3d25805231d3222ff07e35c7f10ea39e90a3ec61d292e656cf8657f369",
+      "size": 471046
     },
     {
       "path": "public/index.html",
@@ -53,8 +53,8 @@
     },
     {
       "path": "rules/ai_extra.yaml",
-      "sha256": "709e3abc3fe0d57163bdb162914d0791b6b48de3bca3127a37f05ff8c4dc484f",
-      "size": 5321
+      "sha256": "30491ddeb9f4c95b45fe2912fa68aac296df008f24d1a05bca56e7b4871532d6",
+      "size": 5612
     },
     {
       "path": "rules/community_ai.yaml",
@@ -83,8 +83,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "18893f8b6d3509210450d0e30af2253c4fdf9805921693d2bcbadb6859486f31",
-      "size": 867
+      "sha256": "07a5eae2cabe174cd365e888f65bed8d167395992f004cbe4fc23dc945026fc0",
+      "size": 745
     },
     {
       "path": "rules/daily_fast.yaml",
