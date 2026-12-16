@@ -2595,16 +2595,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `  - name: ${JSON.stringify(groupName)}`,
         `    type: url-test`,
         `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
-        `    interval: ${Math.max(120, interval)}`,
-        `    tolerance: 200`,
+        `    interval: ${Math.max(600, interval)}`,
+        `    tolerance: ${Math.max(350, tolerance)}`,
         `    timeout: 1500`,
         `    lazy: ${lazyVal}`,
         `    proxies:`,
         ...ordered.map((n) => `      - ${JSON.stringify(n)}`),
       ].join('\n');
     }
-    const effInterval = isStickyFallback ? Math.min(120, Math.max(90, interval)) : interval;
-    const effTolerance = scene === 'media' ? 80 : Math.max(40, Math.min(60, tolerance));
+    const effInterval = scene === 'media' ? Math.max(600, interval) : Math.max(300, interval);
+    const effTolerance = scene === 'media' ? Math.max(220, tolerance) : Math.max(180, tolerance);
     const effTimeout = scene === 'media' ? 1800 : 1800;
     return [
       `  - name: ${JSON.stringify(groupName)}`,
@@ -2784,8 +2784,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `  - name: ${JSON.stringify(flatRaceGroup)}`,
         `    type: url-test`,
         `    url: ${JSON.stringify(testUrl)}`,
-        `    interval: ${fastInterval}`,
-        `    tolerance: ${toleranceMs}`,
+        `    interval: ${Math.max(fastInterval, 300)}`,
+        `    tolerance: ${Math.max(toleranceMs, 180)}`,
         `    timeout: 2000`,
         `    lazy: false`,
         `    proxies:`,
@@ -2797,8 +2797,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `  - name: ${JSON.stringify(DAILY_FAST_GROUP)}`,
         `    type: url-test`,
         `    url: ${JSON.stringify(testUrl)}`,
-        `    interval: ${fastInterval}`,
-        `    tolerance: ${toleranceMs}`,
+        `    interval: ${Math.max(fastInterval, 300)}`,
+        `    tolerance: ${Math.max(toleranceMs, 180)}`,
         `    timeout: 2000`,
         `    lazy: false`,
         `    proxies:`,
@@ -4274,6 +4274,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,isnssdk.com,${US_MEDIA_GROUP}`,
       `  # === 0.45 YouTube 伴生域置顶防分裂（必须排在 ggpht.com 日常规则之前，防手机油管开头卡顿与 VPN 误报） ===`,
       `  - DOMAIN,youtubei.googleapis.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,ytimg.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,yt3.ggpht.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,yt4.ggpht.com,${MEDIA_GROUP}`,
       `  - DOMAIN-SUFFIX,youtube-nocookie.com,${MEDIA_GROUP}`,

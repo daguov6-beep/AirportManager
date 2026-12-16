@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-16T13:12:00Z",
-  "note": "默认 1800 秒（30 分钟）静默同步规则库；「网站打不开」诊断升级为绕过 TUN 实测真直连 DIRECT，国内软件/网站可一键直连省流量。",
+  "updatedAt": "2026-12-16T13:45:00Z",
+  "note": "默认 1800 秒（30 分钟）静默同步规则库；v3.3.2 彻底根治 YouTube/X 播放中途切节点缓冲与 AdGuard 全量版误拖慢 YouTube 起播问题。",
   "broadcast": {
-    "id": "2026-12-16-v331-true-direct-site-probe",
+    "id": "2026-12-16-v332-smooth-yt-x-streaming",
     "enabled": true,
     "level": "info",
-    "badge": "📰 静默更新快讯",
-    "text": "🟢 「网站打不开 · 自动换线与自学习」全新升级：优先绕过 TUN 实测「真直连 DIRECT」（<1500ms 自动优先推荐直连并附一键设为直连按钮），国内软件/网站不再绕代理白烧流量！",
-    "updatedAt": "2026-12-16T13:12:00Z"
+    "badge": "📰 v3.3.2 流畅度静默升级",
+    "text": "🎬 彻底解决局域网手机看 YouTube / X 卡顿与“看一点加载一点”：将 YouTube 主域与视频流提前至 AdGuard 广告规则上方（防全量广告库误拖慢起播），并放宽视频/日常策略组防抖（600s/220ms），杜绝播放中途频繁切节点断流！",
+    "updatedAt": "2026-12-16T13:45:00Z"
   }
 }
