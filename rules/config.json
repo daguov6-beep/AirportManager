@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-16T08:48:00Z",
-  "note": "默认 1800 秒（30 分钟）静默同步规则库；已抓包补齐 Gemini 报错 (1060) 新核心接口域名 geminiweb-pa / gemini.gstatic.com / chromemodelexecution-pa / oauthaccountmanager。",
+  "updatedAt": "2026-12-16T13:12:00Z",
+  "note": "默认 1800 秒（30 分钟）静默同步规则库；「网站打不开」诊断升级为绕过 TUN 实测真直连 DIRECT，国内软件/网站可一键直连省流量。",
   "broadcast": {
-    "id": "2026-12-16-v331-gemini-1060-live-capture-fix",
+    "id": "2026-12-16-v331-true-direct-site-probe",
     "enabled": true,
     "level": "info",
-    "badge": "📰 紧急规则静默修复",
-    "text": "🎯 彻底根治 Gemini 报错 (1060)「尚未在你所在的地区推出」：实机抓包补齐 Google 新启用的 geminiweb-pa.clients6.google.com、gemini.gstatic.com、chromemodelexecution-pa、chromeskills.pa、oauthaccountmanager 全部 6 个核心域名至 AI 洁净池，0 断流静默生效！",
-    "updatedAt": "2026-12-16T08:48:00Z"
+    "badge": "📰 静默更新快讯",
+    "text": "🟢 「网站打不开 · 自动换线与自学习」全新升级：优先绕过 TUN 实测「真直连 DIRECT」（<1500ms 自动优先推荐直连并附一键设为直连按钮），国内软件/网站不再绕代理白烧流量！",
+    "updatedAt": "2026-12-16T13:12:00Z"
   }
 }

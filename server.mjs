@@ -6830,11 +6830,32 @@ function startServer() {
           }
         }
 
-        const [directRes, proxyRes, mihomoRegionRes] = await Promise.all([
+        const probeDirectViaMihomo = async () => {
+          if (!liveCtrl || !liveProxies) return null;
+          try {
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(), 3600);
+            const u = `${liveCtrl}/proxies/DIRECT/delay?url=${encodeURIComponent(`https://${domain}/`)}&timeout=3200&expected=200-399`;
+            const r = await fetch(u, { headers: authHdr, signal: ac.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json().catch(() => ({}));
+              const d = Number(j?.delay || 0);
+              if (d > 0) return { ok: true, status: 200, ms: d, viaMihomoDirect: true };
+            }
+            return { ok: false, status: 0, ms: 0, viaMihomoDirect: true };
+          } catch {
+            return { ok: false, status: 0, ms: 0, viaMihomoDirect: true };
+          }
+        };
+
+        const [directFallbackRes, mihomoDirectRes, proxyRes, mihomoRegionRes] = await Promise.all([
           probeHttp(false),
+          probeDirectViaMihomo(),
           probeHttp(true),
           probeRegionsViaMihomo(),
         ]);
+        const directRes = mihomoDirectRes || directFallbackRes;
 
         let regionLatencies = mihomoRegionRes;
         if (!regionLatencies) {
@@ -6857,9 +6878,9 @@ function startServer() {
           .map((r) => r.code);
         let recommended = 'US';
         let advice = '';
-        if (directRes.ok && directRes.ms < 400) {
+        if (directRes.ok && directRes.ms > 0 && directRes.ms < 1500) {
           recommended = 'DIRECT';
-          advice = `本地直连极速可用 (${directRes.ms}ms)，推荐设为「直连 DIRECT」省流量！`;
+          advice = `绕过代理实测「真直连 DIRECT」可用 (${directRes.ms}ms)，推荐设为「直连 DIRECT」省流量、不绕路！`;
         } else if (rankedRegions.length > 0 && rankedRegions[0].realHttp) {
           const best = rankedRegions[0];
           recommended = best.code;

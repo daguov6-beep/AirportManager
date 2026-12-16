@@ -5728,7 +5728,7 @@
         <!-- 序列 6（支持右侧快捷栏一键呼出）：🧠 网站打不开 · 自动换线与自学习 -->
         <div id="card-learned-rules" class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:16px 18px;gap:10px;border-color:rgba(34,197,94,0.38);">
           <div class="policy-title" style="font-size:0.96rem;color:#4ade80;">
-            <span>🔧 网站打不开 · 自动换线与自学习（实测全地区谁能打开 → 仅本机加密记住，全端同步生效）</span>
+            <span>🔧 网站打不开 · 自动换线与自学习（先测真直连 DIRECT，再测全地区 → 仅本机加密记住，全端同步生效）</span>
             <label class="checkbox-row" style="margin:0;font-size:0.78rem;color:var(--muted);cursor:pointer;">
               <input type="checkbox" id="chk-mask-learned" />
               <span>👁️ 隐藏域名</span>
@@ -7028,11 +7028,20 @@
         $('inp-learn-domain').value = r.domain;
         if (r.recommended) $('sel-learn-target').value = r.recommended;
         const regText = (r.rankedRegions || []).map((x) => `${x.code}:${x.ms}ms`).join(' · ') || '暂无地区延迟样本';
+        const directLabel = r.direct.viaMihomoDirect ? '真直连 DIRECT(绕过TUN)' : '本地直连';
+        const quickDirectBtn = r.direct.ok
+          ? `<button type="button" id="btn-quick-save-direct" class="btn btn-green btn-sm" style="margin-top:6px;padding:3px 10px;font-size:0.74rem;">🟢 一键设为直连 DIRECT（省流量）</button>`
+          : '';
         out.innerHTML = `
           <div><b>🩺 诊断结论：</b>${escapeHtml(r.advice)}</div>
-          <div style="color:var(--muted);margin-top:3px;">直连：${r.direct.ok ? `✅ ${r.direct.status} (${r.direct.ms}ms)` : `❌ ${r.direct.status || '超时'}`} ｜ 当前代理：${r.proxy.ok ? `✅ ${r.proxy.status} (${r.proxy.ms}ms)` : `❌ ${r.proxy.geoBlocked ? '疑似地区拦截 ' + r.proxy.status : (r.proxy.status || '超时')}`}</div>
+          <div style="color:var(--muted);margin-top:3px;">${directLabel}：${r.direct.ok ? `✅ 可直连 (${r.direct.ms}ms)` : `❌ 不可直连`} ｜ 当前代理：${r.proxy.ok ? `✅ ${r.proxy.status} (${r.proxy.ms}ms)` : `❌ ${r.proxy.geoBlocked ? '疑似地区拦截 ' + r.proxy.status : (r.proxy.status || '超时')}`}</div>
           <div style="color:#4ade80;margin-top:3px;">⚡ 各区实时延迟排序（低延迟优先）：${escapeHtml(regText)}</div>
+          ${quickDirectBtn}
         `;
+        $('btn-quick-save-direct')?.addEventListener('click', () => {
+          $('sel-learn-target').value = 'DIRECT';
+          $('btn-save-learned')?.click();
+        });
       } catch (e) {
         out.textContent = `⚠️ 诊断出错：${e.message}`;
       } finally {
