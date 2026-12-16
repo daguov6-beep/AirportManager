@@ -1,13 +1,13 @@
 {
   "ruleSyncInterval": 1800,
-  "updatedAt": "2026-12-15T12:40:00Z",
-  "note": "默认 1800 秒（30 分钟）静默同步规则库；支持 AdGuard 融合去广告规则（每 8 小时自动更新）、零点击后台静默热更新，并在每次自动更新后通过底部新闻滚动条播报。",
+  "updatedAt": "2026-12-16T08:42:00Z",
+  "note": "默认 1800 秒（30 分钟）静默同步规则库；已补全手机端 Gemini App 全部伴随风控域名，彻底根治手机局域网偶发「未在您所在地区开放」。",
   "broadcast": {
-    "id": "2026-12-15-v331-adguard-and-auto-news-ticker",
+    "id": "2026-12-16-v331-mobile-gemini-geo-fix",
     "enabled": true,
     "level": "info",
-    "badge": "📰 最新静默升级快讯",
-    "text": "🛡️ 去广告全新植入「AdGuard 融合精简版 / 全量强效版」（整合 AdGuard Base/DNS/Mobile/Chinese + EasyList，每 8 小时自动更新，严格排在 AI 与家庭宽带规则之后零误杀）；⚡ 每次后台自动同步规则库或静默更新完成后，底部新闻滚动条都会自动播报最新生效内容！",
-    "updatedAt": "2026-12-15T12:40:00Z"
+    "badge": "📰 规则静默更新",
+    "text": "🤖 彻底修复手机端 Gemini App 偶发提示「未在您所在地区开放」：已将 robinfrontend-pa / geller-pa / scone-pa / bard-pa / ogs / myaccount 等 7 个手机端伴随验证域名全部锁定进 AI 洁净池，防止走港澳日常节点触发锁区！",
+    "updatedAt": "2026-12-16T08:42:00Z"
   }
 }
