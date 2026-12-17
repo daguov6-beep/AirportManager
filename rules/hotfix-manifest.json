@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot3",
+  "hotfixId": "3.3.2+hot4",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.0",
-  "commitSha": "8f9bf2b35312e20836f25e5ebef8ce5dbcb18177",
-  "publishedAt": "2026-12-17T15:35:35.703Z",
-  "title": "✨ AirportManager 3.3.2+hot3 侧栏极简切换优化",
+  "commitSha": "51cd48d11a65cdeb1eccd2e5e34a056fa20bfb80",
+  "publishedAt": "2026-12-17T15:52:39.390Z",
+  "title": "✨ AirportManager 3.3.2+hot4 新手引导与极简交互升级",
   "benefits": [
-    "「简洁模式 / 专业模式」小眼睛切换移至左侧常驻导航栏，标注更醒目直观",
-    "侧边二级规则抽屉恢复逐行清晰中文说明与场景包注释，勾选一目了然"
+    "新增 6 步交互式新手箭头引导，自动展开规则源推荐并清晰指引下一步操作",
+    "左下角紫色小眼睛一键切换「简洁模式 / 专业模式」，与全站主题色统一协调",
+    "机场定位标签升级为清晰 ✓ 复选框样式，侧边规则抽屉改为舒展单列不截字"
   ],
   "requiresRestart": true,
   "files": [
@@ -24,8 +25,8 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "2050cd4f72eab31c05192b7359f5c6716bc3f9d696c591ff85c51ebee4bc34fa",
-      "size": 718035
+      "sha256": "3d30bb2045a913a0682d1f79d883880d33255ee86aca3741cb56d126ea22ebae",
+      "size": 724788
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -89,8 +90,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "8f9a324175d005c7e39a824219b4dd528edfe323c61df69a1415ce896950e4e5",
-      "size": 799
+      "sha256": "a5047befceef3301ea4077897b1bc3cd1eac6f7cf665ca31d68fa7757f0b4c7f",
+      "size": 779
     },
     {
       "path": "rules/daily_fast.yaml",
