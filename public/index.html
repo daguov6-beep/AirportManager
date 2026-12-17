@@ -2885,7 +2885,9 @@
     .am-user-eye-hidden { display: none !important; }
     #am-hidden-cards-bar { display: none; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px auto 16px; padding: 7px 14px; border-radius: 999px; width: fit-content; border: 1px dashed var(--card-border); background: color-mix(in srgb, var(--card) 82%, transparent); color: var(--muted); font-size: 0.74rem; cursor: pointer; transition: all 0.14s ease; }
     #am-hidden-cards-bar:hover { color: var(--text); border-color: var(--fl-primary, #6950b8); background: var(--card); }
-    #fl-btn-eye-mode.is-simple { border-color: rgba(105,80,184,0.42); color: var(--fl-primary, #6950b8); background: rgba(105,80,184,0.09); font-weight: 700; }
+    #fl-btn-eye-mode { border: 1px solid rgba(105,80,184,0.32); background: rgba(105,80,184,0.1); color: var(--fl-primary, #6950b8); }
+    #fl-btn-eye-mode.is-pro { border-color: rgba(5,150,105,0.38); background: rgba(5,150,105,0.12); color: #059669; }
+    #fl-btn-eye-mode:hover { filter: brightness(0.96); }
     .am-adv-details { margin-top: 2px; border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 10px; background: var(--input-bg); }
     .am-adv-details > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--muted); user-select: none; }
     .purity-node-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.74rem; }
@@ -4553,6 +4555,11 @@
       </button>
     </div>
     <div class="fl-rail-foot">
+      <button type="button" class="fl-nav-btn" id="fl-btn-eye-mode" title="当前：简洁模式（隐藏进阶参数）；点击切换专业模式">
+        <svg id="fl-eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        <span id="fl-eye-label">简洁模式</span>
+        <span id="fl-eye-sub" style="font-size:0.58rem;opacity:0.8;line-height:1;margin-top:-1px;">点切专业</span>
+      </button>
       <button type="button" class="fl-nav-btn" id="fl-nav-update" hidden title="发现免装热更新或新安装包">
         <span class="fl-nav-badge show">NEW</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -4675,9 +4682,6 @@
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sage" style="background:#abd397;" title="鼠尾草绿"></button>
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sakura" style="background:#d8c0c3;" title="樱花粉灰"></button>
         </div>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-eye-mode" title="简洁/专业视图切换：简洁模式自动隐藏进阶与极客项，只留核心功能；随时点此睁眼展开">
-          <svg id="fl-eye-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span id="fl-eye-label">简洁</span>
-        </button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-mode-toggle" title="切换浅色 / 暗夜模式">🌙 暗夜</button>
         <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="GitHub 仓库">⭐ GitHub</a>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统浏览器打开">🌐 网页</button>
@@ -5561,38 +5565,51 @@
                 <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.08);" />
                 <span><strong>💰 避开高倍率节点</strong></span>
               </label>
-              <details class="am-adv-details" data-am-advanced="1">
-                <summary>⚙️ 进阶规则库与模式 (Loyalsoldier / GFWList / blackmatrix7) ▾</summary>
-                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="收敛为纯 3 轨单出口">
+              <details class="am-adv-details" open>
+                <summary>⚙️ 上游开源规则库与分流模式（Loyalsoldier / GFWList / blackmatrix7 · 每 12h 自动同步） ▾</summary>
+                <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-simple-mode" />
-                    <span>🧘 纯 3 轨极简模式</span>
+                    <span><strong>🧘 纯 3 轨极简模式</strong> <span style="color:var(--muted);font-size:0.75rem;">（默认关 · 勾选后收敛为 3 轨单出口，平时保持默认 5 轨智能分流）</span></span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="需 Mihomo 内核，体积降 10 倍">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-use-mrs" />
-                    <span>⚡ .mrs 二进制规则集</span>
+                    <span><strong>⚡ 启用 .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.75rem;">（规则体积降 10 倍，仅 Mihomo/FlClash/Verge 内核支持）</span></span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="Loyalsoldier applications：迅雷/BT/Tailscale 直连防烧流">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-direct-bypass-apps" checked />
-                    <span>🧲 BT/迅雷/内网直连</span>
+                    <span><strong>🧲 BT / 迅雷 / 内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.75rem;">（迅雷/qBittorrent/Tailscale/ZeroTier 自动直连不耗流量）</span></span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="Loyalsoldier telegramcidr：TG 官方 CIDR 秒连">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-telegram-cidr" checked />
-                    <span>✈️ Telegram CIDR 秒连</span>
+                    <span><strong>✈️ Telegram 官方全段 IP 秒连</strong> <span style="color:var(--muted);font-size:0.75rem;">（直连高速组收发大图不转圈）</span></span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="GFWList 黑名单：未知站直连，极度省流">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-blacklist-gfw" />
-                    <span>🛡️ GFWList 极省流</span>
+                    <span><strong>🛡️ GFWList 黑名单极省流模式</strong> <span style="color:var(--muted);font-size:0.75rem;">（仅名单内受限海外站走代理，未知站与冷门国内站直连）</span></span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="v2ray-rules-dat 每日增强 GeoIP/GeoSite（仅 Mihomo）">
+                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
                     <input type="checkbox" id="chk-loyalsoldier-geox" />
-                    <span>🧬 增强 GeoIP/GeoSite</span>
+                    <span><strong>🧬 每日增强 GeoIP / GeoSite 库</strong> <span style="color:var(--muted);font-size:0.75rem;">（高精度国内外地理分流数据库，仅 Mihomo 内核生效）</span></span>
                   </label>
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;border-top:1px dashed var(--card-border);">
-                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="paypal" /><span>💳 PayPal</span></label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="game" /><span>🎮 游戏平台</span></label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="bahamut" /><span>🎌 巴哈姆特</span></label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="microsoft" /><span>🪟 Microsoft</span></label>
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:3px;padding-top:7px;border-top:1px dashed var(--card-border);">
+                    <div style="font-size:0.76rem;font-weight:700;color:var(--muted);">📦 精选场景扩展包（blackmatrix7 · 按需勾选）</div>
+                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
+                      <input type="checkbox" class="extra-pack-chk" value="paypal" />
+                      <span><strong>💳 PayPal 金融防风控</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走美区洁净组，减少异地登录风控）</span></span>
+                    </label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
+                      <input type="checkbox" class="extra-pack-chk" value="game" />
+                      <span><strong>🎮 游戏平台全集</strong> <span style="color:var(--muted);font-size:0.75rem;">（Steam / Epic / PSN / Xbox / Nintendo 商城与社区加速）</span></span>
+                    </label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
+                      <input type="checkbox" class="extra-pack-chk" value="bahamut" />
+                      <span><strong>🎌 巴哈姆特 / 动画疯</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走台湾线路解锁）</span></span>
+                    </label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
+                      <input type="checkbox" class="extra-pack-chk" value="microsoft" />
+                      <span><strong>🪟 Microsoft 精准加速</strong> <span style="color:var(--muted);font-size:0.75rem;">（OneDrive / Office / Teams 走日常高速）</span></span>
+                    </label>
                   </div>
                 </div>
               </details>
@@ -12819,9 +12836,16 @@
     const btn = document.getElementById('fl-btn-eye-mode');
     const svg = document.getElementById('fl-eye-svg');
     const lbl = document.getElementById('fl-eye-label');
-    if (btn) btn.classList.toggle('is-simple', amSimpleUi);
+    const sub = document.getElementById('fl-eye-sub');
+    if (btn) {
+      btn.classList.toggle('is-pro', !amSimpleUi);
+      btn.title = amSimpleUi
+        ? '当前：简洁模式（自动隐藏进阶参数）· 点击切换专业模式'
+        : '当前：专业模式（全部进阶模块已展开）· 点击切换简洁模式';
+    }
     if (svg) svg.innerHTML = amSimpleUi ? EYE_OFF_PATH : EYE_OPEN_PATH;
-    if (lbl) lbl.textContent = amSimpleUi ? '简洁' : '专业';
+    if (lbl) lbl.textContent = amSimpleUi ? '简洁模式' : '专业模式';
+    if (sub) sub.textContent = amSimpleUi ? '点切专业' : '点切简洁';
     if (amSimpleUi && currentView === 'routing' && (currentPolicySub === 'download' || currentPolicySub === 'apps')) {
       setPolicySubTab('routing');
     }
