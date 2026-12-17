@@ -538,6 +538,7 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
   assert.ok(pubHtml.includes('id="chk-direct-bypass-apps"') && pubHtml.includes('id="chk-telegram-cidr"') && pubHtml.includes('id="chk-blacklist-gfw"') && pubHtml.includes('id="chk-loyalsoldier-geox"') && pubHtml.includes('loyalsoldier_winspy'));
   assert.ok(pubHtml.includes('id="res-routing-modal"') && pubHtml.includes('btn-res-accounts') && pubHtml.includes('btn-res-preset-pro'), 'Residential detail modal missing in public/index.html');
+  assert.ok(pubHtml.includes('id="card-purity-center"') && pubHtml.includes('id="am-purity-coach"') && pubHtml.includes('id="btn-purity-scan"'), 'Purity tiering center or arrow coachmark missing in public/index.html');
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
   assert.ok(!webHtml.includes('OpenAI/OpenAI.yaml') && !webHtml.includes('Claude/Claude.yaml') && !webHtml.includes('Gemini/Gemini.yaml') && !webHtml.includes('Copilot/Copilot.yaml'), 'web/index.html must not keep legacy blackmatrix7 AI providers');
   assert.ok(webHtml.includes('applications.txt') && webHtml.includes('telegramcidr.txt') && webHtml.includes('gfw.txt') && webHtml.includes('v2ray-rules-dat@release/geoip.dat'));
@@ -568,6 +569,39 @@ test('13. v3.3.0 原生 WebView2 窗口、实时昼夜 3D 地球、Mihomo 实况
   // 原生 WebView2 独立窗口与热更新引导完整性校验
   for (const token of ['Microsoft.Web.WebView2', 'ui-launch-mode.txt', 'hotfix-active.json', 'AIRPORT_MANAGER_DATA_DIR', 'DWMWA_USE_IMMERSIVE_DARK_MODE', 'SetProcessDpiAwareness']) {
     assert.ok(launcherCs.includes(token), `launcher/AirportManager.cs missing token: ${token}`);
+  }
+});
+
+// 14) 独立「指定单节点 / 指定机场+地区」解耦校验 + AI 零分裂置顶 + 小眼睛极简模式 UI 校验
+test('14. 独立指定单节点/机场地区锁定（未开纯净度分级也生效）、AI零分裂防1060与小眼睛模式校验', () => {
+  const res = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useAiIsolation: true,
+    purityRouting: {
+      enabled: false, // 未开启 T1/T2/T3 分级时，PIN 也必须独立生效！
+      categories: { ai: 'PIN', netflix: 'PIN' },
+      categoryPins: { ai: 'AP_REGION:MainPool::US', netflix: '[MainPool] DELETED_NODE_999' },
+      customRules: [
+        { type: 'domain', value: 'cheap-site.example', tier: 'PIN', pinNode: '[MainPool] 🇯🇵 日本 0.1倍 机房' },
+      ],
+    },
+  });
+  const parsed = parseYamlStructure(res.yaml);
+  const validTargets = new Set([...parsed.proxyNames, ...parsed.groupNames, 'DIRECT', 'REJECT']);
+  for (const [gName, gInfo] of parsed.groupMembers.entries()) {
+    for (const m of gInfo.members) {
+      assert.ok(validTargets.has(m), `Dangling proxy ref in ${gName}: ${m}`);
+    }
+  }
+  assert.equal(matchDomainAgainstRules(parsed.rules, 'openai.com'), '指定节点:MainPool-美国', 'AI PIN by airport+region must route openai.com');
+  assert.equal(matchDomainAgainstRules(parsed.rules, 'cheap-site.example'), '指定节点:[MainPool] 🇯🇵 日本 0.1倍 机房', 'Custom PIN to low-score/cheap node must be honored');
+  assert.ok(!res.yaml.includes('DELETED_NODE_999'), 'Missing pinned node must gracefully fall back with zero dangling ref');
+  const aiMaster = parsed.groupMembers.get('🤖 AI专属解锁 (隔离港澳锁区)');
+  assert.ok(aiMaster && aiMaster.type === 'fallback', 'AI master group must switch to fallback when AI is explicitly pinned');
+  assert.equal(aiMaster.members[0], '[MainPool] 🇺🇸 美国普通 01', 'AI pinned node must sit at index 0 of AI master group for zero exit split');
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  for (const token of ['fl-btn-eye-mode', 'am-simple-mode', 'sel-gp-ai-pin', 'sel-gp-pin-target', 'am-hidden-cards-bar']) {
+    assert.ok(pubHtml.includes(token), `public/index.html missing UI token: ${token}`);
   }
 });
 

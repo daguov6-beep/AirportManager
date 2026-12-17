@@ -2859,8 +2859,61 @@
       flex-direction: column;
       justify-content: flex-start;
     }
-    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-audit,
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-purity-center,
+:root[data-fl-ui="1"] .fl-unlock-extras #card-ai-audit,
 :root[data-fl-ui="1"] .fl-unlock-extras #card-residential-routing { grid-column: 1 / -1 !important; }
+    .purity-grid { display: grid; grid-template-columns: 1.32fr 1fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 920px) { .purity-grid { grid-template-columns: 1fr; } }
+    .purity-tier-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 720px) { .purity-tier-cards { grid-template-columns: 1fr; } }
+    .purity-tier-card { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--input-bg); display: flex; flex-direction: column; gap: 3px; }
+    .purity-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.77rem; }
+    .purity-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .purity-pill { padding: 2px 8px; border-radius: 999px; border: 1px dashed #94a3b8; background: transparent; color: var(--muted); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.12s ease; }
+    .purity-pill.on-T1 { border-style: solid; border-color: #059669; background: #059669; color: #ffffff; font-weight: 700; }
+    .purity-pill.on-T2 { border-style: solid; border-color: #6950b8; background: #6950b8; color: #ffffff; font-weight: 700; }
+    .purity-pill.on-T3 { border-style: solid; border-color: #0284c7; background: #0284c7; color: #ffffff; font-weight: 700; }
+    .purity-pill.on-DIRECT { border-style: solid; border-color: #475569; background: #475569; color: #ffffff; font-weight: 700; }
+    .purity-pill.on-PIN { border-style: solid; border-color: #d97706; background: #d97706; color: #ffffff; font-weight: 700; }
+    .purity-pin-sel { width: 100%; margin-top: 5px; padding: 4px 8px; border-radius: 7px; border: 1px solid rgba(217,119,6,0.45); background: var(--card); color: var(--text); font-size: 0.72rem; }
+    /* 极简去文字化问号提示 & 小眼睛隐藏模式 */
+    .am-tip { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--muted); font-size: 0.66rem; font-weight: 800; cursor: help; margin-left: 5px; vertical-align: middle; flex-shrink: 0; line-height: 1; }
+    .am-tip:hover { border-color: var(--fl-primary, #6950b8); color: var(--fl-primary, #6950b8); }
+    .am-card-eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; opacity: 0.55; transition: all 0.14s ease; padding: 0; flex-shrink: 0; }
+    .am-card-eye-btn:hover { opacity: 1; color: var(--fl-primary, #6950b8); background: rgba(105,80,184,0.1); border-color: rgba(105,80,184,0.28); }
+    body.am-simple-mode [data-am-advanced="1"] { display: none !important; }
+    .am-user-eye-hidden { display: none !important; }
+    #am-hidden-cards-bar { display: none; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px auto 16px; padding: 7px 14px; border-radius: 999px; width: fit-content; border: 1px dashed var(--card-border); background: color-mix(in srgb, var(--card) 82%, transparent); color: var(--muted); font-size: 0.74rem; cursor: pointer; transition: all 0.14s ease; }
+    #am-hidden-cards-bar:hover { color: var(--text); border-color: var(--fl-primary, #6950b8); background: var(--card); }
+    #fl-btn-eye-mode.is-simple { border-color: rgba(105,80,184,0.42); color: var(--fl-primary, #6950b8); background: rgba(105,80,184,0.09); font-weight: 700; }
+    .am-adv-details { margin-top: 2px; border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 10px; background: var(--input-bg); }
+    .am-adv-details > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--muted); user-select: none; }
+    .purity-node-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.74rem; }
+    #am-purity-coach { position: fixed; z-index: 9999; max-width: 310px; padding: 12px 14px; border-radius: 12px; background: #4c3591; color: #ffffff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 16px 40px rgba(30,20,70,0.42); font-size: 0.78rem; line-height: 1.5; display: none; }
+    #am-purity-coach .coach-arrow { position: absolute; width: 14px; height: 14px; background: #4c3591; transform: rotate(45deg); border-left: 1px solid rgba(255,255,255,0.28); border-top: 1px solid rgba(255,255,255,0.28); }
+    .am-coach-highlight { position: relative; z-index: 9998 !important; box-shadow: 0 0 0 3px #a78bfa, 0 0 0 7px rgba(105,80,184,0.32) !important; border-radius: 10px; }
+    .am-subnav-bar { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 55; display: none; flex-direction: column; align-items: stretch; gap: 5px; padding: 8px 7px; border-radius: 14px; background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--card-border); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); width: 106px; opacity: 0.92; transition: opacity 0.16s ease; }
+    .am-subnav-bar:hover { opacity: 1; }
+    .am-subnav-bar.show { display: flex; }
+    @media (min-width: 1101px) { body.has-am-subnav .container { padding-right: 128px !important; } }
+    .am-subnav-title { font-size: 0.68rem; font-weight: 800; color: var(--muted); text-align: center; padding-bottom: 3px; border-bottom: 1px dashed var(--card-border); letter-spacing: 0.04em; }
+    .am-subnav-pill { padding: 5px 8px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 0.73rem; font-weight: 700; text-align: center; white-space: nowrap; cursor: pointer; transition: all 0.14s ease; }
+    .am-subnav-pill:hover { color: var(--text); background: rgba(105, 80, 184, 0.12); }
+    .am-subnav-pill.active { background: #6950b8; color: #ffffff; box-shadow: 0 2px 8px rgba(105, 80, 184, 0.3); }
+    @media (max-width: 1100px) {
+      .am-subnav-bar { position: sticky; right: auto; top: 6px; transform: none; flex-direction: row; flex-wrap: wrap; width: auto; max-width: none; margin: 0 0 10px; padding: 6px 10px; }
+      .am-subnav-title { border-bottom: none; padding-bottom: 0; margin-right: 4px; }
+    }
+    .am-card-collapsed > *:not(.policy-title) { display: none !important; }
+    /* 全站纤细圆角滚动条 + 消除解锁体检顶部大空白 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(105, 80, 184, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(105, 80, 184, 0.52); }
+    .status-showcase { align-items: start !important; }
+    :root[data-fl-ui="1"] .fl-unlock-extras { align-items: stretch; }
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-ai-isolation,
+    :root[data-fl-ui="1"] .fl-unlock-extras #card-social-ip { height: 100%; }
     :root[data-fl-ui="1"] .fl-unlock-extras .policy-box,
     :root[data-fl-ui="1"] .fl-unlock-extras .policy-group { padding: 15px 17px !important; }
     @media (max-width: 960px) { :root[data-fl-ui="1"] .fl-unlock-extras { grid-template-columns: 1fr; } }
@@ -4622,16 +4675,21 @@
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sage" style="background:#abd397;" title="鼠尾草绿"></button>
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sakura" style="background:#d8c0c3;" title="樱花粉灰"></button>
         </div>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-mode-toggle" title="一键切换浅色 / 暗夜模式">🌙 暗夜</button>
-        <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="访问 GitHub 开源仓库">⭐ GitHub</a>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统默认浏览器中打开本面板">🌐 浏览器</button>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-theme" title="打开外观与液态玻璃设置">🎨 外观</button>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-sync" title="一键拉取全部机场最新订阅并重新聚合分流规则">🔄 一键同步并聚合</button>
-        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-add" style="background:var(--fl-primary);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px var(--fl-glow);">➕ 新增机场</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-eye-mode" title="简洁/专业视图切换：简洁模式自动隐藏进阶与极客项，只留核心功能；随时点此睁眼展开">
+          <svg id="fl-eye-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span id="fl-eye-label">简洁</span>
+        </button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-mode-toggle" title="切换浅色 / 暗夜模式">🌙 暗夜</button>
+        <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="GitHub 仓库">⭐ GitHub</a>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统浏览器打开">🌐 网页</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-theme" title="主题与玻璃外观">🎨 外观</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-sync" title="拉取最新订阅并自动聚合规则">🔄 同步聚合</button>
+        <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-add" style="background:var(--fl-primary);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px var(--fl-glow);">➕ 新增</button>
       </div>
     </div>
 
     <!-- 📊 第一页：紧凑 2×3 仪表盘（含左上「一半3D地球 + 一半流量折线」+ 中右「AI洁净池成绩单」） -->
+    <nav id="am-subnav-bar" class="am-subnav-bar" aria-label="页内快速导航"></nav>
+
     <section id="fl-dashboard-bento" class="fl-bento" data-fl-panel="dashboard" aria-label="总览仪表盘">
       <!-- Row 1 Left: 一半 3D 地球 + 一半实时流量折线 -->
       <div class="fl-card" id="fl-card-net-globe">
@@ -4740,8 +4798,8 @@
         <div class="fl-ai-score-body" id="fl-ai-score-trigger" title="点击打开全网 163 项 AI 与流媒体实测成绩单">
           <div class="fl-dash-svc-sec">
             <div class="fl-dash-svc-head">
-              <span>可用的 AI 服务</span>
-              <span class="fl-dash-svc-tag-ai">洁净池已隔离港澳</span>
+              <span>AI 服务</span>
+              <span class="fl-dash-svc-tag-ai">隔离港澳</span>
             </div>
             <div class="fl-dash-svc-grid">
               <div class="svc-item" data-unlock-id="chatgpt"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/chatgpt.com.ico" alt="ChatGPT" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='CG'" /></span><span class="svc-item-lbl">ChatGPT</span><span class="svc-dot"></span></div>
@@ -4754,8 +4812,8 @@
           </div>
           <div class="fl-dash-svc-sec">
             <div class="fl-dash-svc-head">
-              <span>可看的流媒体</span>
-              <span class="fl-dash-svc-tag-media">美区专线 / 日台英德韩分区</span>
+              <span>流媒体</span>
+              <span class="fl-dash-svc-tag-media">自动分区</span>
             </div>
             <div class="fl-dash-svc-grid">
               <div class="svc-item" data-unlock-id="youtube"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/youtube.com.ico" alt="YouTube" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='YT'" /></span><span class="svc-item-lbl">YouTube</span><span class="svc-dot"></span></div>
@@ -4766,8 +4824,8 @@
               <div class="svc-item" data-unlock-id="spotify"><span class="brand-ico-box"><img src="https://icons.duckduckgo.com/ip3/spotify.com.ico" alt="Spotify" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='SP'" /></span><span class="svc-item-lbl">Spotify</span><span class="svc-dot"></span></div>
             </div>
           </div>
-          <button type="button" class="fl-unlock-hero-btn" id="fl-btn-unlock-hero">
-            🚀 一键实测全网 163 项 AI 与流媒体解锁（含成绩单 / 分流建议 / 一键修复）
+          <button type="button" class="fl-unlock-hero-btn" id="fl-btn-unlock-hero" title="实测全网 163 项 AI 与流媒体解锁并支持一键修复">
+            🚀 一键实测 163 项解锁
           </button>
         </div>
       </div>
@@ -4800,7 +4858,7 @@
           </div>
           <a class="fl-tonal-btn" href="/api/export/yaml" download style="padding:7px 11px;font-weight:700;">📥 YAML</a>
         </div>
-        <div style="font-size:0.71rem;color:var(--muted);line-height:1.4;">💡 首次点「⚡ 一键导入」；以后改配置或点「🔄 一键同步聚合」后，<strong>无需重新导入</strong>，在代理软件里点一下「更新订阅」即可生效。</div>
+        <div style="font-size:0.71rem;color:var(--muted);line-height:1.35;">首次导入一次，后续在客户端点「更新订阅」即生效 <span class="am-tip" title="修改配置或点击同步聚合后，无需重新导入链接，只需去 Clash / FlClash / Karing 点一下更新订阅">?</span></div>
       </div>
 
       <!-- Row 3 Right: 网页打不开极速换线（突出显示）+ 全量原有快捷工具 -->
@@ -4813,8 +4871,8 @@
           </div>
         </div>
         <div class="fl-quick-fix-bar">
-          <input type="text" id="fl-quick-fix-domain" placeholder="粘贴打不开的网址/域名，实测全区并自动换线..." />
-          <button type="button" id="fl-btn-quick-fix" class="fl-quick-fix-btn" title="0断流实测各地区谁能打开，自动换线并记住">⚡ 测通换线</button>
+          <input type="text" id="fl-quick-fix-domain" placeholder="输入打不开的域名，一键测通换线..." />
+          <button type="button" id="fl-btn-quick-fix" class="fl-quick-fix-btn" title="0断流实测各地区并自动换线记住">⚡ 换线</button>
         </div>
         <div class="fl-tools-wrap">
           <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
@@ -4830,24 +4888,23 @@
     <section id="fl-proxies-section" class="fl-proxies-card am-tab-hidden" data-fl-panel="routing" aria-label="策略组与节点选择">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <strong style="font-size:0.98rem;color:var(--text);">⚡ 策略组与实时节点优选</strong>
-          <span id="fl-proxies-status" style="font-size:0.76rem;color:var(--muted);">连接本机 FlClash / Mihomo 中...</span>
+          <strong style="font-size:0.96rem;color:var(--text);">⚡ 策略组与节点</strong>
+          <span id="fl-proxies-status" style="font-size:0.74rem;color:var(--muted);">连接内核中...</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="fl-proxy-search" placeholder="🔍 搜索节点..." style="width:160px;padding:6px 11px;border-radius:999px;font-size:0.78rem;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);" />
-          <button type="button" class="fl-tonal-btn primary" id="fl-btn-proxy-delay">⚡ 本组测速</button>
+          <input type="text" id="fl-proxy-search" placeholder="搜索节点..." style="width:150px;padding:5px 11px;border-radius:999px;font-size:0.76rem;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);" />
+          <button type="button" class="fl-tonal-btn primary" id="fl-btn-proxy-delay">⚡ 测速</button>
           <button type="button" class="fl-tonal-btn" id="fl-btn-proxy-reload">🔄 刷新</button>
         </div>
       </div>
       <div class="fl-proxy-tabs" id="fl-proxy-tabs"></div>
       <div class="fl-proxy-grid" id="fl-proxy-grid">
-        <div style="font-size:0.8rem;color:var(--muted);padding:12px 4px;">启动 FlClash / Mihomo 后即可在此直接查看全部策略组延迟并一键切换节点。</div>
+        <div style="font-size:0.78rem;color:var(--muted);padding:10px 4px;">启动代理客户端后即可在此测速与切换节点</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--fl-divider);">
-        <span style="font-size:0.75rem;color:var(--muted);align-self:center;margin-right:4px;">策略配置分区：</span>
-        <button type="button" class="fl-tonal-btn primary" data-fl-polsub="routing">⚡ 主力与四大规则库</button>
-        <button type="button" class="fl-tonal-btn" data-fl-polsub="download">⬇️ 下载中心</button>
-        <button type="button" class="fl-tonal-btn" data-fl-polsub="apps">🧩 应用进程分流</button>
+        <button type="button" class="fl-tonal-btn primary" data-fl-polsub="routing">⚡ 主力与规则</button>
+        <button type="button" class="fl-tonal-btn" data-fl-polsub="download" data-am-advanced="1">⬇️ 下载策略</button>
+        <button type="button" class="fl-tonal-btn" data-fl-polsub="apps" data-am-advanced="1">🧩 进程分流</button>
       </div>
     </section>
 
@@ -5365,209 +5422,203 @@
 
     <!-- 2. 核心策略中心（按 Tab 精准分栏展示，所有修改即时自动保存） -->
     <section class="card am-tab-hidden" id="policy-center-section" aria-labelledby="policy-center-title">
-      <div class="section-head" style="margin-bottom:14px;">
-        <h2 id="policy-center-title">⚡ 主力与分流策略中心</h2>
+      <div class="section-head" style="margin-bottom:12px;">
+        <h2 id="policy-center-title">⚡ 分流策略</h2>
         <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:0.76rem;color:#4ade80;">✅ 所有修改默认自动保存并重编订阅</span>
-          <button type="button" id="btn-save-routing" class="btn btn-gray btn-sm">🔄 手动重编订阅</button>
+          <span style="font-size:0.74rem;color:#4ade80;">自动保存</span>
+          <button type="button" id="btn-save-routing" class="btn btn-gray btn-sm">🔄 重编</button>
         </div>
       </div>
 
       <div class="policy-grid">
-        <!-- ⚡ 通用主力出口 + 🎬 流媒体/美区指定 + 🌐 默认网站兜底 (MATCH) -->
-        <div class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:18px 20px;gap:12px;border-color:rgba(167,139,250,0.35);background:linear-gradient(135deg, rgba(139,92,246,0.08), rgba(22,23,34,0.95));">
-          <div class="policy-title" style="font-size:0.96rem;color:#c4b5fd;">
-            <span>⚡ 通用主力 &amp; 流媒体出口</span>
-            <span class="policy-hint">断线自动切备用 · 国内直连</span>
+        <!-- 通用主力出口 + AI 指定 + 流媒体/美区 + 默认网站 + 单独指定 -->
+        <div id="card-general-primary" class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:15px 18px;gap:10px;border-color:rgba(167,139,250,0.35);background:linear-gradient(135deg, rgba(139,92,246,0.08), rgba(22,23,34,0.95));">
+          <div class="policy-title" style="font-size:0.92rem;color:#c4b5fd;">
+            <span>⚡ 主力与出口指定 <span class="am-tip" title="默认全为「自动」，随便用无需修改；有明确需求可直接把 AI / 网站 / 软件锁死到家宽某地区或任意单节点（含低分节点，断线自动兜底）">?</span></span>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
             <div class="sub-panel">
-              <label for="sel-gp-target" style="font-size:0.82rem;font-weight:700;color:#e5e7eb;">⚡ 通用主力</label>
-              <select id="sel-gp-target" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(167,139,250,0.4);background:var(--input-bg);color:var(--text);font-size:0.82rem;font-weight:600;"></select>
-              <label class="checkbox-row" style="margin:2px 0 0 0;font-size:0.78rem;">
+              <label for="sel-gp-target" style="font-size:0.8rem;font-weight:700;color:#e5e7eb;">⚡ 通用主力</label>
+              <select id="sel-gp-target" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(167,139,250,0.4);background:var(--input-bg);color:var(--text);font-size:0.8rem;font-weight:600;"></select>
+              <label class="checkbox-row" style="margin:2px 0 0 0;font-size:0.76rem;">
                 <input type="checkbox" id="chk-gp-include-ai" />
-                <span>AI 也优先走此主力</span>
+                <span>AI 也走此主力</span>
               </label>
             </div>
             <div class="sub-panel">
-              <label for="sel-gp-media" style="font-size:0.82rem;font-weight:700;color:#e5e7eb;">🎬 视频流媒体</label>
-              <select id="sel-gp-media" style="padding:7px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;"></select>
-              <label for="sel-gp-usmedia" style="font-size:0.78rem;font-weight:600;color:#9ca3af;margin-top:4px;"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 美区电视 / TikTok</label>
-              <select id="sel-gp-usmedia" style="padding:6px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
+              <label for="sel-gp-ai-pin" style="font-size:0.8rem;font-weight:700;color:#e5e7eb;">🤖 AI 专属出口 <span class="am-tip" title="无需开纯净度分级，直接指定 AI（ChatGPT/Claude/Gemini/Antigravity/Cursor）固定走某家宽某地区或任意单节点，全套关联域同出口防 1060">?</span></label>
+              <select id="sel-gp-ai-pin" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(16,185,129,0.45);background:var(--input-bg);color:var(--text);font-size:0.8rem;font-weight:600;"></select>
+              <div id="gp-ai-pin-hint" style="font-size:0.71rem;color:#9ca3af;margin-top:2px;">自动 · 洁净池/家宽</div>
             </div>
             <div class="sub-panel">
-              <label for="sel-default-website" style="font-size:0.82rem;font-weight:700;color:#e5e7eb;">🌐 默认网站 (MATCH)</label>
-              <select id="sel-default-website" style="padding:7px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;">
-                <option value="MAIN">🚀 跟随节点默认 / 通用主力</option>
-                <option value="DOWNLOAD">⬇️ 优先下载专用节点</option>
+              <label for="sel-gp-media" style="font-size:0.8rem;font-weight:700;color:#e5e7eb;">🎬 视频流媒体</label>
+              <select id="sel-gp-media" style="padding:7px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
+              <label for="sel-gp-usmedia" style="font-size:0.76rem;font-weight:600;color:#9ca3af;margin-top:4px;"><svg class="flag-svg flag-svg-xs" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#b22234"/><path d="M0 2.3h28M0 5.4h28M0 8.5h28M0 11.5h28M0 14.6h28M0 17.7h28" stroke="#fff" stroke-width="1.54"/><rect width="12.5" height="10.8" fill="#3c3b6e"/></svg> 美区 / TikTok</label>
+              <select id="sel-gp-usmedia" style="padding:6px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.78rem;"></select>
+            </div>
+            <div class="sub-panel">
+              <label for="sel-default-website" style="font-size:0.8rem;font-weight:700;color:#e5e7eb;">🌐 默认兜底</label>
+              <select id="sel-default-website" style="padding:7px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
+                <option value="MAIN">🚀 跟随通用主力</option>
+                <option value="DOWNLOAD">⬇️ 优先下载节点</option>
                 <option value="DAILY">⚡ 日常极速优选</option>
                 <option value="AI">🤖 AI 洁净池</option>
-                <option value="DIRECT">🟢 默认直连 DIRECT</option>
+                <option value="DIRECT">🟢 默认直连</option>
               </select>
-              <div id="gp-chain-hint" style="font-size:0.75rem;color:#9ca3af;margin-top:4px;line-height:1.4;"></div>
+              <div id="gp-chain-hint" style="font-size:0.72rem;color:#9ca3af;margin-top:3px;line-height:1.35;"></div>
             </div>
           </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.28);">
+            <span style="font-size:0.76rem;font-weight:700;color:var(--text);white-space:nowrap;">📌 单独指定 <span class="am-tip" title="给任意网站或电脑软件强制指定某机场某地区或任意单节点（含低分节点），无需开 T1/T2/T3 即刻生效">?</span></span>
+            <select id="sel-gp-pin-type" style="width:74px;padding:5px 6px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.75rem;">
+              <option value="domain">网站</option>
+              <option value="process">软件</option>
+            </select>
+            <input id="inp-gp-pin-val" type="text" placeholder="域名或进程名，如 paypal.com / Cursor.exe" style="flex:1;min-width:155px;padding:5px 9px;font-size:0.76rem;" />
+            <select id="sel-gp-pin-target" style="flex:1;min-width:185px;max-width:290px;padding:5px 8px;border-radius:7px;border:1px solid rgba(217,119,6,0.45);background:var(--input-bg);color:var(--text);font-size:0.75rem;"></select>
+            <button type="button" id="btn-gp-pin-add" class="btn btn-blue btn-sm" style="padding:4px 11px;font-size:0.74rem;">+ 锁定</button>
+          </div>
+          <div id="gp-pin-tags" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
         </div>
 
-        <!-- Row 1 Left：防断流稳态档位 + 三类超时更换模式 -->
-        <div class="policy-box" data-tab-item="routing">
+        <!-- 防断流稳态档位（进阶，简洁模式隐藏） -->
+        <div id="card-stability-policy" class="policy-box" data-tab-item="routing" data-am-advanced="1" data-am-title="稳态与断线切换">
           <div class="policy-title">
-            <span>🧊 防断流稳态档位 & 超时更换策略</span>
-            <span class="policy-hint">稳字当头 · 杜绝频繁重连</span>
+            <span>🧊 稳态与断线切换 <span class="am-tip" title="决定延迟波动时是否切节点及断线后的接管顺序">?</span></span>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn-blue btn-sm" data-stability="sticky_fallback" title="使用 fallback 粘性锁定：平时绝不因延迟波动乱跳，仅当前节点真正超时/断线才切下一个最稳大带宽节点">🧊 纯粘性·仅断线换(推荐)</button>
-            <button type="button" class="btn btn-gray btn-sm" data-stability="balanced" title="每 180 秒测速，容差 150ms">⚖️ 均衡防抖</button>
-            <button type="button" class="btn btn-gray btn-sm" data-stability="aggressive" title="每 60 秒测速，容差 30ms（易触发重连）">⚡ 激进竞速</button>
+            <button type="button" class="btn btn-blue btn-sm" data-stability="sticky_fallback" title="平时不乱跳，仅节点断线时切换">🧊 粘性(荐)</button>
+            <button type="button" class="btn btn-gray btn-sm" data-stability="balanced" title="180秒测速，容差150ms">⚖️ 均衡</button>
+            <button type="button" class="btn btn-gray btn-sm" data-stability="aggressive" title="60秒测速，容差30ms">⚡ 竞速</button>
           </div>
-          <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">超时断线后的切换优先级（综合稳定分 + 大带宽优先）：</div>
           <div class="btn-group">
-            <button type="button" id="mode-same-region" class="btn btn-blue btn-sm" title="断线时优先换同地区最稳大带宽节点">🌍 同地区优先</button>
-            <button type="button" id="mode-same-airport" class="btn btn-gray btn-sm" title="断线时优先换同机场内最稳节点，整家挂了按 P1→P4 切下一家">🏢 同机场优先</button>
-            <button type="button" id="mode-global-fastest" class="btn btn-gray btn-sm" title="全池综合稳定分+低延迟优先">🚀 全池最优</button>
+            <button type="button" id="mode-same-region" class="btn btn-blue btn-sm" title="断线优先换同地区稳态节点">🌍 同地区</button>
+            <button type="button" id="mode-same-airport" class="btn btn-gray btn-sm" title="断线优先换同机场稳态节点">🏢 同机场</button>
+            <button type="button" id="mode-global-fastest" class="btn btn-gray btn-sm" title="全池综合稳定分与低延迟优先">🚀 全池最优</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-            <label for="inp-max-latency" style="font-size:0.78rem;color:var(--muted);white-space:nowrap;">高延迟淘汰上限(ms)：</label>
-            <input id="inp-max-latency" type="text" inputmode="numeric" placeholder="1200" style="width:92px;padding:5px 9px;font-size:0.82rem;" />
+            <label for="inp-max-latency" style="font-size:0.75rem;color:var(--muted);white-space:nowrap;">淘汰延迟(ms)</label>
+            <input id="inp-max-latency" type="text" inputmode="numeric" placeholder="1200" style="width:84px;padding:4px 8px;font-size:0.78rem;" />
           </div>
         </div>
 
-        <!-- Row 1 Right：运营商线路筛选 -->
-        <div class="policy-box" data-tab-item="routing">
+        <!-- 运营商线路筛选与客户端视图（进阶，简洁模式隐藏） -->
+        <div id="card-isp-view" class="policy-box" data-tab-item="routing" data-am-advanced="1" data-am-title="线路筛选与视图">
           <div class="policy-title">
-            <span>📡 运营商线路筛选 (三网 / 单网)</span>
-            <span class="policy-hint">自动剔除绕路单网</span>
+            <span>📡 线路筛选与视图 <span class="am-tip" title="按宽带运营商剔除绕路单网，或调整客户端节点展示风格">?</span></span>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn-blue btn-sm" data-isp="all">🌐 全部线路</button>
-            <button type="button" class="btn btn-gray btn-sm" data-isp="tri_net" title="只保留三网优化与通用线路，过滤掉单网专属节点">⚡ 仅三网 / 通用</button>
-            <button type="button" class="btn btn-gray btn-sm" data-isp="ct" title="保留三网 + 电信(CT/CN2)，过滤仅移动/仅联通节点">🔵 电信 (CT)</button>
-            <button type="button" class="btn btn-gray btn-sm" data-isp="cu" title="保留三网 + 联通(CU/9929)，过滤仅移动/仅电信节点">🟠 联通 (CU)</button>
-            <button type="button" class="btn btn-gray btn-sm" data-isp="cm" title="保留三网 + 移动(CM/CMI)，过滤仅电信/仅联通节点">🟢 移动 (CM)</button>
+            <button type="button" class="btn btn-blue btn-sm" data-isp="all">全部</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="tri_net" title="仅三网优化与通用线路">三网</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="ct" title="三网 + 电信(CT/CN2)">电信</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="cu" title="三网 + 联通(CU/9929)">联通</button>
+            <button type="button" class="btn btn-gray btn-sm" data-isp="cm" title="三网 + 移动(CM/CMI)">移动</button>
           </div>
-          <div style="border-top:1px solid rgba(51,65,85,0.65);margin-top:6px;padding-top:8px;display:flex;flex-direction:column;gap:7px;">
-            <div class="policy-title" style="font-size:0.84rem;">
-              <span>🗂️ 客户端展示风格 & 🩺 实测剔除烂节点</span>
-              <span class="policy-hint">同地区归类 · 测速优选</span>
-            </div>
+          <div style="border-top:1px solid rgba(51,65,85,0.45);margin-top:4px;padding-top:7px;display:flex;flex-direction:column;gap:6px;">
             <div class="btn-group">
-              <button type="button" class="btn btn-blue btn-sm" data-viewmode="region_compact" title="打开 AI 或日常组时，只显示 美国 / 新加坡 / 日本 等干净国家卡片，自动隐藏杂乱单节点">🗂️ 极简地区视图 (只看国家·推荐)</button>
-              <button type="button" class="btn btn-gray btn-sm" data-viewmode="detailed" title="展开全部机场分组与所有具体节点列表，方便手动挑单条线路">📋 详细全节点视图</button>
+              <button type="button" class="btn btn-blue btn-sm" data-viewmode="region_compact" title="客户端仅展示干净地区分组">🗂️ 极简地区</button>
+              <button type="button" class="btn btn-gray btn-sm" data-viewmode="detailed" title="客户端展开全部机场与单节点">📋 全部节点</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-              <button type="button" id="btn-probe-nodes" class="btn btn-green btn-sm">🩺 一键实测优选并剔除烂节点</button>
-              <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+              <button type="button" id="btn-probe-nodes" class="btn btn-green btn-sm">🩺 测速踢死节点</button>
+              <label class="checkbox-row" style="margin:0;font-size:0.76rem;">
                 <input type="checkbox" id="chk-auto-prune" checked />
-                <span>自动剔除超时/不可用烂节点</span>
+                <span>自动剔除死节点</span>
               </label>
             </div>
-            <div id="probe-report-label" style="font-size:0.76rem;color:#7dd3fc;">提示：点上方按钮可 2 秒并发实测全部节点，自动将优选线路置顶并剔除死节点。</div>
+            <div id="probe-report-label" style="font-size:0.72rem;color:#7dd3fc;"></div>
           </div>
         </div>
 
-        <!-- 序列 2（侧边抽屉：广告拦截与净网中心） -->
-        <div id="card-adblock" class="policy-box" data-tab-item="side-only" style="grid-column:1 / -1;padding:18px 20px;border-color:rgba(56,189,248,0.42);background:linear-gradient(145deg,rgba(15,23,42,0.86),rgba(30,41,59,0.72));gap:12px;">
-          <div class="policy-title" style="font-size:1.02rem;color:#7dd3fc;">
-            <span>🛡️ 广告拦截与净网中心（双开关独立控制）</span>
-            <span class="policy-hint" style="font-size:0.82rem;">标明开源来源 · 支持自定义命名与导入</span>
+        <!-- 广告拦截与净网中心 -->
+        <div id="card-adblock" class="policy-box" data-tab-item="side-only" style="grid-column:1 / -1;padding:15px 18px;border-color:rgba(56,189,248,0.42);background:linear-gradient(145deg,rgba(15,23,42,0.86),rgba(30,41,59,0.72));gap:10px;">
+          <div class="policy-title" style="font-size:0.95rem;color:#7dd3fc;">
+            <span>🛡️ 广告拦截与规则源 <span class="am-tip" title="代理层去广告、假节点过滤、全局锁区及上游开源规则库管理">?</span></span>
+            <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;">🔄 同步规则</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:stretch;">
-            <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
-              <label class="checkbox-row" style="margin:0;font-size:0.93rem;">
-                <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.15);" />
-                <span><strong>🧹 过滤订阅广告 / 流量假节点</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认开)</span></span>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:stretch;">
+            <div style="background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+              <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
+                <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.1);" />
+                <span><strong>🧹 过滤假节点</strong> <span class="am-tip" title="自动踢出剩余流量/到期时间/官网公告等假节点">?</span></span>
               </label>
-              <input id="inp-custom-filter" type="text" placeholder="补充自定义屏蔽节点词（逗号分隔，可选）" style="padding:8px 12px;font-size:0.86rem;" />
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);">
-                <span style="font-size:0.86rem;font-weight:700;color:#7dd3fc;">🌍 全局锁定单地区：</span>
-                <select id="sel-locked-region" style="flex:1;min-width:210px;padding:6px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
-                  <option value="AUTO">🎯 自动黄金 5 轨分流（默认 · 多地区解锁+大带宽视频）</option>
-                  <option value="US">🇺🇸 全部海外锁定：美国全池优选</option>
-                  <option value="JP">🇯🇵 全部海外锁定：日本全池优选</option>
-                  <option value="SG">🇸🇬 全部海外锁定：新加坡全池优选</option>
-                  <option value="TW">🇹🇼 全部海外锁定：台湾全池优选</option>
-                  <option value="GB">🇬🇧 全部海外锁定：英国全池优选</option>
-                  <option value="DE">🇩🇪 全部海外锁定：德国全池优选</option>
-                  <option value="KR">🇰🇷 全部海外锁定：韩国全池优选</option>
-                  <option value="HK_MO">🇭🇰 全部海外锁定：港澳全池优选（AI仍自动隔离防封）</option>
+              <input id="inp-custom-filter" type="text" placeholder="自定义屏蔽词（逗号分隔）" style="padding:6px 10px;font-size:0.8rem;" />
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 9px;border-radius:9px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);">
+                <span style="font-size:0.8rem;font-weight:700;color:#7dd3fc;">🌍 全局锁区</span>
+                <select id="sel-locked-region" style="flex:1;min-width:170px;padding:5px 8px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
+                  <option value="AUTO">🎯 自动智能分流（推荐）</option>
+                  <option value="US">🇺🇸 锁定美国</option>
+                  <option value="JP">🇯🇵 锁定日本</option>
+                  <option value="SG">🇸🇬 锁定新加坡</option>
+                  <option value="TW">🇹🇼 锁定台湾</option>
+                  <option value="GB">🇬🇧 锁定英国</option>
+                  <option value="DE">🇩🇪 锁定德国</option>
+                  <option value="KR">🇰🇷 锁定韩国</option>
+                  <option value="HK_MO">🇭🇰 锁定港澳（AI仍隔离）</option>
                 </select>
               </div>
-              <label class="checkbox-row" style="margin:4px 0 0;font-size:0.9rem;" title="默认不勾选即启用「🎯 黄金5轨零冲突分流」（多地区解锁 + 视频大带宽 + 推特/Play极速 + AI防僵尸 + 关UDP443拦截）；勾选后收敛为纯3轨单出口">
-                <input type="checkbox" id="chk-simple-mode" style="transform:scale(1.12);" />
-                <span><strong>🧘 纯3轨极简模式</strong> <span style="color:var(--muted);font-size:0.78rem;">(默认关 · 默认已启用🎯黄金5轨零冲突分流)</span></span>
+              <label class="checkbox-row" style="margin:0;font-size:0.84rem;" title="自动跳过 1.5x/2x/3x 高倍率节点，不进日常与视频池">
+                <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.08);" />
+                <span><strong>💰 避开高倍率节点</strong></span>
               </label>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;">
-                <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.12);" />
-                <span><strong>💰 自动避开高倍率节点 (1.5x/2x/3倍+)</strong> <span style="color:var(--muted);font-size:0.78rem;">(不进极速/视频/下载池)</span></span>
-              </label>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="需 Mihomo 内核 (FlClash / Clash Verge Rev / Mihomo Party / Karing)；老内核或 Stash/Shadowrocket 请保持关闭">
-                <input type="checkbox" id="chk-use-mrs" style="transform:scale(1.12);" />
-                <span><strong>⚡ 启用 Mihomo .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.78rem;">(体积降10倍 · 仅Mihomo内核)</span></span>
-              </label>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 2px;padding:6px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--card-border);">
-                <span style="font-size:0.76rem;color:var(--text-soft);font-weight:700;">📚 上游四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat / blackmatrix7 · 每 12h 自动同步）</span>
-                <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:4px 10px;font-size:0.74rem;">🔄 立即同步规则库</button>
-              </div>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/clash-rules applications.txt：让迅雷/qBittorrent/Motrix/Tailscale/ZeroTier/frp 等进程自动直连，防烧机场流量且不覆盖上方自定义应用规则">
-                <input type="checkbox" id="chk-direct-bypass-apps" checked style="transform:scale(1.12);" />
-                <span><strong>🧲 BT/迅雷/内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.78rem;">(Loyalsoldier applications · 默认开)</span></span>
-              </label>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/clash-rules telegramcidr.txt：Telegram 官方全段 IPv4/IPv6 CIDR 走高速组 (no-resolve)，收发大图秒连">
-                <input type="checkbox" id="chk-telegram-cidr" checked style="transform:scale(1.12);" />
-                <span><strong>✈️ Telegram 官方全段 IP 秒连</strong> <span style="color:var(--muted);font-size:0.78rem;">(Loyalsoldier telegramcidr · 默认开)</span></span>
-              </label>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 gfwlist + Loyalsoldier (gfw/proxy/tld-not-cn)：仅名单内海外站走代理，未知站与冷门国内站自动直连，极度省流；AI/流媒体/下载不受影响">
-                <input type="checkbox" id="chk-blacklist-gfw" style="transform:scale(1.12);" />
-                <span><strong>🛡️ GFWList 黑名单极省流模式</strong> <span style="color:var(--muted);font-size:0.78rem;">(未知国内站直连 · 默认关)</span></span>
-              </label>
-              <label class="checkbox-row" style="margin:0;font-size:0.9rem;" title="来源 Loyalsoldier/v2ray-rules-dat：自动每日更新高精度增强版 geoip.dat / geosite.dat（仅 Mihomo 内核生效）">
-                <input type="checkbox" id="chk-loyalsoldier-geox" style="transform:scale(1.12);" />
-                <span><strong>🧬 每日增强 GeoIP/GeoSite 数据库</strong> <span style="color:var(--muted);font-size:0.78rem;">(v2ray-rules-dat · 仅Mihomo)</span></span>
-              </label>
-              <details style="margin-top:2px;background:rgba(15,23,42,0.5);border:1px solid rgba(51,65,85,0.6);border-radius:10px;padding:8px 10px;">
-                <summary style="cursor:pointer;font-size:0.84rem;color:#93c5fd;font-weight:700;user-select:none;">📦 精选细分场景扩展包 (blackmatrix7 · 按需勾选) ▾</summary>
+              <details class="am-adv-details" data-am-advanced="1">
+                <summary>⚙️ 进阶规则库与模式 (Loyalsoldier / GFWList / blackmatrix7) ▾</summary>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
-                    <input type="checkbox" class="extra-pack-chk" value="paypal" style="transform:scale(1.08);" />
-                    <span><strong>💳 PayPal 金融防风控</strong> <span style="color:var(--muted);font-size:0.76rem;">(优先走美区洁净组，减少异地风控)</span></span>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="收敛为纯 3 轨单出口">
+                    <input type="checkbox" id="chk-simple-mode" />
+                    <span>🧘 纯 3 轨极简模式</span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
-                    <input type="checkbox" class="extra-pack-chk" value="game" style="transform:scale(1.08);" />
-                    <span><strong>🎮 游戏平台全集</strong> <span style="color:var(--muted);font-size:0.76rem;">(Steam/Epic/PSN/Xbox/Nintendo 商城与社区)</span></span>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="需 Mihomo 内核，体积降 10 倍">
+                    <input type="checkbox" id="chk-use-mrs" />
+                    <span>⚡ .mrs 二进制规则集</span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
-                    <input type="checkbox" class="extra-pack-chk" value="bahamut" style="transform:scale(1.08);" />
-                    <span><strong>🎌 巴哈姆特 / 动画疯</strong> <span style="color:var(--muted);font-size:0.76rem;">(优先走台湾线路解锁)</span></span>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="Loyalsoldier applications：迅雷/BT/Tailscale 直连防烧流">
+                    <input type="checkbox" id="chk-direct-bypass-apps" checked />
+                    <span>🧲 BT/迅雷/内网直连</span>
                   </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.84rem;">
-                    <input type="checkbox" class="extra-pack-chk" value="microsoft" style="transform:scale(1.08);" />
-                    <span><strong>🪟 Microsoft 精准加速</strong> <span style="color:var(--muted);font-size:0.76rem;">(OneDrive/Office/Teams 走日常高速)</span></span>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="Loyalsoldier telegramcidr：TG 官方 CIDR 秒连">
+                    <input type="checkbox" id="chk-telegram-cidr" checked />
+                    <span>✈️ Telegram CIDR 秒连</span>
                   </label>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="GFWList 黑名单：未知站直连，极度省流">
+                    <input type="checkbox" id="chk-blacklist-gfw" />
+                    <span>🛡️ GFWList 极省流</span>
+                  </label>
+                  <label class="checkbox-row" style="margin:0;font-size:0.82rem;" title="v2ray-rules-dat 每日增强 GeoIP/GeoSite（仅 Mihomo）">
+                    <input type="checkbox" id="chk-loyalsoldier-geox" />
+                    <span>🧬 增强 GeoIP/GeoSite</span>
+                  </label>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;border-top:1px dashed var(--card-border);">
+                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="paypal" /><span>💳 PayPal</span></label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="game" /><span>🎮 游戏平台</span></label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="bahamut" /><span>🎌 巴哈姆特</span></label>
+                    <label class="checkbox-row" style="margin:0;font-size:0.78rem;"><input type="checkbox" class="extra-pack-chk" value="microsoft" /><span>🪟 Microsoft</span></label>
+                  </div>
                 </div>
               </details>
             </div>
 
-            <div style="background:rgba(2,6,23,0.52);border:1px solid rgba(51,65,85,0.7);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
-              <label class="checkbox-row" style="margin:0;font-size:0.93rem;">
-                <input type="checkbox" id="chk-adblock" style="transform:scale(1.15);" />
-                <span><strong>🛡️ 开启代理层去广告 (REJECT)</strong> <span style="color:var(--muted);font-size:0.8rem;">(默认关防误杀)</span></span>
+            <div style="background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+              <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
+                <input type="checkbox" id="chk-adblock" style="transform:scale(1.1);" />
+                <span><strong>🛡️ 代理层去广告 (REJECT)</strong> <span class="am-tip" title="默认关闭防误杀，开启后按下方规则源每 8 小时自动更新">?</span></span>
               </label>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <select id="sel-adblock-source" style="flex:1;min-width:210px;padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.86rem;">
-                  <option value="awavenue">AWAvenue 秋风广告规则 (TG-Twilight · 低误杀推荐)</option>
-                  <option value="adguard_lite">🛡️ AdGuard 融合精简版 (AdGuard DNS+EasyList · 每8h自动更新 · 推荐)</option>
-                  <option value="adguard_full">🛡️ AdGuard 融合全量强效版 (AdGuard 全家桶+中文区 · 每8h自动更新)</option>
-                  <option value="anti_ad">anti-AD 综合广告规则 (privacy-protection-tools)</option>
-                  <option value="loyalsoldier">Loyalsoldier clash-rules reject (经典全量广告域)</option>
-                  <option value="loyalsoldier_winspy">Loyalsoldier v2ray-rules-dat win-spy (拦截 Windows 隐私遥测)</option>
-                  <option value="custom">自定义导入规则源 (支持自定义名称与 URL)</option>
+                <select id="sel-adblock-source" style="flex:1;min-width:190px;padding:7px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.81rem;">
+                  <option value="awavenue">AWAvenue 秋风规则（低误杀）</option>
+                  <option value="adguard_lite">AdGuard 精简版（8h 自动更新 · 荐）</option>
+                  <option value="adguard_full">AdGuard 全量强效版（8h 自动更新）</option>
+                  <option value="anti_ad">anti-AD 综合规则</option>
+                  <option value="loyalsoldier">Loyalsoldier reject</option>
+                  <option value="loyalsoldier_winspy">Windows 隐私遥测拦截</option>
+                  <option value="custom">自定义规则源 URL</option>
                 </select>
-                <a id="link-adblock-repo" href="https://github.com/TG-Twilight/AWAvenue-Ads-Rule" target="_blank" rel="noopener" style="font-size:0.82rem;color:var(--blue);text-decoration:none;white-space:nowrap;">查看来源 ↗</a>
+                <a id="link-adblock-repo" href="https://github.com/TG-Twilight/AWAvenue-Ads-Rule" target="_blank" rel="noopener" style="font-size:0.78rem;color:var(--blue);text-decoration:none;white-space:nowrap;">来源 ↗</a>
               </div>
               <div id="adblock-custom-box" style="margin-top:4px;display:none;flex-wrap:wrap;gap:6px;">
-                <input id="inp-adblock-name" type="text" placeholder="自定义规则名 (如：我的精选去广告)" style="width:190px;padding:7px 10px;font-size:0.84rem;" />
-                <input id="inp-adblock-url" type="url" placeholder="粘贴 Clash rule-provider URL..." style="flex:1;min-width:180px;padding:7px 10px;font-size:0.84rem;" />
-                <select id="sel-adblock-behavior" style="width:98px;padding:7px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;">
+                <input id="inp-adblock-name" type="text" placeholder="规则名" style="width:140px;padding:6px 9px;font-size:0.8rem;" />
+                <input id="inp-adblock-url" type="url" placeholder="Rule-Provider URL..." style="flex:1;min-width:160px;padding:6px 9px;font-size:0.8rem;" />
+                <select id="sel-adblock-behavior" style="width:92px;padding:6px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.78rem;">
                   <option value="classical">classical</option>
                   <option value="domain">domain</option>
                   <option value="ipcidr">ipcidr</option>
@@ -5577,304 +5628,384 @@
           </div>
         </div>
 
-        <!-- 序列 3 Left：订阅解析后可视化勾选 & 排序地区顺延 -->
-        <div class="policy-box" data-tab-item="routing">
+        <!-- 地区顺延优先级 -->
+        <div id="card-region-order" class="policy-box" data-tab-item="routing">
           <div class="policy-title">
-            <span>🎯 地区顺延优先级</span>
-            <span class="policy-hint">勾选启用 · ◀ ▶ 调序</span>
+            <span>🎯 地区顺延 <span class="am-tip" title="勾选启用地区，左右箭头调整顺延优先级">?</span></span>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn-gray btn-sm" data-preset="ai_dev">🤖 AI生产力</button>
-            <button type="button" class="btn btn-gray btn-sm" data-preset="streaming_fast">🎬 流媒体极速</button>
+            <button type="button" class="btn btn-gray btn-sm" data-preset="ai_dev">🤖 AI优先</button>
+            <button type="button" class="btn btn-gray btn-sm" data-preset="streaming_fast">🎬 流媒体</button>
             <button type="button" class="btn btn-gray btn-sm" data-preset="asia_gaming">🎮 亚太低延迟</button>
           </div>
           <div id="region-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;"></div>
           <input id="inp-region-order" type="hidden" />
         </div>
 
-        <!-- 序列 3 Right：AI 锁区智能隔离与洁净池防 Retry -->
-        <div id="card-ai-isolation" class="policy-box" data-tab-item="unlock">
+        <!-- 纯净度智能分级分流中心 -->
+        <div id="card-purity-center" class="policy-box" data-tab-item="unlock" data-am-title="IP 纯净度分级" style="gap:9px;">
+          <div class="policy-title" style="flex-wrap:wrap;gap:8px;">
+            <span>IP 纯净度分级 <span class="am-tip" title="ip-api + ipinfo + ip.sb 三源交叉核验 + AI/CF 实时探测，覆盖全部参与聚合节点：T1(>=80)保AI与支付，T2(60-79)供解锁，T3(<60)走大流量视频与下载">?</span></span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <label id="lbl-purity-enable" class="chip-toggle" style="padding:3px 9px;font-size:0.74rem;font-weight:700;border-color:rgba(105,80,184,0.45);" title="默认关闭，扫描满意后勾选生效">
+                <input type="checkbox" id="chk-purity-enabled" />
+                <span>启用分级</span>
+              </label>
+              <button type="button" id="btn-purity-scan" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.74rem;">全池扫描</button>
+              <button type="button" id="btn-purity-coach-replay" class="btn btn-gray btn-sm" style="padding:4px 8px;font-size:0.72rem;" title="重播 3 步使用引导">?</button>
+            </div>
+          </div>
+
+          <div id="purity-scan-progress-wrap" style="display:none;flex-direction:column;gap:5px;padding:7px 10px;border-radius:9px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.28);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.73rem;font-weight:700;color:var(--text);">
+              <span id="purity-scan-progress-text">扫描中...</span>
+              <span id="purity-scan-progress-pct">0%</span>
+            </div>
+            <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden;">
+              <div id="purity-scan-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#6950b8,#059669);transition:width 0.25s ease;"></div>
+            </div>
+          </div>
+
+          <div id="purity-mode-banner" style="padding:6px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.73rem;color:var(--text);font-weight:600;">
+            当前：整机场家宽/AI 模式 · 勾选「启用分级」可切为单节点接管
+          </div>
+
+          <div class="purity-tier-cards">
+            <div class="purity-tier-card" style="border-color:rgba(5,150,105,0.4);">
+              <div style="font-weight:800;font-size:0.78rem;color:#059669;">T1 极净 (&gt;=80)</div>
+              <div id="purity-t1-stat" style="font-size:0.73rem;color:var(--text);">未扫描</div>
+              <div style="font-size:0.69rem;color:var(--muted);">AI · 支付 · 电商</div>
+            </div>
+            <div class="purity-tier-card" style="border-color:rgba(105,80,184,0.4);">
+              <div style="font-weight:800;font-size:0.78rem;color:#6950b8;">T2 洁净 (60-79)</div>
+              <div id="purity-t2-stat" style="font-size:0.73rem;color:var(--text);">未扫描</div>
+              <div style="font-size:0.69rem;color:var(--muted);">流媒体 · 社媒运营</div>
+            </div>
+            <div class="purity-tier-card" style="border-color:rgba(2,132,199,0.4);">
+              <div style="font-weight:800;font-size:0.78rem;color:#0284c7;">T3 高速 (&lt;60)</div>
+              <div id="purity-t3-stat" style="font-size:0.73rem;color:var(--text);">大流量主力</div>
+              <div style="font-size:0.69rem;color:var(--muted);">日常 · 视频 · 下载</div>
+            </div>
+          </div>
+
+          <div id="purity-warn-box" style="display:none;padding:6px 10px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:0.73rem;color:#b45309;font-weight:600;"></div>
+
+          <div class="purity-grid">
+            <!-- 左侧：业务分级 -->
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span style="font-size:0.77rem;font-weight:800;">业务分级与指定节点</span>
+                <button type="button" id="btn-purity-save" class="btn btn-green btn-sm" style="padding:3px 10px;font-size:0.72rem;">保存生效</button>
+              </div>
+              <div id="purity-cat-rows" style="display:flex;flex-direction:column;gap:5px;"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <select id="sel-purity-custom-type" style="width:82px;padding:5px 6px;font-size:0.74rem;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);">
+                  <option value="domain">域名</option>
+                  <option value="process">软件</option>
+                </select>
+                <input id="inp-purity-custom-val" type="text" placeholder="paypal.com / Cursor.exe" style="flex:1;min-width:125px;padding:5px 8px;font-size:0.75rem;" />
+                <select id="sel-purity-custom-tier" style="width:88px;padding:5px 6px;font-size:0.74rem;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);">
+                  <option value="T1">T1 极净</option>
+                  <option value="T2">T2 洁净</option>
+                  <option value="T3">T3 高速</option>
+                  <option value="DIRECT">直连</option>
+                  <option value="PIN">指定节点</option>
+                </select>
+                <select id="sel-purity-custom-pin" style="display:none;min-width:165px;max-width:230px;padding:5px 6px;font-size:0.73rem;border-radius:7px;border:1px solid rgba(217,119,6,0.5);background:var(--input-bg);color:var(--text);"></select>
+                <button type="button" id="btn-purity-add-custom" class="btn btn-gray btn-sm" style="padding:4px 9px;font-size:0.73rem;">+ 添加</button>
+              </div>
+              <div id="purity-custom-tags" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+            </div>
+
+            <!-- 右侧：节点纯净度榜 -->
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:0.77rem;font-weight:800;">节点纯净度榜</span>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="purity-pill on-T2" data-purity-filter="ALL">全部</button>
+                  <button type="button" class="purity-pill" data-purity-filter="T1">T1</button>
+                  <button type="button" class="purity-pill" data-purity-filter="T2">T2</button>
+                  <button type="button" class="purity-pill" data-purity-filter="T3">T3</button>
+                </div>
+              </div>
+              <div id="purity-node-list" style="display:flex;flex-direction:column;gap:5px;flex:1;min-height:340px;max-height:520px;overflow-y:auto;">
+                <div style="font-size:0.73rem;color:var(--muted);padding:10px;text-align:center;">点「全池扫描」生成节点榜</div>
+              </div>
+              <div id="purity-airport-summary" style="padding:7px 10px;border-radius:9px;border:1px solid var(--card-border);background:var(--input-bg);font-size:0.72rem;display:flex;flex-direction:column;gap:4px;">
+                <div style="font-weight:800;color:var(--text);">机场总览</div>
+                <div id="purity-airport-summary-chips" style="display:flex;flex-wrap:wrap;gap:5px;color:var(--muted);">扫描后自动汇总</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="purity-save-feedback" style="display:none;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.73rem;color:#047857;font-weight:700;"></div>
+        </div>
+
+        <!-- AI 洁净池 -->
+        <div id="card-ai-isolation" class="policy-box" data-tab-item="unlock" data-am-title="AI 洁净池">
           <div class="policy-title">
-            <span>🤖 AI 洁净池 & 锁区双轨隔离 (防 Retry)</span>
-            <span class="policy-hint">踢出脏 IP · 日常照跑港澳</span>
-          </div>
-          <div style="font-size:0.75rem;color:#7dd3fc;background:rgba(14,165,233,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 10px;line-height:1.45;">
-            ✨ <strong>核心卖点</strong>：廉价机场美国节点常因脏 IP / 送中 IP / 掐断 gRPC 导致 <strong>Antigravity / Claude / Cursor 反复 Retry</strong>。勾选下方优质纯净机场，自动将烂机场踢出 AI 池（便宜机场照常跑视频与大文件）！
-          </div>
-          <div id="ai-live-exit-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.76rem;color:var(--text);">
-            <span id="ai-live-exit-text">📡 正在检测当前 AI 实时出口...</span>
-            <span style="display:inline-flex;gap:6px;flex-shrink:0;">
-              <button type="button" id="btn-open-res-from-ai" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;" data-open-res-cfg="1">🏠 家宽详细分流</button>
-              <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.7rem;">🔄 刷新出口</button>
+            <span>🤖 AI 洁净池 <span class="am-tip" title="将优质纯净/家宽机场单独划给 Antigravity/Claude/Gemini/Cursor，踢出脏IP与港澳，普通机场照跑视频下载">?</span></span>
+            <span style="display:inline-flex;gap:6px;">
+              <button type="button" id="btn-open-res-from-ai" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.71rem;" data-open-res-cfg="1">🏠 家宽分流</button>
+              <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.71rem;">🔄 测出口</button>
             </span>
           </div>
-          <label class="checkbox-row" style="margin:2px 0;">
-            <input type="checkbox" id="chk-ai-isolation" checked />
-            <span><strong>启用 AI 锁区隔离</strong>（Antigravity / ChatGPT / Claude / Gemini / Cursor 自动避开锁区）</span>
-          </label>
+          <div id="ai-live-exit-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.74rem;color:var(--text);">
+            <span id="ai-live-exit-text">📡 检测 AI 出口中...</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <label class="checkbox-row" style="margin:0;font-size:0.8rem;" title="Antigravity / ChatGPT / Claude / Gemini / Cursor 自动避开锁区">
+              <input type="checkbox" id="chk-ai-isolation" checked />
+              <span><strong>隔离锁区</strong></span>
+            </label>
+            <input id="inp-ai-blocked" type="text" placeholder="屏蔽关键词: 香港,澳门,HK,RU" style="flex:1;min-width:180px;padding:5px 9px;font-size:0.76rem;" data-am-advanced="1" />
+          </div>
           <div>
-            <label for="inp-ai-blocked" style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">AI 隔离地区关键词（逗号分隔）：</label>
-            <input id="inp-ai-blocked" type="text" placeholder="香港,澳门,HK,Hong Kong,Macau,俄罗斯,RU" style="padding:7px 10px;font-size:0.82rem;" />
-          </div>
-          <div style="margin-top:4px;">
-            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;">🏆 <strong>指定 AI 专属优质机场</strong>（勾选后踢出烂机场脏 IP，专治 Antigravity/Claude 反复 Retry；不勾=全部）：</div>
-            <div id="ai-dilution-warn" style="display:none;margin-bottom:6px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.36);font-size:0.74rem;color:#b45309;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
+            <div style="font-size:0.74rem;color:var(--muted);margin-bottom:5px;font-weight:700;">专属机场 <span class="am-tip" title="勾选后仅用选中机场跑 AI，不勾=全部可用机场">?</span></div>
+            <div id="ai-dilution-warn" style="display:none;margin-bottom:6px;padding:6px 9px;border-radius:8px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.36);font-size:0.73rem;color:#b45309;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
             <div id="ai-airport-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-            <div id="ai-postfix-banner" style="display:none;margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.75rem;color:#047857;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
+            <div id="ai-postfix-banner" style="display:none;margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);font-size:0.73rem;color:#047857;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
           </div>
-          <!-- 🛰️ AI 洁净度雷达（0 断流 · 防跳 IP） -->
-          <div id="ai-clean-radar-box" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(105,80,184,0.07);border:1px solid rgba(105,80,184,0.22);display:flex;flex-direction:column;gap:8px;">
+          <!-- AI 洁净度雷达 -->
+          <div id="ai-clean-radar-box" style="margin-top:4px;padding:9px 11px;border-radius:10px;background:rgba(105,80,184,0.06);border:1px solid rgba(105,80,184,0.2);display:flex;flex-direction:column;gap:7px;">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-              <div style="font-size:0.8rem;font-weight:700;color:var(--text);">🛰️ AI 洁净度雷达 <span style="font-weight:500;font-size:0.72rem;color:var(--muted);">（0 断流隔离实测 · 防跳 IP）</span></div>
+              <div style="font-size:0.78rem;font-weight:700;color:var(--text);">🛰️ 洁净度雷达 <span class="am-tip" title="0 断流隔离实测各机场 AI 纯净度并防跳 IP">?</span></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" id="btn-ai-radar-run" class="btn btn-gray btn-sm" style="padding:4px 10px;font-size:0.74rem;">🔍 立即评估</button>
-                <button type="button" id="btn-ai-radar-apply" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.74rem;display:none;">✨ 一键采纳 Top 1–2</button>
+                <button type="button" id="btn-ai-radar-run" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.72rem;">联合评估</button>
+                <button type="button" id="btn-ai-radar-apply" class="btn btn-blue btn-sm" style="padding:3px 9px;font-size:0.72rem;display:none;">采纳推荐</button>
               </div>
             </div>
-            <div id="ai-radar-alerts" style="display:none;font-size:0.73rem;color:#b45309;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:7px;padding:6px 9px;line-height:1.45;"></div>
-            <div id="ai-radar-results" style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.74rem;color:var(--muted);">尚未评估，点击「立即评估」即可 0 断流评分各机场 AI 纯净度</div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:0.74rem;color:var(--muted);padding-top:2px;border-top:1px dashed rgba(105,80,184,0.18);">
+            <div id="ai-radar-alerts" style="display:none;font-size:0.72rem;color:#b45309;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:7px;padding:5px 8px;"></div>
+            <div id="ai-radar-results" style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.73rem;color:var(--muted);">点「联合评估」获取评级</div>
+            <div data-am-advanced="1" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:0.72rem;color:var(--muted);padding-top:3px;border-top:1px dashed rgba(105,80,184,0.18);">
               <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
                 <input type="checkbox" id="chk-ai-radar-enabled" checked />
-                <span>每 6 小时静默评估提醒</span>
+                <span>6h 静默提醒</span>
               </label>
-              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="默认关闭以杜绝跳 IP；开启后也带 24 小时冷却防抖，仅在当前池跌至 C 级或落后 ≥25 分时才自动收敛">
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="24 小时冷却防抖，跌至 C 级自动收敛">
                 <input type="checkbox" id="chk-ai-radar-auto" />
-                <span>跌至 C 级自动托管（24h 防抖防跳 IP）</span>
+                <span>C级自动托管</span>
               </label>
             </div>
           </div>
         </div>
 
-        <!-- 序列 4 全宽独立一排：大文件下载专用分流区（3 档智能下载策略） -->
-        <div class="policy-box" data-tab-item="download" style="grid-column:1 / -1;padding:18px 20px;gap:12px;">
-          <div class="policy-title" style="font-size:0.98rem;">
-            <span>⬇️ 下载栏 · 大文件 / 模型 / 游戏安装包智能下载策略</span>
-            <span class="policy-hint">HuggingFace · GitHub Releases · Docker · Steam · Epic · PyPI</span>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-            <label class="chip-toggle" style="padding:7px 12px;font-size:0.86rem;">
-              <input type="checkbox" id="chk-dl-enabled" checked />
-              <span>⚡ 启用下载专用通道</span>
-            </label>
-            <select id="sel-dl-strategy" style="flex:1;min-width:260px;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:var(--input-bg);color:var(--text);font-size:0.83rem;font-weight:600;">
-              <option value="follow_primary">♾️ 优先无限流量 / 跟随通用主力（有大带宽无限流量首选 · 断线自动备用）</option>
-              <option value="smart_save">🧠 智能省流 / 自定义下载机场（临期大流量优先 → 便宜大碗/低倍率）</option>
-              <option value="direct">🟢 仅国内直连 DIRECT（下载不走代理 · 0 流量消耗）</option>
-            </select>
-          </div>
-          <div id="dl-mode-hint" style="font-size:0.8rem;color:#7dd3fc;background:rgba(14,165,233,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:8px 11px;"></div>
-
-          <div id="dl-advanced-wrap" style="display:flex;flex-direction:column;gap:10px;">
-            <label class="chip-toggle" style="padding:7px 12px;font-size:0.84rem;width:fit-content;">
-              <input type="checkbox" id="chk-dl-lowrate" checked />
-              <span>🪙 优先匹配低倍率节点（自动识别 0.1x / 0.2x / 0.5x）</span>
-            </label>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
-              <div class="sub-panel">
-                <div style="font-size:0.82rem;font-weight:600;color:#e2e8f0;">🏢 指定下载专用机场 <span style="font-weight:400;color:var(--muted);font-size:0.76rem;">（不勾 = 自动选临期大流量/便宜大碗）</span></div>
-                <div id="dl-airport-chips" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
-              </div>
-              <div class="sub-panel">
-                <div style="font-size:0.82rem;font-weight:600;color:#e2e8f0;">🌍 指定下载专用地区 <span style="font-weight:400;color:var(--muted);font-size:0.76rem;">（推荐港澳 / 新加坡 / 日本高带宽）</span></div>
-                <div id="dl-region-chips" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
-              </div>
-            </div>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <label for="inp-dl-domains" style="font-size:0.8rem;color:var(--muted);white-space:nowrap;">🌐 自定义下载域名：</label>
-            <input id="inp-dl-domains" type="text" placeholder="逗号分隔，如：releases.ubuntu.com, download.pytorch.org（可选）" style="flex:1;min-width:240px;padding:7px 11px;font-size:0.83rem;" />
-          </div>
-        </div>
-
-        <!-- 序列 5 全宽独立一排：指定应用进程分流 (PROCESS-NAME · 支持指定通道 / 任意机场 / 任意地区 / 跟随主选) -->
-        <div class="policy-box" data-tab-item="apps" style="grid-column:1 / -1;padding:16px 18px;gap:12px;">
-          <div class="policy-title" style="font-size:0.96rem;">
-            <span>🧩 指定应用进程分流（按软件精准走 指定机场 / 任意地区 / 跟随主选 / AI / 下载 / 直连）</span>
-            <span class="policy-hint">已置顶于域名规则之前 · 游戏/微信/终端建议开客户端 TUN 模式</span>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-            <label class="chip-toggle" style="padding:6px 12px;font-size:0.86rem;">
-              <input type="checkbox" id="chk-app-routing" checked />
-              <span>🎯 启用按应用进程名精准分流 (PROCESS-NAME)</span>
-            </label>
-            <button type="button" id="btn-scan-apps" class="btn btn-gray btn-sm">🔍 扫描本机运行中软件（中文识别·点一下添加）</button>
+        <!-- 下载栏（进阶，简洁模式隐藏） -->
+        <div id="card-download-policy" class="policy-box" data-tab-item="download" data-am-advanced="1" data-am-title="下载专用通道" style="grid-column:1 / -1;padding:15px 18px;gap:10px;">
+          <div class="policy-title" style="font-size:0.94rem;">
+            <span>⬇️ 下载专用通道 <span class="am-tip" title="针对 HuggingFace / GitHub / Docker / Steam / Epic 大文件下载指定低倍率或无限流量机场">?</span></span>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <input id="inp-app-new-proc" type="text" placeholder="手动输入进程名（如 IDMan.exe / steam.exe / Telegram）..." style="flex:1;min-width:210px;padding:7px 10px;font-size:0.83rem;" />
-            <select id="sel-app-new-target" style="min-width:220px;padding:7px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.82rem;"></select>
-            <button type="button" id="btn-add-app-rule" class="btn btn-blue btn-sm">➕ 添加软件规则</button>
+            <label class="chip-toggle" style="padding:5px 11px;font-size:0.82rem;">
+              <input type="checkbox" id="chk-dl-enabled" checked />
+              <span>启用下载分流</span>
+            </label>
+            <select id="sel-dl-strategy" style="flex:1;min-width:220px;padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:var(--input-bg);color:var(--text);font-size:0.8rem;font-weight:600;">
+              <option value="follow_primary">♾️ 优先无限流量 / 通用主力</option>
+              <option value="smart_save">🧠 临期大流量 / 低倍率省流</option>
+              <option value="direct">🟢 国内直连 DIRECT</option>
+            </select>
+          </div>
+          <div id="dl-mode-hint" style="font-size:0.75rem;color:#7dd3fc;background:rgba(14,165,233,0.08);border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:6px 10px;"></div>
+
+          <div id="dl-advanced-wrap" style="display:flex;flex-direction:column;gap:8px;">
+            <label class="chip-toggle" style="padding:5px 10px;font-size:0.78rem;width:fit-content;">
+              <input type="checkbox" id="chk-dl-lowrate" checked />
+              <span>🪙 优先 0.1x–0.5x 低倍率</span>
+            </label>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+              <div class="sub-panel">
+                <div style="font-size:0.78rem;font-weight:700;">🏢 下载机场</div>
+                <div id="dl-airport-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+              <div class="sub-panel">
+                <div style="font-size:0.78rem;font-weight:700;">🌍 下载地区</div>
+                <div id="dl-region-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label for="inp-dl-domains" style="font-size:0.76rem;color:var(--muted);white-space:nowrap;">自定义域名</label>
+            <input id="inp-dl-domains" type="text" placeholder="releases.ubuntu.com, download.pytorch.org" style="flex:1;min-width:200px;padding:6px 10px;font-size:0.8rem;" />
+          </div>
+        </div>
+
+        <!-- 应用进程分流（进阶，简洁模式隐藏） -->
+        <div id="card-app-routing" class="policy-box" data-tab-item="apps" data-am-advanced="1" data-am-title="应用进程分流" style="grid-column:1 / -1;padding:15px 18px;gap:10px;">
+          <div class="policy-title" style="font-size:0.94rem;">
+            <span>🧩 应用进程分流 <span class="am-tip" title="按电脑 .exe 进程名精准指定通道（优先于域名规则），建议配合客户端 TUN 模式">?</span></span>
+            <button type="button" id="btn-scan-apps" class="btn btn-gray btn-sm">🔍 扫描运行中软件</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <label class="chip-toggle" style="padding:5px 10px;font-size:0.8rem;">
+              <input type="checkbox" id="chk-app-routing" checked />
+              <span>启用</span>
+            </label>
+            <input id="inp-app-new-proc" type="text" placeholder="进程名如 steam.exe / Telegram" style="flex:1;min-width:180px;padding:6px 9px;font-size:0.8rem;" />
+            <select id="sel-app-new-target" style="min-width:190px;padding:6px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
+            <button type="button" id="btn-add-app-rule" class="btn btn-blue btn-sm">➕ 添加</button>
           </div>
 
           <div id="running-apps-panel" class="sub-panel" style="display:none;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:0.8rem;color:var(--blue);font-weight:600;">👇 点击下方检测到的本机程序，自动按右侧下拉目标添加（已自动过滤浏览器防误伤）：</span>
-              <select id="sel-app-target" style="padding:5px 9px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
+              <span style="font-size:0.76rem;color:var(--blue);font-weight:600;">点击下方程序按右侧目标添加</span>
+              <select id="sel-app-target" style="padding:4px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.78rem;"></select>
             </div>
             <div id="running-apps-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
-          <div id="app-browser-warn" style="display:none;font-size:0.78rem;color:#fde047;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.45);border-radius:8px;padding:7px 10px;">
-            ⚠️ 检测到你添加了浏览器主进程：把浏览器整进程锁死到单一通道会绕过所有网页分流（AI 隔离 / 国内直连等），网页分流建议改用下方的「社交 IP」或「自学习域名」。
+          <div id="app-browser-warn" style="display:none;font-size:0.75rem;color:#fde047;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.45);border-radius:8px;padding:6px 10px;">
+            提示：锁定整浏览器进程会绕过网页分流，建议改用「按域名分级」。
           </div>
 
-          <div id="app-rules-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:8px;"></div>
+          <div id="app-rules-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;"></div>
         </div>
 
-        <!-- 序列 6（支持右侧快捷栏一键呼出）：🧠 网站打不开 · 自动换线与自学习 -->
-        <div id="card-learned-rules" class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:16px 18px;gap:10px;border-color:rgba(34,197,94,0.38);">
-          <div class="policy-title" style="font-size:0.96rem;color:#4ade80;">
-            <span>🔧 网站打不开 · 自动换线与自学习（先测真直连 DIRECT，再测全地区 → 仅本机加密记住，全端同步生效）</span>
-            <label class="checkbox-row" style="margin:0;font-size:0.78rem;color:var(--muted);cursor:pointer;">
+        <!-- 网站打不开 · 自动换线 -->
+        <div id="card-learned-rules" class="policy-box" data-tab-item="routing" data-am-title="网站打不开换线" style="grid-column:1 / -1;padding:15px 18px;gap:9px;border-color:rgba(34,197,94,0.38);">
+          <div class="policy-title" style="font-size:0.93rem;color:#4ade80;">
+            <span>🔧 网站打不开换线 <span class="am-tip" title="先测直连再测全地区，自动绑定最快可用线路并仅本机加密记住">?</span></span>
+            <label class="checkbox-row" style="margin:0;font-size:0.74rem;color:var(--muted);cursor:pointer;">
               <input type="checkbox" id="chk-mask-learned" />
               <span>👁️ 隐藏域名</span>
             </label>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <input id="inp-learn-domain" type="text" placeholder="粘贴打不开的网址或域名（如 example.com）..." style="flex:1;min-width:220px;padding:8px 11px;font-size:0.85rem;" />
-            <select id="sel-learn-target" style="padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
-              <option value="US">🇺🇸 美国测速组</option>
-              <option value="JP">🇯🇵 日本测速组</option>
-              <option value="SG">🇸🇬 新加坡测速组</option>
-              <option value="TW">🇹🇼 台湾测速组</option>
-              <option value="HK">🇭🇰 港澳极速组</option>
-              <option value="GB">🇬🇧 英国测速组</option>
-              <option value="DE">🇩🇪 德国测速组</option>
-              <option value="KR">🇰🇷 韩国测速组</option>
-              <option value="AI">🤖 AI 洁净池</option>
-              <option value="US_MEDIA">🇺🇸 美区电视/流媒体</option>
-              <option value="DIRECT">🟢 本地直连 DIRECT</option>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+            <input id="inp-learn-domain" type="text" placeholder="粘贴打不开的网址或域名..." style="flex:1;min-width:200px;padding:7px 10px;font-size:0.82rem;" />
+            <select id="sel-learn-target" style="padding:7px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
+              <option value="US">🇺🇸 美国</option>
+              <option value="JP">🇯🇵 日本</option>
+              <option value="SG">🇸🇬 新加坡</option>
+              <option value="TW">🇹🇼 台湾</option>
+              <option value="HK">🇭🇰 港澳</option>
+              <option value="GB">🇬🇧 英国</option>
+              <option value="DE">🇩🇪 德国</option>
+              <option value="KR">🇰🇷 韩国</option>
+              <option value="AI">🤖 AI池</option>
+              <option value="US_MEDIA">🇺🇸 美区流媒体</option>
+              <option value="DIRECT">🟢 直连</option>
             </select>
-            <button type="button" id="btn-auto-fix-domain" class="btn btn-green btn-sm" title="0断流实测所有地区谁能打开，自动绑定最快可用地区并重编订阅（仅本机保存，绝不外传）">⚡ 一键测通并换线</button>
-            <button type="button" id="btn-probe-domain" class="btn btn-amber btn-sm">🩺 仅诊断各区</button>
-            <button type="button" id="btn-save-learned" class="btn btn-blue btn-sm">💾 手动记住</button>
+            <button type="button" id="btn-auto-fix-domain" class="btn btn-green btn-sm" title="0断流实测全区并自动绑定最快线路">⚡ 测通换线</button>
+            <button type="button" id="btn-probe-domain" class="btn btn-amber btn-sm">🩺 诊断</button>
+            <button type="button" id="btn-save-learned" class="btn btn-blue btn-sm">💾 记住</button>
           </div>
-          <div id="learn-probe-result" style="font-size:0.8rem;color:#7dd3fc;display:none;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:8px 11px;line-height:1.5;"></div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(51,65,85,0.65);">
-            <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+          <div id="learn-probe-result" style="font-size:0.76rem;color:#7dd3fc;display:none;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 10px;line-height:1.45;"></div>
+          <div data-am-advanced="1" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.45);border:1px solid rgba(51,65,85,0.55);">
+            <label class="checkbox-row" style="margin:0;font-size:0.76rem;">
               <input type="checkbox" id="chk-learn-local-only" checked />
-              <span><strong>🔒 仅本机加密保存（不上传、不通知）</strong> <span style="color:var(--muted);">（默认开 · 仅同步给你自己的电脑和手机）</span></span>
+              <span>🔒 仅本机加密保存</span>
             </label>
-            <label class="checkbox-row" style="margin:0;font-size:0.78rem;color:var(--muted);">
+            <label class="checkbox-row" style="margin:0;font-size:0.74rem;color:var(--muted);">
               <input type="checkbox" id="chk-community-share" />
-              <span>🤝 匿名共享非私密规则</span>
+              <span>🤝 匿名共享</span>
             </label>
-            <input id="inp-community-endpoint" type="url" placeholder="共识 Worker 地址（可选）" style="width:210px;padding:5px 9px;font-size:0.76rem;" />
+            <input id="inp-community-endpoint" type="url" placeholder="Worker 地址（选填）" style="width:180px;padding:4px 8px;font-size:0.74rem;" />
           </div>
-          <div id="learned-rules-list" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+          <div id="learned-rules-list" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
 
-        <!-- 📍 侧边抽屉：国内网站 / 社交平台 IP 属地自定义 -->
-        <div id="card-social-ip" class="policy-group" data-tab-item="side-only" style="grid-column:1 / -1;border-color:rgba(244,114,182,0.45);background:linear-gradient(135deg, rgba(244,114,182,0.08), rgba(15,23,42,0.72));">
-          <div class="policy-title" style="font-size:0.96rem;color:#f472b6;">
-            <span>📍 国内网站 / 社交平台 IP 属地自定义（按你当前已有地区动态可选）</span>
-            <span class="policy-hint">支持全电脑通用一键同区 · 或按平台分设</span>
+        <!-- 社交平台 IP 属地（进阶，简洁模式隐藏） -->
+        <div id="card-social-ip" class="policy-group" data-tab-item="side-only" data-am-advanced="1" data-am-title="社交平台 IP 属地" style="grid-column:1 / -1;border-color:rgba(244,114,182,0.45);background:linear-gradient(135deg, rgba(244,114,182,0.08), rgba(15,23,42,0.72));">
+          <div class="policy-title" style="font-size:0.93rem;color:#f472b6;">
+            <span>📍 社交平台 IP 属地 <span class="am-tip" title="自定义抖音/小红书/微博/B站/知乎等国内社交平台显示的 IP 属地，视频图片仍可直连省流">?</span></span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(244,114,182,0.12);border:1px solid rgba(244,114,182,0.45);border-radius:9px;padding:9px 11px;">
-            <span style="font-size:0.84rem;font-weight:700;color:#fbcfe8;">🌐 社交平台一键同区（仅改 15 大社交/社区 IP · 正常国内软件与下载仍直连）：</span>
-            <select id="sel-social-global-target" style="flex:1;min-width:220px;padding:7px 10px;border-radius:8px;border:1px solid rgba(244,114,182,0.55);background:var(--input-bg);color:var(--text);font-size:0.83rem;font-weight:600;"></select>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span style="font-size:0.8rem;font-weight:700;color:#fbcfe8;">一键同区</span>
+            <select id="sel-social-global-target" style="flex:1;min-width:190px;padding:6px 9px;border-radius:8px;border:1px solid rgba(244,114,182,0.55);background:var(--input-bg);color:var(--text);font-size:0.8rem;font-weight:600;"></select>
+            <label class="checkbox-row" style="margin:0;font-size:0.78rem;" title="仅评论/主页接口改 IP，视频与图片 CDN 仍走国内直连">
+              <input type="checkbox" id="chk-social-save-traffic" checked />
+              <span>🍃 省流(荐)</span>
+            </label>
           </div>
-          <div id="social-global-hint" style="font-size:0.78rem;color:#f9a8d4;display:none;padding:0 4px;"></div>
-          <label class="checkbox-row" style="margin:0;font-size:0.82rem;background:rgba(15,23,42,0.55);border:1px solid rgba(51,65,85,0.65);border-radius:8px;padding:7px 10px;">
-            <input type="checkbox" id="chk-social-save-traffic" checked />
-            <span><strong>🍃 省流模式（推荐）</strong>：<span style="color:var(--muted);">仅让接口/评论/主页走所选地区代理改 IP，视频与高清图 CDN 仍走国内直连（不卡顿、几乎不烧流量）</span></span>
-          </label>
-          <details id="social-platforms-details" style="margin-top:4px;background:rgba(15,23,42,0.45);border:1px solid rgba(51,65,85,0.6);border-radius:9px;padding:8px 11px;">
-            <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#fbcfe8;user-select:none;">📂 展开按平台单独指定地区 / 指定机场（抖音 · 小红书 · 小黑盒 · 微博 · B 站 · 知乎 · 微信公众号 · 自定义域名）</summary>
-            <div id="social-ip-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));gap:8px;margin-top:10px;"></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;">
-              <input id="inp-social-custom-domain" type="text" placeholder="添加其他国内网页/平台域名（如 tieba.baidu.com / nga.cn）..." style="flex:1;min-width:220px;padding:7px 10px;font-size:0.83rem;" />
-              <select id="sel-social-custom-target" style="padding:7px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.83rem;"></select>
-              <button type="button" id="btn-add-social-custom" class="btn btn-blue btn-sm">➕ 添加自定义平台</button>
+          <div id="social-global-hint" style="font-size:0.75rem;color:#f9a8d4;display:none;padding:0 4px;"></div>
+          <details id="social-platforms-details" style="margin-top:2px;background:rgba(15,23,42,0.4);border:1px solid rgba(51,65,85,0.55);border-radius:9px;padding:7px 10px;">
+            <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:#fbcfe8;user-select:none;">按平台分设 (抖音 · 小红书 · 微博 · B站 · 知乎 · 自定义) ▾</summary>
+            <div id="social-ip-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:8px;margin-top:8px;"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:8px;">
+              <input id="inp-social-custom-domain" type="text" placeholder="自定义域名如 nga.cn" style="flex:1;min-width:180px;padding:6px 9px;font-size:0.8rem;" />
+              <select id="sel-social-custom-target" style="padding:6px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;"></select>
+              <button type="button" id="btn-add-social-custom" class="btn btn-blue btn-sm">➕ 添加</button>
             </div>
-            <div id="social-custom-list" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;"></div>
+            <div id="social-custom-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
           </details>
         </div>
 
-        <!-- 🩺 侧边抽屉：AI 防降智节点体检排行榜 -->
-        <div id="card-ai-audit" class="policy-group" data-tab-item="side-only" style="grid-column:1 / -1;border-color:rgba(129,140,248,0.5);background:linear-gradient(135deg, rgba(99,102,241,0.1), rgba(15,23,42,0.78));">
-          <div class="policy-title" style="font-size:0.96rem;color:#a5b4fc;">
-            <span>🩺 AI 防降智节点体检（实测 GPT/Claude/Gemini 解锁 · 家宽/机房洁净度 · Cloudflare 不分裂）</span>
-            <span class="policy-hint">按需手动体检 · 独立通道 0 断流 · 跳过备用池</span>
+        <!-- 高级单区深度 PK（进阶，简洁模式隐藏） -->
+        <div id="card-ai-audit" class="policy-group am-card-collapsed" data-tab-item="side-only" data-am-advanced="1" data-am-title="深度单区 PK 与带宽榜" style="grid-column:1 / -1;border-color:rgba(129,140,248,0.45);">
+          <div class="policy-title" style="font-size:0.88rem;cursor:pointer;" id="hdr-ai-audit-toggle" title="展开单地区深度 PK、AI 战绩记忆库与真实带宽测速">
+            <span>🩺 高级 · 单区 PK / 记忆库 / 带宽榜</span>
+            <button type="button" id="btn-toggle-ai-audit" class="btn btn-gray btn-sm" style="padding:2px 9px;font-size:0.72rem;">展开</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <select id="sel-ai-audit-region" style="padding:6px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(129,140,248,0.45);font-size:0.78rem;">
-              <option value="ALL">🌐 全地区按机场公平抽样</option>
-              <option value="US">🇺🇸 只测美国 AI 节点</option>
-              <option value="JP">🇯🇵 只测日本 AI 节点</option>
-              <option value="SG">🇸🇬 只测新加坡 AI 节点</option>
-              <option value="TW">🇹🇼 只测台湾 AI 节点</option>
-              <option value="DE">🇩🇪 只测德国 AI 节点</option>
-              <option value="GB">🇬🇧 只测英国 AI 节点</option>
-              <option value="KR">🇰🇷 只测韩国 AI 节点</option>
+            <select id="sel-ai-audit-region" style="padding:5px 9px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(129,140,248,0.45);font-size:0.76rem;">
+              <option value="ALL">🌐 全地区抽样</option>
+              <option value="US">🇺🇸 美国</option>
+              <option value="JP">🇯🇵 日本</option>
+              <option value="SG">🇸🇬 新加坡</option>
+              <option value="TW">🇹🇼 台湾</option>
+              <option value="DE">🇩🇪 德国</option>
+              <option value="GB">🇬🇧 英国</option>
+              <option value="KR">🇰🇷 韩国</option>
             </select>
-            <button type="button" id="btn-run-ai-audit" class="btn btn-blue btn-sm">🩺 开始 AI 防降智体检 (约 15~25 秒)</button>
-            <button type="button" id="btn-clear-ai-pin" class="btn btn-gray btn-sm">🔄 清空 AI 置顶优选</button>
-            <span id="ai-audit-status" style="font-size:0.8rem;color:var(--muted);">点击后按每家机场公平抽样非港节点，实测防降智综合评分并生成排行榜</span>
+            <button type="button" id="btn-run-ai-audit" class="btn btn-blue btn-sm">🩺 单区 PK</button>
+            <button type="button" id="btn-clear-ai-pin" class="btn btn-gray btn-sm">🔄 清空置顶</button>
+            <span id="ai-audit-status" style="font-size:0.75rem;color:var(--muted);"></span>
           </div>
-          <div id="ai-pinned-bar" style="font-size:0.8rem;color:#fde68a;display:none;"></div>
+          <div id="ai-pinned-bar" style="font-size:0.76rem;color:#fde68a;display:none;"></div>
           <div id="ai-audit-table-wrap" style="overflow-x:auto;margin-top:4px;"></div>
 
-          <!-- 🧠 AI 节点战绩记忆库（新节点自动嗅探 · 走不通自动移出AI池 · 常用洁净节点置顶） -->
-          <div id="ai-memory-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-            <div class="policy-title" style="font-size:0.92rem;color:#6ee7b7;">
-              <span>🧠 AI 节点战绩记忆库（走得通自动置顶 · 走不通自动移出 AI 池）</span>
-              <span class="policy-hint">仅隔离 AI 池 · 日常/视频仍正常使用 · 保留 ≥2 节点防掏空熔断</span>
+          <div id="ai-memory-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+            <div class="policy-title" style="font-size:0.86rem;color:#6ee7b7;">
+              <span>🧠 AI 战绩记忆库 <span class="am-tip" title="走通置顶、失效隔离，始终保留 >=2 节点防掏空">?</span></span>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <button type="button" id="btn-ai-sniff-new" class="btn btn-green btn-sm">🔍 立即嗅探未测新节点</button>
-              <button type="button" id="btn-ai-sniff-recheck" class="btn btn-blue btn-sm">♻️ 复测异常/拉黑节点</button>
-              <button type="button" id="btn-ai-clear-blocked" class="btn btn-gray btn-sm">🧹 清空拉黑洗白</button>
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#cbd5e1;cursor:pointer;">
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+              <button type="button" id="btn-ai-sniff-new" class="btn btn-green btn-sm">🔍 嗅探新节点</button>
+              <button type="button" id="btn-ai-sniff-recheck" class="btn btn-blue btn-sm">♻️ 复测拉黑</button>
+              <button type="button" id="btn-ai-clear-blocked" class="btn btn-gray btn-sm">🧹 洗白</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;color:#cbd5e1;cursor:pointer;">
                 <input type="checkbox" id="chk-ai-auto-sniff" checked />
-                <span>同步新节点后自动后台增量嗅探</span>
+                <span>自动增量嗅探</span>
               </label>
-              <span id="ai-memory-status" style="font-size:0.77rem;color:var(--muted);"></span>
+              <span id="ai-memory-status" style="font-size:0.74rem;color:var(--muted);"></span>
             </div>
-            <div id="ai-memory-lists" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;"></div>
-            <div id="chrome-geo-box" style="margin-top:2px;padding:9px 11px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.5);font-size:0.77rem;color:#cbd5e1;line-height:1.55;"></div>
+            <div id="ai-memory-lists" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;"></div>
+            <div id="chrome-geo-box" style="margin-top:2px;padding:7px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.5);font-size:0.74rem;color:#cbd5e1;line-height:1.45;"></div>
           </div>
 
-          <!-- 🌍 全球 AI / 流媒体地区开放政策巡检（定期云端同步 · 只提醒不擅自改锁区） -->
-          <div id="region-policy-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-            <div class="policy-title" style="font-size:0.92rem;color:#7dd3fc;">
-              <span>🌍 AI / 流媒体各国开放与锁区巡检</span>
-              <span class="policy-hint">定期云端核查 · 仅提醒变化 · 严防误放锁区导致封号</span>
+          <div id="region-policy-section" style="border-top:1px solid rgba(255,255,255,0.08);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+            <div class="policy-title" style="font-size:0.86rem;color:#7dd3fc;">
+              <span>🌍 各国开放巡检</span>
+              <button type="button" id="btn-refresh-region-policy" class="btn btn-blue btn-sm">🔄 刷新</button>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <button type="button" id="btn-refresh-region-policy" class="btn btn-blue btn-sm">🔄 立即刷新各国开放政策</button>
-              <span id="region-policy-meta" style="font-size:0.77rem;color:var(--muted);"></span>
-            </div>
-            <div id="region-policy-box" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <span id="region-policy-meta" style="font-size:0.74rem;color:var(--muted);"></span>
+            <div id="region-policy-box" style="display:flex;flex-direction:column;gap:6px;"></div>
           </div>
 
-          <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-            <div class="policy-title" style="font-size:0.92rem;color:#38bdf8;">
-              <span>🚀 分地区真实带宽打擂台（3MB · 揪出低延迟限速坑节点 · 慢速组内精准重排）</span>
-              <span class="policy-hint">按机场公平抽样 · 0 断流 · 跳过备用与纯 AI 专享</span>
+          <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+            <div class="policy-title" style="font-size:0.86rem;color:#38bdf8;">
+              <span>🚀 真实带宽打擂台 <span class="am-tip" title="3MB 真实下载测速，揪出低延迟限速坑节点，结果保留 7 天">?</span></span>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <select id="sel-bw-audit-region" style="padding:6px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);font-size:0.78rem;">
-                <option value="ALL">🌐 全地区主力公平抽样</option>
-                <option value="US">🇺🇸 只测美国节点 PK</option>
-                <option value="JP">🇯🇵 只测日本节点 PK</option>
-                <option value="SG">🇸🇬 只测新加坡节点 PK</option>
-                <option value="HK_MO">🇭🇰 只测港澳节点 PK</option>
-                <option value="TW">🇹🇼 只测台湾节点 PK</option>
-                <option value="DE">🇩🇪 只测德国节点 PK</option>
-                <option value="GB">🇬🇧 只测英国节点 PK</option>
-                <option value="KR">🇰🇷 只测韩国节点 PK</option>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+              <select id="sel-bw-audit-region" style="padding:5px 9px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);font-size:0.76rem;">
+                <option value="ALL">🌐 全地区</option>
+                <option value="US">🇺🇸 美国</option>
+                <option value="JP">🇯🇵 日本</option>
+                <option value="SG">🇸🇬 新加坡</option>
+                <option value="HK_MO">🇭🇰 港澳</option>
+                <option value="TW">🇹🇼 台湾</option>
+                <option value="DE">🇩🇪 德国</option>
+                <option value="GB">🇬🇧 英国</option>
+                <option value="KR">🇰🇷 韩国</option>
               </select>
-              <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 开始真实带宽测速</button>
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#cbd5e1;cursor:pointer;">
+              <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 测带宽</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;color:#cbd5e1;cursor:pointer;">
                 <input type="checkbox" id="chk-bw-incremental" checked />
-                <span>仅测未测新节点（7 天内已测自动合并）</span>
+                <span>仅测新节点</span>
               </label>
-              <span id="bw-audit-status" style="font-size:0.78rem;color:var(--muted);">实测结果保留 7 天，自动写入视频(70%看带宽)与日常(70%看延迟)双维权重，新导入千兆单节点立排榜首</span>
+              <span id="bw-audit-status" style="font-size:0.74rem;color:var(--muted);"></span>
             </div>
             <div id="bw-audit-table-wrap" style="overflow-x:auto;margin-top:2px;"></div>
           </div>
@@ -5884,112 +6015,125 @@
 
     <!-- 3. 多机场账号密码保险箱 -->
     <div class="section-head" data-tab-section="home">
-      <h2>🔐 机场账号密码保险箱（AES-256 本地加密）</h2>
+      <h2>🔐 机场保险箱 <span class="am-tip" title="AES-256 本地加密保存订阅与账密，支持自动换链与优先级排序">?</span></h2>
       <div class="btn-group">
-        <span style="font-size:0.8rem;color:var(--muted);">支持仅贴订阅 / 面板自动换链 / 一键复制密码 / ↑↓ 调优先级</span>
-        <button type="button" id="btn-add-airport-vault" class="btn btn-blue btn-sm">➕ 详细新增(含账号密码)</button>
+        <button type="button" id="btn-add-airport-vault" class="btn btn-blue btn-sm">➕ 完整新增</button>
       </div>
     </div>
     <form id="quick-sub-form" data-tab-section="home" class="sub-bar" style="margin-top:-4px;border-color:rgba(56,189,248,0.35);background:rgba(15,23,42,0.85);">
-      <span style="font-size:0.85rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加订阅/节点：</span>
-      <input id="quick-sub-name" type="text" placeholder="名称(可选，如 自建VPS)" style="width:170px;padding:7px 10px;font-size:0.84rem;" />
-      <input id="quick-sub-url" type="text" required placeholder="粘贴机场订阅链接 (https://...) 或自有 VPS 节点 (vless:// / hy2:// / trojan:// / ss://)" style="flex:1;min-width:220px;padding:7px 10px;font-size:0.84rem;" />
-      <button type="submit" id="btn-quick-add-sub" class="btn btn-green btn-sm">➕ 添加并同步</button>
+      <span style="font-size:0.82rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加</span>
+      <input id="quick-sub-name" type="text" placeholder="名称(选填)" style="width:140px;padding:6px 9px;font-size:0.82rem;" />
+      <input id="quick-sub-url" type="text" required placeholder="粘贴订阅链接 https://... 或 vless/hy2/trojan/ss 节点" style="flex:1;min-width:200px;padding:6px 9px;font-size:0.82rem;" />
+      <button type="submit" id="btn-quick-add-sub" class="btn btn-green btn-sm">➕ 添加</button>
     </form>
     <section id="airport-grid" data-tab-section="home" class="airport-grid" aria-label="机场列表"></section>
 
     <!-- 实时日志与自动守护设置 -->
     <section class="card" data-tab-section="home" aria-labelledby="guardian-title">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:14px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--card-border);">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;margin-bottom:12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--card-border);">
         <div>
-          <strong style="font-size:0.9rem;color:var(--text);">🖥️ 界面打开方式</strong>
-          <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">自由选择启动软件时用「独立软件窗口」还是「系统默认浏览器」打开（托盘右键随时可互切）</div>
+          <strong style="font-size:0.88rem;color:var(--text);">🖥️ 启动打开方式 <span class="am-tip" title="选择启动时以独立窗口或默认浏览器打开，托盘右键可随时互切">?</span></strong>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div class="fl-seg" id="fl-launch-mode-seg" style="grid-template-columns:repeat(2,auto);min-width:210px;">
+          <div class="fl-seg" id="fl-launch-mode-seg" style="grid-template-columns:repeat(2,auto);min-width:190px;">
             <button type="button" class="fl-seg-btn active" data-fl-launch="window">🖥️ 独立窗口</button>
             <button type="button" class="fl-seg-btn" data-fl-launch="browser">🌐 浏览器</button>
           </div>
-          <button type="button" class="fl-tonal-btn primary" id="fl-settings-open-browser">🌐 立即在浏览器打开</button>
+          <button type="button" class="fl-tonal-btn primary" id="fl-settings-open-browser">🌐 浏览器打开</button>
         </div>
       </div>
 
       <div class="section-head" style="margin-bottom:10px;">
-        <h2 id="guardian-title">⚙️ 自动守护、导出备份与实时日志</h2>
+        <h2 id="guardian-title">⚙️ 备份与守护</h2>
         <div class="btn-group">
-          <a class="btn btn-blue btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=1" download>💾 导出完整备份(含账密)</a>
-          <a class="btn btn-gray btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=0" download>📄 导出脱敏清单</a>
-          <button type="button" id="btn-import-backup" class="btn btn-gray btn-sm">📤 导入备份恢复</button>
+          <a class="btn btn-blue btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=1" download>💾 完整备份</a>
+          <a class="btn btn-gray btn-sm" style="text-decoration:none;" href="/api/export/backup?includeSecrets=0" download>📄 脱敏导出</a>
+          <button type="button" id="btn-import-backup" class="btn btn-gray btn-sm">📤 导入恢复</button>
           <input type="file" id="file-import-backup" accept=".json,application/json" hidden />
-          <button type="button" id="btn-test-notify" class="btn btn-amber btn-sm">🔔 测试弹窗</button>
+          <button type="button" id="btn-test-notify" class="btn btn-amber btn-sm" data-am-advanced="1">🔔 测试通知</button>
           <button type="button" id="btn-shortcut" class="btn btn-gray btn-sm">🖥️ 桌面图标</button>
-          <button type="button" id="btn-autostart" class="btn btn-gray btn-sm">🚀 开机守护</button>
+          <button type="button" id="btn-autostart" class="btn btn-gray btn-sm">🚀 开机自启</button>
         </div>
       </div>
 
-      <div id="terminal" class="terminal" role="log" aria-live="polite">正在加载日志...</div>
+      <div id="terminal" class="terminal" role="log" aria-live="polite" data-am-advanced="1">正在加载日志...</div>
 
-      <details style="margin-top:14px;">
-        <summary style="cursor:pointer;color:var(--muted);font-size:0.88rem;font-weight:600;">展开修改：巡检间隔 & 到期提前提醒天数设置 ▾</summary>
-        <form id="settings-form" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer;color:var(--muted);font-size:0.84rem;font-weight:700;">巡检、提醒与局域网共享设置 ▾</summary>
+        <form id="settings-form" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
           <div>
             <label class="checkbox-row">
               <input type="checkbox" id="set-autosync" />
-              <span>开启后台定时自动巡检与换链</span>
+              <span>后台定时巡检</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="set-follow-flclash" />
-              <span>检测到客户端 (Karing/Verge/FlClash) 启动自动同步</span>
+              <span>客户端启动时自动同步</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="set-alerts" />
-              <span>开启到期 / 流量不足 / 订阅失效桌面弹窗提醒</span>
+              <span>到期 / 低流量弹窗提醒</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="set-lanshare" />
-              <span>开启局域网多设备订阅共享 (供同Wi-Fi手机Karing拉取)</span>
+              <span>局域网共享订阅（供手机拉取）</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="set-autoupdate" checked />
-              <span>🚀 发现新版本后自动静默升级并弹窗提醒（仅 .exe 安装版生效，数据 100% 保留）</span>
+              <span>发现新版本自动静默更新</span>
             </label>
           </div>
           <div>
             <div class="field">
-              <label for="set-interval">自动巡检间隔（分钟）</label>
+              <label for="set-interval">巡检间隔（分钟）</label>
               <input id="set-interval" type="text" inputmode="numeric" placeholder="30" />
             </div>
             <div class="field">
-              <label for="set-warndays">提前多少天弹窗提醒到期（默认 14 天）</label>
+              <label for="set-warndays">到期提前提醒（天）</label>
               <input id="set-warndays" type="text" inputmode="numeric" placeholder="14" />
             </div>
           </div>
           <div>
             <div class="field">
-              <label for="set-lowpct">剩余流量低于百分之几提醒（%）</label>
+              <label for="set-lowpct">低流量提醒阈值（%）</label>
               <input id="set-lowpct" type="text" inputmode="numeric" placeholder="10" />
             </div>
-            <div class="field">
-              <label for="set-ctrl">Mihomo 控制端口（可选热重载）</label>
+            <div class="field" data-am-advanced="1">
+              <label for="set-ctrl">Mihomo 控制端口</label>
               <input id="set-ctrl" type="url" placeholder="http://127.0.0.1:9090" />
             </div>
-            <div class="field">
-              <label for="set-ctrl-secret">Mihomo 控制密钥 Secret（选填，客户端设了密码时填写）</label>
-              <input id="set-ctrl-secret" type="password" placeholder="未设密钥请留空" autocomplete="off" />
+            <div class="field" data-am-advanced="1">
+              <label for="set-ctrl-secret">Mihomo Secret（选填）</label>
+              <input id="set-ctrl-secret" type="password" placeholder="留空" autocomplete="off" />
             </div>
           </div>
           <div style="grid-column:1 / -1;">
-            <button type="submit" class="btn btn-blue">💾 保存守护与提醒设置</button>
+            <button type="submit" class="btn btn-blue btn-sm">💾 保存设置</button>
           </div>
         </form>
       </details>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.5);text-align:center;font-size:0.76rem;color:var(--muted);">
-        AirportManager © 2026 <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · GNU AGPL-3.0 开源协议（禁止闭源套壳，修改/分发须同步开源并保留原作者署名）
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.45);text-align:center;font-size:0.74rem;color:var(--muted);">
+        AirportManager © 2026 <a href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">daguov6-beep</a> · GNU AGPL-3.0
       </div>
     </section>
+
+    <!-- 👁️ 简洁/隐藏模块一键呼出条 -->
+    <button type="button" id="am-hidden-cards-bar" title="点击睁眼展开全部已隐藏的进阶或自定义模块"></button>
   </main>
 
   <!-- 原生 Modal Dialog：编辑 / 新增机场凭据 -->
+  <!-- 轻量 3 步箭头新手引导气泡（仅首次升级显示 1 次，可随时跳过或重播，绝不强弹遮罩） -->
+  <div id="am-purity-coach" role="dialog" aria-label="纯净度分级使用引导">
+    <div id="am-coach-arrow" class="coach-arrow"></div>
+    <div id="am-coach-step-tag" style="font-size:0.7rem;opacity:0.82;font-weight:700;margin-bottom:3px;">新功能引导 1/3</div>
+    <div id="am-coach-title" style="font-size:0.86rem;font-weight:800;margin-bottom:4px;"></div>
+    <div id="am-coach-body" style="font-size:0.76rem;opacity:0.95;margin-bottom:10px;"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button type="button" id="btn-coach-skip" style="background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:7px;padding:3px 9px;font-size:0.72rem;cursor:pointer;">跳过引导</button>
+      <button type="button" id="btn-coach-next" style="background:#ffffff;border:none;color:#4c3591;border-radius:7px;padding:4px 12px;font-size:0.74rem;font-weight:800;cursor:pointer;">下一步</button>
+    </div>
+  </div>
+
   <!-- 🏠 节点详细配置 · 家庭宽带精准分流居中弹窗（挂在 body 顶层，任何标签页点击立即可见！） -->
   <dialog id="res-routing-modal" closedby="any" style="max-width:740px;width:92vw;border:1px solid var(--card-border);border-radius:16px;padding:0;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(15,23,42,0.36);">
     <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-height:86vh;overflow-y:auto;">
@@ -6243,6 +6387,16 @@
       el.classList.add('show');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+    function toast(msg) { return showToast(msg); }
+    function loadState() { return refreshState(); }
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+      if (!res.ok && data && !data.error) data.error = `HTTP ${res.status}`;
+      return data;
     }
 
     function renderLogs(lines) {
@@ -6545,8 +6699,19 @@
       if (typeof refreshTrafficCockpit === 'function') refreshTrafficCockpit();
       renderRegionChips(rOrder, rs);
       renderAiAirportChips(data.settings?.routing?.aiPreferredAirports || [], data.airports || []);
-      renderAiCleanRadar(data.lastAiCleanReport || null, data.settings?.routing?.aiCleanMonitor || {});
+      renderAiCleanRadar(
+        data.lastAiCleanReport || null,
+        data.settings?.routing?.aiCleanMonitor || {},
+        data.settings?.routing?.aiPreferredAirports || [],
+        data.airports || []
+      );
       renderResidentialRoutingCard(data.settings?.routing?.residentialRouting || {}, data.airports || []);
+      renderPurityCenter(
+        data.settings?.routing?.purityRouting || {},
+        data.puritySummary || null,
+        data.purityNodeOptions || [],
+        data.purityPinGroups || []
+      );
       refreshAiLiveExitBar();
       renderGeneralPrimaryPanel(
         data.settings?.routing?.generalPrimary || {},
@@ -8659,9 +8824,520 @@
       }
     });
 
+    // === 纯净度智能分级分流中心 + 3步箭头引导 ===
+    const PURITY_CAT_DEFS = [
+      { key: 'ai', label: 'AI 与编程', hint: 'Claude · Gemini · Cursor' },
+      { key: 'payment', label: '支付与银行', hint: 'PayPal · Stripe · Wise' },
+      { key: 'ecommerce', label: '跨境电商', hint: 'Amazon · Shopify · Meta' },
+      { key: 'accounts', label: '账号与交易所', hint: 'Apple · Binance · OKX' },
+      { key: 'netflix', label: 'Netflix', hint: '严查代理 · 荐 T2' },
+      { key: 'disney', label: 'Disney+', hint: '严查代理 · 荐 T2' },
+      { key: 'tiktok', label: 'TikTok', hint: '刷视频 T3 · 运营 T1' },
+      { key: 'youtube', label: 'YouTube', hint: '大流量 · 荐 T3' },
+      { key: 'x', label: 'X (Twitter)', hint: '日常 · 荐 T3' },
+      { key: 'instagram', label: 'Instagram', hint: '日常 T3 · 运营 T2' },
+    ];
+    let purityDraft = { enabled: false, categories: {}, categoryPins: {}, customRules: [], pinnedT1Nodes: [], blockedPurityNodes: [] };
+    let purityNodeOptions = [];
+    let purityPinGroups = [];
+    let purityNodeFilter = 'ALL';
+    let lastPuritySummaryCache = null;
+
+    function formatPinSpecLabel(spec) {
+      const s = String(spec || '').trim();
+      if (!s) return '未选';
+      const hit = (purityPinGroups || []).find((g) => g.value === s);
+      if (hit) return hit.label;
+      if (s.startsWith('AP_REGION:')) {
+        const rest = s.slice('AP_REGION:'.length);
+        const sep = rest.lastIndexOf('::');
+        if (sep > 0) return `【${rest.slice(0, sep)}】${rest.slice(sep + 2)}`;
+      }
+      if (s.startsWith('AP_ALL:')) return `【${s.slice('AP_ALL:'.length)}】全部`;
+      return s;
+    }
+
+    function buildPurityPinOptionsHtml(selectedVal, emptyLabel = '选择锁定节点 / 机场地区（断线自动兜底）') {
+      const grps = Array.isArray(purityPinGroups) ? purityPinGroups : [];
+      const opts = Array.isArray(purityNodeOptions) ? purityNodeOptions : [];
+      if (!opts.length && !grps.length) return `<option value="">${escapeHtml(emptyLabel)}</option>`;
+      const known = new Set([...grps.map((g) => g.value), ...opts.map((o) => o.name)]);
+      let html = `<option value="" ${!selectedVal ? 'selected' : ''}>${escapeHtml(emptyLabel)}</option>`;
+      if (selectedVal && !known.has(selectedVal)) {
+        html += `<option value="${escapeAttr(selectedVal)}" selected>[旧节点·断线自动兜底] ${escapeHtml(formatPinSpecLabel(selectedVal))}</option>`;
+      }
+      if (grps.length > 0) {
+        html += '<optgroup label="按机场 + 地区（自动容灾）">' + grps.map((g) => (
+          `<option value="${escapeAttr(g.value)}" ${g.value === selectedVal ? 'selected' : ''}>${escapeHtml(g.label)}</option>`
+        )).join('') + '</optgroup>';
+      }
+      if (opts.length > 0) {
+        html += '<optgroup label="指定单条具体节点（含全池任意节点）">' + opts.map((o) => {
+          const tag = o.tier ? `[${o.tier} ${o.score}分] ` : '';
+          return `<option value="${escapeAttr(o.name)}" ${o.name === selectedVal ? 'selected' : ''}>${escapeHtml(tag + o.name)}</option>`;
+        }).join('') + '</optgroup>';
+      }
+      return html;
+    }
+
+    function syncQuickPinCardUi() {
+      const aiSel = $('sel-gp-ai-pin');
+      const aiHint = $('gp-ai-pin-hint');
+      const curAiPin = purityDraft.categories?.ai === 'PIN' ? (purityDraft.categoryPins?.ai || '') : '';
+      if (aiSel) {
+        aiSel.innerHTML = buildPurityPinOptionsHtml(curAiPin, '自动（洁净池 / 家宽 · 推荐）');
+      }
+      if (aiHint) {
+        aiHint.textContent = curAiPin
+          ? `已锁死：${formatPinSpecLabel(curAiPin)}（全 AI 关联域同出口）`
+          : '自动 · 洁净池/家宽';
+        aiHint.style.color = curAiPin ? '#34d399' : '#9ca3af';
+      }
+      const targetSel = $('sel-gp-pin-target');
+      if (targetSel) {
+        const prev = targetSel.value;
+        targetSel.innerHTML = buildPurityPinOptionsHtml(prev, '选择要锁定的机场地区或单节点...');
+      }
+      const tagsBox = $('gp-pin-tags');
+      if (tagsBox) {
+        const list = (Array.isArray(purityDraft.customRules) ? purityDraft.customRules : [])
+          .map((x, idx) => ({ ...x, _idx: idx }))
+          .filter((x) => x.tier === 'PIN' || x.tier === 'DIRECT');
+        if (!list.length) {
+          tagsBox.innerHTML = '';
+        } else {
+          tagsBox.innerHTML = list.map((x) => {
+            const tgt = x.tier === 'DIRECT' ? '直连 DIRECT' : formatPinSpecLabel(x.pinNode);
+            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid rgba(217,119,6,0.45);background:rgba(217,119,6,0.12);color:var(--text);font-size:0.72rem;font-weight:700;">[${x.type === 'process' ? '软件' : '网站'}] ${escapeHtml(x.value)} -> ${escapeHtml(tgt)} <button type="button" data-del-gppin="${x._idx}" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:900;">x</button></span>`;
+          }).join('');
+        }
+      }
+    }
+
+    function updatePurityWarnings() {
+      const warnBox = $('purity-warn-box');
+      if (!warnBox) return;
+      const warns = [];
+      if (purityDraft.categories?.youtube === 'T1' || purityDraft.categories?.netflix === 'T1' || purityDraft.categories?.disney === 'T1') {
+        warns.push('提醒：已将高耗流视频平台放入 T1 极净池，若 T1 为小流量家宽可能消耗较快，建议视频类改选 T2 或 T3。');
+      }
+      const browserInT1 = (purityDraft.customRules || []).some((x) => x.type === 'process' && x.tier === 'T1' && /(chrome|msedge|firefox|brave|safari)/i.test(x.value));
+      if (browserInT1) {
+        warns.push('高耗流预警：不建议把整浏览器进程绑进 T1 极净池（刷视频/下载会一起走 T1），请改用「按网站域名」精准分级。');
+      }
+      if (warns.length > 0) {
+        warnBox.style.display = 'block';
+        warnBox.innerHTML = warns.map((w) => `<div>${escapeHtml(w)}</div>`).join('');
+      } else {
+        warnBox.style.display = 'none';
+      }
+    }
+
+    function renderPurityRowsAndTags() {
+      const box = $('purity-cat-rows');
+      if (box) {
+        box.innerHTML = PURITY_CAT_DEFS.map((c) => {
+          const cur = purityDraft.categories?.[c.key] || 'T3';
+          const pinVal = purityDraft.categoryPins?.[c.key] || '';
+          const btn = (t, label) => `<button type="button" class="purity-pill ${cur === t ? 'on-' + t : ''}" data-pcat="${c.key}" data-ptier="${t}">${label}</button>`;
+          const pinPicker = cur === 'PIN'
+            ? `<select class="purity-pin-sel" data-ppin-cat="${c.key}">${buildPurityPinOptionsHtml(pinVal)}</select>`
+            : '';
+          return `<div class="purity-row">
+            <div style="flex:1;min-width:160px;">
+              <div style="font-weight:700;color:var(--text);">${escapeHtml(c.label)}</div>
+              <div style="font-size:0.69rem;color:var(--muted);">${escapeHtml(c.hint)}</div>
+            </div>
+            <div class="purity-seg">${btn('T1', 'T1极净')}${btn('T2', 'T2洁净')}${btn('T3', 'T3高速')}${btn('DIRECT', '直连')}${btn('PIN', '指定节点')}</div>
+            ${pinPicker}
+          </div>`;
+        }).join('');
+      }
+      const customPinSel = $('sel-purity-custom-pin');
+      const customTierSel = $('sel-purity-custom-tier');
+      if (customPinSel && customTierSel) {
+        const isPin = customTierSel.value === 'PIN';
+        customPinSel.style.display = isPin ? 'inline-block' : 'none';
+        if (isPin) {
+          const prev = customPinSel.value;
+          customPinSel.innerHTML = buildPurityPinOptionsHtml(prev);
+        }
+      }
+      const tagBox = $('purity-custom-tags');
+      if (tagBox) {
+        const list = Array.isArray(purityDraft.customRules) ? purityDraft.customRules : [];
+        if (!list.length) {
+          tagBox.innerHTML = '<span style="font-size:0.71rem;color:var(--muted);">支持按域名 / 软件指定梯队或具体节点</span>';
+        } else {
+          tagBox.innerHTML = list.map((x, idx) => {
+            const targetTxt = x.tier === 'PIN' ? `指定:${formatPinSpecLabel(x.pinNode)}` : x.tier;
+            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--card-border);background:var(--input-bg);font-size:0.72rem;font-weight:700;">[${x.type === 'process' ? '软件' : '网站'}] ${escapeHtml(x.value)} -> ${escapeHtml(targetTxt)} <button type="button" data-del-pcustom="${idx}" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:900;">x</button></span>`;
+          }).join('');
+        }
+      }
+      updatePurityWarnings();
+    }
+
+    function renderPurityNodeLeaderboard(summary) {
+      const listEl = $('purity-node-list');
+      if (!listEl) return;
+      const nodes = Array.isArray(summary?.nodes) ? summary.nodes : [];
+      const pinnedSet = new Set(purityDraft.pinnedT1Nodes || []);
+      const blockedSet = new Set(purityDraft.blockedPurityNodes || []);
+      const filtered = nodes.filter((n) => purityNodeFilter === 'ALL' || n.tier === purityNodeFilter);
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="font-size:0.74rem;color:var(--muted);padding:10px;text-align:center;">${nodes.length ? '当前筛选下暂无节点' : '点击上方「0断流扫描纯净度」即可生成实测节点榜'}</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.slice(0, 30).map((n) => {
+        const isPinned = pinnedSet.has(n.nodeName);
+        const isBlocked = blockedSet.has(n.nodeName);
+        const badgeColor = n.tier === 'T1' ? '#059669' : (n.tier === 'T2' ? '#6950b8' : '#0284c7');
+        return `<div class="purity-node-item" style="${isBlocked ? 'opacity:0.5;' : ''}">
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span style="padding:1px 6px;border-radius:6px;background:${badgeColor};color:#fff;font-size:0.68rem;font-weight:800;">${n.tier} ${n.score}分</span>
+              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:175px;" title="${escapeAttr(n.nodeName)}">${escapeHtml(n.nodeName)}</span>
+              ${isPinned ? '<span style="font-size:0.68rem;color:#059669;font-weight:800;">[已锁T1首选]</span>' : ''}
+            </div>
+            <div style="font-size:0.69rem;color:var(--muted);margin-top:2px;">${escapeHtml(n.summary || '')}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${n.tier !== 'T3' && !isBlocked ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ppin-node="${escapeAttr(n.nodeName)}" data-ppin-act="${isPinned ? 'unpin_t1' : 'pin_t1'}">${isPinned ? '解绑' : '锁T1'}</button>` : ''}
+            <button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ppin-node="${escapeAttr(n.nodeName)}" data-ppin-act="${isBlocked ? 'unblock' : 'block'}">${isBlocked ? '恢复' : '剔除'}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderPurityCenter(cfg, summary, nodeOptions, pinGroups) {
+      lastPuritySummaryCache = summary || lastPuritySummaryCache;
+      if (Array.isArray(nodeOptions) && nodeOptions.length > 0) purityNodeOptions = nodeOptions;
+      if (Array.isArray(pinGroups) && pinGroups.length > 0) purityPinGroups = pinGroups;
+      purityDraft = {
+        enabled: Boolean(cfg?.enabled),
+        categories: { ai: 'T1', payment: 'T1', ecommerce: 'T1', accounts: 'T1', tiktok: 'T3', youtube: 'T3', instagram: 'T3', x: 'T3', netflix: 'T2', disney: 'T2', ...(cfg?.categories || {}) },
+        categoryPins: { ...(cfg?.categoryPins || {}) },
+        customRules: Array.isArray(cfg?.customRules) ? cfg.customRules.map((x) => ({ ...x })) : [],
+        pinnedT1Nodes: Array.isArray(cfg?.pinnedT1Nodes) ? [...cfg.pinnedT1Nodes] : [],
+        blockedPurityNodes: Array.isArray(cfg?.blockedPurityNodes) ? [...cfg.blockedPurityNodes] : [],
+      };
+      const enChk = $('chk-purity-enabled');
+      if (enChk) enChk.checked = purityDraft.enabled;
+      const modeBanner = $('purity-mode-banner');
+      if (modeBanner) {
+        const pinCnt =
+          Object.entries(purityDraft.categories || {}).filter(([k, t]) => t === 'PIN' && purityDraft.categoryPins?.[k]).length +
+          (purityDraft.customRules || []).filter((x) => x.tier === 'PIN' && x.pinNode).length;
+        if (purityDraft.enabled) {
+          modeBanner.style.background = 'rgba(5,150,105,0.12)';
+          modeBanner.style.borderColor = 'rgba(5,150,105,0.38)';
+          modeBanner.style.color = '#047857';
+          modeBanner.textContent = `当前：T1/T2/T3 单节点分级已生效${pinCnt > 0 ? ` + ${pinCnt} 项指定节点锁定` : ''}`;
+        } else {
+          modeBanner.style.background = 'rgba(105,80,184,0.08)';
+          modeBanner.style.borderColor = 'rgba(105,80,184,0.24)';
+          modeBanner.style.color = 'var(--text)';
+          modeBanner.textContent = pinCnt > 0
+            ? `当前：已独立生效 ${pinCnt} 项「指定节点」锁定（其余走默认自动分流，无需开 T1/T2/T3）`
+            : '当前：自动分流模式 · 选「指定节点」无需开总开关即独立生效';
+        }
+      }
+      if (lastPuritySummaryCache && lastPuritySummaryCache.total > 0) {
+        const s = lastPuritySummaryCache;
+        if ($('purity-t1-stat')) $('purity-t1-stat').textContent = `${s.t1Count} 节点${s.topT1 ? ' · ' + s.topT1.country + ' ' + s.topT1.score + '分' : ''}`;
+        if ($('purity-t2-stat')) $('purity-t2-stat').textContent = `${s.t2Count} 节点${s.topT2 ? ' · ' + s.topT2.country + ' ' + s.topT2.score + '分' : ''}`;
+        if ($('purity-t3-stat')) $('purity-t3-stat').textContent = `${s.t3Count} 常规 + 大流量主力`;
+      }
+      renderPurityRowsAndTags();
+      syncQuickPinCardUi();
+      renderPurityNodeLeaderboard(lastPuritySummaryCache);
+      const apSumBox = $('purity-airport-summary-chips');
+      if (apSumBox && lastPuritySummaryCache && Array.isArray(lastPuritySummaryCache.airportSummary) && lastPuritySummaryCache.airportSummary.length > 0) {
+        apSumBox.innerHTML = lastPuritySummaryCache.airportSummary.map((a) => {
+          const c = a.grade === 'S' ? '#059669' : (a.grade === 'A' ? '#1d4ed8' : (a.grade === 'B' ? '#b45309' : '#be123c'));
+          return `<span style="padding:2px 8px;border-radius:7px;border:1px solid ${c}44;background:${c}14;color:${c};font-weight:700;">${a.grade}级 ${escapeHtml(a.airport)} (最高${a.bestScore}分 · T1:${a.t1Count} / T2:${a.t2Count})</span>`;
+        }).join('');
+      }
+    }
+
+    async function savePurityConfig(showBanner = true) {
+      const r = await api('/api/purity/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          enabled: Boolean($('chk-purity-enabled')?.checked),
+          categories: purityDraft.categories,
+          categoryPins: purityDraft.categoryPins || {},
+          customRules: purityDraft.customRules,
+        }),
+      });
+      if (r && r.ok) {
+        const hasPins =
+          Object.entries(purityDraft.categories || {}).some(([k, t]) => t === 'PIN' && purityDraft.categoryPins?.[k]) ||
+          (purityDraft.customRules || []).some((x) => (x.tier === 'PIN' && x.pinNode) || x.tier === 'DIRECT');
+        if (showBanner && $('purity-save-feedback')) {
+          $('purity-save-feedback').style.display = 'block';
+          $('purity-save-feedback').textContent = ($('chk-purity-enabled')?.checked || hasPins)
+            ? '已保存并自动聚合 -> 去代理客户端点一次「更新订阅」即可生效！'
+            : '已保存（未启用 T1/T2/T3 且暂无指定节点，勾选「启用分级」或选「指定节点」即生效）。';
+        }
+        showToast('分流与指定节点已保存并聚合');
+        await loadState();
+      }
+    }
+
+    $('sel-gp-ai-pin')?.addEventListener('change', async (e) => {
+      const val = e.target.value || '';
+      if (val) {
+        purityDraft.categories.ai = 'PIN';
+        purityDraft.categoryPins.ai = val;
+        if ($('chk-gp-include-ai')?.checked) {
+          $('chk-gp-include-ai').checked = false;
+          await saveRouting({});
+        }
+      } else {
+        purityDraft.categories.ai = 'T1';
+        delete purityDraft.categoryPins.ai;
+      }
+      await savePurityConfig(true);
+    });
+    $('btn-gp-pin-add')?.addEventListener('click', async () => {
+      const type = $('sel-gp-pin-type')?.value || 'domain';
+      const val = ($('inp-gp-pin-val')?.value || '').trim();
+      const pinNode = $('sel-gp-pin-target')?.value || '';
+      if (!val) { showToast('请输入域名或软件进程名'); return; }
+      if (!pinNode) { showToast('请选择要锁定的机场地区或单节点'); return; }
+      purityDraft.customRules.push({ type, value: val, tier: 'PIN', pinNode });
+      if ($('inp-gp-pin-val')) $('inp-gp-pin-val').value = '';
+      await savePurityConfig(true);
+    });
+    $('gp-pin-tags')?.addEventListener('click', async (e) => {
+      const del = e.target.closest('button[data-del-gppin]');
+      if (!del) return;
+      purityDraft.customRules.splice(Number(del.dataset.delGppin), 1);
+      await savePurityConfig(true);
+    });
+
+    $('chk-purity-enabled')?.addEventListener('change', () => savePurityConfig(true));
+    $('btn-purity-save')?.addEventListener('click', () => savePurityConfig(true));
+    let purityPollTimer = null;
+    function stopPurityPolling() {
+      if (purityPollTimer) { clearInterval(purityPollTimer); purityPollTimer = null; }
+    }
+    function syncPurityScanProgressUi(prog) {
+      const wrap = $('purity-scan-progress-wrap');
+      const txt = $('purity-scan-progress-text');
+      const pctEl = $('purity-scan-progress-pct');
+      const bar = $('purity-scan-progress-bar');
+      const btn = $('btn-purity-scan');
+      if (!wrap) return;
+      if (prog && prog.running) {
+        wrap.style.display = 'flex';
+        const pct = prog.total > 0 ? Math.min(99, Math.round((prog.done / prog.total) * 100)) : 5;
+        if (txt) txt.textContent = `${prog.phase || '全池多源扫描中'} · ${prog.done}/${prog.total}${prog.currentNode ? ' (' + prog.currentNode.slice(0, 28) + ')' : ''}`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (bar) bar.style.width = `${pct}%`;
+        if (btn) { btn.disabled = true; btn.textContent = `全池多源扫描中 ${pct}%...`; }
+      } else {
+        wrap.style.display = 'none';
+        if (btn) { btn.disabled = false; btn.textContent = '0断流全池扫描纯净度'; }
+      }
+    }
+    function startPurityProgressPolling() {
+      stopPurityPolling();
+      purityPollTimer = setInterval(async () => {
+        try {
+          const st = await api('/api/purity/status');
+          if (!st || !st.ok) return;
+          syncPurityScanProgressUi(st.progress);
+          if (st.summary) {
+            lastPuritySummaryCache = st.summary;
+            renderPurityCenter(st.config || purityDraft, st.summary, st.nodeOptions || purityNodeOptions, st.pinGroups || purityPinGroups);
+          }
+          if (!st.progress || !st.progress.running) {
+            stopPurityPolling();
+            if (st.summary && st.summary.total > 0) {
+              showToast(`全池多源扫描完成：共 ${st.summary.total} 节点 (T1极净 ${st.summary.t1Count} / T2洁净 ${st.summary.t2Count} / T3高速 ${st.summary.t3Count})`);
+            }
+            await loadState();
+          }
+        } catch {}
+      }, 750);
+    }
+    $('btn-purity-scan')?.addEventListener('click', async () => {
+      const btn = $('btn-purity-scan');
+      if (!btn) return;
+      btn.disabled = true;
+      btn.textContent = '启动全池多源扫描...';
+      try {
+        const r = await api('/api/purity/scan', { method: 'POST', body: JSON.stringify({ async: true, forceFull: true }) });
+        if (r && r.ok) {
+          syncPurityScanProgressUi({ running: true, phase: '阶段 1/2: 并发全池 AI 与反风控直通探测', done: 0, total: 1 });
+          startPurityProgressPolling();
+        } else {
+          syncPurityScanProgressUi({ running: false });
+          showToast(r?.reason || '扫描跳过：请确认代理客户端正在运行');
+        }
+      } catch (e) {
+        syncPurityScanProgressUi({ running: false });
+        showToast('扫描失败: ' + e.message);
+      }
+    });
+    $('hdr-ai-audit-toggle')?.addEventListener('click', () => {
+      const card = $('card-ai-audit');
+      const b = $('btn-toggle-ai-audit');
+      if (!card) return;
+      const collapsed = card.classList.toggle('am-card-collapsed');
+      if (b) b.textContent = collapsed ? '展开详情' : '收起';
+    });
+    $('card-purity-center')?.addEventListener('change', (e) => {
+      const pinSel = e.target.closest('select[data-ppin-cat]');
+      if (pinSel) {
+        purityDraft.categoryPins[pinSel.dataset.ppinCat] = pinSel.value || '';
+        return;
+      }
+      if (e.target.id === 'sel-purity-custom-tier') {
+        const cp = $('sel-purity-custom-pin');
+        if (cp) {
+          const isPin = e.target.value === 'PIN';
+          cp.style.display = isPin ? 'inline-block' : 'none';
+          if (isPin) cp.innerHTML = buildPurityPinOptionsHtml(cp.value);
+        }
+      }
+    });
+    $('card-purity-center')?.addEventListener('click', async (e) => {
+      const catBtn = e.target.closest('button[data-pcat]');
+      if (catBtn) {
+        const catKey = catBtn.dataset.pcat;
+        const nextTier = catBtn.dataset.ptier;
+        purityDraft.categories[catKey] = nextTier;
+        if (nextTier === 'PIN' && !purityDraft.categoryPins[catKey] && purityNodeOptions.length > 0) {
+          purityDraft.categoryPins[catKey] = purityNodeOptions[0].name;
+        }
+        renderPurityRowsAndTags();
+        return;
+      }
+      const delBtn = e.target.closest('button[data-del-pcustom]');
+      if (delBtn) {
+        purityDraft.customRules.splice(Number(delBtn.dataset.delPcustom), 1);
+        renderPurityRowsAndTags();
+        return;
+      }
+      const fltBtn = e.target.closest('button[data-purity-filter]');
+      if (fltBtn) {
+        purityNodeFilter = fltBtn.dataset.purityFilter;
+        document.querySelectorAll('button[data-purity-filter]').forEach((b) => b.classList.toggle('on-T2', b === fltBtn));
+        renderPurityNodeLeaderboard(lastPuritySummaryCache);
+        return;
+      }
+      const pinBtn = e.target.closest('button[data-ppin-node]');
+      if (pinBtn) {
+        await api('/api/purity/pin', {
+          method: 'POST',
+          body: JSON.stringify({ nodeName: pinBtn.dataset.ppinNode, action: pinBtn.dataset.ppinAct }),
+        });
+        showToast('已更新节点纯净度锁定状态');
+        await loadState();
+      }
+    });
+    $('btn-purity-add-custom')?.addEventListener('click', () => {
+      const type = $('sel-purity-custom-type')?.value || 'domain';
+      const val = ($('inp-purity-custom-val')?.value || '').trim();
+      const tier = $('sel-purity-custom-tier')?.value || 'T1';
+      const pinNode = tier === 'PIN' ? ($('sel-purity-custom-pin')?.value || '') : '';
+      if (!val) { showToast('请输入域名或软件进程名'); return; }
+      if (tier === 'PIN' && !pinNode) { showToast('请选择要锁定的具体节点'); return; }
+      purityDraft.customRules.push({ type, value: val, tier, pinNode });
+      if ($('inp-purity-custom-val')) $('inp-purity-custom-val').value = '';
+      renderPurityRowsAndTags();
+    });
+
+    // === 轻量 3 步箭头新手引导（带 SVG 指向箭头，首次自动出现一次，可随时跳过或重播） ===
+    const PURITY_COACH_KEY = 'am_purity_coach_v1_done';
+    let coachStepIdx = -1;
+    let coachLastEl = null;
+    const COACH_STEPS = [
+      {
+        selector: '#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]',
+        title: '新增：纯净度智能分级分流',
+        body: '在这里可实测全池节点 IP 纯净度（0-100分），让 AI/支付走 T1 极净防封号，大流量机场继续走 T3 刷视频与下载，互不冲突。',
+        beforeShow: () => {},
+      },
+      {
+        selector: '#btn-purity-scan',
+        title: '第一步：0 断流扫描节点纯净度',
+        body: '点击这里约 20 秒测出 T1/T2/T3 节点分布，全程走隔离通道不会打断当前上网，也不会擅自改你的配置。',
+        beforeShow: () => {
+          document.querySelector('#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]')?.click();
+        },
+      },
+      {
+        selector: '#lbl-purity-enable',
+        title: '第二步：满意后再决定是否开启',
+        body: '默认处于关闭状态。扫描满意后勾选「启用纯净度分级」，并在下方为不同网站/软件选好 T1/T2/T3，点保存即自动聚合！',
+        beforeShow: () => {
+          document.querySelector('#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]')?.click();
+        },
+      },
+    ];
+    function closePurityCoach(markDone = true) {
+      if (coachLastEl) { coachLastEl.classList.remove('am-coach-highlight'); coachLastEl = null; }
+      const box = $('am-purity-coach');
+      if (box) box.style.display = 'none';
+      coachStepIdx = -1;
+      if (markDone) { try { localStorage.setItem(PURITY_COACH_KEY, '1'); } catch {} }
+    }
+    function showPurityCoachStep(idx) {
+      if (idx < 0 || idx >= COACH_STEPS.length) { closePurityCoach(true); return; }
+      coachStepIdx = idx;
+      const step = COACH_STEPS[idx];
+      step.beforeShow();
+      setTimeout(() => {
+        if (coachLastEl) coachLastEl.classList.remove('am-coach-highlight');
+        const target = document.querySelector(step.selector);
+        const box = $('am-purity-coach');
+        const arrow = $('am-coach-arrow');
+        if (!target || !box) { closePurityCoach(true); return; }
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('am-coach-highlight');
+        coachLastEl = target;
+        $('am-coach-step-tag').textContent = `功能指引 ${idx + 1} / ${COACH_STEPS.length}`;
+        $('am-coach-title').textContent = step.title;
+        $('am-coach-body').textContent = step.body;
+        $('btn-coach-next').textContent = idx === COACH_STEPS.length - 1 ? '知道了，开始体验' : '下一步 ->';
+        box.style.display = 'block';
+        const rect = target.getBoundingClientRect();
+        const bw = box.offsetWidth || 300;
+        const bh = box.offsetHeight || 140;
+        let left = rect.left + rect.width / 2 - bw / 2;
+        let top = rect.bottom + 14;
+        let arrowTop = -7;
+        if (top + bh > window.innerHeight - 16) {
+          top = Math.max(12, rect.top - bh - 14);
+          arrowTop = bh - 8;
+        }
+        left = Math.max(12, Math.min(window.innerWidth - bw - 12, left));
+        box.style.left = `${Math.round(left)}px`;
+        box.style.top = `${Math.round(top)}px`;
+        if (arrow) {
+          const arrowLeft = Math.max(16, Math.min(bw - 24, rect.left + rect.width / 2 - left - 7));
+          arrow.style.left = `${Math.round(arrowLeft)}px`;
+          arrow.style.top = `${Math.round(arrowTop)}px`;
+        }
+      }, 150);
+    }
+    $('btn-coach-skip')?.addEventListener('click', () => closePurityCoach(true));
+    $('btn-coach-next')?.addEventListener('click', () => showPurityCoachStep(coachStepIdx + 1));
+    $('btn-purity-coach-replay')?.addEventListener('click', () => showPurityCoachStep(1));
+    setTimeout(() => {
+      try {
+        if (!localStorage.getItem(PURITY_COACH_KEY)) showPurityCoachStep(0);
+      } catch {}
+    }, 1800);
+
     if ($('btn-refresh-ai-exit')) $('btn-refresh-ai-exit').addEventListener('click', () => refreshAiLiveExitBar());
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
-    function renderAiCleanRadar(report, mon) {
+    function renderAiCleanRadar(report, mon, aiPreferredAirports = [], airports = []) {
       const enChk = $('chk-ai-radar-enabled');
       const autoChk = $('chk-ai-radar-auto');
       if (enChk && mon) enChk.checked = mon.enabled !== false;
@@ -8671,7 +9347,7 @@
       const applyBtn = $('btn-ai-radar-apply');
       if (!resBox) return;
       if (!report || !Array.isArray(report.results) || report.results.length === 0) {
-        resBox.textContent = '尚未评估，点击「立即评估」即可 0 断流评分各机场 AI 纯净度';
+        resBox.textContent = '点击「全池纯净度联合评估」获取评级';
         if (alertBox) alertBox.style.display = 'none';
         if (applyBtn) applyBtn.style.display = 'none';
         return;
@@ -8679,9 +9355,17 @@
       if (alertBox) {
         if (Array.isArray(report.alerts) && report.alerts.length > 0) {
           alertBox.style.display = 'block';
-          alertBox.innerHTML = report.alerts.map((a) => `⚠️ ${escapeHtml(a)}`).join('<br/>');
+          alertBox.innerHTML = report.alerts.map((a) => escapeHtml(a)).join('<br/>');
         } else {
           alertBox.style.display = 'none';
+        }
+      }
+      const activeSet = new Set(Array.isArray(aiPreferredAirports) ? aiPreferredAirports.filter(Boolean) : []);
+      for (const a of (Array.isArray(airports) ? airports : [])) {
+        if (!a || !a.enabled) continue;
+        const rs = Array.isArray(a.effectiveRoles) ? a.effectiveRoles : (Array.isArray(a.roles) ? a.roles : []);
+        if (rs.includes('residential_ai_only') || rs.includes('residential_all') || rs.includes('ai_vip')) {
+          activeSet.add(a.name);
         }
       }
       const gradeStyle = (g) => g === 'S'
@@ -8691,38 +9375,49 @@
           : g === 'B'
             ? 'background:rgba(245,158,11,0.14);color:#b45309;border-color:rgba(245,158,11,0.34);'
             : 'background:rgba(244,63,94,0.14);color:#be123c;border-color:rgba(244,63,94,0.35);';
-      resBox.innerHTML = report.results.map((r) => {
+      const mkChip = (r, isActive) => {
         const dTxt = r.delayMs > 0 ? `${r.delayMs}ms` : '超时';
         const ipTag = r.exitCountry && r.exitCountry !== '--' ? (r.isResidential ? `${r.exitCountry}住宅` : `${r.exitCountry}机房`) : '未测IP';
-        return `<span title="${escapeAttr(r.note || '')}" style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;border:1px solid;${gradeStyle(r.grade)}font-weight:600;"><span>${escapeHtml(r.grade)}级(${r.score})</span><span>${escapeHtml(r.airport)}</span><span style="opacity:0.8;font-weight:500;">${escapeHtml(dTxt)}·${escapeHtml(ipTag)}</span></span>`;
-      }).join('');
+        const badge = isActive ? '<span style="padding:1px 5px;border-radius:4px;background:#059669;color:#fff;font-size:0.65rem;">AI池生效中</span>' : '';
+        return `<span title="${escapeAttr(r.note || '')}" style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;border:1px solid;${gradeStyle(r.grade)}font-weight:600;">${badge}<span>${escapeHtml(r.grade)}级(${r.score})</span><span>${escapeHtml(r.airport)}</span><span style="opacity:0.8;font-weight:500;">${escapeHtml(dTxt)}·${escapeHtml(ipTag)}</span></span>`;
+      };
+      const activeList = activeSet.size > 0 ? report.results.filter((r) => activeSet.has(r.airport)) : report.results;
+      const isolatedList = activeSet.size > 0 ? report.results.filter((r) => !activeSet.has(r.airport)) : [];
+      let html = activeList.length > 0
+        ? activeList.map((r) => mkChip(r, activeSet.size > 0)).join('')
+        : report.results.map((r) => mkChip(r, false)).join('');
+      if (isolatedList.length > 0) {
+        html += `<details style="width:100%;margin-top:4px;"><summary style="cursor:pointer;font-size:0.73rem;color:var(--muted);user-select:none;">已隔离 ${isolatedList.length} 个普通机场（不进 AI 池 · 查看评分）</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${isolatedList.map((r) => mkChip(r, false)).join('')}</div></details>`;
+      }
+      resBox.innerHTML = html;
       if (applyBtn) {
         const rec = Array.isArray(report.recommendedAirports) ? report.recommendedAirports : [];
+        const isAlreadyOptimal = rec.length > 0 && activeSet.size === rec.length && rec.every((x) => activeSet.has(x));
         applyBtn.style.display = rec.length > 0 ? 'inline-flex' : 'none';
-        applyBtn.textContent = rec.length > 0 ? `✨ 一键采纳推荐 (${rec.length}个)` : '✨ 一键采纳 Top 1–2';
+        applyBtn.disabled = isAlreadyOptimal;
+        if (isAlreadyOptimal) {
+          applyBtn.textContent = '当前已是最优';
+          applyBtn.style.opacity = '0.6';
+          applyBtn.style.background = 'var(--input-bg)';
+          applyBtn.style.color = 'var(--muted)';
+          applyBtn.style.border = '1px solid var(--card-border)';
+        } else {
+          applyBtn.textContent = `一键采纳推荐 (${rec.length}个)`;
+          applyBtn.style.opacity = '';
+          applyBtn.style.background = '';
+          applyBtn.style.color = '';
+          applyBtn.style.border = '';
+        }
       }
     }
     if ($('chk-ai-radar-enabled')) $('chk-ai-radar-enabled').addEventListener('change', () => saveRouting({}));
     if ($('chk-ai-radar-auto')) $('chk-ai-radar-auto').addEventListener('change', () => saveRouting({}));
     if ($('btn-ai-radar-run')) {
-      $('btn-ai-radar-run').addEventListener('click', async () => {
-        const btn = $('btn-ai-radar-run');
-        btn.disabled = true;
-        btn.textContent = '⏳ 0 断流实测中...';
-        try {
-          const r = await api('/api/ai-clean-radar/run', { method: 'POST', body: '{}' });
-          if (r && r.ok) {
-            renderAiCleanRadar(r, appState?.settings?.routing?.aiCleanMonitor || {});
-            toast(`AI 洁净度评估完成（推荐：${(r.recommendedAirports || []).join('、') || '无'}）`, 'ok');
-          } else {
-            toast(r?.reason || '评估跳过：请确认代理客户端正在运行', 'err');
-          }
-        } catch (e) {
-          toast('评估失败: ' + e.message, 'err');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '🔍 立即评估';
-        }
+      $('btn-ai-radar-run').textContent = '全池纯净度联合评估';
+      $('btn-ai-radar-run').addEventListener('click', () => {
+        const card = $('card-purity-center');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('btn-purity-scan')?.click();
       });
     }
     if ($('btn-ai-radar-apply')) {
@@ -12033,6 +12728,178 @@
     }
   }
 
+  const SUBNAV_DEFS = {
+    unlock: [
+      { label: '纯净度分级', target: '#card-purity-center', cardId: 'card-purity-center' },
+      { label: '流媒体与地区', target: '.showcase-card, #showcase-section' },
+      { label: 'AI 洁净池', target: '#card-ai-isolation', cardId: 'card-ai-isolation' },
+      { label: '社交属地', target: '#card-social-ip', cardId: 'card-social-ip', adv: true },
+      { label: '深度单区PK', target: '#card-ai-audit', cardId: 'card-ai-audit', expandAudit: true, adv: true },
+    ],
+    routing: [
+      { label: '实时策略组', target: '#fl-proxies-section' },
+      { label: '主力与出口', target: '#card-general-primary', subTab: 'routing' },
+      { label: '下载策略', target: '#card-download-policy', subTab: 'download', adv: true },
+      { label: '进程分流', target: '#card-app-routing', subTab: 'apps', adv: true },
+      { label: '打不开换线', target: '#card-learned-rules', cardId: 'card-learned-rules', subTab: 'routing' },
+    ],
+  };
+
+  // === 👁️ 小眼睛：简洁/专业模式 + 单卡片隐藏/一键恢复 ===
+  const EYE_OPEN_PATH = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  const EYE_OFF_PATH = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  const EYE_HIDEABLE_CARD_IDS = [
+    'card-purity-center', 'card-ai-isolation', 'card-social-ip', 'card-ai-audit',
+    'card-stability-policy', 'card-isp-view', 'card-download-policy', 'card-app-routing', 'card-learned-rules',
+  ];
+  let amSimpleUi = true;
+  try { amSimpleUi = localStorage.getItem('am_simple_ui') !== '0'; } catch {}
+  let amHiddenCards = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem('am_hidden_cards') || '[]');
+    if (Array.isArray(raw)) amHiddenCards = new Set(raw);
+  } catch {}
+
+  function saveHiddenCards() {
+    try { localStorage.setItem('am_hidden_cards', JSON.stringify([...amHiddenCards])); } catch {}
+  }
+
+  function injectPerCardEyeButtons() {
+    for (const cid of EYE_HIDEABLE_CARD_IDS) {
+      const card = document.getElementById(cid);
+      if (!card || card.querySelector('.am-card-eye-btn')) continue;
+      const titleBar = card.querySelector('.policy-title');
+      if (!titleBar) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'am-card-eye-btn';
+      btn.title = '不关心此项？点小眼睛隐藏（底部随时可恢复）';
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${EYE_OFF_PATH}</svg>`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        amHiddenCards.add(cid);
+        saveHiddenCards();
+        applyEyeUiState();
+      });
+      titleBar.appendChild(btn);
+    }
+  }
+
+  function updateHiddenFooterBar(viewName) {
+    const bar = document.getElementById('am-hidden-cards-bar');
+    if (!bar) return;
+    const viewCardMap = {
+      routing: ['card-stability-policy', 'card-isp-view', 'card-download-policy', 'card-app-routing', 'card-learned-rules'],
+      unlock: ['card-purity-center', 'card-ai-isolation', 'card-social-ip', 'card-ai-audit'],
+      settings: ['terminal'],
+    };
+    const candidates = viewCardMap[viewName] || [];
+    let hiddenCnt = 0;
+    for (const cid of candidates) {
+      const el = document.getElementById(cid);
+      if (!el) continue;
+      const isAdvHidden = amSimpleUi && el.getAttribute('data-am-advanced') === '1';
+      const isUserHidden = amHiddenCards.has(cid);
+      if (isAdvHidden || isUserHidden) hiddenCnt += 1;
+    }
+    if (hiddenCnt > 0) {
+      bar.style.display = 'inline-flex';
+      bar.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${EYE_OPEN_PATH}</svg><span>已隐藏 ${hiddenCnt} 项${amSimpleUi ? '进阶/不关心' : '自定义隐藏'}模块 · 点此睁眼展开</span>`;
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  function applyEyeUiState() {
+    document.body.classList.toggle('am-simple-mode', amSimpleUi);
+    for (const cid of EYE_HIDEABLE_CARD_IDS) {
+      const el = document.getElementById(cid);
+      if (el) el.classList.toggle('am-user-eye-hidden', amHiddenCards.has(cid));
+    }
+    const btn = document.getElementById('fl-btn-eye-mode');
+    const svg = document.getElementById('fl-eye-svg');
+    const lbl = document.getElementById('fl-eye-label');
+    if (btn) btn.classList.toggle('is-simple', amSimpleUi);
+    if (svg) svg.innerHTML = amSimpleUi ? EYE_OFF_PATH : EYE_OPEN_PATH;
+    if (lbl) lbl.textContent = amSimpleUi ? '简洁' : '专业';
+    if (amSimpleUi && currentView === 'routing' && (currentPolicySub === 'download' || currentPolicySub === 'apps')) {
+      setPolicySubTab('routing');
+    }
+    renderPageSubnav(currentView);
+    updateHiddenFooterBar(currentView);
+  }
+
+  document.getElementById('fl-btn-eye-mode')?.addEventListener('click', () => {
+    amSimpleUi = !amSimpleUi;
+    try { localStorage.setItem('am_simple_ui', amSimpleUi ? '1' : '0'); } catch {}
+    if (!amSimpleUi && amHiddenCards.size > 0) {
+      amHiddenCards.clear();
+      saveHiddenCards();
+    }
+    applyEyeUiState();
+    if (typeof showToast === 'function') {
+      showToast(amSimpleUi ? '已切换「简洁模式」：隐藏进阶细节，只留核心功能' : '已切换「专业模式」：展开全部进阶模块');
+    }
+  });
+
+  document.getElementById('am-hidden-cards-bar')?.addEventListener('click', () => {
+    amSimpleUi = false;
+    try { localStorage.setItem('am_simple_ui', '0'); } catch {}
+    amHiddenCards.clear();
+    saveHiddenCards();
+    applyEyeUiState();
+  });
+
+  injectPerCardEyeButtons();
+
+  function renderPageSubnav(viewName) {
+    const bar = document.getElementById('am-subnav-bar');
+    if (!bar) return;
+    const rawDefs = SUBNAV_DEFS[viewName];
+    const defs = Array.isArray(rawDefs)
+      ? rawDefs.filter((d) => {
+          if (amSimpleUi && d.adv) return false;
+          if (d.cardId && amHiddenCards.has(d.cardId)) return false;
+          return true;
+        })
+      : [];
+    if (!defs.length) {
+      bar.classList.remove('show');
+      bar.innerHTML = '';
+      document.body.classList.remove('has-am-subnav');
+      return;
+    }
+    bar.classList.add('show');
+    document.body.classList.add('has-am-subnav');
+    bar.innerHTML = '<span class="am-subnav-title">页内导航</span>' + defs.map((d, i) => (
+      `<button type="button" class="am-subnav-pill ${i === 0 ? 'active' : ''}" data-subnav-idx="${i}">${d.label}</button>`
+    )).join('');
+    bar.onclick = (e) => {
+      const btn = e.target.closest('button[data-subnav-idx]');
+      if (!btn) return;
+      const item = defs[Number(btn.dataset.subnavIdx)];
+      if (!item) return;
+      bar.querySelectorAll('.am-subnav-pill').forEach((b) => b.classList.toggle('active', b === btn));
+      if (item.subTab && typeof setPolicySubTab === 'function') setPolicySubTab(item.subTab);
+      if (item.expandAudit) {
+        const auditCard = document.getElementById('card-ai-audit');
+        if (auditCard) {
+          auditCard.classList.remove('am-card-collapsed');
+          const tb = document.getElementById('btn-toggle-ai-audit');
+          if (tb) tb.textContent = '收起';
+        }
+      }
+      setTimeout(() => {
+        const el = document.querySelector(item.target);
+        if (!el) return;
+        const card = el.closest('.policy-box, .policy-group, .fl-card, section') || el;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        card.style.boxShadow = '0 0 0 3px rgba(105,80,184,0.42)';
+        setTimeout(() => { card.style.boxShadow = ''; }, 1400);
+      }, 60);
+    };
+  }
+
   function switchFlView(viewName) {
     const v = VIEW_TITLES[viewName] ? viewName : 'dashboard';
     currentView = v;
@@ -12062,7 +12929,7 @@
     const unlockExtras = document.getElementById('fl-unlock-extras');
     setHidden(unlockExtras, v !== 'unlock');
     if (unlockExtras) {
-      for (const cid of ['card-ai-isolation', 'card-social-ip', 'card-ai-audit']) {
+      for (const cid of ['card-purity-center', 'card-ai-isolation', 'card-social-ip', 'card-ai-audit']) {
         const el = document.getElementById(cid);
         if (el) {
           el.classList.remove('am-tab-hidden');
@@ -12071,6 +12938,7 @@
       }
     }
     setHidden(t.globe, v !== 'globe');
+    applyEyeUiState();
     setHidden(t.guardian, v !== 'settings');
     if (t.secBar) t.secBar.style.display = v === 'settings' ? 'flex' : 'none';
 

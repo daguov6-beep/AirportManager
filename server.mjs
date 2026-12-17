@@ -40,6 +40,12 @@ import {
   runSingleNodeBandwidthTest,
 } from './lib/globe.mjs';
 import {
+  PURITY_THRESHOLDS,
+  getPurityScanProgress,
+  runPurityNodeScan,
+  summarizePurityMap,
+} from './lib/purity.mjs';
+import {
   ensureAiNodeMemory,
   recordAiSniffResult,
   sniffAiNodesAndMemorize as runAiNodeSniffEngine,
@@ -325,6 +331,27 @@ function createDefaultState() {
           platforms: [],
           customDomains: '',
         },
+        // 节点纯净度智能分级分流（T1 极净 / T2 洁净 / T3 高速带宽 / 指定具体节点，默认关闭，扫描满意后再开启，0 副作用）
+        purityRouting: {
+          enabled: false,
+          autoScanHours: 24,
+          categories: {
+            ai: 'T1',
+            payment: 'T1',
+            ecommerce: 'T1',
+            accounts: 'T1',
+            tiktok: 'T3',
+            youtube: 'T3',
+            instagram: 'T3',
+            x: 'T3',
+            netflix: 'T2',
+            disney: 'T2',
+          },
+          categoryPins: {},
+          customRules: [],
+          pinnedT1Nodes: [],
+          blockedPurityNodes: [],
+        },
         // 指定应用进程分流 (PROCESS-NAME, 配合 Mihomo find-process-mode: strict 精准接管指定 .exe / App)
         appRouting: {
           enabled: true,
@@ -531,6 +558,17 @@ function loadVault() {
           adBlock: { ...def.settings.routing.adBlock, ...(dec.settings?.routing?.adBlock || {}) },
           download: { ...def.settings.routing.download, ...(dec.settings?.routing?.download || {}) },
           residentialRouting: { ...def.settings.routing.residentialRouting, ...(dec.settings?.routing?.residentialRouting || {}) },
+          purityRouting: {
+            ...def.settings.routing.purityRouting,
+            ...(dec.settings?.routing?.purityRouting || {}),
+            categories: {
+              ...def.settings.routing.purityRouting.categories,
+              ...(dec.settings?.routing?.purityRouting?.categories || {}),
+            },
+            categoryPins: {
+              ...(dec.settings?.routing?.purityRouting?.categoryPins || {}),
+            },
+          },
           appRouting: { ...def.settings.routing.appRouting, ...(dec.settings?.routing?.appRouting || {}) },
         },
         autoSync: { ...def.settings.autoSync, ...(dec.settings?.autoSync || {}) },
@@ -542,6 +580,8 @@ function loadVault() {
       },
       airports,
       lastAggregation: { ...def.lastAggregation, ...(dec.lastAggregation || {}) },
+      nodePurityMap: dec.nodePurityMap && typeof dec.nodePurityMap === 'object' ? dec.nodePurityMap : {},
+      lastAiCleanReport: dec.lastAiCleanReport || null,
     };
   } catch (err) {
     console.error('[Vault] 解密失败，回退默认状态:', err.message);
@@ -2924,7 +2964,35 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, safeFallback, fastInterval, 200, 'ai');
   }
 
-  // 若用户通过「🩺 AI 防降智体检」置顶了最优洁净节点（或勾选了「连 AI 也优先用通用主力」），将其插入 AI 专属解锁组最前
+  // 若用户指定了「AI 专属单节点 / 某机场+地区」，或通过「🩺 AI 防降智体检」置顶了最优洁净节点，将其插入 AI 专属解锁组最前
+  const pinAllNodeSet = new Set(allNodes.map((n) => n.name));
+  const resolvePinSpecNodes = (pinSpec) => {
+    const raw = String(pinSpec || '').trim();
+    if (!raw) return [];
+    if (raw.startsWith('AP_REGION:')) {
+      const rest = raw.slice('AP_REGION:'.length);
+      const sep = rest.lastIndexOf('::');
+      if (sep <= 0) return [];
+      const apTag = rest.slice(0, sep);
+      const rCode = rest.slice(sep + 2);
+      const matched = allNodes
+        .filter((n) => n.airportTag === apTag && classifyNodeRegion(n.rawName) === rCode)
+        .map((n) => n.name);
+      return sortNodesByStability(matched, nodeMetaMap, 'ai').slice(0, 12);
+    }
+    if (raw.startsWith('AP_ALL:')) {
+      const apTag = raw.slice('AP_ALL:'.length);
+      const matched = allNodes.filter((n) => n.airportTag === apTag).map((n) => n.name);
+      return sortNodesByStability(matched, nodeMetaMap, 'ai').slice(0, 14);
+    }
+    return pinAllNodeSet.has(raw) ? [raw] : [];
+  };
+  const explicitAiPinSpec =
+    routingCfg.purityRouting?.categories?.ai === 'PIN'
+      ? String(routingCfg.purityRouting?.categoryPins?.ai || '').trim()
+      : '';
+  const explicitAiPinNodes = explicitAiPinSpec ? resolvePinSpecNodes(explicitAiPinSpec) : [];
+
   // 🛡️ 严格联动：若用户已指定家宽/AI专享机场，旧的普通机场置顶节点绝不越权抢占！
   const pinnedAiNodes = Array.isArray(routingCfg.pinnedAiNodes)
     ? routingCfg.pinnedAiNodes.filter((name) => {
@@ -2934,14 +3002,20 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         return true;
       })
     : [];
-  const topAiEntries = [...pinnedAiNodes];
-  if (gpIncludeAi && resolvedGeneralPrimary && !topAiEntries.includes(resolvedGeneralPrimary)) {
+  const topAiEntries = [...new Set([...explicitAiPinNodes, ...pinnedAiNodes])];
+  if (explicitAiPinNodes.length === 0 && gpIncludeAi && resolvedGeneralPrimary && !topAiEntries.includes(resolvedGeneralPrimary)) {
     const gpNodeObj = allNodes.find((n) => n.name === resolvedGeneralPrimary);
     if (aiPrefAirports.length === 0 || (gpNodeObj && aiPrefAirports.includes(gpNodeObj.airportTag))) {
       topAiEntries.push(resolvedGeneralPrimary);
     }
   }
   if (topAiEntries.length > 0 && aiMasterYaml) {
+    // 若用户显式强制指定了 AI 具体节点/家宽地区，则 AI 主组切换为严格 fallback 锁定首项，保证全套 AI 关联域 100% 同出口零分裂
+    if (explicitAiPinNodes.length > 0) {
+      aiMasterYaml = aiMasterYaml
+        .replace(/    type: url-test\n/, '    type: fallback\n')
+        .replace(/    tolerance: \d+\n/, '');
+    }
     // 严格去重注入：先移除下方已存在的同名项再置顶，彻底杜绝重复节点导致客户端拒绝加载 YAML！
     const existingLines = aiMasterYaml.split('\n');
     const pinSet = new Set(topAiEntries.map((n) => `      - ${JSON.stringify(n)}`));
@@ -3049,6 +3123,189 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
     if (resCfg.customDomains) {
       String(resCfg.customDomains).split(/[\n,，;；\s]+/).forEach(addResDom);
+    }
+  }
+
+  // 节点纯净度智能分级池（T1 极净防风控池 >=80分 / T2 洁净解锁池 60-79分；低纯净大流量机场保留在 T3 高速池照跑视频与下载）
+  const PURITY_T1_GROUP = 'T1-极净防风控池';
+  const PURITY_T2_GROUP = 'T2-洁净解锁池';
+  const purityCfg = routingCfg.purityRouting || {};
+  const purityEnabled = Boolean(purityCfg.enabled);
+  const purityMap = routingCfg._nodePurityMap && typeof routingCfg._nodePurityMap === 'object' ? routingCfg._nodePurityMap : {};
+  const purityBlockedSet = new Set(Array.isArray(purityCfg.blockedPurityNodes) ? purityCfg.blockedPurityNodes : []);
+  const purityPinnedT1 = Array.isArray(purityCfg.pinnedT1Nodes)
+    ? purityCfg.pinnedT1Nodes.filter((n) => allNodes.some((x) => x.name === n) && !purityBlockedSet.has(n))
+    : [];
+  const purityRuleLines = [];
+
+  let t1Members = [];
+  let t2Members = [];
+  if (purityEnabled) {
+    const safeForPurity = allNodes.filter((n) => !purityBlockedSet.has(n.name) && (!useAiIsolation || !aiIsolatedNodes.includes(n.name)));
+    const scoreForT1 = (n) => {
+      const rec = purityMap[n.name];
+      const isResAp = resApNames.includes(n.airportTag);
+      const basePurity = rec ? Number(rec.score || 0) : (isResAp ? 86 : 55);
+      const stab = computeNodeStabilityScore(n.name);
+      return basePurity * 0.7 + Math.min(100, Math.max(0, stab)) * 0.3 + (isResAp ? 10 : 0);
+    };
+    const scoreForT2 = (n) => {
+      const rec = purityMap[n.name];
+      const basePurity = rec ? Number(rec.score || 0) : (resApNames.includes(n.airportTag) ? 80 : 62);
+      const meta = nodeMetaMap.get(n.name);
+      const bwBonus = meta && meta.measuredMbps > 0 ? Math.min(40, meta.measuredMbps * 0.6) : 15;
+      const stab = computeNodeStabilityScore(n.name);
+      return basePurity * 0.45 + (Math.min(100, Math.max(0, stab)) + bwBonus) * 0.55;
+    };
+
+    const t1Qualified = safeForPurity
+      .filter((n) => {
+        const rec = purityMap[n.name];
+        if (rec) return Number(rec.score || 0) >= PURITY_THRESHOLDS.T1_MIN && !rec.isBlockedCountry;
+        return resApNames.includes(n.airportTag);
+      })
+      .sort((a, b) => scoreForT1(b) - scoreForT1(a))
+      .map((n) => n.name);
+
+    const t2Qualified = safeForPurity
+      .filter((n) => {
+        const rec = purityMap[n.name];
+        if (rec) return Number(rec.score || 0) >= PURITY_THRESHOLDS.T2_MIN && !rec.isBlockedCountry;
+        return true;
+      })
+      .sort((a, b) => scoreForT2(b) - scoreForT2(a))
+      .map((n) => n.name);
+
+    // 三级熔断兜底：若实测 T1 为空，取全池综合分最高 Top 3 节点补位 + 末尾挂 T2 与 AI_MASTER_GROUP，保证不断网
+    const t1FallbackTop = safeForPurity.sort((a, b) => scoreForT1(b) - scoreForT1(a)).slice(0, 3).map((n) => n.name);
+    t1Members = [...new Set([...purityPinnedT1, ...(t1Qualified.length > 0 ? t1Qualified : t1FallbackTop)])].slice(0, 18);
+    t2Members = [...new Set(t2Qualified)].slice(0, 24);
+
+    if (t1Members.length > 0) {
+      extraGroupsYaml.push([
+        `  - name: ${JSON.stringify(PURITY_T1_GROUP)}`,
+        `    type: fallback`,
+        `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
+        `    interval: 600`,
+        `    timeout: 1800`,
+        `    proxies:`,
+        ...t1Members.map((n) => `      - ${JSON.stringify(n)}`),
+        ...(t2Members.length > 0 ? [`      - ${JSON.stringify(PURITY_T2_GROUP)}`] : []),
+        `      - ${JSON.stringify(AI_MASTER_GROUP)}`,
+      ].join('\n'));
+    }
+    if (t2Members.length > 0) {
+      extraGroupsYaml.push([
+        `  - name: ${JSON.stringify(PURITY_T2_GROUP)}`,
+        `    type: fallback`,
+        `    url: ${JSON.stringify(testUrl)}`,
+        `    interval: 600`,
+        `    timeout: 1800`,
+        `    proxies:`,
+        ...t2Members.map((n) => `      - ${JSON.stringify(n)}`),
+        `      - ${JSON.stringify(DAILY_FAST_GROUP)}`,
+      ].join('\n'));
+    }
+  }
+
+  // 独立直通的「指定具体节点 / 指定机场+地区」与纯净度分级规则（即使未开 T1/T2/T3 分级，PIN 规则也 100% 独立生效，破节点同样放行！）
+  const PIN_REGION_CN = { US: '美国', JP: '日本', SG: '新加坡', TW: '台湾', HK_MO: '港澳', GB: '英国', DE: '德国', KR: '韩国', OTHER: '其他' };
+  const pinnedGroupCache = new Map();
+  const ensurePinnedNodeGroup = (pinSpec, fallbackGroup) => {
+    const raw = String(pinSpec || '').trim();
+    const fb = fallbackGroup || (t1Members.length > 0 ? PURITY_T1_GROUP : DAILY_FAST_GROUP);
+    const matchedNodes = resolvePinSpecNodes(raw);
+    if (matchedNodes.length === 0) return fb;
+    const cacheKey = `${raw}::${fb}`;
+    if (pinnedGroupCache.has(cacheKey)) return pinnedGroupCache.get(cacheKey);
+    let labelBase = raw;
+    if (raw.startsWith('AP_REGION:')) {
+      const rest = raw.slice('AP_REGION:'.length);
+      const sep = rest.lastIndexOf('::');
+      const apTag = rest.slice(0, sep);
+      const rCode = rest.slice(sep + 2);
+      labelBase = `${apTag}-${PIN_REGION_CN[rCode] || rCode}`;
+    } else if (raw.startsWith('AP_ALL:')) {
+      labelBase = `${raw.slice('AP_ALL:'.length)}-全节点`;
+    }
+    const safeShort = labelBase.replace(/[\r\n,"'\\]/g, '').slice(0, 26).trim() || 'node';
+    let grpName = `指定节点:${safeShort}`;
+    let suffix = 2;
+    while ([...pinnedGroupCache.values()].includes(grpName)) {
+      grpName = `指定节点:${safeShort}#${suffix++}`;
+    }
+    extraGroupsYaml.push([
+      `  - name: ${JSON.stringify(grpName)}`,
+      `    type: fallback`,
+      `    url: ${JSON.stringify(testUrl)}`,
+      `    interval: 600`,
+      `    timeout: 1800`,
+      `    proxies:`,
+      ...matchedNodes.map((n) => `      - ${JSON.stringify(n)}`),
+      `      - ${JSON.stringify(fb)}`,
+    ].join('\n'));
+    pinnedGroupCache.set(cacheKey, grpName);
+    return grpName;
+  };
+
+  const tierToGroup = (tier, pinNode = '', defaultFallback = '') => {
+    if (tier === 'DIRECT') return 'DIRECT';
+    if (tier === 'PIN') return ensurePinnedNodeGroup(pinNode, defaultFallback);
+    if (!purityEnabled) return '';
+    if (tier === 'T1' && t1Members.length > 0) return PURITY_T1_GROUP;
+    if (tier === 'T2' && t2Members.length > 0) return PURITY_T2_GROUP;
+    if (tier === 'T3') return DAILY_FAST_GROUP;
+    return '';
+  };
+  const seenPurityKeys = new Set();
+  const pushPurityDom = (dom, grp) => {
+    const clean = String(dom || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/^\.+|\.+$/g, '');
+    if (!clean || clean.includes('*') || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean) || !grp) return;
+    const k = `D:${clean}`;
+    if (seenPurityKeys.has(k)) return;
+    seenPurityKeys.add(k);
+    purityRuleLines.push(`  - DOMAIN-SUFFIX,${clean},${grp}`);
+  };
+  const pushPurityProc = (proc, grp) => {
+    const clean = String(proc || '').trim();
+    if (!clean || /[\r\n,]/.test(clean) || !grp) return;
+    const k = `P:${clean.toLowerCase()}`;
+    if (seenPurityKeys.has(k)) return;
+    seenPurityKeys.add(k);
+    purityRuleLines.push(`  - PROCESS-NAME,${clean},${grp}`);
+  };
+
+  // 先写入用户自定义软件进程 / 网站域名规则（PIN 与 DIRECT 即使未开纯净度分级也直接生效）
+  const defaultCustomFb = t2Members.length > 0 ? PURITY_T2_GROUP : DAILY_FAST_GROUP;
+  for (const item of (Array.isArray(purityCfg.customRules) ? purityCfg.customRules : [])) {
+    if (!purityEnabled && item?.tier !== 'PIN' && item?.tier !== 'DIRECT') continue;
+    const grp = tierToGroup(item?.tier, item?.pinNode || '', defaultCustomFb);
+    if (!grp) continue;
+    if (item.type === 'process') pushPurityProc(item.value, grp);
+    else pushPurityDom(item.value, grp);
+  }
+
+  // 再写入预设业务分类映射（未开纯净度分级时仅对 PIN 生效；开启后对 T1/T2/DIRECT/PIN 全量生效）
+  const catMap = purityCfg.categories || {};
+  const catPins = purityCfg.categoryPins || {};
+  const PURITY_HIGH_SENS_CATS = new Set(['ai', 'payment', 'ecommerce', 'accounts']);
+  const PURITY_CAT_DOMAINS = {
+    ai: ['openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'claude.com', 'gemini.google.com', 'geminiweb-pa.clients6.google.com', 'aistudio.google.com', 'antigravity.google', 'cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.googleapis.com', 'cursor.com', 'cursor.sh', 'perplexity.ai', 'grok.com'],
+    payment: RES_PAYMENT_DOMAINS,
+    ecommerce: RES_ECOMMERCE_DOMAINS,
+    accounts: RES_ACCOUNTS_DOMAINS,
+    ...RES_PLATFORM_DOMAINS,
+  };
+  for (const [catKey, tier] of Object.entries(catMap)) {
+    if (tier === 'T3') continue;
+    if (!purityEnabled && tier !== 'PIN') continue;
+    const catFb = PURITY_HIGH_SENS_CATS.has(catKey)
+      ? (t1Members.length > 0 ? PURITY_T1_GROUP : AI_MASTER_GROUP)
+      : (t2Members.length > 0 ? PURITY_T2_GROUP : DAILY_FAST_GROUP);
+    const grp = tierToGroup(tier, catPins[catKey] || '', catFb);
+    const domList = PURITY_CAT_DOMAINS[catKey];
+    if (grp && Array.isArray(domList)) {
+      domList.forEach((d) => pushPurityDom(d, grp));
     }
   }
 
@@ -4128,6 +4385,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(probeCandidateNames.length > 0 ? [
       `  # === 🩺 独立体检通道（仅用于 AI 防降智体检与 3MB 真实带宽测速，0 干扰日常与 AI 流量） ===`,
       `  - DOMAIN,ip-api.com,${PROBE_ISOLATED_GROUP}`,
+      `  - DOMAIN,ipinfo.io,${PROBE_ISOLATED_GROUP}`,
+      `  - DOMAIN,api.ip.sb,${PROBE_ISOLATED_GROUP}`,
       `  - DOMAIN,speed.cloudflare.com,${PROBE_ISOLATED_GROUP}`,
     ] : []),
     `  # === 局域网与 Tailscale 永远直连（排在应用进程分流之前，绝不断内网） ===`,
@@ -4148,6 +4407,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
     ...(residentialRuleLines.length > 0 ? [`  # === 🏠 家庭宽带专享精准分流（按需勾选的支付/电商/指定运营平台/自定义网站，高于普通流媒体与去广告） ===`, ...residentialRuleLines] : []),
+    ...(purityRuleLines.length > 0 ? [`  # === 纯净度智能分级分流（T1 极净防风控 / T2 洁净解锁，高于普通流媒体与去广告；低纯净大流量机场照跑 T3） ===`, ...purityRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive ? communityRuleLines : []),
     ...(isSimpleMode || lockedRegionActive ? [
       `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})` : '🧘 原生极简模式'}：TikTok 与 Google Play 全域统一走主出口（排在 -cn 与国内直连之前，100% 同出口零撕裂！） ===`,
@@ -5069,7 +5329,7 @@ async function rebuildMasterAggregation(state, log) {
   const activeDeadNodes = probeAgeMs > 24 * 3600 * 1000 ? [] : (state.lastProbeReport?.deadNodes || []);
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _aiNodeMemory: state.aiNodeMemory || {}, _amRuleInterval },
+    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _aiNodeMemory: state.aiNodeMemory || {}, _nodePurityMap: state.nodePurityMap || {}, _amRuleInterval },
     state.settings.autoFailover
   );
 
@@ -6526,6 +6786,9 @@ function startServer() {
           lastProbeReport: state.lastProbeReport || null,
           lastAiAudit: state.lastAiAudit || null,
           lastAiCleanReport: state.lastAiCleanReport || null,
+          puritySummary: summarizePurityMap(state.nodePurityMap || {}),
+          purityNodeOptions: buildPurityNodeOptions(state),
+          purityPinGroups: buildPurityPinGroups(state),
           lastBandwidthAudit: state.lastBandwidthAudit || null,
           aiMemorySummary: summarizeAiMemory(state),
           chromeGeoCheck: readChromeVariationsCountry(),
@@ -6988,6 +7251,209 @@ function pruneStalePinnedAiNodes(state, log = pushLog) {
   }
   return removed;
 }
+
+function buildPurityNodeOptions(state) {
+  const purityMap = state.nodePurityMap && typeof state.nodePurityMap === 'object' ? state.nodePurityMap : {};
+  const seen = new Set();
+  const list = [];
+  const tierRank = { T1: 0, T2: 1, T3: 2 };
+  for (const ap of (Array.isArray(state.lastAggregation?.nodesByAirport) ? state.lastAggregation.nodesByAirport : [])) {
+    for (const rawName of (Array.isArray(ap.nodes) ? ap.nodes : [])) {
+      const name = String(rawName || '').trim();
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      const rec = purityMap[name];
+      list.push({
+        name,
+        airport: ap.name || '',
+        tier: rec?.tier || '',
+        score: rec ? Number(rec.score || 0) : -1,
+        country: rec?.country || '',
+      });
+    }
+  }
+  list.sort((a, b) => {
+    const ra = a.tier ? (tierRank[a.tier] ?? 3) : 4;
+    const rb = b.tier ? (tierRank[b.tier] ?? 3) : 4;
+    if (ra !== rb) return ra - rb;
+    if (b.score !== a.score) return b.score - a.score;
+    return a.name.localeCompare(b.name);
+  });
+  return list.slice(0, 260);
+}
+
+function buildPurityPinGroups(state) {
+  const RG_CN = { US: '美国', JP: '日本', SG: '新加坡', TW: '台湾', HK_MO: '港澳', GB: '英国', DE: '德国', KR: '韩国' };
+  const RG_ORDER = ['US', 'JP', 'SG', 'TW', 'GB', 'DE', 'KR', 'HK_MO'];
+  const groups = [];
+  for (const ap of (Array.isArray(state.lastAggregation?.nodesByAirport) ? state.lastAggregation.nodesByAirport : [])) {
+    const apName = String(ap?.name || '').trim();
+    const nodes = Array.isArray(ap?.nodes) ? ap.nodes : [];
+    if (!apName || !nodes.length) continue;
+    const byRg = new Map();
+    for (const fullName of nodes) {
+      const stripped = String(fullName || '').replace(/^\[[^\]]+\]\s*/, '');
+      const rc = classifyNodeRegion(stripped);
+      if (RG_CN[rc]) byRg.set(rc, (byRg.get(rc) || 0) + 1);
+    }
+    for (const rc of RG_ORDER) {
+      const cnt = byRg.get(rc) || 0;
+      if (cnt > 0) {
+        groups.push({
+          value: `AP_REGION:${apName}::${rc}`,
+          label: `【${apName}】${RG_CN[rc]} (${cnt}节点)`,
+          airport: apName,
+          region: rc,
+          count: cnt,
+        });
+      }
+    }
+    if (nodes.length >= 2) {
+      groups.push({
+        value: `AP_ALL:${apName}`,
+        label: `【${apName}】全部节点 (${nodes.length}节点)`,
+        airport: apName,
+        region: 'ALL',
+        count: nodes.length,
+      });
+    }
+  }
+  return groups.slice(0, 120);
+}
+
+      // 节点纯净度智能分级分流 API（全池多源 0 断流扫描 / 实时进度 / 保存分级规则 / 锁定 T1 首选防跳 IP）
+      if (req.method === 'GET' && url.pathname === '/api/purity/status') {
+        const state = loadVault();
+        sendJson(res, {
+          ok: true,
+          config: state.settings?.routing?.purityRouting || {},
+          summary: summarizePurityMap(state.nodePurityMap || {}),
+          nodeOptions: buildPurityNodeOptions(state),
+          pinGroups: buildPurityPinGroups(state),
+          progress: getPurityScanProgress(),
+          thresholds: PURITY_THRESHOLDS,
+        });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/purity/scan') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const forceFull = body.forceFull !== false;
+        const runTask = async () => {
+          const state = loadVault();
+          const result = await runPurityNodeScan(state, {
+            detectActiveProxyPort,
+            resolveEffectiveAirportRoles,
+            forceFull,
+            log: pushLog,
+          });
+          if (result.ok) {
+            state.nodePurityMap = result.nodePurityMap;
+            // 同步把机场维度评级写入 AI 洁净度报告，一次扫描全页复用，无需重复检测
+            if (Array.isArray(result.summary?.airportSummary) && result.summary.airportSummary.length > 0) {
+              const apSum = result.summary.airportSummary;
+              const rec = apSum.filter((x) => x.grade === 'S' || x.grade === 'A').slice(0, 2).map((x) => x.airport);
+              state.lastAiCleanReport = {
+                ok: true,
+                trigger: 'purity_full_scan',
+                checkedAt: result.scannedAt,
+                results: apSum.map((x) => ({
+                  airport: x.airport,
+                  score: x.bestScore,
+                  grade: x.grade,
+                  delayMs: (result.results.find((n) => n.nodeName === x.bestNode)?.delayMs) || 0,
+                  exitCountry: (result.results.find((n) => n.nodeName === x.bestNode)?.country) || '--',
+                  isResidential: Boolean(result.results.find((n) => n.nodeName === x.bestNode)?.isResidential),
+                  note: `全池实测 ${x.nodeCount} 节点 (T1:${x.t1Count} / T2:${x.t2Count})`,
+                })),
+                recommendedAirports: rec.length > 0 ? rec : (apSum[0] ? [apSum[0].airport] : []),
+                alerts: [],
+                autoApplied: false,
+              };
+            }
+            saveVault(state);
+            if (state.settings?.routing?.purityRouting?.enabled) {
+              await rebuildMasterAggregation(state, pushLog).catch(() => {});
+            }
+          }
+          return result;
+        };
+        if (body.async) {
+          if (getPurityScanProgress().running) {
+            sendJson(res, { ok: true, started: false, running: true, progress: getPurityScanProgress() });
+            return;
+          }
+          runTask().catch(() => {});
+          sendJson(res, { ok: true, started: true, progress: getPurityScanProgress() });
+          return;
+        }
+        const result = await runTask();
+        sendJson(res, result);
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/purity/save') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const prev = state.settings?.routing?.purityRouting || {};
+        const validTiers = new Set(['T1', 'T2', 'T3', 'DIRECT', 'PIN']);
+        const nextCats = { ...(prev.categories || {}) };
+        if (body.categories && typeof body.categories === 'object') {
+          for (const [k, v] of Object.entries(body.categories)) {
+            if (validTiers.has(v)) nextCats[k] = v;
+          }
+        }
+        const nextCatPins = { ...(prev.categoryPins || {}) };
+        if (body.categoryPins && typeof body.categoryPins === 'object') {
+          for (const [k, v] of Object.entries(body.categoryPins)) {
+            const clean = String(v || '').trim();
+            if (clean) nextCatPins[k] = clean;
+            else delete nextCatPins[k];
+          }
+        }
+        const nextCustom = Array.isArray(body.customRules)
+          ? body.customRules
+              .map((x) => ({
+                type: x?.type === 'process' ? 'process' : 'domain',
+                value: String(x?.value || '').trim(),
+                tier: validTiers.has(x?.tier) ? x.tier : 'T1',
+                pinNode: x?.tier === 'PIN' ? String(x?.pinNode || '').trim() : '',
+              }))
+              .filter((x) => x.value)
+              .slice(0, 80)
+          : (prev.customRules || []);
+        state.settings.routing.purityRouting = {
+          ...prev,
+          enabled: body.enabled !== undefined ? Boolean(body.enabled) : Boolean(prev.enabled),
+          autoScanHours: Math.max(6, Math.min(72, Number(body.autoScanHours || prev.autoScanHours || 24))),
+          categories: nextCats,
+          categoryPins: nextCatPins,
+          customRules: nextCustom,
+        };
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, config: state.settings.routing.purityRouting });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/purity/pin') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const cfg = state.settings.routing.purityRouting || (state.settings.routing.purityRouting = { enabled: false, categories: {}, customRules: [], pinnedT1Nodes: [], blockedPurityNodes: [] });
+        const nodeName = String(body.nodeName || '').trim();
+        const action = String(body.action || '');
+        const pinned = new Set(Array.isArray(cfg.pinnedT1Nodes) ? cfg.pinnedT1Nodes : []);
+        const blocked = new Set(Array.isArray(cfg.blockedPurityNodes) ? cfg.blockedPurityNodes : []);
+        if (nodeName) {
+          if (action === 'pin_t1') { blocked.delete(nodeName); pinned.add(nodeName); }
+          else if (action === 'unpin_t1') { pinned.delete(nodeName); }
+          else if (action === 'block') { pinned.delete(nodeName); blocked.add(nodeName); }
+          else if (action === 'unblock') { blocked.delete(nodeName); }
+        }
+        cfg.pinnedT1Nodes = [...pinned].slice(0, 5);
+        cfg.blockedPurityNodes = [...blocked].slice(0, 50);
+        saveVault(state);
+        if (cfg.enabled) await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, pinnedT1Nodes: cfg.pinnedT1Nodes, blockedPurityNodes: cfg.blockedPurityNodes });
+        return;
+      }
 
       // 🛰️ AI 洁净度雷达：自动/手动 0 断流评估各机场 AI 纯净度并给出 Top 1–2 推荐（防跳 IP）
       if (req.method === 'GET' && url.pathname === '/api/ai-clean-radar') {
