@@ -1,13 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot1",
+  "hotfixId": "3.3.2+hot2",
   "baseVersion": "3.3.2",
-  "minAppVersion": "3.3.2",
-  "commitSha": "783d1c9b156899bcaa5894c56b3a1207eedbb16a",
-  "publishedAt": "2026-12-16T13:44:36.135Z",
-  "title": "✨ AirportManager 3.3.2 体验升级",
+  "minAppVersion": "3.3.0",
+  "commitSha": "7b9ad396da605b31cd42d924713010651b7006c4",
+  "publishedAt": "2026-12-17T15:29:48.524Z",
+  "title": "✨ AirportManager 3.3.2+hot2 极简与纯净度升级",
   "benefits": [
-    "✨ 界面与核心引擎已就绪，免装安装包即可直接升级体验"
+    "新增顶部「小眼睛」简洁/专业双视图与单卡片隐藏，界面清爽减负 70%",
+    "新增「指哪走哪」AI/网站/软件直接锁定家宽地区或任意单节点（断线自动兜底、零分裂防 1060）",
+    "新增三源交叉核验全池 IP 纯净度分级（T1 极净 / T2 洁净 / T3 高速），零断流实测"
   ],
   "requiresRestart": true,
   "files": [
@@ -18,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "eb234d13c030f92e1cfcb052ac419ad611aedaa6816e7eb607bb50a736969961",
-      "size": 472836
+      "sha256": "91d8c3c9c2b0bd8ffa244ae774ee20777b651982d35a53b0bc8aaba40e4d87d3",
+      "size": 494629
     },
     {
       "path": "public/index.html",
-      "sha256": "33c05654441e5252d003abd89f53dd974104dfa5325223708cbb343ff4d54faf",
-      "size": 667827
+      "sha256": "16af7f4ce20234e5c8313fa396360dedb676bf4ab7cc9b51ce77fe6fa3590104",
+      "size": 715897
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -45,6 +47,11 @@
       "path": "lib/mihomo.mjs",
       "sha256": "3fe53479be010aaeb8016a4c169af29d46530b56d74ab1dfb6b5492167f56d83",
       "size": 19191
+    },
+    {
+      "path": "lib/purity.mjs",
+      "sha256": "4113dd52b710ae8576ce2f2eb7de9bcff80d9985581826077005ffcc5c9b0765",
+      "size": 17637
     },
     {
       "path": "lib/rules-loader.mjs",
@@ -83,8 +90,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "1df34021460cb7167dcbb2508a7ca91c71909f880de1bd30e7ca5683dbbdd9da",
-      "size": 724
+      "sha256": "8f9a324175d005c7e39a824219b4dd528edfe323c61df69a1415ce896950e4e5",
+      "size": 799
     },
     {
       "path": "rules/daily_fast.yaml",
