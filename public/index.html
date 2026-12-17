@@ -1382,22 +1382,34 @@
       transition: all 0.14s ease;
     }
     .role-chip-btn::before {
-      content: '○';
-      font-size: 0.7rem;
-      opacity: 0.65;
+      content: '';
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      border: 1.5px solid currentColor;
+      opacity: 0.55;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.66rem;
+      line-height: 1;
+      flex-shrink: 0;
     }
     .role-chip-btn.no-dot::before { content: none; }
     .role-chip-btn:hover { border-color: #38bdf8; color: #e2e8f0; }
     .role-chip-btn.on {
       border-style: solid;
-      border-color: #38bdf8;
-      background: #0284c7;
+      border-color: var(--fl-primary, #6950b8);
+      background: var(--fl-primary, #6950b8);
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+      box-shadow: 0 2px 6px rgba(105, 80, 184, 0.28);
     }
     .role-chip-btn.on::before {
       content: '✓';
+      background: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      color: #ffffff;
       font-weight: 900;
       opacity: 1;
     }
@@ -1411,6 +1423,9 @@
     }
     .role-chip-btn.on-backup::before {
       content: '✓';
+      background: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      color: #ffffff;
       font-weight: 900;
       opacity: 1;
     }
@@ -2885,15 +2900,21 @@
     .am-user-eye-hidden { display: none !important; }
     #am-hidden-cards-bar { display: none; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px auto 16px; padding: 7px 14px; border-radius: 999px; width: fit-content; border: 1px dashed var(--card-border); background: color-mix(in srgb, var(--card) 82%, transparent); color: var(--muted); font-size: 0.74rem; cursor: pointer; transition: all 0.14s ease; }
     #am-hidden-cards-bar:hover { color: var(--text); border-color: var(--fl-primary, #6950b8); background: var(--card); }
-    #fl-btn-eye-mode { border: 1px solid rgba(105,80,184,0.32); background: rgba(105,80,184,0.1); color: var(--fl-primary, #6950b8); }
-    #fl-btn-eye-mode.is-pro { border-color: rgba(5,150,105,0.38); background: rgba(5,150,105,0.12); color: #059669; }
+    #fl-btn-eye-mode { border: 1px solid var(--fl-container-border, rgba(105,80,184,0.3)); background: var(--fl-primary-container, rgba(105,80,184,0.1)); color: var(--fl-primary, #6950b8); }
+    #fl-btn-eye-mode.is-pro { border-color: transparent; background: var(--fl-primary, #6950b8); color: #ffffff; box-shadow: 0 4px 12px var(--fl-glow, rgba(105,80,184,0.32)); }
     #fl-btn-eye-mode:hover { filter: brightness(0.96); }
     .am-adv-details { margin-top: 2px; border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 10px; background: var(--input-bg); }
     .am-adv-details > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--muted); user-select: none; }
     .purity-node-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.74rem; }
-    #am-purity-coach { position: fixed; z-index: 9999; max-width: 310px; padding: 12px 14px; border-radius: 12px; background: #4c3591; color: #ffffff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 16px 40px rgba(30,20,70,0.42); font-size: 0.78rem; line-height: 1.5; display: none; }
-    #am-purity-coach .coach-arrow { position: absolute; width: 14px; height: 14px; background: #4c3591; transform: rotate(45deg); border-left: 1px solid rgba(255,255,255,0.28); border-top: 1px solid rgba(255,255,255,0.28); }
-    .am-coach-highlight { position: relative; z-index: 9998 !important; box-shadow: 0 0 0 3px #a78bfa, 0 0 0 7px rgba(105,80,184,0.32) !important; border-radius: 10px; }
+    #am-purity-coach { position: fixed; z-index: 10050; max-width: 380px; min-width: 290px; padding: 14px 16px; border-radius: 15px; background: var(--fl-primary, #6950b8); color: #ffffff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 18px 44px rgba(30,20,70,0.42); font-size: 0.79rem; line-height: 1.6; display: none; }
+    #am-purity-coach .coach-arrow { position: absolute; width: 14px; height: 14px; background: var(--fl-primary, #6950b8); transform: rotate(45deg); border-left: 1px solid rgba(255,255,255,0.28); border-top: 1px solid rgba(255,255,255,0.28); }
+    .am-coach-dots { display: flex; gap: 4px; align-items: center; }
+    .am-coach-dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.34); cursor: pointer; transition: all 0.14s ease; }
+    .am-coach-dot.on { width: 16px; background: #ffffff; }
+    .am-coach-highlight { position: relative; z-index: 10040 !important; box-shadow: 0 0 0 3px var(--fl-primary, #6950b8), 0 0 0 7px rgba(105,80,184,0.28) !important; border-radius: 12px; }
+    #card-adblock .checkbox-row { align-items: flex-start; min-width: 0; max-width: 100%; }
+    #card-adblock .checkbox-row > span { min-width: 0; flex: 1; white-space: normal; word-break: break-word; line-height: 1.45; }
+    #card-adblock details, #card-adblock details > div { min-width: 0; max-width: 100%; box-sizing: border-box; }
     .am-subnav-bar { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 55; display: none; flex-direction: column; align-items: stretch; gap: 5px; padding: 8px 7px; border-radius: 14px; background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--card-border); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); width: 106px; opacity: 0.92; transition: opacity 0.16s ease; }
     .am-subnav-bar:hover { opacity: 1; }
     .am-subnav-bar.show { display: flex; }
@@ -4882,6 +4903,7 @@
           <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-boost">⚡ 降延迟</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-alerts">🔔 保底预警</button>
+          <button type="button" class="fl-tool-chip" id="fl-tool-tour" title="重播 5 步箭头新手引导">🧭 新手引导</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-guide">📖 使用说明</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-reset" title="恢复零分裂纯净黄金5轨稳态（保留全部机场与自定义域名）">🛟 恢复稳态</button>
         </div>
@@ -5540,8 +5562,8 @@
             <span>🛡️ 广告拦截与规则源 <span class="am-tip" title="代理层去广告、假节点过滤、全局锁区及上游开源规则库管理">?</span></span>
             <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;">🔄 同步规则</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:stretch;">
-            <div style="background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch;">
+            <div style="min-width:0;background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
               <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
                 <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.1);" />
                 <span><strong>🧹 过滤假节点</strong> <span class="am-tip" title="自动踢出剩余流量/到期时间/官网公告等假节点">?</span></span>
@@ -6140,14 +6162,20 @@
 
   <!-- 原生 Modal Dialog：编辑 / 新增机场凭据 -->
   <!-- 轻量 3 步箭头新手引导气泡（仅首次升级显示 1 次，可随时跳过或重播，绝不强弹遮罩） -->
-  <div id="am-purity-coach" role="dialog" aria-label="纯净度分级使用引导">
+  <div id="am-purity-coach" role="dialog" aria-label="新手功能分步引导">
     <div id="am-coach-arrow" class="coach-arrow"></div>
-    <div id="am-coach-step-tag" style="font-size:0.7rem;opacity:0.82;font-weight:700;margin-bottom:3px;">新功能引导 1/3</div>
-    <div id="am-coach-title" style="font-size:0.86rem;font-weight:800;margin-bottom:4px;"></div>
-    <div id="am-coach-body" style="font-size:0.76rem;opacity:0.95;margin-bottom:10px;"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+      <div id="am-coach-step-tag" style="font-size:0.71rem;opacity:0.86;font-weight:700;">新手引导 1 / 8</div>
+      <div id="am-coach-dots" class="am-coach-dots"></div>
+    </div>
+    <div id="am-coach-title" style="font-size:0.88rem;font-weight:800;margin-bottom:5px;"></div>
+    <div id="am-coach-body" style="font-size:0.77rem;opacity:0.96;margin-bottom:11px;white-space:pre-line;"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <button type="button" id="btn-coach-skip" style="background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:7px;padding:3px 9px;font-size:0.72rem;cursor:pointer;">跳过引导</button>
-      <button type="button" id="btn-coach-next" style="background:#ffffff;border:none;color:#4c3591;border-radius:7px;padding:4px 12px;font-size:0.74rem;font-weight:800;cursor:pointer;">下一步</button>
+      <button type="button" id="btn-coach-skip" style="background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:7px;padding:3px 9px;font-size:0.72rem;cursor:pointer;">跳过</button>
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="btn-coach-prev" style="background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);color:#fff;border-radius:7px;padding:4px 10px;font-size:0.73rem;cursor:pointer;display:none;">上一步</button>
+        <button type="button" id="btn-coach-next" style="background:#ffffff;border:none;color:var(--fl-primary, #4c3591);border-radius:7px;padding:4px 12px;font-size:0.74rem;font-weight:800;cursor:pointer;">下一步</button>
+      </div>
     </div>
   </div>
 
@@ -9269,35 +9297,82 @@
       renderPurityRowsAndTags();
     });
 
-    // === 轻量 3 步箭头新手引导（带 SVG 指向箭头，首次自动出现一次，可随时跳过或重播） ===
-    const PURITY_COACH_KEY = 'am_purity_coach_v1_done';
+    // === 6 步黄金顺序新手箭头引导（先跑通 -> 再爽用 -> 进阶按需；每步讲清「点完然后呢」+ 自动弹出规则源推荐） ===
+    const PURITY_COACH_KEY = 'am_onboarding_tour_v5_done';
     let coachStepIdx = -1;
     let coachLastEl = null;
+    const ensureDrawerClosedForTour = () => {
+      try { if (typeof closeSideDrawer === 'function') closeSideDrawer(); } catch {}
+    };
+    const goTourView = (v, polSub = '') => {
+      try {
+        if (typeof window.switchFlView === 'function') window.switchFlView(v);
+        else document.querySelector(`#fl-rail-nav .fl-nav-btn[data-fl-view="${v}"]`)?.click();
+        if (polSub) document.querySelector(`[data-fl-polsub="${polSub}"]`)?.click();
+      } catch {}
+    };
     const COACH_STEPS = [
       {
-        selector: '#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]',
-        title: '新增：纯净度智能分级分流',
-        body: '在这里可实测全池节点 IP 纯净度（0-100分），让 AI/支付走 T1 极净防封号，大流量机场继续走 T3 刷视频与下载，互不冲突。',
-        beforeShow: () => {},
-      },
-      {
-        selector: '#btn-purity-scan',
-        title: '第一步：0 断流扫描节点纯净度',
-        body: '点击这里约 20 秒测出 T1/T2/T3 节点分布，全程走隔离通道不会打断当前上网，也不会擅自改你的配置。',
+        selector: '#quick-sub-form',
+        title: '1. 导入你的机场或节点（第 1 步）',
+        body: '把机场订阅链接（https://...）或自建节点粘进这里点「添加」。\n【点完然后呢】软件会自动拉取全部节点、识别流量与到期日并加密保存在本机，接着往下看第 2 步。',
         beforeShow: () => {
-          document.querySelector('#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]')?.click();
+          ensureDrawerClosedForTour();
+          goTourView('airports');
         },
       },
       {
-        selector: '#lbl-purity-enable',
-        title: '第二步：满意后再决定是否开启',
-        body: '默认处于关闭状态。扫描满意后勾选「启用纯净度分级」，并在下方为不同网站/软件选好 T1/T2/T3，点保存即自动聚合！',
+        selector: '#airport-grid',
+        title: '2. 给机场打上定位「✓」对号（多家机场必看）',
+        body: '只有 1 家机场可直接跳过；有多家机场时，按套餐点亮对应标签（点一下出现 ✓ 对号生效）：\n• 🏠 家庭宽带（专供 AI/支付防封） · ♾️ 无限流 / 📅 月付主力（日常高速）\n• ⬇️ 便宜大碗（跑视频下载） · 🔋 备用0消耗（主力全挂才顶上）\n【点完然后呢】无需点保存，软件自动重新分工权重。',
         beforeShow: () => {
-          document.querySelector('#fl-rail-nav .fl-nav-btn[data-fl-view="unlock"]')?.click();
+          ensureDrawerClosedForTour();
+          goTourView('airports');
+        },
+      },
+      {
+        selector: '#fl-card-sub',
+        title: '3. 一键导入代理软件（做到这里就能用了！）',
+        body: '首次点「一键导入」把聚合链接装进 Clash / FlClash / Karing / Verge 等客户端。\n【点完然后呢】你现在已经可以正常上网了！后台会自动测速、剔除死节点，线路断了自动秒换节点不掉线。\n【以后改完配置怎么办】无需重新导入，只需去代理软件里点一次「更新订阅」即可生效。',
+        beforeShow: () => {
+          ensureDrawerClosedForTour();
+          goTourView('dashboard');
+        },
+      },
+      {
+        selector: '#card-adblock',
+        title: '4. 规则源、去广告与网页换线（已自动展开推荐）',
+        body: '【新手推荐勾法】必开：过滤假节点、避开高倍率、BT/迅雷直连、Telegram 秒连；用 FlClash/Verge 建议勾「.mrs 二进制」提速；想去广告打开下方开关选「AdGuard 精简版」或「秋风规则」。\n【点完然后呢】勾选后自动重编订阅，去代理软件点一次「更新订阅」即生效；平时遇到个别网站打不开，用首页「网页换线」粘一下就能修。',
+        beforeShow: () => {
+          goTourView('dashboard');
+          try {
+            if (typeof openSideDrawer === 'function' && (typeof activeDrawerKey === 'undefined' || activeDrawerKey !== 'adblock')) {
+              openSideDrawer('adblock');
+            }
+          } catch {}
+        },
+      },
+      {
+        selector: '#card-general-primary',
+        title: '5. 智能分流「指哪走哪」& 解锁/AI 纯净度',
+        body: '【随便用用户】这里全保持「自动」不用动，默认已配好国内直连 + AI 防封 + 流媒体分区。\n【有明确要求】想让 AI 死走某家宽美国、或某网站/软件锁到指定节点（含便宜节点），直接这里下拉选择，自带断线兜底。\n【点完然后呢】选完自动聚合，去代理软件点「更新订阅」生效；想测 163 项流媒体解锁或 IP 纯净度分级，点左侧「解锁体检」。',
+        beforeShow: () => {
+          ensureDrawerClosedForTour();
+          goTourView('routing', 'routing');
+        },
+      },
+      {
+        selector: '#fl-btn-eye-mode',
+        title: '6. 左下角紫色小眼睛：简洁 / 专业模式随时切',
+        body: '【新手/普通用户】保持默认「简洁模式」，自动藏起复杂极客项，清爽不晕。\n【进阶用户】点这里切「专业模式」即可展开下载分流、进程分流、社交改 IP 属地、带宽测速与实时日志；点完立刻切换界面、不改代理配置。以后随时可点首页「新手引导」重看！',
+        beforeShow: () => {
+          ensureDrawerClosedForTour();
+          goTourView('dashboard');
         },
       },
     ];
     function closePurityCoach(markDone = true) {
+      ensureDrawerClosedForTour();
       if (coachLastEl) { coachLastEl.classList.remove('am-coach-highlight'); coachLastEl = null; }
       const box = $('am-purity-coach');
       if (box) box.style.display = 'none';
@@ -9315,42 +9390,67 @@
         const box = $('am-purity-coach');
         const arrow = $('am-coach-arrow');
         if (!target || !box) { closePurityCoach(true); return; }
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.scrollIntoView({ behavior: 'auto', block: 'center' });
         target.classList.add('am-coach-highlight');
         coachLastEl = target;
-        $('am-coach-step-tag').textContent = `功能指引 ${idx + 1} / ${COACH_STEPS.length}`;
+        $('am-coach-step-tag').textContent = `新手引导 ${idx + 1} / ${COACH_STEPS.length}`;
+        const dotsEl = $('am-coach-dots');
+        if (dotsEl) {
+          dotsEl.innerHTML = COACH_STEPS.map((_, di) => `<span class="am-coach-dot ${di === idx ? 'on' : ''}" data-coach-jump="${di}" title="跳到第 ${di + 1} 步"></span>`).join('');
+        }
         $('am-coach-title').textContent = step.title;
         $('am-coach-body').textContent = step.body;
-        $('btn-coach-next').textContent = idx === COACH_STEPS.length - 1 ? '知道了，开始体验' : '下一步 ->';
+        if ($('btn-coach-prev')) $('btn-coach-prev').style.display = idx > 0 ? 'inline-block' : 'none';
+        $('btn-coach-next').textContent = idx === COACH_STEPS.length - 1 ? '完成，开始使用' : '下一步 ->';
         box.style.display = 'block';
         const rect = target.getBoundingClientRect();
-        const bw = box.offsetWidth || 300;
-        const bh = box.offsetHeight || 140;
-        let left = rect.left + rect.width / 2 - bw / 2;
-        let top = rect.bottom + 14;
-        let arrowTop = -7;
-        if (top + bh > window.innerHeight - 16) {
-          top = Math.max(12, rect.top - bh - 14);
-          arrowTop = bh - 8;
+        const bw = box.offsetWidth || 360;
+        const bh = box.offsetHeight || 190;
+        let left, top, arrowLeft, arrowTop;
+        if (rect.left < 120 && rect.width < 120) {
+          left = Math.min(window.innerWidth - bw - 12, rect.right + 16);
+          top = Math.max(12, Math.min(window.innerHeight - bh - 12, rect.top + rect.height / 2 - bh / 2));
+          arrowLeft = -7;
+          arrowTop = Math.max(16, Math.min(bh - 24, rect.top + rect.height / 2 - top - 7));
+        } else if (step.selector === '#card-adblock' && rect.left > bw + 28) {
+          // 侧边抽屉在右侧打开时，气泡放在抽屉左侧，箭头朝右直指抽屉
+          left = Math.max(12, rect.left - bw - 18);
+          top = Math.max(16, Math.min(window.innerHeight - bh - 16, rect.top + 80));
+          arrowLeft = bw - 8;
+          arrowTop = 36;
+        } else {
+          left = rect.left + rect.width / 2 - bw / 2;
+          top = rect.bottom + 14;
+          arrowTop = -7;
+          if (top + bh > window.innerHeight - 16) {
+            top = Math.max(12, rect.top - bh - 14);
+            arrowTop = bh - 8;
+          }
+          left = Math.max(12, Math.min(window.innerWidth - bw - 12, left));
+          arrowLeft = Math.max(16, Math.min(bw - 24, rect.left + rect.width / 2 - left - 7));
         }
-        left = Math.max(12, Math.min(window.innerWidth - bw - 12, left));
         box.style.left = `${Math.round(left)}px`;
         box.style.top = `${Math.round(top)}px`;
         if (arrow) {
-          const arrowLeft = Math.max(16, Math.min(bw - 24, rect.left + rect.width / 2 - left - 7));
           arrow.style.left = `${Math.round(arrowLeft)}px`;
           arrow.style.top = `${Math.round(arrowTop)}px`;
         }
-      }, 150);
+      }, 240);
     }
+    $('am-coach-dots')?.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-coach-jump]');
+      if (d) showPurityCoachStep(Number(d.dataset.coachJump));
+    });
     $('btn-coach-skip')?.addEventListener('click', () => closePurityCoach(true));
+    $('btn-coach-prev')?.addEventListener('click', () => showPurityCoachStep(coachStepIdx - 1));
     $('btn-coach-next')?.addEventListener('click', () => showPurityCoachStep(coachStepIdx + 1));
-    $('btn-purity-coach-replay')?.addEventListener('click', () => showPurityCoachStep(1));
+    $('btn-purity-coach-replay')?.addEventListener('click', () => showPurityCoachStep(0));
+    $('fl-tool-tour')?.addEventListener('click', () => showPurityCoachStep(0));
     setTimeout(() => {
       try {
         if (!localStorage.getItem(PURITY_COACH_KEY)) showPurityCoachStep(0);
       } catch {}
-    }, 1800);
+    }, 1600);
 
     if ($('btn-refresh-ai-exit')) $('btn-refresh-ai-exit').addEventListener('click', () => refreshAiLiveExitBar());
     $('ai-airport-chips').addEventListener('change', () => saveRouting({}));
