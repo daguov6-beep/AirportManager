@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot5",
+  "hotfixId": "3.3.2+hot6",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.2",
-  "commitSha": "23c25f4ad48180adc6f2a88f5f654bc6d89e2a94",
-  "publishedAt": "2026-12-22T01:14:41.973Z",
-  "title": "✨ v3.3.2+hot5 · 链式家宽向导、机场池同步变化/直删与 7 国语言升级",
+  "commitSha": "2a9dc84fd252b8a43780fbc1f769b0778a7d355a",
+  "publishedAt": "2026-12-22T02:26:03.402Z",
+  "title": "✨ v3.3.2+hot6 · 独立规则净网页、YouTube 防拦截满速专线与全策略组加固",
   "benefits": [
-    "🏠 新增「我有家庭宽带 IP」链式最终出口向导：不限量导入、国家与城市二级筛选、默认全部海外或 34 个具体网站单选、按流量防烧流锁与掉线自动保底提醒",
-    "🔄 机场池新增「一键更新同步状态」直看节点增减与速率、每张卡片支持直接删除与明确成功/失败回显",
-    "🌐 桌面端与网页版同步上线 7 国语言零闪烁切换，底部滚动条升级为同步异常、单日流量突增与用量简报实时播报"
+    "🛡️ 新增独立「规则净网」2x2 清晰分栏页：去广告、锁区净化、场景加速包与四大开源规则库一目了然",
+    "▶️ 新增 YouTube 防代理拦截粘性满速专线 + 全策略组 6 项底线加固（防旧专线覆盖 AI 家宽、禁 10x 漏烧、IPv6/慢速降权、懒探测防卡顿）",
+    "🔄 订阅中转代理失效自动穿透真实源恢复同步，新导入订阅精准记录当日流量基线不虚高"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,18 +20,18 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "b98f46831e0273cc3344329dfbe8f757ebda3c624d1ae2c531d35fc253bd8850",
-      "size": 515177
+      "sha256": "e117f9b32c666204d398d98e98fa9cb523e344d4478b386b067f1d4c8de186b9",
+      "size": 541184
     },
     {
       "path": "public/index.html",
-      "sha256": "18038e764ff1d75e7247c33be53b2f964d97da469bb09b281f44b1ff59a5fb7b",
-      "size": 791815
+      "sha256": "3e7e04134f1760bb7285b388d2e6cd1e9a6774e27263a789dadb63acd51faa6e",
+      "size": 794688
     },
     {
       "path": "public/i18n.js",
-      "sha256": "a5a6625ed9924a4f3d04146ba23f4c2a90b394805ff2f7cd1210beef8b7facea",
-      "size": 62966
+      "sha256": "b1166686838eaa7ba0dff333fbbff56a53ff5dc3fafcfd5bb061d231de79b66a",
+      "size": 64532
     },
     {
       "path": "lib/ai-memory.mjs",
