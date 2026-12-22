@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot4",
+  "hotfixId": "3.3.2+hot5",
   "baseVersion": "3.3.2",
-  "minAppVersion": "3.3.0",
-  "commitSha": "51cd48d11a65cdeb1eccd2e5e34a056fa20bfb80",
-  "publishedAt": "2026-12-17T15:52:39.390Z",
-  "title": "✨ AirportManager 3.3.2+hot4 新手引导与极简交互升级",
+  "minAppVersion": "3.3.2",
+  "commitSha": "23c25f4ad48180adc6f2a88f5f654bc6d89e2a94",
+  "publishedAt": "2026-12-22T01:14:41.973Z",
+  "title": "✨ v3.3.2+hot5 · 链式家宽向导、机场池同步变化/直删与 7 国语言升级",
   "benefits": [
-    "新增 6 步交互式新手箭头引导，自动展开规则源推荐并清晰指引下一步操作",
-    "左下角紫色小眼睛一键切换「简洁模式 / 专业模式」，与全站主题色统一协调",
-    "机场定位标签升级为清晰 ✓ 复选框样式，侧边规则抽屉改为舒展单列不截字"
+    "🏠 新增「我有家庭宽带 IP」链式最终出口向导：不限量导入、国家与城市二级筛选、默认全部海外或 34 个具体网站单选、按流量防烧流锁与掉线自动保底提醒",
+    "🔄 机场池新增「一键更新同步状态」直看节点增减与速率、每张卡片支持直接删除与明确成功/失败回显",
+    "🌐 桌面端与网页版同步上线 7 国语言零闪烁切换，底部滚动条升级为同步异常、单日流量突增与用量简报实时播报"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,18 +20,28 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "91d8c3c9c2b0bd8ffa244ae774ee20777b651982d35a53b0bc8aaba40e4d87d3",
-      "size": 494629
+      "sha256": "b98f46831e0273cc3344329dfbe8f757ebda3c624d1ae2c531d35fc253bd8850",
+      "size": 515177
     },
     {
       "path": "public/index.html",
-      "sha256": "3d30bb2045a913a0682d1f79d883880d33255ee86aca3741cb56d126ea22ebae",
-      "size": 724788
+      "sha256": "18038e764ff1d75e7247c33be53b2f964d97da469bb09b281f44b1ff59a5fb7b",
+      "size": 791815
+    },
+    {
+      "path": "public/i18n.js",
+      "sha256": "a5a6625ed9924a4f3d04146ba23f4c2a90b394805ff2f7cd1210beef8b7facea",
+      "size": 62966
     },
     {
       "path": "lib/ai-memory.mjs",
       "sha256": "50afeb4311c39c46adf31327cbd0e9b0c32818e900f7ac394576f0f727a18047",
       "size": 10173
+    },
+    {
+      "path": "lib/chain-residential.mjs",
+      "sha256": "3577787c6a427308b52290701b216179df1b334d411ba5d3a5b0819ae2e3121b",
+      "size": 34221
     },
     {
       "path": "lib/globe.mjs",
@@ -90,8 +100,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "a5047befceef3301ea4077897b1bc3cd1eac6f7cf665ca31d68fa7757f0b4c7f",
-      "size": 779
+      "sha256": "8c1af623717cab354b7348ac6cc062a1a1c4650f7f17b70fe42b8f4a1b4f1bc4",
+      "size": 846
     },
     {
       "path": "rules/daily_fast.yaml",
