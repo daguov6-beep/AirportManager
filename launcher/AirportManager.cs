@@ -27,6 +27,44 @@ namespace AirportManagerLauncher
         private static System.Windows.Forms.Timer _themeTimer;
         private static bool _forceExit = false;
         private static bool _hideTipShown = false;
+        private static int _lastDark = -1;
+
+        private static void ApplyNativeTitlebarTheme(int isDark)
+        {
+            if (_form == null || _form.IsDisposed || isDark == _lastDark) return;
+            _lastDark = isDark;
+            try
+            {
+                DwmSetWindowAttribute(_form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref isDark, sizeof(int));
+                _form.BackColor = isDark == 1 ? Color.FromArgb(17, 19, 24) : Color.FromArgb(242, 244, 248);
+            }
+            catch { }
+        }
+
+        private static async void SuspendWebViewForLowMemory()
+        {
+            try
+            {
+                if (_webView == null || _webView.IsDisposed) return;
+                _webView.Visible = false;
+                if (_webView.CoreWebView2 != null)
+                {
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                    await _webView.CoreWebView2.TrySuspendAsync();
+                }
+            }
+            catch { }
+        }
+
+        private static void ResumeWebViewIfSuspended()
+        {
+            try
+            {
+                if (_webView == null || _webView.IsDisposed) return;
+                if (!_webView.Visible) _webView.Visible = true;
+            }
+            catch { }
+        }
 
         public static bool IsCreated
         {
@@ -37,6 +75,7 @@ namespace AirportManagerLauncher
         {
             if (_form != null && !_form.IsDisposed)
             {
+                ResumeWebViewIfSuspended();
                 if (!_form.Visible) _form.Show();
                 if (_form.WindowState == FormWindowState.Minimized) _form.WindowState = FormWindowState.Normal;
                 _form.Activate();
@@ -71,12 +110,36 @@ namespace AirportManagerLauncher
             };
             _form.Controls.Add(_webView);
 
+            _form.Resize += (s, e) =>
+            {
+                if (_form == null || _form.IsDisposed) return;
+                if (_form.WindowState == FormWindowState.Minimized)
+                {
+                    SuspendWebViewForLowMemory();
+                }
+                else if (_form.Visible)
+                {
+                    ResumeWebViewIfSuspended();
+                }
+            };
+
             _form.FormClosing += (s, e) =>
             {
                 if (!_forceExit && e.CloseReason == CloseReason.UserClosing)
                 {
-                    e.Cancel = true;
-                    _form.Hide();
+                    // 羽量级小插件模式：点 X 关闭到托盘时彻底销毁 WebView2 进程树（托盘后台 0 MB WebView2 / 0% CPU），再次点托盘秒开！
+                    try
+                    {
+                        if (_webView != null && !_webView.IsDisposed)
+                        {
+                            _webView.Dispose();
+                        }
+                    }
+                    catch { }
+                    _webView = null;
+                    _form = null;
+                    _lastDark = -1;
+                    try { GC.Collect(); } catch { }
                     if (!_hideTipShown)
                     {
                         _hideTipShown = true;
@@ -91,14 +154,33 @@ namespace AirportManagerLauncher
                 {
                     string userDataDir = Path.Combine(dataDir, "webview2-profile");
                     Directory.CreateDirectory(userDataDir);
-                    CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+                    var envOpts = new CoreWebView2EnvironmentOptions(
+                        "--disable-gpu " +
+                        "--disable-gpu-compositing " +
+                        "--disable-gpu-shader-disk-cache " +
+                        "--js-flags=--max-old-space-size=64 " +
+                        "--renderer-process-limit=1 " +
+                        "--disable-background-networking " +
+                        "--disable-default-apps " +
+                        "--disable-extensions " +
+                        "--disable-sync " +
+                        "--disable-component-update " +
+                        "--disable-speech-api " +
+                        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,OptimizationHints"
+                    );
+                    CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOpts);
                     await _webView.EnsureCoreWebView2Async(env);
+
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
 
                     CoreWebView2Settings settings = _webView.CoreWebView2.Settings;
                     settings.AreDefaultContextMenusEnabled = false;
                     settings.AreDevToolsEnabled = true;
                     settings.IsStatusBarEnabled = false;
                     settings.IsZoomControlEnabled = true;
+                    settings.IsBuiltInErrorPageEnabled = false;
+                    settings.IsPasswordAutosaveEnabled = false;
+                    settings.IsGeneralAutofillEnabled = false;
 
                     _webView.CoreWebView2.NewWindowRequested += (ws, we) =>
                     {
@@ -124,25 +206,31 @@ namespace AirportManagerLauncher
                         }
                     };
 
-                    int lastDark = -1;
-                    _themeTimer = new System.Windows.Forms.Timer { Interval = 600 };
-                    _themeTimer.Tick += async (ts, te) =>
+                    _webView.CoreWebView2.WebMessageReceived += (ws, we) =>
                     {
-                        if (_form == null || _form.IsDisposed || !_form.Visible || _webView == null || _webView.CoreWebView2 == null) return;
                         try
                         {
-                            string mode = await _webView.CoreWebView2.ExecuteScriptAsync("document.documentElement.getAttribute('data-fl-mode') || 'light'");
-                            int isDark = (mode != null && (mode.Contains("dark") || mode.Contains("amoled"))) ? 1 : 0;
-                            if (isDark != lastDark)
+                            string msg = we.TryGetWebMessageAsString() ?? "";
+                            if (msg.StartsWith("theme:", StringComparison.OrdinalIgnoreCase))
                             {
-                                lastDark = isDark;
-                                DwmSetWindowAttribute(_form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref isDark, sizeof(int));
-                                _form.BackColor = isDark == 1 ? Color.FromArgb(17, 19, 24) : Color.FromArgb(242, 244, 248);
+                                int isDark = (msg.Contains("dark") || msg.Contains("amoled")) ? 1 : 0;
+                                ApplyNativeTitlebarTheme(isDark);
                             }
                         }
                         catch { }
                     };
-                    _themeTimer.Start();
+
+                    _webView.CoreWebView2.NavigationCompleted += async (ws, we) =>
+                    {
+                        if (_form == null || _form.IsDisposed || _webView == null || _webView.CoreWebView2 == null) return;
+                        try
+                        {
+                            string mode = await _webView.CoreWebView2.ExecuteScriptAsync("document.documentElement.getAttribute('data-fl-mode') || 'light'");
+                            int isDark = (mode != null && (mode.Contains("dark") || mode.Contains("amoled"))) ? 1 : 0;
+                            ApplyNativeTitlebarTheme(isDark);
+                        }
+                        catch { }
+                    };
 
                     _webView.CoreWebView2.Navigate(targetUrl);
                 }

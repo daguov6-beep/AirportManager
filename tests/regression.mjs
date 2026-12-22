@@ -957,6 +957,39 @@ test('21. 增量纯净度只测新增节点计数 + 失效/离线节点流媒体
   assert.ok(nfGrp && !nfGrp.members.includes('[MainPool] 🇺🇸 美国普通 01') && nfGrp.members.includes('🎬 视频流媒体大带宽'), 'Dead pinned Netflix node must auto-failover to healthy fallback group');
 });
 
+// 22) 微信分享小红书短链/唤端防误杀 + xiaohongshu.com 与 rednote.com 严格同出口防 302 死循环校验
+test('22. 微信分享小红书短链直连防误杀 + xiaohongshu/rednote 同出口防 302 死循环校验', () => {
+  // 场景 A：开启社交属地海外出口时，rednote.com/rednote.app 必须与 xiaohongshu.com 走完全相同出口（杜绝日本->中国 302 死循环），短链保持 DIRECT
+  const resProxy = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useMrsRules: true,
+    adBlock: { enabled: true, source: 'hagezi_pro', httpdnsBlock: true, phishingBlock: true, cnMobileBoost: true },
+    socialIp: { saveTrafficMode: true, globalDomesticTarget: 'MAIN', platforms: { xiaohongshu: 'DIRECT' } },
+  });
+  const pp = parseYamlStructure(resProxy.yaml);
+  const xhsOut = matchDomainAgainstRules(pp.rules, 'www.xiaohongshu.com');
+  assert.notEqual(xhsOut, 'DIRECT', 'xiaohongshu.com should follow globalDomesticTarget=MAIN');
+  assert.equal(matchDomainAgainstRules(pp.rules, 'www.rednote.com'), xhsOut, 'rednote.com must share exact same exit as xiaohongshu.com to prevent 302 loop');
+  assert.equal(matchDomainAgainstRules(pp.rules, 'rednote.app'), xhsOut, 'rednote.app must share exact same exit as xiaohongshu.com');
+  for (const dom of ['xhslink.com', 'ulink.xiaohongshu.com', 'short.weixin.qq.com', 'weixin110.qq.com', 'open.weixin.qq.com', 'servicewechat.com']) {
+    assert.equal(matchDomainAgainstRules(pp.rules, dom), 'DIRECT', `Share/jump domain ${dom} must stay DIRECT`);
+  }
+
+  // 场景 B：未开启社交海外代理（默认直连）时，xiaohongshu/rednote/短链全部 DIRECT 且严格排在 REJECT 之前
+  const resDirect = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useMrsRules: true,
+    adBlock: { enabled: true, source: 'hagezi_pro', httpdnsBlock: true, phishingBlock: true, cnMobileBoost: true },
+    socialIp: { saveTrafficMode: true, globalDomesticTarget: 'DIRECT', platforms: { xiaohongshu: 'DIRECT' } },
+  });
+  const pd = parseYamlStructure(resDirect.yaml);
+  const idxReject = pd.rules.findIndex((r) => r.includes('RULE-SET,adblock_rules,REJECT'));
+  assert.ok(idxReject > 0, 'adblock_rules REJECT rule must exist');
+  for (const dom of ['xhslink.com', 'ulink.xiaohongshu.com', 'rednote.com', 'rednote.app', 'short.weixin.qq.com', 'weixin110.qq.com']) {
+    assert.equal(matchDomainAgainstRules(pd.rules, dom), 'DIRECT', `Direct-mode domain ${dom} must stay DIRECT`);
+    const idxDom = pd.rules.findIndex((r) => r.includes(`,${dom},DIRECT`));
+    assert.ok(idxDom >= 0 && idxDom < idxReject, `${dom} DIRECT whitelist must precede REJECT rules`);
+  }
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

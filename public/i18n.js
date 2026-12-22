@@ -491,6 +491,7 @@
     // 使用 data-ui-lang 记录语言，绝不改 html[lang] 避免触发 WebView2/Chromium 中日韩字体家族突然跳变！
     document.documentElement.setAttribute('data-ui-lang', lang);
     walkAndTranslate(document.body, lang);
+    startObserver();
     const sel = document.getElementById('am-lang-select');
     if (sel && sel.value !== lang) sel.value = lang;
     try {
@@ -499,8 +500,12 @@
   }
 
   function startObserver() {
-    if (!document.body || typeof MutationObserver === 'undefined') return;
-    if (activeObserver) activeObserver.disconnect();
+    if (activeObserver) {
+      activeObserver.disconnect();
+      activeObserver = null;
+    }
+    // 中文默认模式下彻底断开 MutationObserver，实现 0% 后台 DOM 监听开销！
+    if (currentLang === 'zh-CN' || !document.body || typeof MutationObserver === 'undefined') return;
     activeObserver = new MutationObserver((mutations) => {
       if (isApplying || currentLang === 'zh-CN') return;
       const targets = new Set();

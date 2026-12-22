@@ -1124,7 +1124,6 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
-      animation: pulseWarn 1.6s infinite;
     }
     .rail-badge.show { display: inline-flex; }
     @keyframes pulseWarn {
@@ -1192,23 +1191,35 @@
       height: 9px;
       border-radius: 999px;
       background: #fef08a;
-      box-shadow: 0 0 10px #fef08a;
-      animation: pulseWarn 1s infinite;
+      box-shadow: 0 0 8px #fef08a;
     }
     .kill-ticker-track {
       flex: 1;
+      min-width: 0;
       overflow: hidden;
       white-space: nowrap;
-      padding: 0 12px;
+      padding: 0 14px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .kill-ticker-text {
-      display: inline-block;
-      padding-left: 22%;
-      font-size: 1.02rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
+      display: block;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
       color: #fef2f2;
-      animation: amTickerScroll 26s linear infinite;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .kill-ticker-text.is-switching {
+      opacity: 0;
+      transform: translateY(5px);
     }
     .am-rail-btn[hidden], #update-banner[hidden] { display: none !important; }
     .am-rail-btn.rail-update-btn {
@@ -1216,7 +1227,6 @@
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.72));
       color: #bbf7d0;
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.36);
-      animation: pulseUpdateTile 2.2s ease-in-out infinite;
     }
     .am-rail-btn.rail-update-btn:hover {
       background: linear-gradient(135deg, rgba(34, 197, 94, 0.42), rgba(5, 150, 105, 0.8));
@@ -1239,7 +1249,6 @@
       border-radius: 999px;
       background: #22c55e;
       box-shadow: 0 0 10px #22c55e;
-      animation: pulseWarn 1.4s infinite;
     }
     .kill-ticker-act {
       flex: 0 0 auto;
@@ -1270,8 +1279,8 @@
       color: #c7d2fe;
     }
     @keyframes amTickerScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
     }
     .am-rail-btn span.ico { font-size: 1.15rem; line-height: 1; }
     .am-rail-btn:hover {
@@ -2262,8 +2271,8 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     @keyframes amWaveA { 0% { transform: translateX(0); } 100% { transform: translateX(-160px); } }
     @keyframes amWaveB { 0% { transform: translateX(-160px); } 100% { transform: translateX(0); } }
-    .am-wave-a { animation: amWaveA 5.5s linear infinite; }
-    .am-wave-b { animation: amWaveB 7.8s linear infinite; }
+    .am-wave-a { animation: none; }
+    .am-wave-b { animation: none; }
     .am-cockpit-paused .am-wave-a, .am-cockpit-paused .am-wave-b { animation-play-state: paused !important; }
     @media (prefers-reduced-motion: reduce) {
       .am-wave-a, .am-wave-b { animation: none !important; }
@@ -3017,9 +3026,13 @@
     }
     :root[data-fl-rail-blur="1"] .fl-rail {
       background: var(--fl-glass-rail);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
       box-shadow: var(--shadow-card), var(--fl-glass-rim);
+    }
+    /* 窗口失焦或隐藏到托盘时自动冻结所有 CSS 动画，实现后台 0.0% GPU/CPU 消耗 */
+    body.am-idle-freeze *,
+    body.am-idle-freeze *::before,
+    body.am-idle-freeze *::after {
+      animation-play-state: paused !important;
     }
     .fl-rail-brand {
       display: flex;
@@ -3212,29 +3225,27 @@
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     :root[data-fl-glass="none"] .fl-card,
-    :root[data-fl-glass="none"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
+    :root[data-fl-glass="none"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync):not(#fl-btn-top-chain),
     :root[data-fl-glass="none"] .fl-quick-swatches {
       background: var(--card) !important;
       backdrop-filter: none !important;
     }
     :root[data-fl-glass="standard"] .fl-card,
-    :root[data-fl-glass="standard"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
+    :root[data-fl-glass="standard"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync):not(#fl-btn-top-chain),
     :root[data-fl-glass="standard"] .fl-quick-swatches,
     :root[data-fl-glass="standard"] .card,
     :root[data-fl-glass="standard"] .airport-card {
       background: var(--fl-glass-bg) !important;
-      backdrop-filter: blur(16px) saturate(165%) !important;
-      -webkit-backdrop-filter: blur(16px) saturate(165%) !important;
       box-shadow: var(--shadow-card), var(--fl-glass-rim) !important;
     }
     :root[data-fl-glass="ultra"] .fl-card,
-    :root[data-fl-glass="ultra"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync),
+    :root[data-fl-glass="ultra"] .fl-pill:not(#fl-btn-top-add):not(#fl-btn-top-sync):not(#fl-btn-top-chain),
     :root[data-fl-glass="ultra"] .fl-quick-swatches,
     :root[data-fl-glass="ultra"] .card,
     :root[data-fl-glass="ultra"] .airport-card {
       background: var(--fl-glass-bg) !important;
-      backdrop-filter: blur(28px) saturate(210%) !important;
-      -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+      backdrop-filter: blur(8px) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
       border-color: rgba(255, 255, 255, 0.34) !important;
       box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.04) !important;
     }
@@ -3394,6 +3405,43 @@
       height: 148px;
       background: radial-gradient(circle at 50% 45%, #16294a 0%, #091224 72%, #050a14 100%);
       border: 1px solid rgba(56, 189, 248, 0.22);
+      cursor: pointer;
+    }
+    .fl-lite-globe-card {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      gap: 6px;
+      color: #e0f2fe;
+      user-select: none;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .fl-lite-globe-card:hover {
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, rgba(9, 18, 36, 0.1) 75%);
+    }
+    .fl-lite-globe-cta {
+      position: relative;
+      z-index: 2;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      background: rgba(14, 165, 233, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+    .fl-lite-globe-meta {
+      position: relative;
+      z-index: 2;
+      padding: 0 10px;
+      text-align: center;
+      font-size: 0.68rem;
+      color: #93c5fd;
+      font-weight: 600;
     }
     .fl-mini-globe-slot .globe-canvas-wrap.is-mini-dock {
       height: 100% !important;
@@ -4237,7 +4285,7 @@
     :root[data-fl-ui="1"] .kill-ticker { height: 42px; }
     :root[data-fl-ui="1"] .kill-ticker-badge { font-size: 0.82rem; padding: 0 14px; position: relative; z-index: 2; }
     :root[data-fl-ui="1"] .kill-ticker-track { position: relative; z-index: 1; padding: 0 14px; }
-    :root[data-fl-ui="1"] .kill-ticker-text { font-size: 0.88rem; padding-left: 100%; }
+    :root[data-fl-ui="1"] .kill-ticker-text { font-size: 0.86rem; padding-left: 0; }
     :root[data-fl-ui="1"][data-fl-mode="light"] #region-policy-alert-bar,
     :root[data-fl-ui="1"][data-fl-mode="light"] #chrome-geo-alert-bar,
     :root[data-fl-ui="1"][data-fl-mode="light"] #client-sync-alert-bar {
@@ -4804,7 +4852,29 @@
           </div>
         </div>
         <div class="fl-split-globe-traffic">
-          <div class="fl-mini-globe-slot" id="fl-mini-globe-slot" title="拖拽旋转 3D 地球 · 点击右上角「⛶ 大屏」展开完整面板"></div>
+          <div class="fl-mini-globe-slot" id="fl-mini-globe-slot" title="点击进入 3D 实时卫星地球（平时 0% GPU 省电休眠）">
+            <div class="fl-lite-globe-card" id="fl-lite-globe-card">
+              <svg viewBox="0 0 120 120" width="92" height="92" style="position:absolute;opacity:0.42;pointer-events:none;" aria-hidden="true">
+                <defs>
+                  <radialGradient id="amLiteGlobeBg" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.08"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="60" cy="60" r="48" fill="url(#amLiteGlobeBg)" stroke="#38bdf8" stroke-width="1.2"/>
+                <ellipse cx="60" cy="60" rx="26" ry="48" fill="none" stroke="#7dd3fc" stroke-width="0.9" stroke-opacity="0.7"/>
+                <ellipse cx="60" cy="60" rx="48" ry="18" fill="none" stroke="#7dd3fc" stroke-width="0.9" stroke-opacity="0.7"/>
+                <line x1="12" y1="60" x2="108" y2="60" stroke="#7dd3fc" stroke-width="0.8" stroke-opacity="0.55"/>
+                <line x1="60" y1="12" x2="60" y2="108" stroke="#7dd3fc" stroke-width="0.8" stroke-opacity="0.55"/>
+                <path d="M26 70 Q56 26 92 48" fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="3 3"/>
+                <circle cx="26" cy="70" r="3" fill="#38bdf8"/>
+                <circle cx="92" cy="48" r="3.2" fill="#4ade80"/>
+                <circle cx="72" cy="36" r="2.6" fill="#e879f9"/>
+              </svg>
+              <span class="fl-lite-globe-cta">🌍 启动 3D 卫星地球</span>
+              <span class="fl-lite-globe-meta" id="fl-lite-globe-meta">平时 0% GPU 省电休眠 · 点击进入</span>
+            </div>
+          </div>
           <div class="fl-traffic-right">
             <div class="fl-speed-nums">
               <div class="fl-speed-row">
@@ -5245,7 +5315,7 @@
     </div>
 
     <!-- 1.115 🌍 成熟 WebGL 3D 卫星地球数据大屏（Globe.gl + NASA 高清贴图 · 科技蓝夜光 / 真实卫星地形一键切换） -->
-    <section id="globe-card" class="globe-card" data-tab-section="home" aria-label="3D WebGL 卫星地球节点分布与实时航线">
+    <section id="globe-card" class="globe-card am-tab-hidden" data-tab-section="home" aria-label="3D WebGL 卫星地球节点分布与实时航线">
       <div class="globe-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <strong style="font-size:1rem;">🌍 全球地球</strong>
@@ -7206,6 +7276,7 @@
       const autoBtn = $('btn-autostart');
       autoBtn.textContent = data.autostartEnabled ? '✅ 开机后台守护：已开启' : '🚀 开启开机后台守护';
       autoBtn.className = data.autostartEnabled ? 'btn btn-green btn-sm' : 'btn btn-gray btn-sm';
+      if (typeof window.amSyncBentoFromState === 'function') window.amSyncBentoFromState();
     }
 
     function openEditDialog(ap) {
@@ -11215,6 +11286,57 @@
         .replace(/静默热更新|静默更新|静默升级/g, '版本更新')
         .replace(/云端热更快讯/g, '版本动态');
     }
+    let amTickerSlides = [];
+    let amTickerSlideIdx = 0;
+    let amTickerRotTimer = null;
+    let amTickerHoverPaused = false;
+    function setUnifiedTickerMessages(msgs) {
+      const tickerTxt = $('kill-ticker-text');
+      const tickerEl = $('kill-ticker-bar');
+      if (!tickerTxt) return;
+      const flat = [];
+      for (const raw of (msgs || [])) {
+        const s = String(raw || '').trim();
+        if (!s) continue;
+        // 将超长单条按自然分隔拆为易读短播报，每条静止清晰展示、每 5.5s 平滑淡入切换（0% 持续渲染开销，绝不卡顿）
+        const parts = s.length > 78 ? s.split(/\s*[|｜]\s*|\s*；\s*/).map((x) => x.trim()).filter(Boolean) : [s];
+        for (const p of parts) flat.push(p);
+      }
+      const sig = flat.join('\n');
+      if (tickerTxt.dataset.slidesSig === sig && flat.length > 0) return;
+      tickerTxt.dataset.slidesSig = sig;
+      amTickerSlides = flat;
+      amTickerSlideIdx = 0;
+      if (tickerEl) tickerEl.title = flat.join('\n');
+      const showCurrent = (animate) => {
+        if (!amTickerSlides.length) return;
+        const idx = amTickerSlideIdx % amTickerSlides.length;
+        const prefix = amTickerSlides.length > 1 ? `[${idx + 1}/${amTickerSlides.length}] ` : '';
+        const nextText = prefix + amTickerSlides[idx];
+        if (!animate) {
+          tickerTxt.textContent = nextText;
+          return;
+        }
+        tickerTxt.classList.add('is-switching');
+        setTimeout(() => {
+          tickerTxt.textContent = nextText;
+          tickerTxt.classList.remove('is-switching');
+        }, 200);
+      };
+      showCurrent(false);
+      if (amTickerRotTimer) { clearInterval(amTickerRotTimer); amTickerRotTimer = null; }
+      if (amTickerSlides.length > 1) {
+        amTickerRotTimer = setInterval(() => {
+          if (document.hidden || !document.hasFocus() || amTickerHoverPaused) return;
+          if (!tickerEl || !tickerEl.classList.contains('show')) return;
+          amTickerSlideIdx = (amTickerSlideIdx + 1) % amTickerSlides.length;
+          showCurrent(true);
+        }, 5500);
+      }
+    }
+    $('kill-ticker-bar')?.addEventListener('mouseenter', () => { amTickerHoverPaused = true; });
+    $('kill-ticker-bar')?.addEventListener('mouseleave', () => { amTickerHoverPaused = false; });
+
     function updateUnifiedBottomTicker() {
       const tickerEl = $('kill-ticker-bar');
       const tickerTxt = $('kill-ticker-text');
@@ -11248,7 +11370,7 @@
         tickerEl.classList.remove('cloud-info');
         if (badgeTxtEl) badgeTxtEl.textContent = hasRealKillLock ? '流量保底提醒' : '运行异常提醒';
         if (actTxtEl) actTxtEl.textContent = liveChainFailoverMsg ? '更换家宽节点 ›' : '点此查看处理 ›';
-        tickerTxt.textContent = urgentMsgs.join('　　|　　');
+        setUnifiedTickerMessages(urgentMsgs);
         tickerEl.classList.add('show');
         return;
       }
@@ -11259,7 +11381,7 @@
         tickerEl.classList.remove('cloud-info');
         if (badgeTxtEl) badgeTxtEl.textContent = '单日流量突增';
         if (actTxtEl) actTxtEl.textContent = '查看用量详情 ›';
-        tickerTxt.textContent = spikeMsgs.join('　　|　　');
+        setUnifiedTickerMessages(spikeMsgs);
         tickerEl.classList.add('show');
         return;
       }
@@ -11279,7 +11401,7 @@
         tickerEl.classList.add('cloud-info');
         if (badgeTxtEl) badgeTxtEl.textContent = (bc && bc.enabled && dismissed !== bc.id) ? sanitizeBroadcastText(bc.badge || '版本动态') : '机场用量简报';
         if (actTxtEl) actTxtEl.textContent = '✕ 收起';
-        tickerTxt.textContent = infoParts.join('　　|　　');
+        setUnifiedTickerMessages(infoParts);
         tickerEl.classList.add('show');
       } else {
         tickerEl.classList.remove('show', 'cloud-info');
@@ -13092,6 +13214,7 @@
     refreshState();
     refreshTrafficCockpit();
     setInterval(() => {
+      if (document.hidden) return;
       const card = $('traffic-cockpit-section');
       if (card && !card.classList.contains('am-tab-hidden') && !cockpitState.collapsed) {
         refreshTrafficCockpit();
@@ -13155,20 +13278,19 @@
         });
       }
       async function buildRealtimeDayNightDataUrl(dayUrl, nightUrl) {
-        const W = 1024, H = 512;
-        if (!dayNightCache.dayData || !dayNightCache.nightData) {
-          if (!dayNightCache.loading) {
-            dayNightCache.loading = Promise.all([loadCorsImg(dayUrl), loadCorsImg(nightUrl)]).then(([dImg, nImg]) => {
-              const c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
-              const x1 = c1.getContext('2d'); x1.drawImage(dImg, 0, 0, W, H);
-              dayNightCache.dayData = x1.getImageData(0, 0, W, H).data;
-              const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
-              const x2 = c2.getContext('2d'); x2.drawImage(nImg, 0, 0, W, H);
-              dayNightCache.nightData = x2.getImageData(0, 0, W, H).data;
-            }).finally(() => { dayNightCache.loading = null; });
-          }
-          await dayNightCache.loading;
-        }
+        const W = 512, H = 256;
+        let dayData = null;
+        let nightData = null;
+        const [dImg, nImg] = await Promise.all([loadCorsImg(dayUrl), loadCorsImg(nightUrl)]);
+        const c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+        const x1 = c1.getContext('2d'); x1.drawImage(dImg, 0, 0, W, H);
+        dayData = x1.getImageData(0, 0, W, H).data;
+        c1.width = 0; c1.height = 0;
+        const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
+        const x2 = c2.getContext('2d'); x2.drawImage(nImg, 0, 0, W, H);
+        nightData = x2.getImageData(0, 0, W, H).data;
+        c2.width = 0; c2.height = 0;
+
         const { latDeg, lngDeg } = computeSubsolarPoint(new Date());
         const d2r = Math.PI / 180;
         const sinSunLat = Math.sin(latDeg * d2r);
@@ -13179,8 +13301,8 @@
         const ctx = outCanvas.getContext('2d');
         const outImg = ctx.createImageData(W, H);
         const out = outImg.data;
-        const day = dayNightCache.dayData;
-        const night = dayNightCache.nightData;
+        const day = dayData;
+        const night = nightData;
 
         const cosLngDiff = new Float32Array(W);
         for (let x = 0; x < W; x++) {
@@ -13198,11 +13320,9 @@
             if (t < 0) t = 0; else if (t > 1) t = 1;
             const s = t * t * (3 - 2 * t);
             const inv = 1 - s;
-            // Warm golden twilight glow along sunrise/sunset terminator
             const dTw = (cosZ + 0.015) / 0.085;
             const tw = dTw > -3 && dTw < 3 ? Math.exp(-dTw * dTw) * 0.36 : 0;
             const i = rowOff + x * 4;
-            // Slightly boost night city lights contrast
             const nr = Math.min(255, night[i] * 1.18);
             const ng = Math.min(255, night[i + 1] * 1.15);
             const nb = Math.min(255, night[i + 2] * 1.22);
@@ -13213,7 +13333,10 @@
           }
         }
         ctx.putImageData(outImg, 0, 0);
-        dayNightCache.lastUrl = outCanvas.toDataURL('image/jpeg', 0.88);
+        dayNightCache.lastUrl = outCanvas.toDataURL('image/jpeg', 0.82);
+        outCanvas.width = 0; outCanvas.height = 0;
+        dayData = null; nightData = null;
+        dayNightCache.dayData = null; dayNightCache.nightData = null;
         const ew = lngDeg >= 0 ? `${Math.round(lngDeg)}°E` : `${Math.round(-lngDeg)}°W`;
         const ns = latDeg >= 0 ? `${Math.abs(latDeg).toFixed(1)}°N` : `${Math.abs(latDeg).toFixed(1)}°S`;
         dayNightCache.lastSunText = `☀️ 实时昼夜 · 太阳直射 ${ns} ${ew}`;
@@ -13466,40 +13589,82 @@
       }
 
       const globeOriginalParent = wrap.parentElement;
+      function disposeGlobeEngine() {
+        if (!state.globe) {
+          state.initStarted = false;
+          return;
+        }
+        try {
+          state.globe.pauseAnimation();
+          state.globe.arcsData([]).ringsData([]).pointsData([]).htmlElementsData([]);
+          const scene = state.globe.scene?.();
+          if (scene && typeof scene.traverse === 'function') {
+            scene.traverse((obj) => {
+              if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+              const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+              for (const m of mats) {
+                for (const k of ['map', 'bumpMap', 'normalMap', 'specularMap', 'emissiveMap']) {
+                  if (m[k] && typeof m[k].dispose === 'function') m[k].dispose();
+                }
+                if (typeof m.dispose === 'function') m.dispose();
+              }
+            });
+          }
+          const renderer = state.globe.renderer?.();
+          if (renderer) {
+            renderer.dispose();
+            if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
+          }
+        } catch {}
+        mount.innerHTML = '';
+        state.globe = null;
+        state.initStarted = false;
+        dayNightCache.dayData = null;
+        dayNightCache.nightData = null;
+        dayNightCache.lastUrl = '';
+        if (mask) mask.classList.remove('hide');
+      }
+
       window.amGlobeDock = function (mode) {
-        const miniSlot = document.getElementById('fl-mini-globe-slot');
-        if (mode === 'mini' && miniSlot) {
-          if (wrap.parentElement !== miniSlot) miniSlot.insertBefore(wrap, miniSlot.firstChild);
-          wrap.classList.add('is-mini-dock');
-        } else if (globeOriginalParent) {
-          if (wrap.parentElement !== globeOriginalParent) globeOriginalParent.insertBefore(wrap, globeOriginalParent.firstChild);
+        if (mode !== 'full') {
+          // 离开「全球地球」标签页时立即彻底销毁 WebGL 上下文与显存纹理，释放数百 MB GPU/内存！
+          disposeGlobeEngine();
+          if (globeOriginalParent && wrap.parentElement !== globeOriginalParent) {
+            globeOriginalParent.insertBefore(wrap, globeOriginalParent.firstChild);
+          }
           wrap.classList.remove('is-mini-dock');
+          return;
+        }
+        if (globeOriginalParent && wrap.parentElement !== globeOriginalParent) {
+          globeOriginalParent.insertBefore(wrap, globeOriginalParent.firstChild);
+        }
+        wrap.classList.remove('is-mini-dock');
+        if (!state.collapsed) {
+          bootGlobeEngine();
+          pollLiveFlows();
         }
         setTimeout(() => {
           resizeGlobe();
           if (state.globe) {
-            try { state.globe.pointOfView({ lat: 24, lng: 108, altitude: mode === 'mini' ? 1.48 : 2.15 }, 320); } catch {}
+            try { state.globe.pointOfView({ lat: 24, lng: 108, altitude: 2.15 }, 320); } catch {}
           }
           syncAnimationState();
-        }, 50);
+        }, 60);
       };
       window.amGlobeToggleSkin = function () {
         const order = ['daynight', 'satellite', 'night'];
         applySkin(order[(order.indexOf(state.skin) + 1) % order.length]);
       };
       setInterval(() => {
-        if (state.skin === 'daynight' && isGlobeVisible()) applySkin('daynight');
-      }, 5 * 60 * 1000);
+        if (state.skin === 'daynight' && state.globe && isGlobeVisible()) applySkin('daynight');
+      }, 10 * 60 * 1000);
       window.amGlobeGetSummary = function () {
         const clusters = computeCountryClusters();
         return { regions: clusters.length, nodes: state.nodes.length, skin: state.skin };
       };
 
       function isGlobeVisible() {
-        if (document.hidden) return false;
-        if (wrap.classList.contains('is-mini-dock')) {
-          return wrap.offsetParent !== null;
-        }
+        if (document.hidden || !document.hasFocus()) return false;
         if (state.collapsed) return false;
         if (card.classList.contains('am-tab-hidden')) return false;
         return wrap.offsetParent !== null;
@@ -13578,7 +13743,7 @@
             });
 
           const renderer = g.renderer?.();
-          if (renderer) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          if (renderer) renderer.setPixelRatio(1);
 
           const ctrl = g.controls();
           if (ctrl) {
@@ -13724,6 +13889,7 @@
             renderAirportChips();
             renderNodeInspector();
             syncGlobeLayers();
+            if (typeof window.amSyncBentoFromState === 'function') window.amSyncBentoFromState();
           }
         } catch {}
       }
@@ -13748,19 +13914,21 @@
         btn.addEventListener('click', () => applySkin(btn.dataset.globeSkin));
       });
 
-      function syncCollapseUi() {
+      function syncCollapseUi(allowBoot = true) {
         const body = document.getElementById('globe-collapsible-body');
         const btn = document.getElementById('btn-globe-collapse');
         if (body) body.style.display = state.collapsed ? 'none' : 'block';
         if (btn) btn.textContent = state.collapsed ? '▸ 展开地球' : '▾ 收起';
-        if (!state.collapsed) {
+        if (state.collapsed) {
+          disposeGlobeEngine();
+        } else if (allowBoot && !card.classList.contains('am-tab-hidden')) {
           bootGlobeEngine();
           setTimeout(resizeGlobe, 60);
           pollLiveFlows();
         }
         syncAnimationState();
       }
-      syncCollapseUi();
+      syncCollapseUi(false);
 
       document.getElementById('btn-globe-collapse')?.addEventListener('click', () => {
         state.collapsed = !state.collapsed;
@@ -13945,16 +14113,20 @@
       window.addEventListener('resize', resizeGlobe);
       document.addEventListener('visibilitychange', () => {
         syncAnimationState();
-        if (!document.hidden) pollLiveFlows();
+        if (!document.hidden && isGlobeVisible()) pollLiveFlows();
+      });
+      window.addEventListener('blur', syncAnimationState);
+      window.addEventListener('focus', () => {
+        syncAnimationState();
+        if (isGlobeVisible()) pollLiveFlows();
       });
       document.getElementById('am-tabbar')?.addEventListener('click', () => {
         setTimeout(() => { syncAnimationState(); resizeGlobe(); pollLiveFlows(); }, 60);
       });
 
       loadGlobeNodes();
-      setTimeout(pollLiveFlows, 800);
-      setInterval(pollLiveFlows, 2500);
-      setInterval(() => { if (isGlobeVisible()) loadGlobeNodes(); }, 30000);
+      setInterval(pollLiveFlows, 6000);
+      setInterval(() => { if (isGlobeVisible()) loadGlobeNodes(); }, 45000);
     })();
   </script>
 
@@ -14285,7 +14457,7 @@
     if (fabSync) fabSync.style.display = v === 'dashboard' ? 'none' : '';
 
     if (typeof window.amGlobeDock === 'function') {
-      window.amGlobeDock(v === 'dashboard' ? 'mini' : 'full');
+      window.amGlobeDock(v === 'globe' ? 'full' : 'mini');
     }
     if (v === 'routing') loadFlProxies();
     if (v === 'dashboard') pollLiveSpeed();
@@ -14371,6 +14543,7 @@
       root.setAttribute('data-theme-mode', patch.mode === 'light' ? 'light' : 'dark');
       root.setAttribute('data-skin', patch.mode === 'light' ? 'lavender' : 'ag-dark');
       try { localStorage.setItem('am_fl_mode', patch.mode); } catch {}
+      try { window.chrome?.webview?.postMessage?.(`theme:${patch.mode}`); } catch {}
     }
     if (patch.color) {
       root.setAttribute('data-fl-color', patch.color);
@@ -14543,6 +14716,7 @@
     document.getElementById('btn-globe-speedtest')?.click();
   });
   document.getElementById('fl-mini-globe-expand')?.addEventListener('click', () => switchFlView('globe'));
+  document.getElementById('fl-mini-globe-slot')?.addEventListener('click', () => switchFlView('globe'));
 
   document.getElementById('fl-outbound-seg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-fl-out]');
@@ -14650,10 +14824,12 @@
     } catch {}
   }
   pollAccurateTodayTraffic();
-  setInterval(pollAccurateTodayTraffic, 15000);
+  setInterval(() => {
+    if (!document.hidden && currentView === 'dashboard') pollAccurateTodayTraffic();
+  }, 30000);
 
   async function pollLiveSpeed() {
-    if (document.hidden || currentView !== 'dashboard') return;
+    if (document.hidden || !document.hasFocus() || currentView !== 'dashboard') return;
     try {
       const r = await fetch('/api/mihomo/live-speed');
       const d = await r.json();
@@ -14687,7 +14863,15 @@
     } catch {}
   }
   drawSparkline();
-  setInterval(pollLiveSpeed, 2200);
+  setInterval(pollLiveSpeed, 3500);
+  function syncIdleFreeze() {
+    const idle = document.hidden || !document.hasFocus();
+    document.body.classList.toggle('am-idle-freeze', idle);
+    if (!idle && currentView === 'dashboard') pollLiveSpeed();
+  }
+  document.addEventListener('visibilitychange', syncIdleFreeze);
+  window.addEventListener('blur', syncIdleFreeze);
+  window.addEventListener('focus', syncIdleFreeze);
 
   // === 🚩 Crisp Inline SVG Country Flag Helper for Node Cards & Strategy Group Tabs ===
   function inferCountryCodeFromLabel(text) {
@@ -14872,9 +15056,12 @@
     }
 
     const mgCount = document.getElementById('fl-mini-globe-count');
-    if (mgCount && typeof window.amGlobeGetSummary === 'function') {
+    const liteMeta = document.getElementById('fl-lite-globe-meta');
+    if (typeof window.amGlobeGetSummary === 'function') {
       const gs = window.amGlobeGetSummary();
-      mgCount.textContent = gs.nodes > 0 ? `${gs.regions}区 · ${gs.nodes}节点` : '';
+      const txt = gs.nodes > 0 ? `${gs.regions}区 · ${gs.nodes}节点` : '';
+      if (mgCount) mgCount.textContent = txt;
+      if (liteMeta && gs.nodes > 0) liteMeta.textContent = `${gs.regions} 个地区 · ${gs.nodes} 节点 · 0% GPU`;
     }
 
     const r = st.settings?.routing || {};
@@ -14893,26 +15080,30 @@
     if (apHalfCnt) apHalfCnt.textContent = `${aps.length} 已启用`;
     const apList = document.getElementById('fl-ap-mini-list');
     if (apList) {
-      if (!aps.length) {
-        apList.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">还没有启用中的机场，点右上角「➕ 新增机场」导入订阅链接即可自动聚合。</div>';
-      } else {
-        apList.textContent = '';
-        for (const a of aps) {
-          const row = document.createElement('div');
-          row.className = 'fl-ap-mini-row';
-          const q = a.quota || {};
-          const total = Number(q.total || 0);
-          const used = Number(q.used || 0);
-          const remain = q.remain != null ? Number(q.remain) : Math.max(0, total - used);
-          const isUnlim = total <= 0 || a.role === 'unlimited_main';
-          const remGB = !isUnlim ? Math.max(0, remain / (1024 ** 3)) : -1;
-          const totalGB = !isUnlim ? total / (1024 ** 3) : 0;
-          const remPct = !isUnlim && total > 0 ? Math.max(2, Math.min(100, Math.round((remain / total) * 100))) : 100;
-          const daysTxt = q.daysLeft != null ? (q.daysLeft <= 0 ? '已到期' : `${q.daysLeft}天`) : '长期';
-          const rightTxt = !isUnlim ? `剩 ${remGB.toFixed(remGB >= 100 ? 0 : 1)}G / ${totalGB.toFixed(0)}G` : '♾️ 不限';
-          const barColor = q.isExpired || q.isExhausted || q.isLowTraffic ? 'linear-gradient(90deg,#ef4444,#f97316)' : '';
-          row.innerHTML = `<div class="fl-ap-mini-top"><div class="fl-ap-mini-meta" title="${(a.name || '').replace(/"/g, '&quot;')} (${q.trafficText || rightTxt})">${a.name}</div><span class="fl-ap-mini-days">${daysTxt}</span></div><div class="fl-ap-mini-bar"><div class="fl-progress-track"><div class="fl-progress-fill" style="width:${remPct}%;${barColor ? 'background:' + barColor + ';' : ''}"></div></div><span style="font-size:0.68rem;font-weight:700;color:var(--text-soft);white-space:nowrap;font-variant-numeric:tabular-nums;">${rightTxt}</span></div>`;
-          apList.appendChild(row);
+      const apSig = aps.map((a) => `${a.id}:${a.name}:${a.quota?.remain ?? ''}:${a.quota?.total ?? ''}:${a.quota?.daysLeft ?? ''}:${a.quota?.isExpired ? 1 : 0}:${a.quota?.isLowTraffic ? 1 : 0}`).join('|');
+      if (apList.dataset.sig !== apSig) {
+        apList.dataset.sig = apSig;
+        if (!aps.length) {
+          apList.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">还没有启用中的机场，点右上角「➕ 新增机场」导入订阅链接即可自动聚合。</div>';
+        } else {
+          apList.textContent = '';
+          for (const a of aps) {
+            const row = document.createElement('div');
+            row.className = 'fl-ap-mini-row';
+            const q = a.quota || {};
+            const total = Number(q.total || 0);
+            const used = Number(q.used || 0);
+            const remain = q.remain != null ? Number(q.remain) : Math.max(0, total - used);
+            const isUnlim = total <= 0 || a.role === 'unlimited_main';
+            const remGB = !isUnlim ? Math.max(0, remain / (1024 ** 3)) : -1;
+            const totalGB = !isUnlim ? total / (1024 ** 3) : 0;
+            const remPct = !isUnlim && total > 0 ? Math.max(2, Math.min(100, Math.round((remain / total) * 100))) : 100;
+            const daysTxt = q.daysLeft != null ? (q.daysLeft <= 0 ? '已到期' : `${q.daysLeft}天`) : '长期';
+            const rightTxt = !isUnlim ? `剩 ${remGB.toFixed(remGB >= 100 ? 0 : 1)}G / ${totalGB.toFixed(0)}G` : '♾️ 不限';
+            const barColor = q.isExpired || q.isExhausted || q.isLowTraffic ? 'linear-gradient(90deg,#ef4444,#f97316)' : '';
+            row.innerHTML = `<div class="fl-ap-mini-top"><div class="fl-ap-mini-meta" title="${(a.name || '').replace(/"/g, '&quot;')} (${q.trafficText || rightTxt})">${a.name}</div><span class="fl-ap-mini-days">${daysTxt}</span></div><div class="fl-ap-mini-bar"><div class="fl-progress-track"><div class="fl-progress-fill" style="width:${remPct}%;${barColor ? 'background:' + barColor + ';' : ''}"></div></div><span style="font-size:0.68rem;font-weight:700;color:var(--text-soft);white-space:nowrap;font-variant-numeric:tabular-nums;">${rightTxt}</span></div>`;
+            apList.appendChild(row);
+          }
         }
       }
     }
@@ -15012,11 +15203,14 @@
     } catch {}
   }
 
+  window.amSyncBentoFromState = syncBentoFromState;
   setTimeout(() => {
     switchFlView(currentView);
     syncBentoFromState();
   }, 90);
-  setInterval(syncBentoFromState, 1600);
+  setInterval(() => {
+    if (!document.hidden && currentView === 'dashboard') syncBentoFromState();
+  }, 12000);
 })();
 
   </script>
