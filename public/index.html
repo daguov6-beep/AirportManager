@@ -3050,13 +3050,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       width: 100%;
       flex: 1;
     }
     .fl-nav-btn {
-      width: 60px;
-      padding: 8px 2px 7px;
+      width: 62px;
+      padding: 6px 2px 5px;
       border: 1px solid transparent;
       border-radius: 16px;
       background: transparent;
@@ -4589,6 +4589,18 @@
       .fl-nav-btn { width: auto; flex: 1; padding: 6px 2px; }
       .fl-fab-sync { bottom: 82px; right: 14px; padding: 10px 15px; }
     }
+    .am-rules-grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+    @media (max-width: 820px) { .am-rules-grid-2x2 { grid-template-columns: 1fr; } }
+    #fl-btn-top-chain {
+      background: linear-gradient(135deg, #059669 0%, #6950b8 100%) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3) !important;
+    }
+    #fl-btn-top-chain.warn {
+      background: linear-gradient(135deg, #d97706 0%, #dc2626 100%) !important;
+    }
   </style>
 </head>
 <body>
@@ -4616,6 +4628,10 @@
       <button type="button" class="fl-nav-btn" data-fl-view="routing">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V9"/><line x1="12" y1="15" x2="12" y2="15"/></svg>
         <span>智能分流</span>
+      </button>
+      <button type="button" class="fl-nav-btn" data-fl-view="rules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+        <span>规则净网</span>
       </button>
       <button type="button" class="fl-nav-btn" data-fl-view="unlock">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -4828,7 +4844,7 @@
           <div class="fl-adblock-row">
             <div class="fl-adblock-row-left">
               <span style="font-size:0.84rem;font-weight:800;color:var(--fl-on-container);">🛡️ 广告净网</span>
-              <button type="button" id="fl-tool-adblock" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;background:var(--card);border-color:var(--fl-container-border);" title="选择去广告规则源（秋风 / Windows遥测 / Anti-AD / 自定义）">⚙️ 选规则源 ›</button>
+              <button type="button" id="fl-tool-adblock" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;background:var(--card);border-color:var(--fl-container-border);" title="前往「规则与净网」独立页面，查看去广告、全局锁区、节点过滤、精选场景加速包与开源规则库">⚙️ 规则与净网 ›</button>
             </div>
             <input type="checkbox" id="fl-sw-ad" class="fl-m3-switch" title="一键开关代理层去广告 (REJECT)" />
           </div>
@@ -5617,91 +5633,25 @@
           </div>
         </div>
 
-        <!-- 广告拦截与净网中心 -->
-        <div id="card-adblock" class="policy-box" data-tab-item="side-only" style="grid-column:1 / -1;padding:15px 18px;border-color:rgba(56,189,248,0.42);background:linear-gradient(145deg,rgba(15,23,42,0.86),rgba(30,41,59,0.72));gap:10px;">
-          <div class="policy-title" style="font-size:0.95rem;color:#7dd3fc;">
-            <span>🛡️ 广告拦截与规则源 <span class="am-tip" title="代理层去广告、假节点过滤、全局锁区及上游开源规则库管理">?</span></span>
-            <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:3px 9px;font-size:0.72rem;">🔄 同步规则</button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch;">
-            <div style="min-width:0;background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
-              <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
-                <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.1);" />
-                <span><strong>🧹 过滤假节点</strong> <span class="am-tip" title="自动踢出剩余流量/到期时间/官网公告等假节点">?</span></span>
-              </label>
-              <input id="inp-custom-filter" type="text" placeholder="自定义屏蔽词（逗号分隔）" style="padding:6px 10px;font-size:0.8rem;" />
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 9px;border-radius:9px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);">
-                <span style="font-size:0.8rem;font-weight:700;color:#7dd3fc;">🌍 全局锁区</span>
-                <select id="sel-locked-region" style="flex:1;min-width:170px;padding:5px 8px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.8rem;">
-                  <option value="AUTO">🎯 自动智能分流（推荐）</option>
-                  <option value="US">🇺🇸 锁定美国</option>
-                  <option value="JP">🇯🇵 锁定日本</option>
-                  <option value="SG">🇸🇬 锁定新加坡</option>
-                  <option value="TW">🇹🇼 锁定台湾</option>
-                  <option value="GB">🇬🇧 锁定英国</option>
-                  <option value="DE">🇩🇪 锁定德国</option>
-                  <option value="KR">🇰🇷 锁定韩国</option>
-                  <option value="HK_MO">🇭🇰 锁定港澳（AI仍隔离）</option>
-                </select>
-              </div>
-              <label class="checkbox-row" style="margin:0;font-size:0.84rem;" title="自动跳过 1.5x/2x/3x 高倍率节点，不进日常与视频池">
-                <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.08);" />
-                <span><strong>💰 避开高倍率节点</strong></span>
-              </label>
-              <details class="am-adv-details" open>
-                <summary>⚙️ 上游开源规则库与分流模式（Loyalsoldier / GFWList / blackmatrix7 · 每 12h 自动同步） ▾</summary>
-                <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-simple-mode" />
-                    <span><strong>🧘 纯 3 轨极简模式</strong> <span style="color:var(--muted);font-size:0.75rem;">（默认关 · 勾选后收敛为 3 轨单出口，平时保持默认 5 轨智能分流）</span></span>
-                  </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-use-mrs" />
-                    <span><strong>⚡ 启用 .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.75rem;">（规则体积降 10 倍，仅 Mihomo/FlClash/Verge 内核支持）</span></span>
-                  </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-direct-bypass-apps" checked />
-                    <span><strong>🧲 BT / 迅雷 / 内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.75rem;">（迅雷/qBittorrent/Tailscale/ZeroTier 自动直连不耗流量）</span></span>
-                  </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-telegram-cidr" checked />
-                    <span><strong>✈️ Telegram 官方全段 IP 秒连</strong> <span style="color:var(--muted);font-size:0.75rem;">（直连高速组收发大图不转圈）</span></span>
-                  </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-blacklist-gfw" />
-                    <span><strong>🛡️ GFWList 黑名单极省流模式</strong> <span style="color:var(--muted);font-size:0.75rem;">（仅名单内受限海外站走代理，未知站与冷门国内站直连）</span></span>
-                  </label>
-                  <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
-                    <input type="checkbox" id="chk-loyalsoldier-geox" />
-                    <span><strong>🧬 每日增强 GeoIP / GeoSite 库</strong> <span style="color:var(--muted);font-size:0.75rem;">（高精度国内外地理分流数据库，仅 Mihomo 内核生效）</span></span>
-                  </label>
-                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:3px;padding-top:7px;border-top:1px dashed var(--card-border);">
-                    <div style="font-size:0.76rem;font-weight:700;color:var(--muted);">📦 精选场景扩展包（blackmatrix7 · 按需勾选）</div>
-                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
-                      <input type="checkbox" class="extra-pack-chk" value="paypal" />
-                      <span><strong>💳 PayPal 金融防风控</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走美区洁净组，减少异地登录风控）</span></span>
-                    </label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
-                      <input type="checkbox" class="extra-pack-chk" value="game" />
-                      <span><strong>🎮 游戏平台全集</strong> <span style="color:var(--muted);font-size:0.75rem;">（Steam / Epic / PSN / Xbox / Nintendo 商城与社区加速）</span></span>
-                    </label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
-                      <input type="checkbox" class="extra-pack-chk" value="bahamut" />
-                      <span><strong>🎌 巴哈姆特 / 动画疯</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走台湾线路解锁）</span></span>
-                    </label>
-                    <label class="checkbox-row" style="margin:0;font-size:0.82rem;">
-                      <input type="checkbox" class="extra-pack-chk" value="microsoft" />
-                      <span><strong>🪟 Microsoft 精准加速</strong> <span style="color:var(--muted);font-size:0.75rem;">（OneDrive / Office / Teams 走日常高速）</span></span>
-                    </label>
-                  </div>
-                </div>
-              </details>
+        <!-- 🛡️ 规则库、全局锁区、场景加速包与广告净网（独立宽屏 4 卡片页，彻底告别窄抽屉挤压） -->
+        <div id="card-adblock" class="policy-box" data-tab-item="side-only" style="grid-column:1 / -1;padding:0;border:none;background:transparent;box-shadow:none;gap:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--card-border);">
+            <div>
+              <div style="font-size:0.96rem;font-weight:800;color:var(--text);">🛡️ 规则库、场景加速与广告净网中心</div>
+              <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">去广告、全局锁区、假节点/高倍率过滤、精选场景加速包与上游开源规则库全部独立展开，互不干扰</div>
             </div>
+            <button type="button" id="btn-refresh-upstream-rules" class="fl-tonal-btn primary" style="padding:6px 13px;font-size:0.76rem;font-weight:800;">🔄 立即同步上游规则</button>
+          </div>
 
-            <div style="background:rgba(2,6,23,0.48);border:1px solid rgba(51,65,85,0.65);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <div class="am-rules-grid-2x2">
+            <!-- 卡片 1：代理层去广告 (REJECT) -->
+            <div class="policy-box" style="padding:15px 17px;gap:10px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
+              <div class="policy-title" style="font-size:0.92rem;">
+                <span>🛡️ 代理层去广告 (REJECT) <span class="am-tip" title="默认关闭防误杀，开启后按下方规则源每 8 小时自动更新">?</span></span>
+              </div>
               <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
                 <input type="checkbox" id="chk-adblock" style="transform:scale(1.1);" />
-                <span><strong>🛡️ 代理层去广告 (REJECT)</strong> <span class="am-tip" title="默认关闭防误杀，开启后按下方规则源每 8 小时自动更新">?</span></span>
+                <span><strong>启用代理层去广告拦截</strong></span>
               </label>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <select id="sel-adblock-source" style="flex:1;min-width:190px;padding:7px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.81rem;">
@@ -5724,6 +5674,91 @@
                   <option value="ipcidr">ipcidr</option>
                 </select>
               </div>
+              <div style="font-size:0.73rem;color:var(--muted);line-height:1.5;margin-top:auto;">严格排在 AI 与家庭宽带规则之后，绝不误杀 ChatGPT / Claude / Gemini / Cloudflare 验证。</div>
+            </div>
+
+            <!-- 卡片 2：全局锁区与节点净化 -->
+            <div class="policy-box" style="padding:15px 17px;gap:10px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
+              <div class="policy-title" style="font-size:0.92rem;">
+                <span>🌍 全局锁区与节点净化 <span class="am-tip" title="统一管理全局出海地区、假节点自动清理与避开高倍率烧流节点">?</span></span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--card-border);">
+                <span style="font-size:0.81rem;font-weight:700;color:var(--fl-primary,#6950b8);">🌍 全局锁区</span>
+                <select id="sel-locked-region" style="flex:1;min-width:170px;padding:6px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.81rem;">
+                  <option value="AUTO">🎯 自动智能分流（推荐）</option>
+                  <option value="US">🇺🇸 锁定美国</option>
+                  <option value="JP">🇯🇵 锁定日本</option>
+                  <option value="SG">🇸🇬 锁定新加坡</option>
+                  <option value="TW">🇹🇼 锁定台湾</option>
+                  <option value="GB">🇬🇧 锁定英国</option>
+                  <option value="DE">🇩🇪 锁定德国</option>
+                  <option value="KR">🇰🇷 锁定韩国</option>
+                  <option value="HK_MO">🇭🇰 锁定港澳（AI仍隔离）</option>
+                </select>
+              </div>
+              <label class="checkbox-row" style="margin:0;font-size:0.85rem;">
+                <input type="checkbox" id="chk-filter-junk" checked style="transform:scale(1.1);" />
+                <span><strong>🧹 自动过滤假节点</strong> <span style="color:var(--muted);font-size:0.74rem;">（踢出剩余流量/到期时间/官网公告等假节点）</span></span>
+              </label>
+              <input id="inp-custom-filter" type="text" placeholder="自定义屏蔽节点关键词（逗号分隔，如 过期, 测试, 维护）" style="padding:6px 10px;font-size:0.8rem;" />
+              <label class="checkbox-row" style="margin:0;font-size:0.85rem;" title="自动跳过 1.5x/2x/3x 高倍率节点，不进日常与视频池">
+                <input type="checkbox" id="chk-exclude-high-rate" checked style="transform:scale(1.08);" />
+                <span><strong>💰 自动避开高倍率节点</strong> <span style="color:var(--muted);font-size:0.74rem;">（1.5x / 2x / 3x 不进日常与视频池）</span></span>
+              </label>
+            </div>
+
+            <!-- 卡片 3：精选场景加速包 -->
+            <div class="policy-box" style="padding:15px 17px;gap:9px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
+              <div class="policy-title" style="font-size:0.92rem;">
+                <span>📦 精选场景加速包 <span class="am-tip" title="来自 blackmatrix7 社区规则，按需勾选即可给对应平台定向加速防风控">?</span></span>
+              </div>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" class="extra-pack-chk" value="paypal" />
+                <span><strong>💳 PayPal 金融防风控</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走美区洁净组，减少异地登录风控）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" class="extra-pack-chk" value="game" />
+                <span><strong>🎮 游戏平台全集</strong> <span style="color:var(--muted);font-size:0.75rem;">（Steam / Epic / PSN / Xbox / Nintendo 商城与社区加速）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" class="extra-pack-chk" value="bahamut" />
+                <span><strong>🎌 巴哈姆特 / 动画疯</strong> <span style="color:var(--muted);font-size:0.75rem;">（优先走台湾线路解锁）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" class="extra-pack-chk" value="microsoft" />
+                <span><strong>🪟 Microsoft 精准加速</strong> <span style="color:var(--muted);font-size:0.75rem;">（OneDrive / Office / Teams 走日常高速）</span></span>
+              </label>
+            </div>
+
+            <!-- 卡片 4：内核与上游开源规则库 -->
+            <div class="policy-box" style="padding:15px 17px;gap:9px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
+              <div class="policy-title" style="font-size:0.92rem;">
+                <span>⚙️ 内核与上游开源规则库 <span class="am-tip" title="Loyalsoldier / GFWList / v2ray-rules-dat 上游规则源每 12 小时自动同步">?</span></span>
+              </div>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-direct-bypass-apps" checked />
+                <span><strong>🧲 BT / 迅雷 / 内网穿透直连防烧流</strong> <span style="color:var(--muted);font-size:0.74rem;">（迅雷/qBittorrent/Tailscale 自动直连）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-telegram-cidr" checked />
+                <span><strong>✈️ Telegram 官方全段 IP 秒连</strong> <span style="color:var(--muted);font-size:0.74rem;">（直连高速组收发大图不转圈）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-use-mrs" />
+                <span><strong>⚡ 启用 .mrs 二进制规则集</strong> <span style="color:var(--muted);font-size:0.74rem;">（体积降 10 倍，仅 Mihomo/FlClash/Verge 支持）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-blacklist-gfw" />
+                <span><strong>🛡️ GFWList 黑名单极省流模式</strong> <span style="color:var(--muted);font-size:0.74rem;">（仅受限海外站走代理，其余直连）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-loyalsoldier-geox" />
+                <span><strong>🧬 每日增强 GeoIP / GeoSite 库</strong> <span style="color:var(--muted);font-size:0.74rem;">（高精度地理分流，仅 Mihomo 生效）</span></span>
+              </label>
+              <label class="checkbox-row" style="margin:0;font-size:0.83rem;">
+                <input type="checkbox" id="chk-simple-mode" />
+                <span><strong>🧘 纯 3 轨极简模式</strong> <span style="color:var(--muted);font-size:0.74rem;">（勾选后收敛为 3 轨单出口，默认关）</span></span>
+              </label>
             </div>
           </div>
         </div>
@@ -10297,15 +10332,11 @@
       },
       {
         selector: '#card-adblock',
-        title: '4. 规则源、去广告与网页换线（已自动展开推荐）',
-        body: '【新手推荐勾法】必开：过滤假节点、避开高倍率、BT/迅雷直连、Telegram 秒连；用 FlClash/Verge 建议勾「.mrs 二进制」提速；想去广告打开下方开关选「AdGuard 精简版」或「秋风规则」。\n【点完然后呢】勾选后自动重编订阅，去代理软件点一次「更新订阅」即生效；平时遇到个别网站打不开，用首页「网页换线」粘一下就能修。',
+        title: '4. 规则与净网中心（4 张独立功能卡）',
+        body: '【新手推荐勾法】去广告可选「AdGuard 精简版」或「秋风规则」；节点净化保持过滤假节点与避开高倍率开启；需要游戏平台/PayPal/微软加速直接在「精选场景加速包」勾选。\n【点完然后呢】勾选后自动重编订阅，去代理软件点一次「更新订阅」即生效。',
         beforeShow: () => {
-          goTourView('dashboard');
-          try {
-            if (typeof openSideDrawer === 'function' && (typeof activeDrawerKey === 'undefined' || activeDrawerKey !== 'adblock')) {
-              openSideDrawer('adblock');
-            }
-          } catch {}
+          ensureDrawerClosedForTour();
+          goTourView('rules');
         },
       },
       {
@@ -13796,6 +13827,7 @@
     dashboard: '仪表盘',
     airports: '机场池与流量',
     routing: '智能分流与策略组',
+    rules: '规则与净网中心',
     unlock: 'AI 洁净池与解锁体检',
     globe: '全球节点 3D 卫星地球',
     settings: '系统守护与设置',
@@ -14074,6 +14106,21 @@
     setHidden(t.mascot, v !== 'airports');
 
     setHidden(t.showcase, v !== 'unlock');
+    let rulesWrap = document.getElementById('fl-rules-page');
+    if (!rulesWrap) {
+      rulesWrap = document.createElement('section');
+      rulesWrap.id = 'fl-rules-page';
+      rulesWrap.className = 'am-tab-hidden';
+      rulesWrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+      const mainContainer = document.querySelector('main.container');
+      if (mainContainer) mainContainer.appendChild(rulesWrap);
+    }
+    setHidden(rulesWrap, v !== 'rules');
+    const adCardEl = document.getElementById('card-adblock');
+    if (adCardEl && rulesWrap && v === 'rules') {
+      adCardEl.classList.remove('am-tab-hidden');
+      if (adCardEl.parentElement !== rulesWrap) rulesWrap.appendChild(adCardEl);
+    }
     const unlockExtras = document.getElementById('fl-unlock-extras');
     setHidden(unlockExtras, v !== 'unlock');
     if (unlockExtras) {
@@ -14323,7 +14370,10 @@
   document.getElementById('fl-tool-trace')?.addEventListener('click', () => document.getElementById('btn-route-trace')?.click());
   document.getElementById('fl-tool-boost')?.addEventListener('click', () => document.getElementById('btn-speed-boost')?.click());
   document.getElementById('fl-tool-learn')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="learn"]')?.click());
-  document.getElementById('fl-tool-adblock')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="adblock"]')?.click());
+  document.getElementById('fl-tool-adblock')?.addEventListener('click', () => {
+    if (typeof window.switchFlView === 'function') window.switchFlView('rules');
+    else document.querySelector('[data-drawer-btn="adblock"]')?.click();
+  });
   document.getElementById('fl-tool-alerts')?.addEventListener('click', () => document.querySelector('[data-drawer-btn="alerts"]')?.click());
   document.getElementById('fl-tool-guide')?.addEventListener('click', () => document.getElementById('btn-open-guide')?.click());
   document.getElementById('fl-tool-reset')?.addEventListener('click', () => document.getElementById('btn-reset-clean-routing')?.click());

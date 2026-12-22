@@ -3,6 +3,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
+import tls from 'node:tls';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
@@ -108,7 +109,7 @@ const DOWNLOAD_GROUP = '⬇️ 大文件下载专用';
 const LOW_RATE_REGEX = /(?:0\.[0-8]\s*(?:倍|x)|低倍率|下载专用|大流量|不限流)/i;
 const MEDIA_HIGH_BW_REGEX = /流媒体|专线|IEPL|IPLC|BGP|CN2|GIA|9929|10G|大带宽|极速|高速|精品|主力|NF|Netflix/i;
 const MEDIA_CLOUD_DATACENTER_PENALTY_REGEX = /\b(?:AWS|Azure|GCP|Oracle|DigitalOcean|Vultr|Linode|Hetzner|OVH)\b/i;
-const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备/i;
+const MEDIA_SLOW_PENALTY_REGEX = /0\.[0-5]\s*(?:倍|x)|限速|低速|测试|实验|公益|备|避免晚高峰|下载专用/i;
 
 const REGION_DEFS = [
   {
@@ -769,9 +770,15 @@ function saveTrafficHistory(hist) {
   fs.writeFileSync(TRAFFIC_HISTORY_PATH, JSON.stringify(hist, null, 2), 'utf8');
 }
 
-function recordOfficialTrafficSnapshot(ap, quota) {
-  if (!ap?.id || !quota) return;
-  const hist = loadTrafficHistory();
+function computeAirportSubFingerprint(ap) {
+  const raw = String(ap?.manualSubUrl || ap?.status?.lastSubUrl || ap?.publishPageUrl || '').trim();
+  if (!raw) return '';
+  return crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12);
+}
+
+export function recordOfficialTrafficSnapshot(ap, quota, histOverride = null) {
+  if (!ap?.id || !quota) return histOverride;
+  const hist = histOverride || loadTrafficHistory();
   const nowIso = new Date().toISOString();
   const today = getLocalDateKey();
   const curUsed = Math.max(0, Number(quota.used || 0));
@@ -780,34 +787,45 @@ function recordOfficialTrafficSnapshot(ap, quota) {
   const curTotal = Math.max(0, Number(quota.total || 0));
   const hasHeader = Boolean(String(ap.status?.userInfoHeader || '').trim());
   const hasOfficialCounter = hasHeader && (curUsed > 0 || curTotal > 0);
+  const subFp = computeAirportSubFingerprint(ap);
 
   const prev = hist.baselines[ap.id];
-  if (!prev) {
+  // 关键保护：
+  // 1) 首次拿到官方流量头 (!prev || !prev.hasOfficialCounter) 仅建立基线，绝不把订阅原本已用的历史流量算作「今天一天消耗」！
+  // 2) 若用户更换了该机场的订阅链接 (subFp 变化) 或套餐总额跳变且已用量大幅跳升，也视为新订阅重新建基线，不误报单日突增！
+  const subChanged = Boolean(prev?.subFp && subFp && prev.subFp !== subFp);
+  const totalChangedJump = Boolean(prev?.lastTotal > 0 && curTotal > 0 && prev.lastTotal !== curTotal && Math.abs(curUsed - (prev.lastUsed || 0)) > 5 * 1073741824);
+
+  if (!prev || !prev.hasOfficialCounter || subChanged || totalChangedJump) {
     hist.baselines[ap.id] = {
       lastUsed: curUsed,
       lastUp: curUp,
       lastDown: curDown,
       lastTotal: curTotal,
+      subFp: subFp || prev?.subFp || '',
       hasOfficialCounter,
       lastSeenAt: nowIso,
     };
-    saveTrafficHistory(hist);
-    return;
+    if (!histOverride) saveTrafficHistory(hist);
+    return hist;
   }
 
   let deltaUsed = 0;
   let deltaUp = 0;
   let deltaDown = 0;
-  if (hasOfficialCounter && (prev.hasOfficialCounter || prev.lastUsed > 0 || curUsed > 0)) {
+  if (hasOfficialCounter && prev.hasOfficialCounter) {
     if (curUsed >= prev.lastUsed) {
       deltaUsed = curUsed - prev.lastUsed;
       deltaUp = Math.max(0, curUp - (prev.lastUp || 0));
       deltaDown = Math.max(0, curDown - (prev.lastDown || 0));
     } else {
-      // 检测到月度/账单周期清零重置，杜绝负数跳变
-      deltaUsed = curUsed;
-      deltaUp = curUp;
-      deltaDown = curDown;
+      // 检测到月度/账单周期清零重置：仅当重置后新用量合理 (<10% 总量或 <20GB) 才记入今日，避免换号/异常跳变污染
+      const reasonableReset = curTotal > 0 ? (curUsed < curTotal * 0.15) : (curUsed < 20 * 1073741824);
+      if (reasonableReset) {
+        deltaUsed = curUsed;
+        deltaUp = curUp;
+        deltaDown = curDown;
+      }
     }
     if (deltaUp + deltaDown === 0 && deltaUsed > 0) {
       deltaDown = deltaUsed;
@@ -829,10 +847,12 @@ function recordOfficialTrafficSnapshot(ap, quota) {
     lastUp: curUp,
     lastDown: curDown,
     lastTotal: curTotal,
+    subFp: subFp || prev.subFp || '',
     hasOfficialCounter: Boolean(hasOfficialCounter || prev.hasOfficialCounter),
     lastSeenAt: nowIso,
   };
-  saveTrafficHistory(hist);
+  if (!histOverride) saveTrafficHistory(hist);
+  return hist;
 }
 
 function seedTrafficBaselinesFromVault(state) {
@@ -849,6 +869,7 @@ function seedTrafficBaselinesFromVault(state) {
         lastUp: Math.max(0, Number(q.upload || 0)),
         lastDown: Math.max(0, Number(q.download || 0)),
         lastTotal: Math.max(0, Number(q.total || 0)),
+        subFp: computeAirportSubFingerprint(ap),
         hasOfficialCounter: hasHeader && (q.used > 0 || q.total > 0),
         lastSeenAt: nowIso,
       };
@@ -1477,17 +1498,18 @@ function requestViaProxy(targetUrl, options = {}, proxyPort) {
         socket.destroy();
         return reject(new Error(`代理 CONNECT 失败: HTTP ${res.statusCode}`));
       }
+      const tlsOpts = {
+        host: u.hostname,
+        port: targetPort,
+        socket,
+        method: options.method || 'GET',
+        path: u.pathname + u.search,
+        headers: { ...(options.headers || {}), Host: u.host },
+        timeout: timeoutMs,
+      };
+      if (!net.isIP(u.hostname)) tlsOpts.servername = u.hostname;
       const tlsReq = https.request(
-        {
-          host: u.hostname,
-          port: targetPort,
-          socket,
-          servername: u.hostname,
-          method: options.method || 'GET',
-          path: u.pathname + u.search,
-          headers: { ...(options.headers || {}), Host: u.host },
-          timeout: timeoutMs,
-        },
+        tlsOpts,
         (tlsRes) => collectResponse(tlsRes, resolve, reject, isBinary)
       );
       tlsReq.on('error', reject);
@@ -2463,9 +2485,12 @@ function computeSceneRoleBonus(meta, scene = 'daily') {
 }
 
 export function sortNodesByStability(nodeNames, nodeMetaMap = null, scene = 'daily') {
+  const ipv6Penalty = (name) => (/\bipv6\b/i.test(String(name || '')) ? -45 : 0);
+  const slowPenalty = (name) => (scene !== 'download' && MEDIA_SLOW_PENALTY_REGEX.test(String(name || '')) ? -50 : 0);
+  const hiRatePenalty = (name) => (HIGH_RATE_REGEX.test(String(name || '')) ? -80 : 0);
   return [...nodeNames].sort((a, b) => {
-    const sa = computeNodeStabilityScore(a) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(a), scene) : 0);
-    const sb = computeNodeStabilityScore(b) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(b), scene) : 0);
+    const sa = computeNodeStabilityScore(a) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(a), scene) : 0) + ipv6Penalty(a) + slowPenalty(a) + hiRatePenalty(a);
+    const sb = computeNodeStabilityScore(b) + (nodeMetaMap ? computeSceneRoleBonus(nodeMetaMap.get(b), scene) : 0) + ipv6Penalty(b) + slowPenalty(b) + hiRatePenalty(b);
     return sb - sa;
   });
 }
@@ -2722,11 +2747,20 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   const activeRegionGroupNames = [];
   const aiRegionChain = [];
+  const excludeHighRateGlobal = routingCfg.excludeHighRateNodes !== false;
   for (const code of normalizedOrder) {
     const groupName = regionLabelMap[code];
     const rawList = buckets[code] || [];
     const aiSafeInRegion = code === 'HK_MO' ? [] : rawList.filter((nodeName) => !aiIsolatedNodes.includes(nodeName));
-    const displayList = code === 'HK_MO' ? rawList : aiSafeInRegion.length > 0 ? aiSafeInRegion : rawList;
+    let displayList = code === 'HK_MO' ? rawList : aiSafeInRegion.length > 0 ? aiSafeInRegion : rawList;
+    if (excludeHighRateGlobal && displayList.length > 0) {
+      const noHi = displayList.filter((n) => !HIGH_RATE_REGEX.test(n));
+      if (noHi.length > 0) displayList = noHi;
+    }
+    if (displayList.length > 0) {
+      const noSlow = displayList.filter((n) => !MEDIA_SLOW_PENALTY_REGEX.test(n));
+      if (noSlow.length > 0) displayList = noSlow;
+    }
     if (displayList.length > 0) {
       activeRegionGroupNames.push(groupName);
       // 极简视图下每地区智能瘦身封顶 Top 25 最优节点（防 500+ 节点客户端卡顿与测速风暴）
@@ -2751,7 +2785,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     airportAllGroupNames.push(gAll);
     airportGroupByName.set(ap.name, gAll);
     if (ap.role !== 'backup_never_expire') primaryAirportAllGroupNames.push(gAll);
-    extraGroupsYaml.push(makeUrlTest(gAll, ap.allNodeNames, fastInterval, 30, 'daily'));
+    const apDailyNodes = excludeHighRateGlobal
+      ? (ap.allNodeNames.filter((n) => !HIGH_RATE_REGEX.test(n)).length > 0 ? ap.allNodeNames.filter((n) => !HIGH_RATE_REGEX.test(n)) : ap.allNodeNames)
+      : ap.allNodeNames;
+    extraGroupsYaml.push(makeUrlTest(gAll, apDailyNodes, fastInterval, 30, 'daily'));
 
     if (emitAirportAiGroups && ap.aiSafeNodeNames.length > 0) {
       const gAi = `🤖 [P${ap.priority}·${roleTag}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
@@ -2801,6 +2838,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const gpIncludeAi = Boolean(gpCfg.includeAi);
   const gpMediaRaw = String(gpCfg.mediaTarget || 'FOLLOW').trim();
   const gpUsMediaRaw = String(gpCfg.usMediaTarget || 'FOLLOW').trim();
+  const gpYoutubeRaw = String(gpCfg.youtubeTarget || 'AUTO').trim();
 
   // 3. 按三类自动更换策略构建「⚡ 日常极速优选」与「🤖 AI专属解锁」
   let dailyFastYaml = '';
@@ -2945,7 +2983,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       const aiCompactGroups = aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : [];
       for (const code of normalizedOrder) {
         if (useAiIsolation && code === 'HK_MO') continue;
-        const matched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
+        let matched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
+        if (excludeHighRateGlobal && matched.length > 0) {
+          const noHi = matched.filter((n) => !HIGH_RATE_REGEX.test(n));
+          if (noHi.length > 0) matched = noHi;
+        }
         if (matched.length > 0) {
           const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
           aiCompactGroups.push(cleanLabel);
@@ -3054,9 +3096,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       return rs.includes('residential_ai_only') || rs.includes('residential_all');
     })
     .map((ap) => ap.name);
-  const resSafeNodes = allNodes
+  const resSafeNodesRaw = allNodes
     .filter((n) => resApNames.includes(n.airportTag))
     .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+  const resNoHiNodes = excludeHighRateGlobal
+    ? resSafeNodesRaw.filter((n) => !HIGH_RATE_REGEX.test(n.rawName))
+    : resSafeNodesRaw;
+  const resSafeNodes = resNoHiNodes.length > 0 ? resNoHiNodes : resSafeNodesRaw;
   const resLeafNames = sortNodesByStability(
     (resSafeNodes.length > 0 ? resSafeNodes : allNodes.filter((n) => resApNames.includes(n.airportTag))).map((n) => n.name),
     nodeMetaMap,
@@ -3188,13 +3234,19 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   let t1Members = [];
   let t2Members = [];
   if (purityEnabled) {
-    const safeForPurity = allNodes.filter((n) => !purityBlockedSet.has(n.name) && (!useAiIsolation || !aiIsolatedNodes.includes(n.name)));
+    const safeForPurityAll = allNodes.filter((n) => !purityBlockedSet.has(n.name) && (!useAiIsolation || !aiIsolatedNodes.includes(n.name)));
+    const safeForPurityNoHi = excludeHighRateGlobal
+      ? safeForPurityAll.filter((n) => !HIGH_RATE_REGEX.test(n.rawName) && !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName))
+      : safeForPurityAll;
+    const safeForPurity = safeForPurityNoHi.length > 0 ? safeForPurityNoHi : safeForPurityAll;
     const scoreForT1 = (n) => {
       const rec = purityMap[n.name];
       const isResAp = resApNames.includes(n.airportTag);
       const basePurity = rec ? Number(rec.score || 0) : (isResAp ? 86 : 55);
       const stab = computeNodeStabilityScore(n.name);
-      return basePurity * 0.7 + Math.min(100, Math.max(0, stab)) * 0.3 + (isResAp ? 10 : 0);
+      const ipv6Pen = /\bipv6\b/i.test(n.rawName) ? -45 : 0;
+      const hiPen = HIGH_RATE_REGEX.test(n.rawName) ? -80 : 0;
+      return basePurity * 0.7 + Math.min(100, Math.max(0, stab)) * 0.3 + (isResAp ? 10 : 0) + ipv6Pen + hiPen;
     };
     const scoreForT2 = (n) => {
       const rec = purityMap[n.name];
@@ -3202,7 +3254,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       const meta = nodeMetaMap.get(n.name);
       const bwBonus = meta && meta.measuredMbps > 0 ? Math.min(40, meta.measuredMbps * 0.6) : 15;
       const stab = computeNodeStabilityScore(n.name);
-      return basePurity * 0.45 + (Math.min(100, Math.max(0, stab)) + bwBonus) * 0.55;
+      const ipv6Pen = /\bipv6\b/i.test(n.rawName) ? -45 : 0;
+      const hiPen = HIGH_RATE_REGEX.test(n.rawName) ? -80 : 0;
+      return basePurity * 0.45 + (Math.min(100, Math.max(0, stab)) + bwBonus) * 0.55 + ipv6Pen + hiPen;
     };
 
     const t1Qualified = safeForPurity
@@ -3380,7 +3434,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `      - "DIRECT"`,
   ].join('\n');
 
-  // 5.2 🎬 视频流媒体大带宽专用通道（优先便宜大碗/月付主力亚太大带宽，保护 AI 专享与不限时备用流量！）
+  // 5.2 🎬 视频流媒体大带宽专用通道 + ▶️ YouTube防拦截粘性专线（自动避开触发 YouTube「开启VPN无法播放」的脏机房 IP，且不偷烧贵价小流量家宽！）
+  const YOUTUBE_GROUP = '▶️ YouTube防拦截专线';
+  const ytBadNodeSet = new Set(Array.isArray(routingCfg.ytAntiVpnBadNodes) ? routingCfg.ytAntiVpnBadNodes : []);
   const asiaMediaRegions = new Set(['HK_MO', 'TW', 'SG', 'JP', 'KR']);
   const scoreMediaNode = (nodeObj) => {
     let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeMetaMap.get(nodeObj.name), 'media');
@@ -3388,6 +3444,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (MEDIA_HIGH_BW_REGEX.test(nodeObj.rawName)) s += 26;
     if (MEDIA_CLOUD_DATACENTER_PENALTY_REGEX.test(nodeObj.rawName)) s -= 18;
     if (MEDIA_SLOW_PENALTY_REGEX.test(nodeObj.rawName)) s -= 22;
+    const pRec = purityMap[nodeObj.name];
+    if (pRec) {
+      const pScore = Number(pRec.score || 0);
+      if (pScore >= 75) s += 38;
+      else if (pScore >= 60) s += 22;
+      else if (pScore > 0 && pScore < 50) s -= 35;
+    }
+    if (ytBadNodeSet.has(nodeObj.name)) s -= 85;
     return s;
   };
   const unlimitedAirports = perAirport.filter((ap) => (ap.roles || [ap.role]).includes('unlimited_main')).map((ap) => ap.name);
@@ -3399,10 +3463,46 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
-  // 若手动指定了流媒体主力则锁死主力+备用；否则采用 1 层大带宽防抖 url-test (tolerance: 180ms) 防播放中途切节点引发 VPN 误报！
+  // 若手动指定了流媒体主力则锁死主力+备用；否则采用 1 层大带宽防抖 url-test (tolerance: 180ms)
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
     : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 180, 'media');
+
+  // ▶️ YouTube 专属防 VPN 拦截粘性单出口（type: fallback 永不播放中途跳 IP；优先非贵价大流量高纯净节点，剔除已知报 VPN 拦截的脏节点）
+  const resolvedYoutubePrimary = gpYoutubeRaw && gpYoutubeRaw !== 'AUTO' && gpYoutubeRaw !== 'FOLLOW'
+    ? resolvePrimarySpec(gpYoutubeRaw)
+    : null;
+  const YT_NATIVE_FAST_REGEX = /三网|极速|HKT|Netvigator|HGC|HiNet|原生|家宽|住宅/i;
+  const ytCleanNonBad = mediaPoolUse
+    .filter((n) => !ytBadNodeSet.has(n.name) && !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName) && !/避免晚高峰|下载专用|\bipv6\b/i.test(n.rawName) && n.airportRole !== 'residential_ai_only' && !n.costProtect)
+    .sort((a, b) => {
+      const pa = Number(purityMap[a.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(a.rawName) ? 24 : 0);
+      const pb = Number(purityMap[b.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(b.rawName) ? 24 : 0);
+      return (pb - pa) * 1.4 + (scoreMediaNode(b) - scoreMediaNode(a));
+    })
+    .map((n) => n.name);
+  const YOUTUBE_FALLBACK_GROUP = '▶️ YouTube自动容灾';
+  const ytFallbackMembers = [...new Set([
+    ...(resolvedYoutubePrimary ? [resolvedYoutubePrimary] : []),
+    ...ytCleanNonBad.slice(0, 12),
+    MEDIA_GROUP,
+  ])];
+  const ytSelectMembers = [...new Set([
+    YOUTUBE_FALLBACK_GROUP,
+    ...(resolvedYoutubePrimary ? [resolvedYoutubePrimary] : []),
+    ...ytCleanNonBad.slice(0, 24),
+    ...allNodes.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)).map((n) => n.name),
+    MEDIA_GROUP,
+  ])];
+  const youtubeGroupYaml = [
+    [
+      `  - name: ${JSON.stringify(YOUTUBE_GROUP)}`,
+      `    type: select`,
+      `    proxies:`,
+      ...ytSelectMembers.map((m) => `      - ${JSON.stringify(m)}`),
+    ].join('\n'),
+    makeFallback(YOUTUBE_FALLBACK_GROUP, ytFallbackMembers, Math.max(300, fastInterval)),
+  ].join('\n');
 
   // 5.3 🇺🇸 美区电视/流媒体专用通道（严格锁定美国节点：专治 Samsung TV Plus / Roku / Sling TV / Xumo / Pluto TV / Tubi / Hulu / Peacock / Paramount+ / Max / ESPN+ / TikTok 避港！）
   const scoreUsMediaNode = (nodeObj) => {
@@ -3612,6 +3712,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
   const chainGlobalActive = Boolean(chainOut.active && chainOut.allOverseas);
   const chainMediaTarget = chainGlobalActive ? (chainOut.protectHighDrain ? MEDIA_GROUP : CHAIN_EXIT_GROUP) : MEDIA_GROUP;
+  const chainYoutubeTarget = chainGlobalActive ? (chainOut.protectHighDrain ? YOUTUBE_GROUP : CHAIN_EXIT_GROUP) : YOUTUBE_GROUP;
   const chainUsMediaTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : US_MEDIA_GROUP;
   const chainDailyTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : DAILY_FAST_GROUP;
   const chainGithubTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : GITHUB_GROUP;
@@ -3645,6 +3746,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         DAILY_FAST_GROUP,
         ...(chainOut.active && !chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         AI_MASTER_GROUP,
+        YOUTUBE_GROUP,
         MEDIA_GROUP,
         US_MEDIA_GROUP,
         ...(downloadGroupYaml ? [DOWNLOAD_GROUP] : []),
@@ -3996,6 +4098,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const validGroupTargetSet = new Set([
     DAILY_FAST_GROUP,
     AI_MASTER_GROUP,
+    YOUTUBE_GROUP,
     MEDIA_GROUP,
     US_MEDIA_GROUP,
     GITHUB_GROUP,
@@ -4016,18 +4119,25 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
 
     // 🔒 最高优先级：已通过 2 轮真测打通并锁定的专属容灾专线（type: fallback = [已验主节点, 同国健康容灾组]）
     if (entry.locked === true) {
+      const isAiLockEntry = entry.cat === 'ai' || /^(gemini|chatgpt|openai|claude|antigravity|cursor|grok|perplexity|copilot|poe|mistral|character|midjourney)$/i.test(ovKey);
       const primaryNode = String(entry.nodeName || '').trim();
+      const primaryNodeObj = primaryNode ? allNodes.find((n) => n.name === primaryNode) : null;
+      const primaryBadQuality = Boolean(primaryNode && (HIGH_RATE_REGEX.test(primaryNode) || MEDIA_SLOW_PENALTY_REGEX.test(primaryNode)));
+      const primaryValid = Boolean(primaryNode && primaryNodeObj && !deadNodeSet.has(primaryNode) && !primaryBadQuality);
+      // 🛡️ 严格防劫持：若用户已指定 AI 专享/家宽机场，旧的机房 AI 锁定专线绝不能覆盖 🤖 AI专属解锁！
+      if (isAiLockEntry && aiPrefAirports.length > 0) {
+        const primaryInAiPref = Boolean(primaryValid && aiPrefAirports.includes(primaryNodeObj.airportTag));
+        if (!primaryInAiPref) continue;
+      }
       const fallbackGrp = String(entry.fallbackGroup || entry.targetGroup || '').trim();
       const lockMembers = [];
-      if (primaryNode && allNodeNameSet.has(primaryNode) && !deadNodeSet.has(primaryNode)) {
+      if (primaryValid) {
         lockMembers.push(primaryNode);
       }
       if (fallbackGrp && validGroupTargetSet.has(fallbackGrp) && !lockMembers.includes(fallbackGrp)) {
         lockMembers.push(fallbackGrp);
       }
-      const defaultFb = (entry.cat === 'ai' || ovKey === 'gemini' || ovKey === 'chatgpt' || ovKey === 'claude')
-        ? AI_MASTER_GROUP
-        : MEDIA_GROUP;
+      const defaultFb = isAiLockEntry ? AI_MASTER_GROUP : MEDIA_GROUP;
       if (validGroupTargetSet.has(defaultFb) && !lockMembers.includes(defaultFb)) {
         lockMembers.push(defaultFb);
       }
@@ -4039,10 +4149,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         extraGroupsYaml.push([
           `  - name: ${JSON.stringify(lockGroupName)}`,
           `    type: fallback`,
-          `    url: ${JSON.stringify(entry.cat === 'ai' || ovKey === 'gemini' || ovKey === 'antigravity' ? AI_GOOGLE_TEST_URL : testUrl)}`,
-          `    interval: 120`,
-          `    timeout: 1600`,
-          `    lazy: false`,
+          `    url: ${JSON.stringify(isAiLockEntry ? AI_GOOGLE_TEST_URL : testUrl)}`,
+          `    interval: 600`,
+          `    timeout: 1800`,
+          `    lazy: true`,
           `    proxies:`,
           ...lockMembers.map((m) => `      - ${JSON.stringify(m)}`),
         ].join('\n'));
@@ -4056,9 +4166,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       continue;
     }
 
+    const isAiSoftEntry = entry.cat === 'ai' || /^(gemini|chatgpt|openai|claude|antigravity|cursor|grok|perplexity|copilot|poe|mistral|character|midjourney)$/i.test(ovKey);
     const tgt = String(entry?.targetGroup || entry?.nodeName || '').trim();
+    if (isAiSoftEntry && aiPrefAirports.length > 0 && tgt !== AI_MASTER_GROUP) continue;
     const isGroupTarget = validGroupTargetSet.has(tgt);
     if (!tgt || (!allNodeNameSet.has(tgt) && !isGroupTarget)) continue;
+    if (!isGroupTarget && (HIGH_RATE_REGEX.test(tgt) || MEDIA_SLOW_PENALTY_REGEX.test(tgt))) continue;
     // 严格防止未容灾的大流媒体被脆弱单节点锁死
     if (!isGroupTarget && majorStreamingGroupOnlySet.has(ovKey)) continue;
     // 若单节点已被实测踢出死/慢节点名单，自动跳过防卡死
@@ -4438,6 +4551,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     dailyFastYaml,
     aiMasterYaml,
     ...(isSimpleMode || lockedRegionActive ? [] : [
+      youtubeGroupYaml,
       mediaGroupYaml,
       usMediaGroupYaml,
       githubGroupYaml,
@@ -4598,17 +4712,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,byteintlapi.com,${chainUsMediaTarget}`,
       `  - DOMAIN-SUFFIX,sgsnssdk.com,${chainUsMediaTarget}`,
       `  - DOMAIN-SUFFIX,isnssdk.com,${chainUsMediaTarget}`,
-      `  # === 0.45 YouTube 伴生域置顶防分裂（必须排在 ggpht.com 日常规则之前，防手机油管开头卡顿与 VPN 误报） ===`,
-      `  - DOMAIN,youtubei.googleapis.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,googlevideo.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,youtube.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,youtu.be,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,ytimg.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,yt3.ggpht.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,yt4.ggpht.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,youtube-nocookie.com,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,yt.be,${chainMediaTarget}`,
-      `  - DOMAIN-SUFFIX,youtubekids.com,${chainMediaTarget}`,
+      `  # === 0.45 YouTube 防代理拦截粘性单出口（排在 ggpht.com 日常规则之前，全程锁单出口绝不中途换 IP 触发 VPN 误报！） ===`,
+      `  - DOMAIN,youtubei.googleapis.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,googlevideo.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,youtube.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,youtu.be,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,ytimg.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,yt3.ggpht.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,yt4.ggpht.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,youtube-nocookie.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,yt.be,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,youtubekids.com,${chainYoutubeTarget}`,
       `  # === 0.5 X (Twitter) 与 Google Play 强制极速通道 ===`,
       `  - DOMAIN-SUFFIX,x.com,${chainDailyTarget}`,
       `  - DOMAIN-SUFFIX,twitter.com,${chainDailyTarget}`,
@@ -5135,6 +5249,42 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
     } catch (err) {
       fetchErr = err;
       break;
+    }
+  }
+
+  // 若外层为第三方中转代理链接（如 https://<IP>/proxy?url=https://...）且中转挂掉，自动穿透拉取内层真实订阅源！
+  const isResOkYaml = (r) => Boolean(r && r.status >= 200 && r.status < 300 && /^(proxies|proxy-providers)\s*:/m.test(r.body));
+  if (!isResOkYaml(res)) {
+    let unwrappedUrl = '';
+    try {
+      const parsedOuter = new URL(subUrl);
+      const innerCandidate = parsedOuter.searchParams.get('url') || parsedOuter.searchParams.get('sub') || parsedOuter.searchParams.get('link') || '';
+      if (/^https?:\/\//i.test(innerCandidate.trim()) && innerCandidate.trim() !== subUrl) {
+        unwrappedUrl = innerCandidate.trim();
+      }
+    } catch {}
+    if (unwrappedUrl) {
+      log(`⚠ [${airport.name}] 中转订阅入口异常，正在自动穿透尝试直连内层真实订阅源...`);
+      for (const ua of uaCandidates) {
+        try {
+          const innerRes = await smartFetch(
+            unwrappedUrl,
+            {
+              method: 'GET',
+              headers: { 'User-Agent': ua, Accept: '*/*' },
+              timeoutMs: 25000,
+            },
+            state.settings.localProxyPorts,
+            log
+          );
+          if (isResOkYaml(innerRes)) {
+            res = innerRes;
+            fetchErr = null;
+            log(`✓ [${airport.name}] 已自动绕过失效中转，从内层真实订阅源拉取成功！`);
+            break;
+          }
+        } catch {}
+      }
     }
   }
 
@@ -10096,6 +10246,7 @@ function buildPurityPinGroups(state) {
             includeAi: body.generalPrimary.includeAi !== undefined ? Boolean(body.generalPrimary.includeAi) : Boolean(prevGp.includeAi),
             mediaTarget: cleanSpec(body.generalPrimary.mediaTarget, prevGp.mediaTarget || 'FOLLOW'),
             usMediaTarget: cleanSpec(body.generalPrimary.usMediaTarget, prevGp.usMediaTarget || 'FOLLOW'),
+            youtubeTarget: cleanSpec(body.generalPrimary.youtubeTarget, prevGp.youtubeTarget || 'AUTO'),
           };
         }
         if (body.socialIp && typeof body.socialIp === 'object') {
@@ -10420,6 +10571,328 @@ function buildPurityPinGroups(state) {
           log(`✖ [${ap.name}] 失败: ${err.message}`);
           sendJson(res, { ok: false, error: err.message, logs }, 400);
         }
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/youtube/fix-vpn-block') {
+        const state = loadVault();
+        const ctrl = await detectMihomoController(state.settings?.mihomoApi);
+        const proxyPort = await detectActiveProxyPort(state.settings?.localProxyPorts);
+        if (!ctrl?.ctrlBase || !proxyPort) {
+          sendJson(res, { ok: false, error: '未检测到运行中的本机代理客户端/控制端口，请先开启代理软件后重试' }, 400);
+          return;
+        }
+        const ctrlBase = ctrl.ctrlBase;
+        const headers = { 'Content-Type': 'application/json', ...(ctrl.authHeaders || {}) };
+
+        const testYouTubeViaLocalPort = (port, videoId = 'dQw4w9WgXcQ') => new Promise((resolve) => {
+          const startedAt = Date.now();
+          let settled = false;
+          const done = (obj) => { if (!settled) { settled = true; resolve(obj); } };
+          const sock = net.connect({ host: '127.0.0.1', port });
+          const timer = setTimeout(() => { sock.destroy(); done({ ok: false, status: 'TIMEOUT', reason: '超时' }); }, 6500);
+          sock.once('error', (e) => { clearTimeout(timer); done({ ok: false, status: 'ERR', reason: e.message }); });
+          sock.once('connect', () => {
+            sock.write('CONNECT www.youtube.com:443 HTTP/1.1\r\nHost: www.youtube.com:443\r\n\r\n');
+            sock.once('data', (buf) => {
+              if (!/^HTTP\/1\.[01]\s+200/i.test(buf.toString())) {
+                clearTimeout(timer); sock.destroy();
+                return done({ ok: false, status: 'CONNECT_ERR', reason: '代理握手失败' });
+              }
+              const ts = tls.connect({ socket: sock, servername: 'www.youtube.com' }, () => {
+                const payload = JSON.stringify({
+                  videoId,
+                  context: { client: { clientName: 'ANDROID_VR', clientVersion: '1.56.21', hl: 'zh-CN', gl: 'US' } },
+                });
+                ts.write(`POST /youtubei/v1/player?prettyPrint=false HTTP/1.1\r\nHost: www.youtube.com\r\nContent-Type: application/json\r\nUser-Agent: com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1)\r\nContent-Length: ${Buffer.byteLength(payload)}\r\nConnection: close\r\n\r\n${payload}`);
+              });
+              const chunks = [];
+              ts.on('data', (c) => chunks.push(c));
+              ts.once('end', () => {
+                clearTimeout(timer);
+                try {
+                  const raw = Buffer.concat(chunks).toString('utf8');
+                  const splitIdx = raw.indexOf('\r\n\r\n');
+                  const hdr = splitIdx >= 0 ? raw.slice(0, splitIdx) : '';
+                  let body = splitIdx >= 0 ? raw.slice(splitIdx + 4) : raw;
+                  if (/transfer-encoding:\s*chunked/i.test(hdr)) {
+                    let out = '';
+                    let pos = 0;
+                    while (pos < body.length) {
+                      const nl = body.indexOf('\r\n', pos);
+                      if (nl < 0) break;
+                      const size = parseInt(body.slice(pos, nl).trim(), 16);
+                      if (!Number.isFinite(size) || size <= 0) break;
+                      out += body.slice(nl + 2, nl + 2 + size);
+                      pos = nl + 2 + size + 2;
+                    }
+                    if (out) body = out;
+                  }
+                  const mSt = body.match(/"playabilityStatus"\s*:\s*\{[^}]*?"status"\s*:\s*"([^"]+)"/);
+                  const mRsn = body.match(/"playabilityStatus"\s*:\s*\{[^}]*?"reason"\s*:\s*"([^"]+)"/);
+                  let st = mSt ? mSt[1] : '';
+                  let rsn = mRsn ? mRsn[1] : '';
+                  if (!st) {
+                    const j = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1));
+                    st = String(j?.playabilityStatus?.status || '');
+                    rsn = String(j?.playabilityStatus?.reason || '');
+                  }
+                  done({ ok: st === 'OK', status: st, reason: rsn, ms: Date.now() - startedAt });
+                } catch {
+                  done({ ok: false, status: 'PARSE_ERR', reason: '响应解析失败', ms: Date.now() - startedAt });
+                }
+              });
+              ts.once('error', (e) => { clearTimeout(timer); done({ ok: false, status: 'TLS_ERR', reason: e.message }); });
+            });
+          });
+        });
+
+        const hotReloadLiveMihomo = async () => {
+          try {
+            await fetch(`${ctrlBase}/configs?force=true`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ path: OUTPUT_YAML_PATH }),
+            });
+          } catch {}
+        };
+
+        // 确保本机运行中的 Mihomo 已加载「▶️ YouTube防拦截专线」(Selector)；若宿主客户端托管配置(405)暂未更新订阅，则自动回退到 GLOBAL 临时探针(测完秒恢复 rule)
+        let proxiesResp = { proxies: ctrl.proxiesData || null };
+        if (proxiesResp?.proxies?.['▶️ YouTube防拦截专线']?.type !== 'Selector') {
+          await rebuildMasterAggregation(state, pushLog);
+          await hotReloadLiveMihomo();
+          if (hasYtSelector && ytGroupAllSet.has(winner.name)) {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(targetGroupName)}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ name: winner.name }),
+            }).catch(() => null);
+          }
+          await new Promise((r) => setTimeout(r, 700));
+          proxiesResp = await fetch(`${ctrlBase}/proxies`, { headers }).then((r) => r.json()).catch(() => proxiesResp);
+        }
+
+        const hasYtSelector = proxiesResp?.proxies?.['▶️ YouTube防拦截专线']?.type === 'Selector';
+        const hasProbeSelector = proxiesResp?.proxies?.['🩺 体检专用通道']?.type === 'Selector';
+        const targetGroupName = '▶️ YouTube防拦截专线';
+        const probeGroupName = '🩺 体检专用通道';
+        const ytGroupObj = proxiesResp?.proxies?.[targetGroupName];
+        const ytFallbackObj = proxiesResp?.proxies?.['▶️ YouTube自动容灾'];
+        const probeGroupObj = proxiesResp?.proxies?.[probeGroupName];
+        const ytGroupAllSet = new Set(Array.isArray(ytGroupObj?.all) ? ytGroupObj.all : []);
+        const probeAllSet = new Set(Array.isArray(probeGroupObj?.all) ? probeGroupObj.all : (Array.isArray(proxiesResp?.proxies?.['GLOBAL']?.all) ? proxiesResp.proxies['GLOBAL'].all : []));
+        const prevNow = hasYtSelector
+          ? ((ytGroupObj?.now === '▶️ YouTube自动容灾' ? ytFallbackObj?.now : ytGroupObj?.now) || '')
+          : (proxiesResp?.proxies?.['🎬 视频流媒体大带宽']?.now || '');
+        const prevProbeNow = probeGroupObj?.now || '';
+
+        // 候选节点：严格排除高倍率与慢速/避晚高峰节点，先并发测 YouTube 真实延迟并按最低延迟排序（绝不牺牲网速与4K带宽！）
+        const pMap = state.nodePurityMap || {};
+        const apMetaByName = new Map((state.airports || []).map((a) => [a.name, a]));
+        const rawCands = [];
+        for (const apBlock of (state.lastAggregation?.nodesByAirport || [])) {
+          const apObj = apMetaByName.get(apBlock.name);
+          const isExpensiveRes = Boolean(apObj?.costProtect || (apObj?.roles || [apObj?.role]).includes('residential_ai_only'));
+          for (const n of (apBlock.nodes || [])) {
+            if (HIGH_RATE_REGEX.test(n) || /避免晚高峰|下载专用|0\.1倍|到期|流量|官网|剩余/i.test(n)) continue;
+            if (probeAllSet.size > 0 && !probeAllSet.has(n)) continue;
+            rawCands.push({ name: n, apName: apBlock.name, isExpensiveRes, purity: Number(pMap[n]?.score || 55) });
+          }
+        }
+        const timedCands = [];
+        for (let i = 0; i < rawCands.length; i += 12) {
+          const batch = rawCands.slice(i, i + 12);
+          const resBatch = await Promise.all(batch.map(async (c) => {
+            const ms = await mihomoProbeNodeDelay(ctrlBase, ctrl.authHeaders || {}, c.name, 'https://www.youtube.com/generate_204', '200-399', 2200);
+            return { ...c, delayMs: ms };
+          }));
+          for (const item of resBatch) {
+            if (item.delayMs > 0 && item.delayMs < 550) timedCands.push(item);
+          }
+        }
+        // 非贵价高带宽极速节点优先按真实延迟升序排列（每家机场取最快前 3 个），贵价仅最后兜底
+        timedCands.sort((a, b) => Number(a.isExpensiveRes) - Number(b.isExpensiveRes) || a.delayMs - b.delayMs);
+        const apSeen = {};
+        const allCandidates = [];
+        for (const c of timedCands) {
+          apSeen[c.apName] = (apSeen[c.apName] || 0) + 1;
+          if (apSeen[c.apName] <= 3) allCandidates.push(c);
+        }
+
+        const testIpAntiVpnViaLocalPort = (port) => new Promise((resolve) => {
+          let settled = false;
+          const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+          const sock = net.connect({ host: '127.0.0.1', port });
+          const timer = setTimeout(() => { sock.destroy(); done(null); }, 4500);
+          sock.once('error', () => { clearTimeout(timer); done(null); });
+          sock.once('connect', () => {
+            sock.write('GET http://ip-api.com/json/?fields=status,countryCode,isp,hosting,proxy HTTP/1.1\r\nHost: ip-api.com\r\nConnection: close\r\n\r\n');
+          });
+          const chunks = [];
+          sock.on('data', (c) => chunks.push(c));
+          sock.once('end', () => {
+            clearTimeout(timer);
+            try {
+              const s = Buffer.concat(chunks).toString('utf8');
+              const j = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+              done(j && j.status === 'success' ? j : null);
+            } catch {
+              done(null);
+            }
+          });
+        });
+
+        const probeYouTubeCleanNode = async (port, nodeName, canUseYtSelector) => {
+          const ytPromise = canUseYtSelector
+            ? testYouTubeViaLocalPort(port, 'dQw4w9WgXcQ')
+            : mihomoProbeNodeDelay(ctrlBase, ctrl.authHeaders || {}, nodeName, 'https://www.youtube.com/generate_204', '200-399', 4500)
+                .then((ms) => ({ ok: ms > 0, status: ms > 0 ? 'OK' : 'TIMEOUT', reason: ms > 0 ? '' : '超时', ms }));
+          const [yt, ip] = await Promise.all([ytPromise, testIpAntiVpnViaLocalPort(port)]);
+          const isNativeNoVpn = Boolean(yt.ok && ip && ip.hosting === false && ip.proxy === false);
+          return {
+            ok: isNativeNoVpn,
+            ytOk: yt.ok,
+            status: !yt.ok ? yt.status : (!ip ? 'IP_UNKNOWN' : (ip.proxy ? 'VPN_PROXY_IP' : (ip.hosting ? 'DATACENTER_IP' : 'OK'))),
+            reason: !yt.ok
+              ? yt.reason
+              : (!ip ? '出口IP属性查询超时' : (ip.proxy ? '被识别为代理/VPN IP' : (ip.hosting ? `机房IP(${ip.isp || 'Datacenter'})易触发YouTube防VPN拦截` : `纯净原生ISP(${ip.countryCode || ''} ${ip.isp || ''})`.trim()))),
+            ms: yt.ms || 0,
+            country: ip?.countryCode || '',
+            isp: ip?.isp || '',
+            hosting: ip ? Boolean(ip.hosting) : null,
+            proxy: ip ? Boolean(ip.proxy) : null,
+          };
+        };
+
+        // 先测当前出口是否已经免受 YouTube 防代理拦截（必须同时满足 YouTube 播放 OK 且出口非机房/非 VPN 标记 IP）
+        if (hasProbeSelector && prevNow && probeAllSet.has(prevNow)) {
+          await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({ name: prevNow }),
+          }).catch(() => null);
+        }
+        const beforeCheck = await probeYouTubeCleanNode(proxyPort, prevNow, true);
+        const badNodes = new Set();
+        const tested = [];
+        let winner = null;
+        let fallbackDcWinner = null;
+
+        try {
+          if (beforeCheck.ok && beforeCheck.ms > 0 && beforeCheck.ms < 550 && prevNow && !/避免晚高峰|下载专用|0\.1倍/i.test(prevNow) && prevNow !== '🎬 视频流媒体大带宽' && prevNow !== '▶️ YouTube自动容灾') {
+            winner = { name: prevNow, ms: beforeCheck.ms, status: 'OK', alreadyOk: true, country: beforeCheck.country, isp: beforeCheck.isp };
+          } else {
+            if (prevNow && !beforeCheck.ok && prevNow !== '🎬 视频流媒体大带宽' && prevNow !== '▶️ YouTube自动容灾') {
+              badNodes.add(prevNow);
+            }
+            for (const cand of allCandidates.slice(0, 18)) {
+              if (cand.name === prevNow && !beforeCheck.ok) continue;
+              if (hasProbeSelector && probeAllSet.has(cand.name)) {
+                await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+                  method: 'PUT',
+                  headers,
+                  body: JSON.stringify({ name: cand.name }),
+                }).catch(() => null);
+              }
+              const inYtSel = hasYtSelector && ytGroupAllSet.has(cand.name);
+              if (inYtSel) {
+                await fetch(`${ctrlBase}/proxies/${encodeURIComponent(targetGroupName)}`, {
+                  method: 'PUT',
+                  headers,
+                  body: JSON.stringify({ name: cand.name }),
+                }).catch(() => null);
+              }
+              const resYt = await probeYouTubeCleanNode(proxyPort, cand.name, inYtSel);
+              tested.push({ name: cand.name, ok: resYt.ok, status: resYt.status, reason: resYt.reason, ms: resYt.ms });
+              if (resYt.ok) {
+                badNodes.delete(cand.name);
+                winner = {
+                  name: cand.name,
+                  ms: resYt.ms,
+                  status: 'OK',
+                  isExpensiveRes: cand.isExpensiveRes,
+                  country: resYt.country,
+                  isp: resYt.isp,
+                };
+                break;
+              } else {
+                if (resYt.ytOk && resYt.proxy === false && !fallbackDcWinner) {
+                  fallbackDcWinner = {
+                    name: cand.name,
+                    ms: resYt.ms,
+                    status: 'DATACENTER_FALLBACK',
+                    isExpensiveRes: cand.isExpensiveRes,
+                    country: resYt.country,
+                    isp: resYt.isp,
+                  };
+                }
+                if (resYt.proxy === true || resYt.hosting === true || !resYt.ytOk) {
+                  badNodes.add(cand.name);
+                }
+              }
+            }
+            if (!winner && fallbackDcWinner) {
+              winner = fallbackDcWinner;
+            }
+          }
+        } finally {
+          if (hasYtSelector && ytGroupAllSet.has('▶️ YouTube自动容灾')) {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(targetGroupName)}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ name: '▶️ YouTube自动容灾' }),
+            }).catch(() => null);
+          }
+          if (hasProbeSelector && prevProbeNow) {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ name: prevProbeNow }),
+            }).catch(() => null);
+          }
+        }
+
+        state.settings.routing.ytAntiVpnBadNodes = [...badNodes].slice(-60);
+        if (winner) {
+          state.settings.routing.generalPrimary = {
+            ...(state.settings.routing.generalPrimary || {}),
+            youtubeTarget: `NODE:${winner.name}`,
+          };
+          saveVault(state);
+          await rebuildMasterAggregation(state, pushLog);
+          await hotReloadLiveMihomo();
+          if (hasYtSelector && ytGroupAllSet.has(winner.name)) {
+            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(targetGroupName)}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ name: winner.name }),
+            }).catch(() => null);
+          }
+          const needSync = !hasYtSelector || !ytGroupAllSet.has(winner.name);
+          const syncHint = needSync ? '（请去代理客户端点一次「更新订阅」立即生效）' : '';
+          pushLog(`▶️ YouTube 防代理拦截修复成功：已将 YouTube 粘性锁定至「${winner.name}」(${winner.country || ''} ${winner.isp || ''} · ${winner.ms}ms)，并排除 ${badNodes.size} 个易触发拦截的机房节点！${syncHint}`);
+          sendJson(res, {
+            ok: true,
+            needClientSync: needSync,
+            before: { node: prevNow, ...beforeCheck },
+            winner,
+            badCount: badNodes.size,
+            tested,
+            error: '',
+          });
+          return;
+        }
+        saveVault(state);
+        sendJson(res, {
+          ok: false,
+          needClientSync: false,
+          before: { node: prevNow, ...beforeCheck },
+          winner: null,
+          badCount: badNodes.size,
+          tested,
+          error: '本轮候选节点均未通过 YouTube 播放检测，请在「智能分流 -> YouTube 专属出口」手动指定可用节点',
+        });
         return;
       }
 

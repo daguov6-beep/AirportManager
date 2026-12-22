@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildAggregatedClashYaml } from '../server.mjs';
+import { buildAggregatedClashYaml, recordOfficialTrafficSnapshot } from '../server.mjs';
 import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
 import {
   inspectLocalIpv6LeakRisk,
@@ -277,8 +277,8 @@ test('5. 19 个 AI/Antigravity/OAuth/Gemini 域名同出口零分裂，且零误
   // Chrome Finch / Variations 国家码域名在默认自动分流且存在美区 AI 洁净组时，必须精准命中「🇺🇸 美国AI洁净优选」（绝不退化到普通测速组）
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'clientservices.googleapis.com'), '🇺🇸 美国AI洁净优选');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'weixin.qq.com'), 'DIRECT');
-  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '🎬 视频流媒体大带宽');
-  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '🎬 视频流媒体大带宽');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.youtube.com'), '▶️ YouTube防拦截专线');
+  assert.equal(matchDomainAgainstRules(parsedPro.rules, 'rr1---sn-abc.googlevideo.com'), '▶️ YouTube防拦截专线');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'www.tiktok.com'), '🇺🇸 美区电视/流媒体');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'play.google.com'), '⚡ 日常极速优选 (含港澳全节点)');
   assert.equal(matchDomainAgainstRules(parsedPro.rules, 'r1.gvt1.com'), '⚡ 日常极速优选 (含港澳全节点)');
@@ -481,7 +481,7 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
   assert.ok(matchDomainAgainstRules(defCheck.parsed.rules, 'gemini.google.com')?.includes('AI专属解锁'));
   // YouTube 手机端伴生域名同出口防分裂校验（且不误伤 Google Play）
   for (const ytDom of ['youtubei.googleapis.com', 'youtube.com', 'googlevideo.com', 'ytimg.com', 'yt3.ggpht.com', 'youtube-nocookie.com']) {
-    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, ytDom), '🎬 视频流媒体大带宽', `YouTube companion split-IP leak: ${ytDom}`);
+    assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, ytDom), '▶️ YouTube防拦截专线', `YouTube companion split-IP leak: ${ytDom}`);
   }
   for (const mediaComp of ['nflxext.com', 'dssott.com', 'jtvnw.net', 'live-video.net', 'spotifycdn.com', 'aiv-cdn.net']) {
     assert.equal(matchDomainAgainstRules(defCheck.parsed.rules, mediaComp), '🎬 视频流媒体大带宽', `Streaming companion split-IP leak: ${mediaComp}`);
@@ -698,6 +698,146 @@ test('15. 链式家宽最终出口(dialer-proxy)不限量导入、国家城市�
     assert.ok(pubHtml.includes(token), `public/index.html missing token: ${token}`);
   }
   assert.ok(webHtml.includes('webChainResDetails') && webHtml.includes('./i18n.js'), 'web/index.html missing synced chain residential or i18n');
+});
+
+// 16) 新导入已用大流量订阅/换链不误算今日突增 + 独立「规则与净网」4卡片页校验
+test('16. 新导入订阅历史已用流量不误算今日用量（换链自动重建基线）+ 独立「规则与净网」页校验', () => {
+  const GB = 1073741824;
+  const mockHist = { version: 1, updatedAt: '', baselines: {}, daily: {} };
+  const ap = {
+    id: 'ap_import_test',
+    name: 'Test300G',
+    manualSubUrl: 'https://sub-a.example/link1',
+    status: { userInfoHeader: '' },
+  };
+  // 1) 新建机场尚未拉取订阅头 -> 建立空基线 (hasOfficialCounter=false)
+  recordOfficialTrafficSnapshot(ap, { used: 0, upload: 0, download: 0, total: 0 }, mockHist);
+  assert.equal(mockHist.baselines.ap_import_test.hasOfficialCounter, false);
+
+  // 2) 首次拉取到真实流量头：套餐 300GB，历史已用 120GB -> 严禁把 120GB 误算为今日用量！
+  ap.status.userInfoHeader = `upload=${20 * GB}; download=${100 * GB}; total=${300 * GB}`;
+  recordOfficialTrafficSnapshot(ap, { used: 120 * GB, upload: 20 * GB, download: 100 * GB, total: 300 * GB }, mockHist);
+  const todayKeys1 = Object.keys(mockHist.daily);
+  const todayUsed1 = todayKeys1.length ? (mockHist.daily[todayKeys1[0]]?.ap_import_test?.used || 0) : 0;
+  assert.equal(todayUsed1, 0, 'First official header with pre-existing 120GB used MUST NOT count as today usage');
+  assert.equal(mockHist.baselines.ap_import_test.hasOfficialCounter, true);
+
+  // 3) 真实跑了 2GB 后再次同步 -> 精确累计今日 2GB
+  ap.status.userInfoHeader = `upload=${20 * GB}; download=${102 * GB}; total=${300 * GB}`;
+  recordOfficialTrafficSnapshot(ap, { used: 122 * GB, upload: 20 * GB, download: 102 * GB, total: 300 * GB }, mockHist);
+  const todayKey = Object.keys(mockHist.daily)[0];
+  assert.equal(mockHist.daily[todayKey].ap_import_test.used, 2 * GB, 'Subsequent real +2GB delta must be counted accurately');
+
+  // 4) 用户在同卡片里换了一条新订阅链接（历史已用 180GB / 500GB）-> 自动重建基线，今日仍保持 2GB 不突增
+  ap.manualSubUrl = 'https://sub-b.example/link2';
+  ap.status.userInfoHeader = `upload=${30 * GB}; download=${150 * GB}; total=${500 * GB}`;
+  recordOfficialTrafficSnapshot(ap, { used: 180 * GB, upload: 30 * GB, download: 150 * GB, total: 500 * GB }, mockHist);
+  assert.equal(mockHist.daily[todayKey].ap_import_test.used, 2 * GB, 'Replacing subscription URL must reset baseline without inflating today usage');
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  for (const token of ['data-fl-view="rules"', '规则与净网中心', '全局锁区与节点净化', '精选场景加速包', '内核与上游开源规则库']) {
+    assert.ok(pubHtml.includes(token), `public/index.html missing split rules-page token: ${token}`);
+  }
+});
+
+// 17) YouTube 防「开启VPN或代理无法播放」粘性专线 + 脏机房拉黑排除校验
+test('17. YouTube 防代理拦截粘性专线（fallback 单出口不跳 IP + 剔除已知被拦脏机房节点）校验', () => {
+  const res = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useAiIsolation: true,
+    ytAntiVpnBadNodes: ['[MainPool] 🇭🇰 香港高速 01'],
+    _nodePurityMap: {
+      '[MainPool] 🇺🇸 美国普通 01': { score: 82 },
+      '[MainPool] 🇭🇰 香港高速 01': { score: 35 },
+    },
+  });
+  const parsed = parseYamlStructure(res.yaml);
+  const ytGrp = parsed.groupMembers.get('▶️ YouTube防拦截专线');
+  const ytFb = parsed.groupMembers.get('▶️ YouTube自动容灾');
+  assert.ok(ytGrp && ytGrp.type === 'select' && ytGrp.members[0] === '▶️ YouTube自动容灾', 'YouTube dedicated group must default to sticky fallback');
+  assert.ok(ytFb && ytFb.type === 'fallback', 'YouTube auto-failover group must use sticky fallback');
+  assert.equal(ytFb.members[0], '[MainPool] 🇺🇸 美国普通 01', 'High-purity non-expensive node must rank #1 in YouTube sticky fallback');
+  assert.ok(!ytFb.members.includes('[MainPool] 🇭🇰 香港高速 01'), 'Known VPN-flagged YouTube node must be excluded from YouTube fallback');
+  assert.equal(matchDomainAgainstRules(parsed.rules, 'youtube.com'), '▶️ YouTube防拦截专线');
+  assert.equal(matchDomainAgainstRules(parsed.rules, 'googlevideo.com'), '▶️ YouTube防拦截专线');
+  assert.equal(matchDomainAgainstRules(parsed.rules, 'youtubei.googleapis.com'), '▶️ YouTube防拦截专线');
+});
+
+// 18) 全用户通用安全无痛防坑校验：防旧机房专线劫持 AI 家宽、防 10x 漏进 T1/T2/家宽/地区组、防 IPv6/避晚高峰占首位、已验专线懒探测防测速风暴
+test('18. 全用户通用防坑（防旧专线劫持AI家宽 / 禁10x漏入T1-T2与地区组 / 降权IPv6与避晚高峰 / 已验专线lazy防卡顿）校验', () => {
+  const mixedInputs = [
+    {
+      name: 'MainPool',
+      priority: 1,
+      role: 'main_daily',
+      roles: ['main_daily'],
+      yamlContent: `proxies:
+  - { name: "🇭🇰 香港 - 三网 - 极速02", type: vless, server: 1.1.1.1, port: 443, uuid: 11111111-1111-1111-1111-111111111111 }
+  - { name: "🇸🇬 新加坡 1 10x", type: vless, server: 1.1.1.2, port: 443, uuid: 11111111-1111-1111-1111-111111111112 }
+  - { name: "🇸🇬 新加坡 正常01", type: vless, server: 1.1.1.3, port: 443, uuid: 11111111-1111-1111-1111-111111111113 }
+  - { name: "🇹🇼 台湾 避免晚高峰使用", type: vless, server: 1.1.1.4, port: 443, uuid: 11111111-1111-1111-1111-111111111114 }
+  - { name: "🇹🇼 台湾 高速01", type: vless, server: 1.1.1.5, port: 443, uuid: 11111111-1111-1111-1111-111111111115 }
+  - { name: "🇺🇸 美国 下载专用", type: vless, server: 1.1.1.6, port: 443, uuid: 11111111-1111-1111-1111-111111111116 }
+  - { name: "🇯🇵 日本 机房01", type: vless, server: 1.1.1.7, port: 443, uuid: 11111111-1111-1111-1111-111111111117 }
+`,
+    },
+    {
+      name: 'ResAI',
+      priority: 2,
+      effectiveRole: 'residential_ai_only',
+      effectiveRoles: ['residential_ai_only'],
+      yamlContent: `proxies:
+  - { name: "🇺🇸 美国 IPv6 家宽", type: vless, server: 2.2.2.1, port: 443, uuid: 22222222-2222-2222-2222-222222222221 }
+  - { name: "🇺🇸 美国 1 家宽", type: vless, server: 2.2.2.2, port: 443, uuid: 22222222-2222-2222-2222-222222222222 }
+  - { name: "🇸🇬 新加坡 1 家宽 10x", type: vless, server: 2.2.2.3, port: 443, uuid: 22222222-2222-2222-2222-222222222223 }
+  - { name: "🇯🇵 日本 1 家宽", type: vless, server: 2.2.2.4, port: 443, uuid: 22222222-2222-2222-2222-222222222224 }
+`,
+    },
+  ];
+  const res = buildAggregatedClashYaml(mixedInputs, {
+    useAiIsolation: true,
+    excludeHighRateNodes: true,
+    purityRouting: { enabled: true, categories: { payment: 'T1', streaming: 'T2' } },
+    unlockFixOverrides: {
+      gemini: {
+        id: 'gemini',
+        cat: 'ai',
+        name: 'Gemini',
+        domains: ['gemini.google.com'],
+        nodeName: '[MainPool] 🇯🇵 日本 机房01',
+        fallbackGroup: '🇯🇵 日本测速组',
+        locked: true,
+      },
+      mgmplus: {
+        id: 'mgmplus',
+        cat: 'video',
+        name: 'MGM+',
+        domains: ['mgmplus.com'],
+        nodeName: '[MainPool] 🇺🇸 美国 下载专用',
+        fallbackGroup: '🇺🇸 美区电视/流媒体',
+        locked: true,
+      },
+    },
+  });
+  const p = parseYamlStructure(res.yaml);
+  // 1) Stale datacenter Gemini lock MUST NOT hijack ResAI residential pool
+  assert.ok(!p.groupMembers.has('🔒 Gemini已验专线'), 'Stale datacenter AI lock must be skipped when residential AI pool exists');
+  assert.equal(matchDomainAgainstRules(p.rules, 'gemini.google.com'), '🤖 AI专属解锁 (隔离港澳锁区)');
+  // 2) 10x high-rate nodes MUST NOT leak into T1, T2, Residential, or SG region group
+  for (const grpName of ['T1-极净防风控池', 'T2-洁净解锁池', '🏠 家庭宽带专享', '🇸🇬 新加坡测速组']) {
+    const g = p.groupMembers.get(grpName);
+    assert.ok(g, `Group ${grpName} should exist`);
+    assert.ok(!g.members.some((m) => /10x/i.test(m)), `10x high-rate node leaked into ${grpName}: ${g.members.join(', ')}`);
+  }
+  // 3) IPv6 node MUST NOT rank #1 ahead of IPv4 node in AI Fast Direct or Residential
+  assert.ok(!/ipv6/i.test(p.groupMembers.get('⚡ AI洁净极速直测').members[0]), 'IPv6 node must not rank #1 in AI Fast Direct');
+  assert.ok(!/ipv6/i.test(p.groupMembers.get('🏠 家庭宽带专享').members[0]), 'IPv6 node must not rank #1 in Residential group');
+  // 4) Slow/peak-avoid and download-only nodes MUST NOT enter TW region group or MGM+ locked primary
+  assert.ok(!p.groupMembers.get('🇹🇼 台湾测速组').members.some((m) => /避免晚高峰/.test(m)), 'Slow peak-avoid node leaked into TW region group');
+  assert.ok(!p.groupMembers.get('🔒 MGM+已验专线').members.some((m) => /下载专用/.test(m)), 'Download-only node leaked into MGM+ locked group');
+  // 5) YouTube sticky fallback puts fast ordinary native ISP node #1 and excludes slow/expensive nodes
+  assert.equal(p.groupMembers.get('▶️ YouTube自动容灾').members[0], '[MainPool] 🇭🇰 香港 - 三网 - 极速02');
+  // 6) Locked platform groups MUST use lazy: true to prevent background probe storms
+  assert.ok(/name: "🔒 MGM\+已验专线"[\s\S]*?lazy: true/.test(res.yaml), 'Locked platform group must use lazy: true');
 });
 
 if (process.exitCode) {
