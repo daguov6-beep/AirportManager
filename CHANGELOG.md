@@ -4,6 +4,21 @@
 
 ---
 
+## v3.3.2+hot7（2026-12-22 · 全球顶级净网规则库与 Pi-hole 内置源 + 单选底座/多选增强架构 + YouTube Shorts 丝滑播放与防 DNS 泄露加固）
+
+### 🛡️ 全球顶级日更净网规则中心（单选底座防冲突 + 5 项互补自由多选 · 每 8h 自动同步）
+- **主去广告底座扩容至 11 项（单选互斥，开启 `.mrs` 自动切二进制省 10 倍内存）**：
+  - 新增 **HaGeZi Multi PRO**（3 万 Star 全球口碑第一，广告+追踪+遥测日更，支持 `.mrs` 二进制）、**OISD Big**（全球零误杀全能标杆，每小时自动更新）、**Pi-hole 官方内置默认库（StevenBlack Unified · 3.1 万 Star）**（桌面端内置 `/rules/pihole-stevenblack.txt` 实时转换器，自动将官方 hosts 转为 Mihomo 原生 `+.domain` 域名规则）、**Sukka Reject**（Surge/Clash 顶流日更）与 **MetaCubeX 官方极速版**（仅 `8.3KB` `.mrs`）。
+  - 现有 `AdGuard 精简/全量版` 与 `AWAvenue 秋风规则` 同步升级原生 `.mrs` 二进制支持。
+- **5 项互补叠加增强层（可自由同时多选 · 零冲突 · 双端同步）**：
+  - 支持自由叠加勾选 **拦截 App HTTPDNS 防绕过（MetaCubeX 官方 759B）**、**叠加中文区轻量去广（AWAvenue 8KB）**、**拦截 Windows 隐私遥测（win-spy）**、**防钓鱼与恶意诈骗拦截（Sukka Phishing）** 与 **拦截 PCDN 偷跑宽带上传（Sukka 2KB）**；全部规则默认每 8 小时自动同步，并接通「立即同步上游规则」一键实时热刷新。
+
+### ▶️ YouTube / Shorts 手机丝滑播放与局域网防 DNS 泄露加固（双端同步）
+- **YouTube / Shorts 零卡顿三合一升级**：屏蔽 `googlevideo.com` UDP 443（QUIC）强制走高速稳定 TCP、补全 `youtube.googleapis.com` 与 `yt3.googleusercontent.com` Shorts 伴生域同出口、规则层秒断去广告替代易拖慢手机 App 的 DNS 空应答，并在重载配置检测到跨出口分裂长连接时自动清理恢复单出口满速。
+- **电脑 + 局域网防运营商 DNS 泄露加固**：写入 `use-hosts: true`、`use-system-hosts: false` 与全链路加密 DoH（`respect-rules: true`、`ipv6: false`），并在「设置 -> 局域网共享订阅」补充手机端零 DNS 泄露最佳实践指引。
+
+---
+
 ## v3.3.2+hot6（2026-12-22 · 独立「规则净网」4 卡片页 + YouTube 防拦截粘性专线 + 全策略组无痛满速加固 + 订阅中转自动穿透）
 
 ### 🛡️ 独立「规则净网」2x2 清晰分栏页

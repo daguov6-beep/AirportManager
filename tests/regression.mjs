@@ -235,7 +235,7 @@ test('3. 聚合配置零悬空引用，且彻底过滤伪节点（每月流量 /
   }
   for (const rl of parsedPro.rules) {
     const p = rl.split(',');
-    const tgt = p[0] === 'MATCH' ? p[1] : p[2];
+    const tgt = p[0] === 'MATCH' ? p[1] : ((p[0] === 'AND' || p[0] === 'OR' || p[0] === 'NOT') ? p[p.length - 1] : p[2]);
     if (tgt && !parsedPro.proxyNames.has(tgt) && !parsedPro.groupNames.has(tgt)) {
       dangling.push(`RULE ${rl} -> ${tgt}`);
     }
@@ -542,7 +542,7 @@ test('12. 📚 四大开源规则库（Loyalsoldier / GFWList / v2ray-rules-dat 
 
   // 桌面端与在线网页版同步校验（网页版彻底移除旧 blackmatrix7 AI 劫持源）
   const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
-  assert.ok(pubHtml.includes('id="chk-direct-bypass-apps"') && pubHtml.includes('id="chk-telegram-cidr"') && pubHtml.includes('id="chk-blacklist-gfw"') && pubHtml.includes('id="chk-loyalsoldier-geox"') && pubHtml.includes('loyalsoldier_winspy'));
+  assert.ok(pubHtml.includes('id="chk-direct-bypass-apps"') && pubHtml.includes('id="chk-telegram-cidr"') && pubHtml.includes('id="chk-blacklist-gfw"') && pubHtml.includes('id="chk-loyalsoldier-geox"') && pubHtml.includes('id="chk-sec-winspy"'));
   assert.ok(pubHtml.includes('id="res-routing-modal"') && pubHtml.includes('btn-res-accounts') && pubHtml.includes('btn-res-preset-pro'), 'Residential detail modal missing in public/index.html');
   assert.ok(pubHtml.includes('id="card-purity-center"') && pubHtml.includes('id="am-purity-coach"') && pubHtml.includes('id="btn-purity-scan"'), 'Purity tiering center or arrow coachmark missing in public/index.html');
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
@@ -838,6 +838,37 @@ test('18. 全用户通用防坑（防旧专线劫持AI家宽 / 禁10x漏入T1-T2
   assert.equal(p.groupMembers.get('▶️ YouTube自动容灾').members[0], '[MainPool] 🇭🇰 香港 - 三网 - 极速02');
   // 6) Locked platform groups MUST use lazy: true to prevent background probe storms
   assert.ok(/name: "🔒 MGM\+已验专线"[\s\S]*?lazy: true/.test(res.yaml), 'Locked platform group must use lazy: true');
+});
+
+// 19) 全球顶级日更规则源（HaGeZi PRO / OISD Big / Pi-hole StevenBlack / Sukka / MetaCubeX .mrs）+ HTTPDNS/防钓鱼/PCDN 安全净网 8h 自动同步校验
+test('19. 全球日更净网规则源（HaGeZi / OISD / Pi-hole / Sukka / MetaCubeX .mrs）与安全防护 8h 实时同步校验', () => {
+  for (const srcKey of ['adguard_lite', 'awavenue', 'hagezi_pro', 'oisd_big', 'pihole_stevenblack', 'sukka_reject', 'metacubex_ads']) {
+    const out = buildAggregatedClashYaml(MOCK_INPUTS, {
+      useMrsRules: true,
+      adBlock: { enabled: true, source: srcKey, httpdnsBlock: true, phishingBlock: true, pcdnBlock: true },
+    });
+    const parsed = parseYamlStructure(out.yaml);
+    assert.ok(out.yaml.includes('adblock_rules:') && out.yaml.includes('RULE-SET,adblock_rules,REJECT'), `Missing adblock_rules for ${srcKey}`);
+    assert.ok(out.yaml.includes('sec_httpdns:') && out.yaml.includes('RULE-SET,sec_httpdns,REJECT'), `Missing sec_httpdns for ${srcKey}`);
+    assert.ok(out.yaml.includes('sec_phishing:') && out.yaml.includes('RULE-SET,sec_phishing,REJECT'), `Missing sec_phishing for ${srcKey}`);
+    assert.ok(out.yaml.includes('sec_pcdn:') && out.yaml.includes('RULE-SET,sec_pcdn,REJECT'), `Missing sec_pcdn for ${srcKey}`);
+    assert.ok(out.yaml.includes('interval: 28800') && parsed.rules.length > 20, `8h auto-sync interval missing for ${srcKey}`);
+  }
+  const mrsOut = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useMrsRules: true,
+    adBlock: { enabled: true, source: 'hagezi_pro', httpdnsBlock: true, cnMobileBoost: true, winSpyBlock: true },
+  });
+  assert.ok(mrsOut.yaml.includes('HageziPro.mrs') && mrsOut.yaml.includes('category-httpdns-cn.mrs'), 'MRS binary upgrade must activate when useMrsRules=true');
+  assert.ok(mrsOut.yaml.includes('adblock_cn_mobile:') && mrsOut.yaml.includes('adblock_winspy:'), 'Multi-select complementary add-ons must stack cleanly');
+  assert.ok(!mrsOut.yaml.includes('"rule-set:adblock_rules": rcode://success'), 'Must not emit DNS rcode://success for adblock_rules to avoid stalling YouTube Shorts');
+  assert.ok(mrsOut.yaml.includes('AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT'), 'Must reject YouTube QUIC UDP 443 to prevent mobile Shorts stalls');
+  assert.ok(mrsOut.yaml.includes('DOMAIN,youtube.googleapis.com,') && mrsOut.yaml.includes('DOMAIN-SUFFIX,yt3.googleusercontent.com,'), 'YouTube Shorts companion domains must route together');
+  // Auto-dedup cnMobileBoost when main engine is already awavenue
+  const dedupOut = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useMrsRules: true,
+    adBlock: { enabled: true, source: 'awavenue', cnMobileBoost: true },
+  });
+  assert.ok(!dedupOut.yaml.includes('adblock_cn_mobile:'), 'cnMobileBoost must auto-deduplicate when main source is awavenue');
 });
 
 if (process.exitCode) {

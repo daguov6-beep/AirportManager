@@ -215,17 +215,11 @@ export const EXTRA_RULE_PACKS = {
 };
 
 export const ADBLOCK_SOURCES = {
-  awavenue: {
-    name: 'AWAvenue 秋风广告规则 (轻量低误杀·推荐)',
-    repo: 'https://github.com/TG-Twilight/AWAvenue-Ads-Rule',
-    url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Classical.yaml',
-    behavior: 'classical',
-    format: 'yaml',
-  },
   adguard_lite: {
     name: '🛡️ AdGuard 融合精简版 (AdGuard DNS+EasyList · 每8h更新 · 推荐)',
     repo: 'https://github.com/217heidai/adblockfilters',
     url: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomolite.yaml',
+    mrsUrl: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomolite.mrs',
     behavior: 'domain',
     format: 'yaml',
   },
@@ -233,6 +227,52 @@ export const ADBLOCK_SOURCES = {
     name: '🛡️ AdGuard 融合全量强效版 (AdGuard 全家桶+中文区 · 每8h更新)',
     repo: 'https://github.com/217heidai/adblockfilters',
     url: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomo.yaml',
+    mrsUrl: 'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomo.mrs',
+    behavior: 'domain',
+    format: 'yaml',
+  },
+  awavenue: {
+    name: '🍃 AWAvenue 秋风广告规则 (8KB 超省内存低误杀 · 推荐)',
+    repo: 'https://github.com/TG-Twilight/AWAvenue-Ads-Rule',
+    url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Classical.yaml',
+    mrsUrl: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.mrs',
+    behavior: 'classical',
+    format: 'yaml',
+  },
+  hagezi_pro: {
+    name: '🌍 HaGeZi Multi PRO (NextDNS/AdGuard 全球口碑第一 · 日更)',
+    repo: 'https://github.com/hagezi/dns-blocklists',
+    url: 'https://cdn.jsdelivr.net/gh/MiHomoer/MiHomo-Hagezi@release/HageziPro.txt',
+    mrsUrl: 'https://cdn.jsdelivr.net/gh/MiHomoer/MiHomo-Hagezi@release/HageziPro.mrs',
+    behavior: 'domain',
+    format: 'text',
+  },
+  oisd_big: {
+    name: '💎 OISD Big (全球零误杀全能标杆 · 每小时更新)',
+    repo: 'https://oisd.nl',
+    url: 'https://big.oisd.nl/domainswild2',
+    behavior: 'domain',
+    format: 'text',
+  },
+  pihole_stevenblack: {
+    name: '🍓 Pi-hole 官方内置默认库 (StevenBlack Unified · 3.1万Star · 实时转换)',
+    repo: 'https://github.com/pi-hole/pi-hole',
+    url: `http://127.0.0.1:${PORT}/rules/pihole-stevenblack.txt`,
+    behavior: 'domain',
+    format: 'text',
+  },
+  sukka_reject: {
+    name: '✨ Sukka Reject (Surge/Clash 顶流精良去广告 · 日更)',
+    repo: 'https://github.com/SukkaW/Surge',
+    url: 'https://ruleset.skk.moe/Clash/domainset/reject.txt',
+    behavior: 'domain',
+    format: 'text',
+  },
+  metacubex_ads: {
+    name: '⚡ MetaCubeX 官方极速版 (内核亲儿子 8KB .mrs · 日更)',
+    repo: 'https://github.com/MetaCubeX/meta-rules-dat',
+    url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.yaml',
+    mrsUrl: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs',
     behavior: 'domain',
     format: 'yaml',
   },
@@ -4002,32 +4042,108 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       })),
   ];
 
-  // 可选：代理层去广告 rule-providers（标明开源规则来源，支持用户自定义导入）
+  // 可选：代理层去广告与安全净网 rule-providers（标明开源规则来源，优先 .mrs 二进制省内存，支持每 8 小时自动同步与一键实时刷新）
   const adCfg = routingCfg.adBlock || {};
+  const useMrsRules = Boolean(routingCfg.useMrsRules);
   let adProviderEntries = [];
   let adRuleLines = [];
   if (adCfg.enabled) {
-    const srcKey = ADBLOCK_SOURCES[adCfg.source] ? adCfg.source : 'awavenue';
+    const srcKey = ADBLOCK_SOURCES[adCfg.source] ? adCfg.source : 'adguard_lite';
     const srcDef = ADBLOCK_SOURCES[srcKey];
-    const adUrl = srcKey === 'custom' ? (adCfg.customUrl || '').trim() : srcDef.url;
-    const adBehavior = srcKey === 'custom' ? (adCfg.customBehavior || 'classical') : srcDef.behavior;
+    const preferMrsAd = useMrsRules && srcKey !== 'custom' && Boolean(srcDef.mrsUrl);
+    const adUrl = srcKey === 'custom' ? (adCfg.customUrl || '').trim() : (preferMrsAd ? srcDef.mrsUrl : srcDef.url);
+    const adBehavior = srcKey === 'custom' ? (adCfg.customBehavior || 'classical') : (preferMrsAd ? 'domain' : srcDef.behavior);
+    const adFmt = preferMrsAd ? 'mrs' : (srcDef.format === 'text' ? 'text' : 'yaml');
+    const adExt = adFmt === 'mrs' ? 'mrs' : (adFmt === 'text' ? 'txt' : 'yaml');
     const adLabel = srcKey === 'custom' && adCfg.customName ? adCfg.customName.trim() : srcDef.name;
     if (/^https?:\/\//i.test(adUrl)) {
-      adProviderEntries = [
+      adProviderEntries.push(
         `  # 去广告规则: ${adLabel} (来源: ${srcDef.repo})`,
         `  adblock_rules:`,
         `    type: http`,
         `    behavior: ${adBehavior}`,
-        ...(srcDef.format === 'text' ? [`    format: text`] : []),
+        ...(adFmt !== 'yaml' ? [`    format: ${adFmt}`] : []),
         `    url: ${JSON.stringify(adUrl)}`,
-        `    path: ./ruleset/adblock_rules.${srcDef.format === 'text' ? 'txt' : 'yaml'}`,
-        `    interval: 86400`,
-      ];
-      adRuleLines = [
-        `  # === 可选：代理层去广告分流 (${adLabel} | 来源: ${srcDef.repo}) ===`,
+        `    path: ./ruleset/adblock_rules.${adExt}`,
+        `    interval: 28800`,
+      );
+      adRuleLines.push(
+        `  # === 代理层去广告分流 (${adLabel} | 来源: ${srcDef.repo}) ===`,
         `  - RULE-SET,adblock_rules,REJECT`,
-      ];
+      );
     }
+  }
+  // 全球安全与净网增强：HTTPDNS 反绕过（MetaCubeX 官方 759B .mrs）、防钓鱼/诈骗（Sukka）、防 PCDN 偷跑上传（Sukka 2KB）
+  const secHttpdnsOn = adCfg.httpdnsBlock !== false;
+  const secPhishingOn = Boolean(adCfg.phishingBlock);
+  const secPcdnOn = Boolean(adCfg.pcdnBlock);
+  const secWinSpyOn = Boolean(adCfg.winSpyBlock);
+  const secCnMobileOn = Boolean(adCfg.cnMobileBoost);
+  const activeAdSrcKey = adCfg.enabled ? (ADBLOCK_SOURCES[adCfg.source] ? adCfg.source : 'adguard_lite') : '';
+  if (secHttpdnsOn) {
+    adProviderEntries.push(
+      `  # 拦截国内 App HTTPDNS 防绕过 (来源: MetaCubeX/meta-rules-dat · 每8h自动同步)`,
+      `  sec_httpdns:`,
+      `    type: http`,
+      `    behavior: domain`,
+      ...(useMrsRules ? [`    format: mrs`] : []),
+      `    url: ${JSON.stringify(useMrsRules ? 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-httpdns-cn.mrs' : 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-httpdns-cn.yaml')}`,
+      `    path: ./ruleset/sec_httpdns.${useMrsRules ? 'mrs' : 'yaml'}`,
+      `    interval: 28800`,
+    );
+    adRuleLines.push(`  - RULE-SET,sec_httpdns,REJECT`);
+  }
+  if (secCnMobileOn && activeAdSrcKey !== 'awavenue') {
+    adProviderEntries.push(
+      `  # 叠加中文区移动端轻量去广 (来源: AWAvenue-Ads-Rule 8.4KB · 与主源零冲突 · 每8h自动同步)`,
+      `  adblock_cn_mobile:`,
+      `    type: http`,
+      `    behavior: ${useMrsRules ? 'domain' : 'classical'}`,
+      ...(useMrsRules ? [`    format: mrs`] : []),
+      `    url: ${JSON.stringify(useMrsRules ? 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.mrs' : 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Classical.yaml')}`,
+      `    path: ./ruleset/adblock_cn_mobile.${useMrsRules ? 'mrs' : 'yaml'}`,
+      `    interval: 28800`,
+    );
+    adRuleLines.push(`  - RULE-SET,adblock_cn_mobile,REJECT`);
+  }
+  if (secWinSpyOn && activeAdSrcKey !== 'loyalsoldier_winspy') {
+    adProviderEntries.push(
+      `  # 拦截 Windows 系统隐私遥测 (来源: Loyalsoldier/v2ray-rules-dat win-spy · 每8h自动同步)`,
+      `  adblock_winspy:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: text`,
+      `    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/win-spy.txt"`,
+      `    path: ./ruleset/adblock_winspy.txt`,
+      `    interval: 28800`,
+    );
+    adRuleLines.push(`  - RULE-SET,adblock_winspy,REJECT`);
+  }
+  if (secPhishingOn) {
+    adProviderEntries.push(
+      `  # 防钓鱼与恶意诈骗拦截 (来源: SukkaW/Surge ruleset.skk.moe · 每8h自动同步)`,
+      `  sec_phishing:`,
+      `    type: http`,
+      `    behavior: domain`,
+      `    format: text`,
+      `    url: "https://ruleset.skk.moe/Clash/domainset/reject_phishing.txt"`,
+      `    path: ./ruleset/sec_phishing.txt`,
+      `    interval: 28800`,
+    );
+    adRuleLines.push(`  - RULE-SET,sec_phishing,REJECT`);
+  }
+  if (secPcdnOn) {
+    adProviderEntries.push(
+      `  # 拦截 PCDN 偷跑宽带上传 (来源: SukkaW/Surge ruleset.skk.moe · 每8h自动同步)`,
+      `  sec_pcdn:`,
+      `    type: http`,
+      `    behavior: classical`,
+      `    format: text`,
+      `    url: "https://ruleset.skk.moe/Clash/non_ip/reject-no-drop.txt"`,
+      `    path: ./ruleset/sec_pcdn.txt`,
+      `    interval: 28800`,
+    );
+    adRuleLines.push(`  - RULE-SET,sec_pcdn,REJECT`);
   }
   const adProviderBlock = [``, `rule-providers:`, ...baseRuleProviders, ...adProviderEntries];
 
@@ -4477,6 +4593,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    - "*.music.163.com"`,
     `    - "*.y.qq.com"`,
     `    - "*.mcdn.bilivideo.cn"`,
+    `  use-hosts: true`,
+    `  use-system-hosts: false`,
     `  respect-rules: true`,
     `  default-nameserver:`,
     `    - 223.5.5.5`,
@@ -4491,7 +4609,6 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `    - https://1.1.1.1/dns-query`,
     `    - https://8.8.8.8/dns-query`,
     `  nameserver-policy:`,
-    ...(adRuleLines.length > 0 ? [`    "rule-set:adblock_rules": rcode://success`] : []),
     `    "dl.google.com,dl.l.google.com,c.android.clients.google.com,checkin.gstatic.com,redirector.c.play.google.com,redirector.gcpcdn.gvt1.com,redirector.gvt1.com,redirector.xn--ngstr-lra8j.com,services.googleapis.cn,+.googleapis.cn,+.googleapis-cn.com,+.gstatic-cn.com,+.gvt1-cn.com,+.gvt2-cn.com,+.gvt1.com,+.gvt2.com,+.gvt3.com,+.xn--ngstr-lra8j.com,+.play.google.com,+.play.googleapis.com,+.play-fe.googleapis.com,+.playatoms-pa.googleapis.com,+.android.googleapis.com,+.android.clients.google.com,+.fcm.googleapis.com,+.firebaseinstallations.googleapis.com,+.mtalk.google.com,+.ota.googlezip.net":`,
     `      - https://1.1.1.1/dns-query`,
     `      - https://8.8.8.8/dns-query`,
@@ -4712,14 +4829,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,byteintlapi.com,${chainUsMediaTarget}`,
       `  - DOMAIN-SUFFIX,sgsnssdk.com,${chainUsMediaTarget}`,
       `  - DOMAIN-SUFFIX,isnssdk.com,${chainUsMediaTarget}`,
-      `  # === 0.45 YouTube 防代理拦截粘性单出口（排在 ggpht.com 日常规则之前，全程锁单出口绝不中途换 IP 触发 VPN 误报！） ===`,
+      `  # === 0.45 YouTube 防代理拦截粘性单出口（屏蔽 QUIC 防手机/Shorts 卡顿断流 + 补全 Shorts 伴生域全程锁单出口！） ===`,
+      `  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT`,
       `  - DOMAIN,youtubei.googleapis.com,${chainYoutubeTarget}`,
+      `  - DOMAIN,youtube.googleapis.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,googlevideo.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,youtube.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,youtu.be,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,ytimg.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,yt3.ggpht.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,yt4.ggpht.com,${chainYoutubeTarget}`,
+      `  - DOMAIN-SUFFIX,yt3.googleusercontent.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,youtube-nocookie.com,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,yt.be,${chainYoutubeTarget}`,
       `  - DOMAIN-SUFFIX,youtubekids.com,${chainYoutubeTarget}`,
@@ -5612,6 +5732,18 @@ async function rebuildMasterAggregation(state, log) {
           body: JSON.stringify({ path: OUTPUT_YAML_PATH }),
         });
         if (r.ok || r.status === 204) log('⚡ 已热重载 Mihomo 最新分流与优选节点！');
+        // 自动检测并清理跨节点分裂的 YouTube/Shorts 残留长连接（防止控制面走旧节点、视频流走新节点导致手机 Shorts 拒播/卡顿）
+        const cResp = await fetch(`${ctrlUrl}/connections`, { headers: reloadHeaders }).then((x) => x.json()).catch(() => null);
+        const ytConns = (cResp?.connections || []).filter((c) => /youtube|googlevideo|ytimg|ggpht/i.test(c?.metadata?.host || ''));
+        const ytExits = new Set(ytConns.map((c) => (Array.isArray(c.chains) ? c.chains[0] : '')).filter(Boolean));
+        if (ytExits.size > 1) {
+          let closed = 0;
+          for (const c of ytConns) {
+            const del = await fetch(`${ctrlUrl}/connections/${encodeURIComponent(c.id)}`, { method: 'DELETE', headers: reloadHeaders }).catch(() => null);
+            if (del && (del.ok || del.status === 204)) closed++;
+          }
+          if (closed > 0) log(`🧹 检测到 YouTube/Shorts 存在跨节点分裂长连接，已自动重置 ${closed} 条旧连接恢复单出口满速！`);
+        }
       }
     } catch {}
   }
@@ -6396,16 +6528,16 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
         const includeGeo = Boolean((force || periodicUpstreamDue) && state.settings?.routing?.useLoyalsoldierGeox);
         refreshResult = await refreshMihomoRuleProviders(
           state.settings?.mihomoApi || {},
-          /^(am_|community_|cn_|loyal_|bm7_|adblock_|games_)/i,
+          /^(am_|community_|cn_|loyal_|bm7_|adblock_|sec_|games_)/i,
           { refreshGeo: includeGeo }
         );
         if (refreshResult?.ok && (refreshResult.refreshed?.length > 0 || refreshResult.geoRefreshed)) {
           const nowIso = new Date().toISOString();
           _lastCloudRuleHotRefreshedAt = nowIso;
           const hhmm = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-          const hasAd = refreshResult.refreshed.some((n) => /adblock/i.test(n));
+          const hasAd = refreshResult.refreshed.some((n) => /^(adblock_|sec_)/i.test(n));
           pushLog(
-            `⚡ 云端与四大开源规则库已实时同步生效（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），无需重启客户端！`
+            `⚡ 全球去广告、安全防护与四大开源规则库已实时同步生效（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），无需重启客户端！`
           );
           // 📰 每次自动更新规则后同步推送底部新闻滚动快讯（仅当比当前云端公告更新时才覆盖）
           const prevTs = Date.parse(_lastCloudBroadcast?.updatedAt || '') || 0;
@@ -6414,8 +6546,8 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
               id: `auto-rules-${nowIso.slice(0, 16)}`,
               enabled: true,
               level: 'info',
-              badge: '📰 自动更新快讯',
-              text: `⚡ 已于 ${hhmm} 后台静默同步最新${hasAd ? ' AdGuard/去广告规则与 ' : ' '}云端及开源规则库（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），0 断流实时生效！`,
+              badge: '📰 规则同步快讯',
+              text: `⚡ 已于 ${hhmm} 实时同步最新${hasAd ? '全球去广告/安全净网与 ' : ' '}开源规则库（共 ${refreshResult.refreshed.length} 个规则源${refreshResult.geoRefreshed ? ' + GeoIP/GeoSite' : ''}），0 断流即刻生效！`,
               updatedAt: nowIso,
             };
           }
@@ -7070,6 +7202,53 @@ function startServer() {
           res.end(fs.readFileSync(mascotPath));
           return;
         }
+      }
+
+      if (req.method === 'GET' && url.pathname === '/rules/pihole-stevenblack.txt') {
+        const cachePath = path.join(CACHE_DIR, 'pihole-stevenblack.txt');
+        const forceRefresh = url.searchParams.get('refresh') === '1';
+        let content = '';
+        try {
+          if (!forceRefresh && fs.existsSync(cachePath)) {
+            const st = fs.statSync(cachePath);
+            if (Date.now() - st.mtimeMs < 8 * 3600 * 1000 && st.size > 10000) {
+              content = fs.readFileSync(cachePath, 'utf8');
+            }
+          }
+          if (!content) {
+            const vault = loadVault();
+            const fetched = await smartFetch(
+              'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts',
+              { method: 'GET', headers: { 'User-Agent': 'AirportManager/3.3' }, timeoutMs: 22000 },
+              vault.settings?.localProxyPorts || [],
+              () => {}
+            );
+            if (fetched.status >= 200 && fetched.status < 300 && fetched.body) {
+              const domains = [];
+              const seen = new Set();
+              for (const rawLine of fetched.body.split(/\r?\n/)) {
+                const line = rawLine.trim();
+                if (!line || line.startsWith('#')) continue;
+                const m = line.match(/^0\.0\.0\.0\s+([a-z0-9.-]+\.[a-z]{2,})\b/i);
+                if (!m) continue;
+                const dom = m[1].toLowerCase();
+                if (dom === 'localhost' || dom.endsWith('.local') || seen.has(dom)) continue;
+                seen.add(dom);
+                domains.push(`+.${dom}`);
+              }
+              if (domains.length > 1000) {
+                content = `# Pi-hole Official Default Blocklist (StevenBlack Unified Hosts -> Mihomo domain text)\n# Updated: ${new Date().toISOString()} | Domains: ${domains.length}\n${domains.join('\n')}\n`;
+                fs.writeFileSync(cachePath, content, 'utf8');
+              }
+            }
+          }
+        } catch {}
+        if (!content && fs.existsSync(cachePath)) {
+          content = fs.readFileSync(cachePath, 'utf8');
+        }
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+        res.end(content || '# Pi-hole StevenBlack list loading\n');
+        return;
       }
 
       if (req.method === 'GET' && url.pathname === '/sub') {
@@ -10339,12 +10518,17 @@ function buildPurityPinGroups(state) {
           state.settings.routing.adBlock = {
             ...(state.settings.routing.adBlock || {}),
             enabled: Boolean(body.adBlock.enabled),
-            source: ADBLOCK_SOURCES[body.adBlock.source] ? body.adBlock.source : 'awavenue',
+            source: ADBLOCK_SOURCES[body.adBlock.source] ? body.adBlock.source : 'adguard_lite',
             customName: String(body.adBlock.customName || '').trim(),
             customUrl: String(body.adBlock.customUrl || '').trim(),
             customBehavior: ['classical', 'domain', 'ipcidr'].includes(body.adBlock.customBehavior)
               ? body.adBlock.customBehavior
               : 'classical',
+            httpdnsBlock: body.adBlock.httpdnsBlock !== undefined ? Boolean(body.adBlock.httpdnsBlock) : (state.settings.routing.adBlock?.httpdnsBlock !== false),
+            phishingBlock: body.adBlock.phishingBlock !== undefined ? Boolean(body.adBlock.phishingBlock) : Boolean(state.settings.routing.adBlock?.phishingBlock),
+            pcdnBlock: body.adBlock.pcdnBlock !== undefined ? Boolean(body.adBlock.pcdnBlock) : Boolean(state.settings.routing.adBlock?.pcdnBlock),
+            winSpyBlock: body.adBlock.winSpyBlock !== undefined ? Boolean(body.adBlock.winSpyBlock) : Boolean(state.settings.routing.adBlock?.winSpyBlock),
+            cnMobileBoost: body.adBlock.cnMobileBoost !== undefined ? Boolean(body.adBlock.cnMobileBoost) : Boolean(state.settings.routing.adBlock?.cnMobileBoost),
           };
         }
         if (body.download && typeof body.download === 'object') {

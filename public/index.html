@@ -5644,28 +5644,33 @@
           </div>
 
           <div class="am-rules-grid-2x2">
-            <!-- 卡片 1：代理层去广告 (REJECT) -->
-            <div class="policy-box" style="padding:15px 17px;gap:10px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
-              <div class="policy-title" style="font-size:0.92rem;">
-                <span>🛡️ 代理层去广告 (REJECT) <span class="am-tip" title="默认关闭防误杀，开启后按下方规则源每 8 小时自动更新">?</span></span>
+            <!-- 卡片 1：代理层去广告与全球安全净网 (REJECT) -->
+            <div class="policy-box" style="padding:15px 17px;gap:9px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;">
+              <div class="policy-title" style="font-size:0.92rem;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <span>🛡️ 代理层去广告与安全净网 (REJECT) <span class="am-tip" title="支持全球顶级日更规则源（自动优先 .mrs 二进制省 10 倍内存），每 8 小时自动同步，也可点右上角按钮实时刷新">?</span></span>
+                <span id="adblock-sync-badge" style="font-size:0.71rem;color:var(--green,#16a34a);font-weight:700;">每 8h 自动同步</span>
               </div>
               <label class="checkbox-row" style="margin:0;font-size:0.86rem;">
                 <input type="checkbox" id="chk-adblock" style="transform:scale(1.1);" />
-                <span><strong>启用代理层去广告拦截</strong></span>
+                <span><strong>启用主去广告底座</strong> <span style="color:var(--muted);font-size:0.73rem;">（单选互斥 · 防重复吃内存打架）</span></span>
               </label>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <select id="sel-adblock-source" style="flex:1;min-width:190px;padding:7px 9px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.81rem;">
-                  <option value="awavenue">AWAvenue 秋风规则（低误杀）</option>
-                  <option value="adguard_lite">AdGuard 精简版（8h 自动更新 · 荐）</option>
-                  <option value="adguard_full">AdGuard 全量强效版（8h 自动更新）</option>
-                  <option value="anti_ad">anti-AD 综合规则</option>
-                  <option value="loyalsoldier">Loyalsoldier reject</option>
-                  <option value="loyalsoldier_winspy">Windows 隐私遥测拦截</option>
+                  <option value="adguard_lite">AdGuard 融合精简版（8h 日更 · .mrs · 荐）</option>
+                  <option value="adguard_full">AdGuard 融合全量强效版（8h 日更 · .mrs）</option>
+                  <option value="awavenue">AWAvenue 秋风规则（8KB 低误杀 · .mrs）</option>
+                  <option value="hagezi_pro">HaGeZi Multi PRO（全球口碑第一 · 广告+追踪 · 日更）</option>
+                  <option value="oisd_big">OISD Big（全球零误杀全能标杆 · 每小时更新）</option>
+                  <option value="pihole_stevenblack">Pi-hole 官方内置默认库（StevenBlack 3.1万Star · 实时转）</option>
+                  <option value="sukka_reject">Sukka Reject（Surge/Clash 顶流去广告 · 日更）</option>
+                  <option value="metacubex_ads">MetaCubeX 官方极速版（内核亲儿子 8KB .mrs · 日更）</option>
+                  <option value="anti_ad">anti-AD 中文区综合规则</option>
+                  <option value="loyalsoldier">Loyalsoldier clash-rules reject</option>
                   <option value="custom">自定义规则源 URL</option>
                 </select>
-                <a id="link-adblock-repo" href="https://github.com/TG-Twilight/AWAvenue-Ads-Rule" target="_blank" rel="noopener" style="font-size:0.78rem;color:var(--blue);text-decoration:none;white-space:nowrap;">来源 ↗</a>
+                <a id="link-adblock-repo" href="https://github.com/217heidai/adblockfilters" target="_blank" rel="noopener" style="font-size:0.78rem;color:var(--blue);text-decoration:none;white-space:nowrap;">来源 ↗</a>
               </div>
-              <div id="adblock-custom-box" style="margin-top:4px;display:none;flex-wrap:wrap;gap:6px;">
+              <div id="adblock-custom-box" style="margin-top:2px;display:none;flex-wrap:wrap;gap:6px;">
                 <input id="inp-adblock-name" type="text" placeholder="规则名" style="width:140px;padding:6px 9px;font-size:0.8rem;" />
                 <input id="inp-adblock-url" type="url" placeholder="Rule-Provider URL..." style="flex:1;min-width:160px;padding:6px 9px;font-size:0.8rem;" />
                 <select id="sel-adblock-behavior" style="width:92px;padding:6px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.78rem;">
@@ -5674,7 +5679,30 @@
                   <option value="ipcidr">ipcidr</option>
                 </select>
               </div>
-              <div style="font-size:0.73rem;color:var(--muted);line-height:1.5;margin-top:auto;">严格排在 AI 与家庭宽带规则之后，绝不误杀 ChatGPT / Claude / Gemini / Cloudflare 验证。</div>
+              <div style="display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px dashed var(--card-border);">
+                <div style="font-size:0.73rem;font-weight:700;color:var(--fl-primary,#6950b8);">互补叠加增强（可自由多选 · 零冲突不打架 · 8h 自动同步）</div>
+                <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                  <input type="checkbox" id="chk-sec-httpdns" checked style="transform:scale(1.04);" />
+                  <span><strong>拦截 App HTTPDNS 防绕过</strong> <span style="color:var(--muted);font-size:0.72rem;">（MetaCubeX 官方 759B · 防手机 App 绕过拦截）</span></span>
+                </label>
+                <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                  <input type="checkbox" id="chk-sec-cn-mobile" style="transform:scale(1.04);" />
+                  <span><strong>叠加中文区轻量去广</strong> <span style="color:var(--muted);font-size:0.72rem;">（AWAvenue 8KB · 搭配海外主库补齐中文开屏）</span></span>
+                </label>
+                <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                  <input type="checkbox" id="chk-sec-winspy" style="transform:scale(1.04);" />
+                  <span><strong>拦截 Windows 隐私遥测</strong> <span style="color:var(--muted);font-size:0.72rem;">（Loyalsoldier win-spy · 屏蔽微软诊断上报）</span></span>
+                </label>
+                <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                  <input type="checkbox" id="chk-sec-phishing" style="transform:scale(1.04);" />
+                  <span><strong>防钓鱼与恶意诈骗拦截</strong> <span style="color:var(--muted);font-size:0.72rem;">（Sukka Phishing 日更 · 拦钓鱼/盗币/木马域）</span></span>
+                </label>
+                <label class="checkbox-row" style="margin:0;font-size:0.8rem;">
+                  <input type="checkbox" id="chk-sec-pcdn" style="transform:scale(1.04);" />
+                  <span><strong>拦截 PCDN 偷跑宽带上传</strong> <span style="color:var(--muted);font-size:0.72rem;">（Sukka 2KB · 保护家宽上传不被视频软件偷刷）</span></span>
+                </label>
+              </div>
+              <div style="font-size:0.72rem;color:var(--muted);line-height:1.45;margin-top:auto;">全部规则排在 AI/家宽/YouTube 之后，规则层秒断不卡 Shorts，绝不误杀 ChatGPT / Gemini。</div>
             </div>
 
             <!-- 卡片 2：全局锁区与节点净化 -->
@@ -6217,6 +6245,9 @@
               <input type="checkbox" id="set-lanshare" />
               <span>局域网共享订阅（供手机拉取）</span>
             </label>
+            <div style="font-size:0.72rem;color:var(--muted);line-height:1.45;padding:6px 9px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--card-border);">
+              <strong style="color:var(--fl-primary,#6950b8);">🛡️ 防运营商 DNS 泄露：</strong>电脑端已默认 Fake-IP + 加密 DoH（海外域名零泄露）；手机 100% 防记录推荐用 FlClash / 小火箭扫局域网订阅导入（本地 TUN 零泄露），仅连电脑 Wi-Fi 代理时建议同步开启手机「私人 DNS / 加密 DNS」并关闭路由器 IPv6。
+            </div>
             <label class="checkbox-row">
               <input type="checkbox" id="set-autoupdate" checked />
               <span>发现新版本自动更新</span>
@@ -7059,10 +7090,21 @@
       $('inp-custom-filter').value = data.settings?.routing?.customFilterKeywords || '';
       const ad = data.settings?.routing?.adBlock || {};
       $('chk-adblock').checked = Boolean(ad.enabled);
-      $('sel-adblock-source').value = ad.source || 'awavenue';
+      $('sel-adblock-source').value = ad.source || 'adguard_lite';
       $('inp-adblock-name').value = ad.customName || '';
       $('inp-adblock-url').value = ad.customUrl || '';
       $('sel-adblock-behavior').value = ad.customBehavior || 'classical';
+      if ($('chk-sec-httpdns')) $('chk-sec-httpdns').checked = ad.httpdnsBlock !== false;
+      if ($('chk-sec-cn-mobile')) $('chk-sec-cn-mobile').checked = Boolean(ad.cnMobileBoost);
+      if ($('chk-sec-winspy')) $('chk-sec-winspy').checked = Boolean(ad.winSpyBlock);
+      if ($('chk-sec-phishing')) $('chk-sec-phishing').checked = Boolean(ad.phishingBlock);
+      if ($('chk-sec-pcdn')) $('chk-sec-pcdn').checked = Boolean(ad.pcdnBlock);
+      const syncBadge = $('adblock-sync-badge');
+      if (syncBadge) {
+        const lastIso = data.cloudRuleSync?.lastHotRefreshedAt || '';
+        const hhmm = lastIso ? new Date(lastIso).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+        syncBadge.textContent = hhmm ? `已同步 ${hhmm} · 每 8h 自动更新` : '每 8h 自动实时同步';
+      }
       updateAdBlockSourceUi();
 
       // 顶部到期/低流量警告横幅
@@ -9011,6 +9053,11 @@
           customName: $('inp-adblock-name').value,
           customUrl: $('inp-adblock-url').value,
           customBehavior: $('sel-adblock-behavior').value,
+          httpdnsBlock: $('chk-sec-httpdns') ? $('chk-sec-httpdns').checked : true,
+          cnMobileBoost: $('chk-sec-cn-mobile') ? $('chk-sec-cn-mobile').checked : false,
+          winSpyBlock: $('chk-sec-winspy') ? $('chk-sec-winspy').checked : false,
+          phishingBlock: $('chk-sec-phishing') ? $('chk-sec-phishing').checked : false,
+          pcdnBlock: $('chk-sec-pcdn') ? $('chk-sec-pcdn').checked : false,
         },
         generalPrimary: {
           target: $('sel-gp-target')?.value || 'AUTO',
@@ -10574,6 +10621,11 @@
     $('chk-loyalsoldier-geox')?.addEventListener('change', () => saveRouting({}));
     document.querySelectorAll('.extra-pack-chk').forEach((el) => el.addEventListener('change', () => saveRouting({})));
     $('chk-adblock').addEventListener('change', () => saveRouting({}));
+    $('chk-sec-httpdns')?.addEventListener('change', () => saveRouting({}));
+    $('chk-sec-cn-mobile')?.addEventListener('change', () => saveRouting({}));
+    $('chk-sec-winspy')?.addEventListener('change', () => saveRouting({}));
+    $('chk-sec-phishing')?.addEventListener('change', () => saveRouting({}));
+    $('chk-sec-pcdn')?.addEventListener('change', () => saveRouting({}));
     $('sel-adblock-source').addEventListener('change', () => {
       updateAdBlockSourceUi();
       if ($('sel-adblock-source').value !== 'custom') saveRouting({});
