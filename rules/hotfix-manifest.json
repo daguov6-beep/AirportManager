@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot7",
+  "hotfixId": "3.3.2+hot8",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.2",
-  "commitSha": "170a125e425f3f3c09ac4c2b34b5a2b49845ac9e",
-  "publishedAt": "2026-12-22T02:48:33.223Z",
-  "title": "✨ v3.3.2+hot7 · 全球日更净网规则库(含Pi-hole)、YouTube Shorts 丝滑播放与防 DNS 泄露加固",
+  "commitSha": "748ac75b60552f0929e1c2c0e19bd843592edcc7",
+  "publishedAt": "2026-12-22T02:56:41.173Z",
+  "title": "✨ v3.3.2+hot8 · 家庭宽带倍率智能识别与极速自动匹配 + 国产桌面软件直连省流",
   "benefits": [
-    "🛡️ 接入 HaGeZi Multi PRO / OISD Big / Pi-hole 官方内置库 / Sukka / MetaCubeX .mrs 等全球日更规则源，升级「单选主底座 + 5 项互补自由多选(HTTPDNS/中文轻量/Win遥测/防钓鱼/防PCDN)」并每 8h 自动同步",
-    "▶️ 全面提升手机端 YouTube 与 Shorts 播放流畅度：屏蔽 QUIC 断流、补全 Shorts 伴生域、规则层秒断去广告并自动清理跨节点分裂长连接",
-    "🔒 加固电脑与局域网防运营商 DNS 泄露防线（全链路加密 DoH + 关闭系统 hosts 污染 + 局域网零泄露指引），桌面端与在线网页版同步生效"
+    "🏠 家庭宽带升级智能倍率保护与大容差极速自动匹配：自动避开纯 10x 高倍率地区组，在 1x 原生住宅节点中稳态锁定最快线路",
+    "⚡ 新增有道 / WPS / 钉钉 / 网盘 / 音乐与远控等国产桌面软件进程前置直连，后台零误耗家宽与代理流量",
+    "📰 同步上线底部实时体验升级快讯，桌面端与在线网页版全量同步"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,8 +20,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "a2e3f1a06f93575a8c2c7c8438d727da9435b0ea2d20d3726b5ff5e932dd9a86",
-      "size": 551419
+      "sha256": "63ef8a36244d27ad341628185e3d7d63afac1fe7216b71ff8e57fcbe46948f56",
+      "size": 553184
     },
     {
       "path": "public/index.html",
@@ -100,8 +100,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "8c1af623717cab354b7348ac6cc062a1a1c4650f7f17b70fe42b8f4a1b4f1bc4",
-      "size": 846
+      "sha256": "d39bc35782663e31220707438dfbcfb48bab8323ca1ab56e06b5dee86e36af38",
+      "size": 948
     },
     {
       "path": "rules/daily_fast.yaml",
