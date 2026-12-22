@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot8",
+  "hotfixId": "3.3.2+hot9",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.2",
-  "commitSha": "748ac75b60552f0929e1c2c0e19bd843592edcc7",
-  "publishedAt": "2026-12-22T02:56:41.173Z",
-  "title": "✨ v3.3.2+hot8 · 家庭宽带倍率智能识别与极速自动匹配 + 国产桌面软件直连省流",
+  "commitSha": "ede1ddb4bf8aa7744369626aee5d4265a8486da5",
+  "publishedAt": "2026-12-22T03:12:32.319Z",
+  "title": "✨ v3.3.2+hot9 · 纯净度增量快测/定向单机场扫描、导入询问弹窗与失效绑定 0 断流自愈",
   "benefits": [
-    "🏠 家庭宽带升级智能倍率保护与大容差极速自动匹配：自动避开纯 10x 高倍率地区组，在 1x 原生住宅节点中稳态锁定最快线路",
-    "⚡ 新增有道 / WPS / 钉钉 / 网盘 / 音乐与远控等国产桌面软件进程前置直连，后台零误耗家宽与代理流量",
-    "📰 同步上线底部实时体验升级快讯，桌面端与在线网页版全量同步"
+    "⚡ 新增「仅测新增」极速增量纯净度扫描（跳过 7 天内已测老节点提速 3 倍、测完自动隐藏）与指定单机场定向快测，一键并入全池排序",
+    "✨ 导入新机场后自动弹出轻量询问窗，支持连续批量导入不打断或一键快测新增节点；完整兼容带域名后缀的机场名",
+    "🔄 流媒体与主力节点绑定升级 0 断流自动自愈：临时离线自动让位并等待恢复，永久下线平滑切至同区健康容灾组"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "63ef8a36244d27ad341628185e3d7d63afac1fe7216b71ff8e57fcbe46948f56",
-      "size": 553184
+      "sha256": "120442abae9a7aa99c3c46a8303a2771a610249220684633c906341708a96757",
+      "size": 555693
     },
     {
       "path": "public/index.html",
-      "sha256": "6a74fb541f2f019763669e057a8b22dbd51d56d0fd291fb05ebcf225e2584c33",
-      "size": 800209
+      "sha256": "4ce602107593071c28fc111b57b34dc75bd7009b625b75ee411dd311090c140a",
+      "size": 806659
     },
     {
       "path": "public/i18n.js",
@@ -60,8 +60,8 @@
     },
     {
       "path": "lib/purity.mjs",
-      "sha256": "4113dd52b710ae8576ce2f2eb7de9bcff80d9985581826077005ffcc5c9b0765",
-      "size": 17637
+      "sha256": "eec33a81dc9ca5c00d1e8d3bf8c1e871fe7577875b39a76c9317bc0485db3aa9",
+      "size": 20596
     },
     {
       "path": "lib/rules-loader.mjs",
@@ -100,8 +100,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "d39bc35782663e31220707438dfbcfb48bab8323ca1ab56e06b5dee86e36af38",
-      "size": 948
+      "sha256": "8948b80acb75b9b1b9c16fd1dcd78a705f8060555ef9a9f1daf459d9a4ade650",
+      "size": 899
     },
     {
       "path": "rules/daily_fast.yaml",
