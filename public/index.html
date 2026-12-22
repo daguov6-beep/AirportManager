@@ -5814,7 +5814,11 @@
                 <input type="checkbox" id="chk-purity-enabled" />
                 <span>启用分级</span>
               </label>
-              <button type="button" id="btn-purity-scan" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.74rem;">全池扫描</button>
+              <button type="button" id="btn-purity-scan-new" class="btn btn-sm" style="display:none;padding:4px 10px;font-size:0.74rem;background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-weight:700;" title="一次性导入多家新机场或重置节点后，点此仅快测新增/未测节点并自动并入全池排序（测完自动消失）">仅测新增</button>
+              <select id="sel-purity-scope" style="padding:4px 7px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.73rem;max-width:140px;" title="选择扫描范围：默认全池，或仅针对某一家指定机场快速重测">
+                <option value="ALL">范围：全部机场</option>
+              </select>
+              <button type="button" id="btn-purity-scan" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.74rem;">开始扫描</button>
               <button type="button" id="btn-purity-coach-replay" class="btn btn-gray btn-sm" style="padding:4px 8px;font-size:0.72rem;" title="重播 3 步使用引导">?</button>
             </div>
           </div>
@@ -6532,6 +6536,22 @@
     </div>
   </dialog>
 
+  <!-- ✨ 新机场导入完成后的增量纯净度检测弹窗（支持继续批量导入不打断） -->
+  <dialog id="am-post-import-modal" closedby="any" style="max-width:440px;width:92vw;border-radius:18px;padding:20px 22px;border:1px solid var(--card-border);background:var(--card);color:var(--text);box-shadow:0 20px 50px rgba(30,27,75,0.22);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+      <strong id="post-import-title" style="font-size:0.98rem;color:var(--fl-primary,#6950b8);">✨ 新机场已导入完成</strong>
+      <button type="button" id="btn-post-import-x" class="btn btn-gray btn-sm" style="padding:2px 8px;">✕</button>
+    </div>
+    <p id="post-import-desc" style="margin:0 0 10px 0;font-size:0.84rem;line-height:1.55;color:var(--text);"></p>
+    <div style="padding:8px 11px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--card-border);font-size:0.75rem;line-height:1.5;color:var(--muted);margin-bottom:14px;">
+      💡 若还要继续导入多家机场，建议先点「继续导入，稍后一起测」；全部导完并在 FlClash 点一次「更新订阅」后，再点「仅测新增」一次测完省时 80%+。
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+      <button type="button" id="btn-post-import-later" class="btn btn-gray btn-sm" style="padding:7px 13px;font-size:0.8rem;">继续导入，稍后一起测</button>
+      <button type="button" id="btn-post-import-scan" class="btn btn-blue btn-sm" style="padding:7px 14px;font-size:0.8rem;font-weight:700;">🚀 立即仅测新增节点</button>
+    </div>
+  </dialog>
+
   <dialog id="airport-dialog" closedby="any" aria-labelledby="dialog-title">
     <h1 id="dialog-title">编辑机场账号与订阅</h1>
     <form id="airport-form">
@@ -7050,6 +7070,28 @@
       renderResidentialRoutingCard(data.settings?.routing?.residentialRouting || {}, data.airports || []);
       renderChainResidentialUi(data.settings?.routing?.chainResidential || {}, data.airports || [], data.purityNodeOptions || [], data.chainSiteCatalog || null);
       renderPoolSyncReportBar(data.lastPoolSyncReport || null);
+      if ($('btn-purity-scan-new') && typeof data.purityUntestedCount === 'number') {
+        const uCnt = data.purityUntestedCount;
+        $('btn-purity-scan-new').style.display = uCnt > 0 ? '' : 'none';
+        $('btn-purity-scan-new').textContent = `仅测新增 (${uCnt})`;
+      }
+      const scopeSel = $('sel-purity-scope');
+      if (scopeSel) {
+        const prevScope = scopeSel.value || 'ALL';
+        const enabledAps = (data.airports || []).filter((a) => a && a.enabled);
+        scopeSel.innerHTML = '';
+        const optAll = document.createElement('option');
+        optAll.value = 'ALL';
+        optAll.textContent = '范围：全部机场';
+        scopeSel.appendChild(optAll);
+        for (const a of enabledAps) {
+          const opt = document.createElement('option');
+          opt.value = String(a.name || '');
+          opt.textContent = `仅测：${String(a.name || '')}`;
+          scopeSel.appendChild(opt);
+        }
+        scopeSel.value = enabledAps.some((a) => a.name === prevScope) ? prevScope : 'ALL';
+      }
       renderPurityCenter(
         data.settings?.routing?.purityRouting || {},
         data.puritySummary || null,
@@ -8409,6 +8451,7 @@
         nameInput.value = '';
         showToast(`✅ 已添加「${name}」并同步完成！`);
         await refreshState();
+        openPostImportPurityPrompt(name);
       } finally {
         btn.disabled = false;
       }
@@ -8588,7 +8631,9 @@
           body: JSON.stringify({ id: res.id }),
         });
       }
+      const isNewAp = !payload.id;
       await refreshState();
+      if (isNewAp) openPostImportPurityPrompt(payload.name || '新机场');
     });
 
     $('btn-delete-ap').addEventListener('click', async () => {
@@ -10207,23 +10252,32 @@
     function stopPurityPolling() {
       if (purityPollTimer) { clearInterval(purityPollTimer); purityPollTimer = null; }
     }
-    function syncPurityScanProgressUi(prog) {
+    function syncPurityScanProgressUi(prog, untestedCount) {
       const wrap = $('purity-scan-progress-wrap');
       const txt = $('purity-scan-progress-text');
       const pctEl = $('purity-scan-progress-pct');
       const bar = $('purity-scan-progress-bar');
       const btn = $('btn-purity-scan');
+      const btnNew = $('btn-purity-scan-new');
       if (!wrap) return;
       if (prog && prog.running) {
         wrap.style.display = 'flex';
         const pct = prog.total > 0 ? Math.min(99, Math.round((prog.done / prog.total) * 100)) : 5;
-        if (txt) txt.textContent = `${prog.phase || '全池多源扫描中'} · ${prog.done}/${prog.total}${prog.currentNode ? ' (' + prog.currentNode.slice(0, 28) + ')' : ''}`;
+        if (txt) txt.textContent = `${prog.phase || '多源扫描中'} · ${prog.done}/${prog.total}${prog.currentNode ? ' (' + prog.currentNode.slice(0, 28) + ')' : ''}`;
         if (pctEl) pctEl.textContent = `${pct}%`;
         if (bar) bar.style.width = `${pct}%`;
-        if (btn) { btn.disabled = true; btn.textContent = `全池多源扫描中 ${pct}%...`; }
+        if (btn) { btn.disabled = true; btn.textContent = `扫描中 ${pct}%...`; }
+        if (btnNew) { btnNew.disabled = true; }
       } else {
         wrap.style.display = 'none';
-        if (btn) { btn.disabled = false; btn.textContent = '0断流全池扫描纯净度'; }
+        if (btn) { btn.disabled = false; btn.textContent = ($('sel-purity-scope')?.value || 'ALL') === 'ALL' ? '开始扫描' : '测此机场'; }
+        if (btnNew) {
+          btnNew.disabled = false;
+          if (typeof untestedCount === 'number') {
+            btnNew.style.display = untestedCount > 0 ? '' : 'none';
+            btnNew.textContent = `仅测新增 (${untestedCount})`;
+          }
+        }
       }
     }
     function startPurityProgressPolling() {
@@ -10232,7 +10286,7 @@
         try {
           const st = await api('/api/purity/status');
           if (!st || !st.ok) return;
-          syncPurityScanProgressUi(st.progress);
+          syncPurityScanProgressUi(st.progress, st.untestedCount);
           if (st.summary) {
             lastPuritySummaryCache = st.summary;
             renderPurityCenter(st.config || purityDraft, st.summary, st.nodeOptions || purityNodeOptions, st.pinGroups || purityPinGroups);
@@ -10240,22 +10294,22 @@
           if (!st.progress || !st.progress.running) {
             stopPurityPolling();
             if (st.summary && st.summary.total > 0) {
-              showToast(`全池多源扫描完成：共 ${st.summary.total} 节点 (T1极净 ${st.summary.t1Count} / T2洁净 ${st.summary.t2Count} / T3高速 ${st.summary.t3Count})`);
+              showToast(`纯净度扫描完成：已并入全池排序，共 ${st.summary.total} 节点 (T1极净 ${st.summary.t1Count} / T2洁净 ${st.summary.t2Count} / T3高速 ${st.summary.t3Count})`);
             }
             await loadState();
           }
         } catch {}
       }, 750);
     }
-    $('btn-purity-scan')?.addEventListener('click', async () => {
-      const btn = $('btn-purity-scan');
+    async function triggerPurityScan(forceFull, targetAirport = '') {
+      const btn = forceFull ? $('btn-purity-scan') : $('btn-purity-scan-new');
       if (!btn) return;
       btn.disabled = true;
-      btn.textContent = '启动全池多源扫描...';
+      btn.textContent = targetAirport ? `扫描 ${targetAirport}...` : (forceFull ? '启动全池扫描...' : '启动增量快测...');
       try {
-        const r = await api('/api/purity/scan', { method: 'POST', body: JSON.stringify({ async: true, forceFull: true }) });
+        const r = await api('/api/purity/scan', { method: 'POST', body: JSON.stringify({ async: true, forceFull, targetAirport }) });
         if (r && r.ok) {
-          syncPurityScanProgressUi({ running: true, phase: '阶段 1/2: 并发全池 AI 与反风控直通探测', done: 0, total: 1 });
+          syncPurityScanProgressUi({ running: true, phase: targetAirport ? `阶段 1/2: 定向探测「${targetAirport}」` : (forceFull ? '阶段 1/2: 并发全池探测' : '阶段 1/2: 增量快测新增节点'), done: 0, total: 1 });
           startPurityProgressPolling();
         } else {
           syncPurityScanProgressUi({ running: false });
@@ -10265,7 +10319,42 @@
         syncPurityScanProgressUi({ running: false });
         showToast('扫描失败: ' + e.message);
       }
+    }
+    function openPostImportPurityPrompt(airportName) {
+      const modal = $('am-post-import-modal');
+      if (!modal || typeof modal.showModal !== 'function') return;
+      const untested = Number(appState?.purityUntestedCount || 0);
+      if (untested <= 0) return;
+      const titleEl = $('post-import-title');
+      const descEl = $('post-import-desc');
+      const scanBtn = $('btn-post-import-scan');
+      if (titleEl) titleEl.textContent = `✨ 「${airportName || '新机场'}」已导入完成`;
+      if (descEl) descEl.textContent = `当前共有 ${untested} 个新增待测节点。要现在只检测这批新节点的 IP 纯净度并自动并入全池排序吗？（跳过已测老机场，测完按钮自动隐藏）`;
+      if (scanBtn) scanBtn.textContent = `🚀 立即仅测新增 (${untested})`;
+      if (!modal.open) modal.showModal();
+    }
+    $('btn-post-import-x')?.addEventListener('click', () => $('am-post-import-modal')?.close());
+    $('btn-post-import-later')?.addEventListener('click', () => {
+      $('am-post-import-modal')?.close();
+      showToast('已记下待测新增节点，全部导完后随时去「解锁体检 -> 仅测新增」一次测完');
     });
+    $('btn-post-import-scan')?.addEventListener('click', () => {
+      $('am-post-import-modal')?.close();
+      if (typeof window.flSwitchView === 'function') window.flSwitchView('unlock');
+      setTimeout(() => {
+        $('card-purity-center')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        triggerPurityScan(false);
+      }, 120);
+    });
+    $('sel-purity-scope')?.addEventListener('change', () => {
+      const btn = $('btn-purity-scan');
+      if (btn && !btn.disabled) btn.textContent = ($('sel-purity-scope').value || 'ALL') === 'ALL' ? '开始扫描' : '测此机场';
+    });
+    $('btn-purity-scan')?.addEventListener('click', () => {
+      const sc = $('sel-purity-scope')?.value || 'ALL';
+      triggerPurityScan(true, sc === 'ALL' ? '' : sc);
+    });
+    $('btn-purity-scan-new')?.addEventListener('click', () => triggerPurityScan(false, ''));
     $('hdr-ai-audit-toggle')?.addEventListener('click', () => {
       const card = $('card-ai-audit');
       const b = $('btn-toggle-ai-audit');

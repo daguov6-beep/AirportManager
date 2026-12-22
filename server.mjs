@@ -52,6 +52,7 @@ import {
 } from './lib/globe.mjs';
 import {
   PURITY_THRESHOLDS,
+  countUntestedPurityNodes,
   getPurityScanProgress,
   runPurityNodeScan,
   summarizePurityMap,
@@ -2866,6 +2867,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       const nodeName = raw.slice(5).trim();
       const foundNode = allNodes.find((n) => n.name === nodeName);
       if (!foundNode) return null;
+      // 若该单节点已被实测离线（deadNodeSet），自动临时让位给健康备选组防卡死（恢复在线后自动回归）
+      if (deadNodeSet.has(nodeName)) return null;
       // 若该单节点所属机场已触发斩杀线锁定，且存在其他健康主力机场，则自动临时让位保底！
       const ownerAp = perAirport.find((a) => a.name === foundNode.airportTag);
       const hasOtherHealthy = perAirport.some((a) => a.name !== foundNode.airportTag && a.role !== 'backup_never_expire' && a.reserveLevel !== 'kill_lock');
@@ -5737,6 +5740,44 @@ async function rebuildMasterAggregation(state, log) {
     regionStats: agg.regionStats,
     nodesByAirport: agg.nodesByAirport || [],
   };
+  // 🛡️ 失效/已删节点绑定自愈：若之前给流媒体/YouTube/主力/AI 绑定的节点已从订阅彻底移除，自动平滑切至同区容灾组或 AUTO（保留临时断线节点待恢复）
+  const activeNodeNameSet = new Set();
+  for (const apb of (agg.nodesByAirport || [])) {
+    for (const nn of (apb.nodes || [])) activeNodeNameSet.add(nn);
+  }
+  const healedItems = [];
+  if (activeNodeNameSet.size > 0) {
+    const ufo = state.settings?.routing?.unlockFixOverrides;
+    if (ufo && typeof ufo === 'object') {
+      for (const [k, ent] of Object.entries(ufo)) {
+        if (ent && ent.nodeName && !activeNodeNameSet.has(ent.nodeName)) {
+          const oldNode = ent.nodeName;
+          ent.nodeName = '';
+          healedItems.push(`${ent.name || k}(原节点「${oldNode}」已下线 -> 同区健康容灾组)`);
+        }
+      }
+    }
+    const gpObj = state.settings?.routing?.generalPrimary;
+    if (gpObj && typeof gpObj === 'object') {
+      for (const [fk, defVal] of [['target', 'AUTO'], ['mediaTarget', 'FOLLOW'], ['usMediaTarget', 'FOLLOW'], ['youtubeTarget', 'AUTO']]) {
+        const v = String(gpObj[fk] || '');
+        if (/^NODE:/i.test(v) && !activeNodeNameSet.has(v.slice(5).trim())) {
+          healedItems.push(`${fk}(原节点「${v.slice(5).trim()}」已下线 -> 自动优选)`);
+          gpObj[fk] = defVal;
+        }
+      }
+    }
+    if (Array.isArray(state.settings?.routing?.pinnedAiNodes)) {
+      const beforeLen = state.settings.routing.pinnedAiNodes.length;
+      state.settings.routing.pinnedAiNodes = state.settings.routing.pinnedAiNodes.filter((n) => activeNodeNameSet.has(n));
+      if (state.settings.routing.pinnedAiNodes.length < beforeLen) {
+        healedItems.push('AI置顶失效节点已清理');
+      }
+    }
+  }
+  if (healedItems.length > 0) {
+    log(`🔄 节点绑定自动自愈（0断流）：${healedItems.slice(0, 4).join('；')}${healedItems.length > 4 ? ` 等 ${healedItems.length} 项` : ''}`);
+  }
   saveVault(state);
 
   const m = state.settings.routing?.mode;
@@ -7389,6 +7430,7 @@ function startServer() {
           lastAiAudit: state.lastAiAudit || null,
           lastAiCleanReport: state.lastAiCleanReport || null,
           puritySummary: summarizePurityMap(state.nodePurityMap || {}),
+          purityUntestedCount: countUntestedPurityNodes(state),
           purityNodeOptions: buildPurityNodeOptions(state),
           purityPinGroups: buildPurityPinGroups(state),
           lastBandwidthAudit: state.lastBandwidthAudit || null,
@@ -7946,6 +7988,7 @@ function buildPurityPinGroups(state) {
           ok: true,
           config: state.settings?.routing?.purityRouting || {},
           summary: summarizePurityMap(state.nodePurityMap || {}),
+          untestedCount: countUntestedPurityNodes(state),
           nodeOptions: buildPurityNodeOptions(state),
           pinGroups: buildPurityPinGroups(state),
           progress: getPurityScanProgress(),
@@ -7956,12 +7999,14 @@ function buildPurityPinGroups(state) {
       if (req.method === 'POST' && url.pathname === '/api/purity/scan') {
         const body = await readJsonBody(req).catch(() => ({}));
         const forceFull = body.forceFull !== false;
+        const targetAirport = String(body.targetAirport || '').trim();
         const runTask = async () => {
           const state = loadVault();
           const result = await runPurityNodeScan(state, {
             detectActiveProxyPort,
             resolveEffectiveAirportRoles,
             forceFull,
+            targetAirport,
             log: pushLog,
           });
           if (result.ok) {
@@ -7970,26 +8015,30 @@ function buildPurityPinGroups(state) {
             if (Array.isArray(result.summary?.airportSummary) && result.summary.airportSummary.length > 0) {
               const apSum = result.summary.airportSummary;
               const rec = apSum.filter((x) => x.grade === 'S' || x.grade === 'A').slice(0, 2).map((x) => x.airport);
+              const allMapArr = Object.values(result.nodePurityMap || {});
               state.lastAiCleanReport = {
                 ok: true,
-                trigger: 'purity_full_scan',
+                trigger: forceFull ? 'purity_full_scan' : 'purity_incremental_scan',
                 checkedAt: result.scannedAt,
-                results: apSum.map((x) => ({
-                  airport: x.airport,
-                  score: x.bestScore,
-                  grade: x.grade,
-                  delayMs: (result.results.find((n) => n.nodeName === x.bestNode)?.delayMs) || 0,
-                  exitCountry: (result.results.find((n) => n.nodeName === x.bestNode)?.country) || '--',
-                  isResidential: Boolean(result.results.find((n) => n.nodeName === x.bestNode)?.isResidential),
-                  note: `全池实测 ${x.nodeCount} 节点 (T1:${x.t1Count} / T2:${x.t2Count})`,
-                })),
+                results: apSum.map((x) => {
+                  const bestRec = allMapArr.find((n) => n.nodeName === x.bestNode);
+                  return {
+                    airport: x.airport,
+                    score: x.bestScore,
+                    grade: x.grade,
+                    delayMs: bestRec?.delayMs || 0,
+                    exitCountry: bestRec?.country || '--',
+                    isResidential: Boolean(bestRec?.isResidential),
+                    note: `实测 ${x.nodeCount} 节点 (T1:${x.t1Count} / T2:${x.t2Count})`,
+                  };
+                }),
                 recommendedAirports: rec.length > 0 ? rec : (apSum[0] ? [apSum[0].airport] : []),
                 alerts: [],
                 autoApplied: false,
               };
             }
             saveVault(state);
-            if (state.settings?.routing?.purityRouting?.enabled) {
+            if (!result.skippedAllFresh) {
               await rebuildMasterAggregation(state, pushLog).catch(() => {});
             }
           }

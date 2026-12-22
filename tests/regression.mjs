@@ -910,6 +910,53 @@ test('20. 家宽倍率与速率自动匹配（纯10x地区组禁入AI主组）+ 
   assert.ok(idxYoudao >= 0 && idxOptGuide > idxYoudao, 'YoudaoDictHelper.exe DIRECT rule must precede optimizationguide-pa.googleapis.com AI rule');
 });
 
+// 21) 增量只测新增节点计数 + 失效/离线节点流媒体与主力绑定 0 断流自动让位校验
+test('21. 增量纯净度只测新增节点计数 + 失效/离线节点流媒体与主力绑定自动让位自愈校验', async () => {
+  const { countUntestedPurityNodes } = await import('../lib/purity.mjs');
+  const freshIso = new Date().toISOString();
+  const oldIso = new Date(Date.now() - 10 * 86400 * 1000).toISOString();
+  const mockState = {
+    nodePurityMap: {
+      '[OldAp] 🇺🇸 美国 01': { score: 85, checkedAt: freshIso },
+      '[OldAp] 🇯🇵 日本 01': { score: 65, checkedAt: oldIso },
+    },
+    lastAggregation: {
+      nodesByAirport: [
+        { name: 'OldAp', nodes: ['[OldAp] 🇺🇸 美国 01', '[OldAp] 🇯🇵 日本 01'] },
+        { name: 'NewAp', nodes: ['[NewAp] 🇸🇬 新加坡 01', '[NewAp] 🇹🇼 台湾 01'] },
+      ],
+    },
+  };
+  // Only expired old node + 2 new nodes = 3 untested (fresh OldAp US 01 skipped!)
+  assert.equal(countUntestedPurityNodes(mockState), 3, 'Incremental counter must skip 7d-fresh nodes and count only new/expired nodes');
+
+  // Dead pinned node in generalPrimary & unlockFixOverrides must gracefully step aside to healthy fallback!
+  const deadRes = buildAggregatedClashYaml(MOCK_INPUTS, {
+    useAiIsolation: true,
+    _deadNodeNames: ['[MainPool] 🇺🇸 美国普通 01'],
+    generalPrimary: {
+      youtubeTarget: 'NODE:[MainPool] 🇺🇸 美国普通 01',
+      mediaTarget: 'NODE:[DeletedAirport] 🇺🇸 已下线',
+    },
+    unlockFixOverrides: {
+      netflix: {
+        id: 'netflix',
+        cat: 'video',
+        name: 'Netflix',
+        domains: ['netflix.com'],
+        nodeName: '[MainPool] 🇺🇸 美国普通 01',
+        fallbackGroup: '🎬 视频流媒体大带宽',
+        locked: true,
+      },
+    },
+  });
+  const dp = parseYamlStructure(deadRes.yaml);
+  const ytFb = dp.groupMembers.get('▶️ YouTube自动容灾');
+  const nfGrp = dp.groupMembers.get('🔒 Netflix已验专线');
+  assert.ok(ytFb && ytFb.members[0] !== '[MainPool] 🇺🇸 美国普通 01', 'Dead pinned YouTube node must step aside automatically');
+  assert.ok(nfGrp && !nfGrp.members.includes('[MainPool] 🇺🇸 美国普通 01') && nfGrp.members.includes('🎬 视频流媒体大带宽'), 'Dead pinned Netflix node must auto-failover to healthy fallback group');
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {
