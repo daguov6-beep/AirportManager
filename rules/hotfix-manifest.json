@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot6",
+  "hotfixId": "3.3.2+hot7",
   "baseVersion": "3.3.2",
   "minAppVersion": "3.3.2",
-  "commitSha": "2a9dc84fd252b8a43780fbc1f769b0778a7d355a",
-  "publishedAt": "2026-12-22T02:26:03.402Z",
-  "title": "✨ v3.3.2+hot6 · 独立规则净网页、YouTube 防拦截满速专线与全策略组加固",
+  "commitSha": "170a125e425f3f3c09ac4c2b34b5a2b49845ac9e",
+  "publishedAt": "2026-12-22T02:48:33.223Z",
+  "title": "✨ v3.3.2+hot7 · 全球日更净网规则库(含Pi-hole)、YouTube Shorts 丝滑播放与防 DNS 泄露加固",
   "benefits": [
-    "🛡️ 新增独立「规则净网」2x2 清晰分栏页：去广告、锁区净化、场景加速包与四大开源规则库一目了然",
-    "▶️ 新增 YouTube 防代理拦截粘性满速专线 + 全策略组 6 项底线加固（防旧专线覆盖 AI 家宽、禁 10x 漏烧、IPv6/慢速降权、懒探测防卡顿）",
-    "🔄 订阅中转代理失效自动穿透真实源恢复同步，新导入订阅精准记录当日流量基线不虚高"
+    "🛡️ 接入 HaGeZi Multi PRO / OISD Big / Pi-hole 官方内置库 / Sukka / MetaCubeX .mrs 等全球日更规则源，升级「单选主底座 + 5 项互补自由多选(HTTPDNS/中文轻量/Win遥测/防钓鱼/防PCDN)」并每 8h 自动同步",
+    "▶️ 全面提升手机端 YouTube 与 Shorts 播放流畅度：屏蔽 QUIC 断流、补全 Shorts 伴生域、规则层秒断去广告并自动清理跨节点分裂长连接",
+    "🔒 加固电脑与局域网防运营商 DNS 泄露防线（全链路加密 DoH + 关闭系统 hosts 污染 + 局域网零泄露指引），桌面端与在线网页版同步生效"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "e117f9b32c666204d398d98e98fa9cb523e344d4478b386b067f1d4c8de186b9",
-      "size": 541184
+      "sha256": "a2e3f1a06f93575a8c2c7c8438d727da9435b0ea2d20d3726b5ff5e932dd9a86",
+      "size": 551419
     },
     {
       "path": "public/index.html",
-      "sha256": "3e7e04134f1760bb7285b388d2e6cd1e9a6774e27263a789dadb63acd51faa6e",
-      "size": 794688
+      "sha256": "6a74fb541f2f019763669e057a8b22dbd51d56d0fd291fb05ebcf225e2584c33",
+      "size": 800209
     },
     {
       "path": "public/i18n.js",
