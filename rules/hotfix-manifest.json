@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.2+hot9",
-  "baseVersion": "3.3.2",
+  "hotfixId": "3.3.3+hot1",
+  "baseVersion": "3.3.3",
   "minAppVersion": "3.3.2",
-  "commitSha": "ede1ddb4bf8aa7744369626aee5d4265a8486da5",
-  "publishedAt": "2026-12-22T03:12:32.319Z",
-  "title": "✨ v3.3.2+hot9 · 纯净度增量快测/定向单机场扫描、导入询问弹窗与失效绑定 0 断流自愈",
+  "commitSha": "1500ad84905ae4c582497f8d40f290c969208654",
+  "publishedAt": "2026-12-22T13:38:45.068Z",
+  "title": "v3.3.3 · 羽量级小插件极致瘦身（托盘0MB/打开降71%）与微信小红书/RedNote修复",
   "benefits": [
-    "⚡ 新增「仅测新增」极速增量纯净度扫描（跳过 7 天内已测老节点提速 3 倍、测完自动隐藏）与指定单机场定向快测，一键并入全池排序",
-    "✨ 导入新机场后自动弹出轻量询问窗，支持连续批量导入不打断或一键快测新增节点；完整兼容带域名后缀的机场名",
-    "🔄 流媒体与主力节点绑定升级 0 断流自动自愈：临时离线自动让位并等待恢复，永久下线平滑切至同区健康容灾组"
+    "羽量级极致低占用：3D 地球按需加载且离开即销毁显存，底部播报栏升级平滑切换零卡顿，打开面板内存降 71%、CPU 降至 0.16%，原生 v3.3.3 外壳关闭到托盘 WebView2 归零",
+    "彻底修复电脑微信打开小红书分享跳 rednote.com 302 死循环：rednote.com/rednote.app 与 xiaohongshu.com 绑定同出口，分享短链与微信唤端永久前置直连防去广告误杀",
+    "修复浅色模式下顶部「我有家宽 IP」按钮文字对比度与轻量地球卡片边距细节"
   ],
   "requiresRestart": true,
   "files": [
     {
       "path": "package.json",
-      "sha256": "280648c40d26226cbf2680d06f4f14f4dc8b234cc781f8a47bb202bda380cf36",
+      "sha256": "6e576ed5b9157d1afba4b88db7611001d584eec65bf8532dbda19d41a488187b",
       "size": 416
     },
     {
       "path": "server.mjs",
-      "sha256": "120442abae9a7aa99c3c46a8303a2771a610249220684633c906341708a96757",
-      "size": 555693
+      "sha256": "98481fffcc3f3c60b97acc6bad58d3010a2e2ad45efe78bcf80ce9cf3641fc10",
+      "size": 556928
     },
     {
       "path": "public/index.html",
-      "sha256": "4ce602107593071c28fc111b57b34dc75bd7009b625b75ee411dd311090c140a",
-      "size": 806659
+      "sha256": "7cd514d993d4e877013561da5fe88ba967590e7684bee12727da263418f8602e",
+      "size": 815069
     },
     {
       "path": "public/i18n.js",
-      "sha256": "b1166686838eaa7ba0dff333fbbff56a53ff5dc3fafcfd5bb061d231de79b66a",
-      "size": 64532
+      "sha256": "0b2910a289ad788503f33e4c8524489abd11d522109be3b7058d1e2c6aa14df4",
+      "size": 64720
     },
     {
       "path": "lib/ai-memory.mjs",
@@ -100,8 +100,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "8948b80acb75b9b1b9c16fd1dcd78a705f8060555ef9a9f1daf459d9a4ade650",
-      "size": 899
+      "sha256": "bd60dffba23dff3494415b86e0e74f2c6f30b9ff5c4da27d3c5fa6e4085133d2",
+      "size": 1054
     },
     {
       "path": "rules/daily_fast.yaml",
