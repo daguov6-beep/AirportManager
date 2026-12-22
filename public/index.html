@@ -7,7 +7,7 @@
   <title>多机场账号保险箱与全自动聚合管家</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=optional" />
   <script>
     (function () {
       try {
@@ -2824,11 +2824,52 @@
       z-index: 2;
       max-width: 1320px !important;
       margin: 0 auto !important;
-      padding: 0 !important;
+      padding: 0 0 54px 0 !important;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
+    @media (min-width: 1101px) {
+      :root[data-fl-ui="1"] body.has-am-subnav main.container {
+        padding-right: 124px !important;
+      }
+    }
+    #am-lang-select { white-space: nowrap !important; width: auto !important; min-width: 98px; flex-shrink: 0; }
+    :root[data-ui-lang]:not([data-ui-lang="zh-CN"]):not([data-ui-lang="zh-TW"]) .fl-nav-btn { font-size: 0.62rem; }
+    :root[data-fl-ui="1"] .fl-pill.fl-btn-chain-hero,
+    :root[data-fl-ui="1"] button.fl-btn-chain-hero,
+    .fl-btn-chain-hero {
+      background: linear-gradient(135deg, #059669 0%, #6950b8 100%) !important;
+      color: #ffffff !important;
+      border: none !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3) !important;
+      white-space: nowrap;
+    }
+    :root[data-fl-ui="1"] .fl-pill.fl-btn-chain-hero.warn,
+    :root[data-fl-ui="1"] button.fl-btn-chain-hero.warn,
+    .fl-btn-chain-hero.warn {
+      background: linear-gradient(135deg, #d97706 0%, #dc2626 100%) !important;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.34) !important;
+    }
+    :root[data-theme-mode="light"] .alert-danger { background: #fef2f2 !important; color: #991b1b !important; border-color: #fca5a5 !important; font-weight: 700; }
+    :root[data-theme-mode="light"] .alert-warn { background: #fffbeb !important; color: #92400e !important; border-color: #fcd34d !important; font-weight: 700; }
+    :root[data-fl-ui="1"] .fl-fab-sync { bottom: 54px !important; }
+    #chain-res-modal { font-family: "Plus Jakarta Sans", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+    #chain-res-modal details > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
+    #chain-res-modal details > summary::-webkit-details-marker { display: none; }
+    #chain-res-modal details > summary::before { content: "▸"; font-size: 0.72rem; color: var(--muted); transition: transform 0.15s ease; }
+    #chain-res-modal details[open] > summary::before { transform: rotate(90deg); }
+    .chain-site-group { display: flex; flex-direction: column; gap: 5px; padding: 7px 9px; border-radius: 9px; background: var(--card); border: 1px solid var(--card-border); }
+    .chain-site-group-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.73rem; font-weight: 800; color: var(--text); }
+    .chain-site-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chain-site-pill { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-soft); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.12s ease; }
+    .chain-site-pill.on { background: rgba(105,80,184,0.16); border-color: var(--fl-primary, #6950b8); color: var(--fl-primary, #6950b8); font-weight: 700; }
+    .chain-site-pill:disabled { opacity: 0.42; cursor: not-allowed; }
+    .pool-sync-bar { display: none; flex-direction: column; gap: 6px; padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(5,150,105,0.34); background: rgba(16,185,129,0.08); font-size: 0.76rem; }
+    .pool-sync-bar.show { display: flex; }
+    .pool-sync-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pool-sync-chip { padding: 4px 9px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card); font-size: 0.72rem; display: inline-flex; align-items: center; gap: 5px; }
     /* 🔎 4 档字号调节（默认舒适 18px 基准，宽屏/高分屏清晰大气） */
     :root[data-fl-ui="1"][data-fl-scale="compact"]     { font-size: 16px; }
     :root[data-fl-ui="1"][data-fl-scale="comfortable"] { font-size: 18px; }
@@ -2903,8 +2944,22 @@
     #fl-btn-eye-mode { border: 1px solid var(--fl-container-border, rgba(105,80,184,0.3)); background: var(--fl-primary-container, rgba(105,80,184,0.1)); color: var(--fl-primary, #6950b8); }
     #fl-btn-eye-mode.is-pro { border-color: transparent; background: var(--fl-primary, #6950b8); color: #ffffff; box-shadow: 0 4px 12px var(--fl-glow, rgba(105,80,184,0.32)); }
     #fl-btn-eye-mode:hover { filter: brightness(0.96); }
+    .fl-lang-sel { cursor: pointer; font-weight: 700; font-size: 0.74rem; padding: 4px 8px; max-width: 96px; outline: none; }
+    .fl-nav-btn span { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .am-adv-details { margin-top: 2px; border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 10px; background: var(--input-bg); }
     .am-adv-details > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--muted); user-select: none; }
+    /* 链式代理 · 家庭宽带最终出口 4 步向导弹窗样式 */
+    .chain-wizard-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 680px) { .chain-wizard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .chain-step-pill { padding: 7px 9px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.72rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .chain-step-pill.active { border-color: var(--fl-primary, #6950b8); background: rgba(105,80,184,0.12); color: var(--fl-primary, #6950b8); }
+    .chain-step-pill.done { border-color: rgba(5,150,105,0.42); background: rgba(5,150,105,0.1); color: #059669; }
+    .chain-billing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 640px) { .chain-billing-grid { grid-template-columns: 1fr; } }
+    .chain-bill-card { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--card-border); background: var(--input-bg); color: var(--text); cursor: pointer; transition: all 0.14s ease; display: flex; flex-direction: column; gap: 3px; }
+    .chain-bill-card.on { border-color: var(--fl-primary, #6950b8); background: rgba(105,80,184,0.11); box-shadow: 0 2px 8px rgba(105,80,184,0.16); }
+    .chain-node-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card); font-size: 0.74rem; }
+    .chain-node-row.is-active { border-color: rgba(5,150,105,0.45); background: rgba(5,150,105,0.06); }
     .purity-node-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--input-bg); font-size: 0.74rem; }
     #am-purity-coach { position: fixed; z-index: 10050; max-width: 380px; min-width: 290px; padding: 14px 16px; border-radius: 15px; background: var(--fl-primary, #6950b8); color: #ffffff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 18px 44px rgba(30,20,70,0.42); font-size: 0.79rem; line-height: 1.6; display: none; }
     #am-purity-coach .coach-arrow { position: absolute; width: 14px; height: 14px; background: var(--fl-primary, #6950b8); transform: rotate(45deg); border-left: 1px solid rgba(255,255,255,0.28); border-top: 1px solid rgba(255,255,255,0.28); }
@@ -4703,10 +4758,12 @@
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sage" style="background:#abd397;" title="鼠尾草绿"></button>
           <button type="button" class="fl-swatch-mini" data-pick-flcolor="sakura" style="background:#d8c0c3;" title="樱花粉灰"></button>
         </div>
+        <select id="am-lang-select" class="fl-pill fl-lang-sel" aria-label="Language" title="切换界面语言 / Switch Language"></select>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-mode-toggle" title="切换浅色 / 暗夜模式">🌙 暗夜</button>
         <a class="fl-pill fl-pill-btn" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener" style="text-decoration:none;" title="GitHub 仓库">⭐ GitHub</a>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-open-browser" title="在系统浏览器打开">🌐 网页</button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-theme" title="主题与玻璃外观">🎨 外观</button>
+        <button type="button" class="fl-pill fl-pill-btn fl-btn-chain-hero" id="fl-btn-top-chain" data-open-chain-res="1" style="background:linear-gradient(135deg,#059669 0%,#6950b8 100%);color:#ffffff;border:none;" title="导入你单独购买的家庭宽带 IP（不限量），一键验真并作为链式代理最终出口">🏠 我有家宽 IP</button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-sync" title="拉取最新订阅并自动聚合规则">🔄 同步聚合</button>
         <button type="button" class="fl-pill fl-pill-btn" id="fl-btn-top-add" style="background:var(--fl-primary);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px var(--fl-glow);">➕ 新增</button>
       </div>
@@ -4782,7 +4839,8 @@
       <div class="fl-card" id="fl-card-airports-mini">
         <div class="fl-card-head">
           <span class="fl-card-title" id="fl-ap-mini-title">✈️ 订阅池 · 在线地区</span>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="fl-tonal-btn fl-btn-chain-hero" id="fl-btn-mini-chain" data-open-chain-res="1" style="padding:5px 11px;">🏠 我有家宽 IP</button>
             <button type="button" class="fl-tonal-btn primary" id="fl-btn-mini-sync" style="padding:5px 12px;">🔄 一键同步聚合</button>
             <button type="button" class="fl-tonal-btn" data-fl-jump="airports">管理 ›</button>
           </div>
@@ -4900,6 +4958,7 @@
           <button type="button" id="fl-btn-quick-fix" class="fl-quick-fix-btn" title="0断流实测各地区并自动换线记住">⚡ 换线</button>
         </div>
         <div class="fl-tools-wrap">
+          <button type="button" class="fl-tool-chip fl-btn-chain-hero" id="fl-tool-chain-res" data-open-chain-res="1" title="导入单独购买的家庭宽带 IP（支持不限量批量粘贴），一键验真并作为链式最终出口">🏠 我有家宽 IP</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-boost">⚡ 降延迟</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-alerts">🔔 保底预警</button>
@@ -5079,7 +5138,7 @@
       </div>
 
       <div id="update-drawer-latest-box" style="display:none;padding:12px 14px;border-radius:12px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.28);color:#6ee7b7;font-size:0.82rem;">
-        ✅ 当前已是最新版本！云端分流规则每 5 分钟自动静默热刷，新功能发布时这里会自动点亮提醒。
+        ✅ 当前已是最新版本！云端分流规则会定期自动刷新，新功能发布时这里会自动点亮提醒。
       </div>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid rgba(51,65,85,0.5);">
@@ -5459,9 +5518,11 @@
       <div class="policy-grid">
         <!-- 通用主力出口 + AI 指定 + 流媒体/美区 + 默认网站 + 单独指定 -->
         <div id="card-general-primary" class="policy-box" data-tab-item="routing" style="grid-column:1 / -1;padding:15px 18px;gap:10px;border-color:rgba(167,139,250,0.35);background:linear-gradient(135deg, rgba(139,92,246,0.08), rgba(22,23,34,0.95));">
-          <div class="policy-title" style="font-size:0.92rem;color:#c4b5fd;">
+          <div class="policy-title" style="font-size:0.92rem;color:#c4b5fd;flex-wrap:wrap;gap:8px;">
             <span>⚡ 主力与出口指定 <span class="am-tip" title="默认全为「自动」，随便用无需修改；有明确需求可直接把 AI / 网站 / 软件锁死到家宽某地区或任意单节点（含低分节点，断线自动兜底）">?</span></span>
+            <button type="button" id="btn-gp-open-chain" class="btn btn-sm" data-open-chain-res="1" style="background:var(--fl-primary,#6950b8);color:#ffffff;border:none;padding:4px 11px;font-size:0.74rem;font-weight:800;box-shadow:0 3px 10px rgba(105,80,184,0.3);">🏠 我有家庭宽带 IP · 链式净化出口</button>
           </div>
+          <div id="chain-res-live-strip" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);font-size:0.75rem;color:#34d399;"></div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
             <div class="sub-panel">
               <label for="sel-gp-target" style="font-size:0.8rem;font-weight:700;color:#e5e7eb;">⚡ 通用主力</label>
@@ -5784,8 +5845,9 @@
         <div id="card-ai-isolation" class="policy-box" data-tab-item="unlock" data-am-title="AI 洁净池">
           <div class="policy-title">
             <span>🤖 AI 洁净池 <span class="am-tip" title="将优质纯净/家宽机场单独划给 Antigravity/Claude/Gemini/Cursor，踢出脏IP与港澳，普通机场照跑视频下载">?</span></span>
-            <span style="display:inline-flex;gap:6px;">
-              <button type="button" id="btn-open-res-from-ai" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.71rem;" data-open-res-cfg="1">🏠 家宽分流</button>
+            <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-blue btn-sm" style="padding:2px 9px;font-size:0.71rem;" data-open-chain-res="1">🏠 链式家宽 IP</button>
+              <button type="button" id="btn-open-res-from-ai" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.71rem;" data-open-res-cfg="1">🏠 家宽机场分流</button>
               <button type="button" id="btn-refresh-ai-exit" class="btn btn-gray btn-sm" style="padding:2px 8px;font-size:0.71rem;">🔄 测出口</button>
             </span>
           </div>
@@ -5819,7 +5881,7 @@
             <div data-am-advanced="1" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:0.72rem;color:var(--muted);padding-top:3px;border-top:1px dashed rgba(105,80,184,0.18);">
               <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
                 <input type="checkbox" id="chk-ai-radar-enabled" checked />
-                <span>6h 静默提醒</span>
+                <span>6h 自动提醒</span>
               </label>
               <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="24 小时冷却防抖，跌至 C 级自动收敛">
                 <input type="checkbox" id="chk-ai-radar-auto" />
@@ -6056,9 +6118,12 @@
     <div class="section-head" data-tab-section="home">
       <h2>🔐 机场保险箱 <span class="am-tip" title="AES-256 本地加密保存订阅与账密，支持自动换链与优先级排序">?</span></h2>
       <div class="btn-group">
+        <button type="button" id="btn-pool-sync-status" class="btn btn-green btn-sm" style="font-weight:800;" title="一键拉取全部启用机场最新订阅，对比节点新增/下线变化并实测各机场延迟速率">🔄 一键更新同步状态</button>
+        <button type="button" id="btn-pool-open-chain" class="btn btn-sm fl-btn-chain-hero" data-open-chain-res="1" title="导入你单独购买的家庭宽带 IP（不限量），一键验真并作为链式代理最终出口">🏠 我有家庭宽带 IP</button>
         <button type="button" id="btn-add-airport-vault" class="btn btn-blue btn-sm">➕ 完整新增</button>
       </div>
     </div>
+    <div id="pool-sync-report-bar" class="pool-sync-bar" data-tab-section="home"></div>
     <form id="quick-sub-form" data-tab-section="home" class="sub-bar" style="margin-top:-4px;border-color:rgba(56,189,248,0.35);background:rgba(15,23,42,0.85);">
       <span style="font-size:0.82rem;font-weight:700;color:var(--blue);white-space:nowrap;">⚡ 快速添加</span>
       <input id="quick-sub-name" type="text" placeholder="名称(选填)" style="width:140px;padding:6px 9px;font-size:0.82rem;" />
@@ -6119,7 +6184,7 @@
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="set-autoupdate" checked />
-              <span>发现新版本自动静默更新</span>
+              <span>发现新版本自动更新</span>
             </label>
           </div>
           <div>
@@ -6178,6 +6243,144 @@
       </div>
     </div>
   </div>
+
+  <!-- 🏠 独立向导弹窗：我有家庭宽带 IP · 链式出口向导（简洁排版 / 不限量导入 / 国家城市二级筛选 / 默认全部海外+单网站勾选） -->
+  <dialog id="chain-res-modal" closedby="any" style="max-width:820px;width:94vw;border:1px solid var(--card-border);border-radius:18px;padding:0;background:var(--card);color:var(--text);box-shadow:0 26px 68px rgba(15,23,42,0.4);">
+    <div style="padding:16px 20px;display:flex;flex-direction:column;gap:11px;max-height:88vh;overflow-y:auto;">
+      <!-- 标题栏与总开关（严格不换行，关闭按钮固定右上角） -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:nowrap;border-bottom:1px solid var(--card-border);padding-bottom:9px;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:1.02rem;font-weight:800;letter-spacing:-0.01em;">🏠 我有家庭宽带 IP · 链式出口向导</div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">高速机场中转加速 -&gt; 你的家庭宽带 IP 最终落地</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <label class="chip-toggle" style="padding:4px 10px;font-size:0.76rem;font-weight:800;border-color:rgba(105,80,184,0.45);white-space:nowrap;">
+            <input type="checkbox" id="chk-chain-enabled" />
+            <span>启用链式家宽</span>
+          </label>
+          <button type="button" id="btn-chain-modal-x" class="btn btn-gray btn-sm" style="padding:4px 10px;flex-shrink:0;">✕</button>
+        </div>
+      </div>
+
+      <!-- 掉线回退提醒横幅（仅在已启用且家宽节点失联切回普通机场兜底时显现） -->
+      <div id="chain-failover-alert" style="display:none;padding:9px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.48);color:#b45309;font-size:0.76rem;font-weight:700;line-height:1.5;"></div>
+
+      <!-- 顶部 4 步进度条 -->
+      <div class="chain-wizard-steps" id="chain-wizard-steps">
+        <div class="chain-step-pill active" id="cstep-1" title="支持不限量批量粘贴或导入 .txt 文件，自动去重识别协议与地区"><span>①</span><span>导入家宽 IP</span></div>
+        <div class="chain-step-pill" id="cstep-2"><span>②</span><span>计费与前置跳板</span></div>
+        <div class="chain-step-pill" id="cstep-3"><span>③</span><span>国家城市筛选 &amp; 验真</span></div>
+        <div class="chain-step-pill" id="cstep-4"><span>④</span><span>生效范围 &amp; 启用</span></div>
+      </div>
+
+      <!-- 第 ① 步：批量导入家宽 IP（悬停提示不限量） -->
+      <details id="chain-import-details" open style="border:1px solid var(--card-border);border-radius:12px;padding:10px 12px;background:var(--input-bg);">
+        <summary style="cursor:pointer;font-size:0.81rem;font-weight:800;color:var(--text);user-select:none;" title="支持不限量批量粘贴或导入 .txt 文件，自动去重并识别地区">① 导入家庭宽带 IP <span style="font-size:0.71rem;font-weight:500;color:var(--muted);margin-left:4px;">(支持不限量批量导入)</span></summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <textarea id="inp-chain-batch" rows="5" title="支持不限量批量粘贴，自动去重并提取备注/账号中的国家与城市" placeholder="每行一条，自动识别常见家宽格式：&#10;38.15.22.88:1080:myuser:mypass&#10;socks5://myuser:mypass@38.15.22.88:1080#美国-洛杉矶01&#10;http://myuser:mypass@82.11.9.4:8080#英国-伦敦01&#10;vless://... / trojan://... / ss://..." style="width:100%;min-height:106px;padding:8px 10px;border-radius:9px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.76rem;line-height:1.45;font-family:ui-monospace,Consolas,monospace;resize:vertical;"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span style="font-size:0.73rem;color:var(--muted);">默认协议：</span>
+              <select id="sel-chain-proto" style="padding:4px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.75rem;">
+                <option value="socks5">SOCKS5</option>
+                <option value="http">HTTP</option>
+              </select>
+              <button type="button" id="btn-chain-file" class="btn btn-gray btn-sm" style="padding:4px 10px;font-size:0.73rem;">导入 .txt</button>
+              <input type="file" id="file-chain-txt" accept=".txt,text/plain" hidden />
+              <button type="button" id="btn-chain-demo-preview" class="btn btn-gray btn-sm" style="padding:4px 9px;font-size:0.72rem;" title="手头暂无家宽 IP？点此载入多国多城市演示样本预览完整效果（不写入真实保险箱）">预览示例效果</button>
+            </div>
+            <button type="button" id="btn-chain-parse-import" class="btn btn-blue btn-sm" style="padding:5px 13px;font-size:0.76rem;font-weight:800;">加入家宽仓库</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 第 ② 步：计费模式 & 前置跳板 -->
+      <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg);">
+        <div style="font-size:0.81rem;font-weight:800;">② 计费方式与前置高速跳板</div>
+        <div class="chain-billing-grid">
+          <button type="button" class="chain-bill-card on" id="btn-chain-bill-monthly" data-chain-bill="monthly" title="每 10 分钟轻量保活，主节点断线自动秒切热备">
+            <div style="font-size:0.79rem;font-weight:800;">📅 包月 / 不限流量</div>
+            <div style="font-size:0.71rem;color:var(--muted);">粘性锁 IP · 断线自动切热备</div>
+          </button>
+          <button type="button" class="chain-bill-card" id="btn-chain-bill-traffic" data-chain-bill="traffic" title="开启 lazy 零后台空跑探测，平时 0 偷跑流量，默认避开长视频和大下载">
+            <div style="font-size:0.79rem;font-weight:800;">💧 按流量计费 (省流锁)</div>
+            <div style="font-size:0.71rem;color:var(--muted);">0 后台探测 · 自动防跑长视频烧流量</div>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.75rem;font-weight:700;white-space:nowrap;">⚡ 前置跳板：</span>
+          <select id="sel-chain-front" style="flex:1;min-width:220px;padding:5px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.76rem;font-weight:600;"></select>
+        </div>
+      </div>
+
+      <!-- 第 ③ 步：按国家 / 城市筛选 + 一键验真挑选上岗节点 -->
+      <div style="display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:0.81rem;font-weight:800;">③ 按国家/城市筛选 &amp; 挑选上岗</span>
+            <span id="chain-pool-stat" style="font-size:0.72rem;color:var(--muted);">仓库 0 条</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <button type="button" id="btn-chain-probe" class="btn btn-blue btn-sm" style="padding:4px 10px;font-size:0.73rem;font-weight:800;" title="穿过前置跳板实测出口真住宅属性、真实国家与城市">🩺 一键验真</button>
+            <button type="button" id="btn-chain-pick3" class="btn btn-gray btn-sm" style="padding:3px 8px;font-size:0.71rem;" title="仅激活最优前 3 条（1 主 + 2 热备），其余冷备 0 消耗">挑前 3 条</button>
+            <button type="button" id="btn-chain-clear-dead" class="btn btn-gray btn-sm" style="padding:3px 8px;font-size:0.71rem;">删死节点</button>
+            <button type="button" id="btn-chain-clear-all" class="btn btn-gray btn-sm" style="padding:3px 8px;font-size:0.71rem;">清空</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:130px 140px 1fr;gap:6px;align-items:center;">
+          <select id="sel-chain-country" style="padding:5px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.74rem;font-weight:600;" title="按国家/地区筛选">
+            <option value="ALL">全部国家/地区</option>
+          </select>
+          <select id="sel-chain-city" style="padding:5px 8px;border-radius:7px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.74rem;font-weight:600;" title="按城市筛选">
+            <option value="ALL">全部城市</option>
+          </select>
+          <input type="text" id="inp-chain-search" placeholder="搜索 IP / 城市 / 运营商 / 备注..." style="padding:5px 9px;font-size:0.74rem;border-radius:7px;" />
+        </div>
+        <div id="chain-node-list" data-no-i18n="1" style="display:flex;flex-direction:column;gap:5px;max-height:210px;overflow-y:auto;">
+          <div style="font-size:0.74rem;color:var(--muted);padding:12px;text-align:center;">请先在上方第 ① 步导入家宽 IP，或点「预览示例效果」体验多国多城市筛选</div>
+        </div>
+      </div>
+
+      <!-- 第 ④ 步：生效业务范围（默认全部海外业务 + 按量防烧流保护 + 展开勾选具体单个网站） -->
+      <div style="display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--input-bg);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.81rem;font-weight:800;">④ 生效业务范围</span>
+          <label id="lbl-chain-protect-drain" style="display:none;align-items:center;gap:5px;font-size:0.72rem;color:#059669;font-weight:700;cursor:pointer;margin:0;" title="按流量计费下自动避开 YouTube/Netflix/大下载，防止烧光家宽流量">
+            <input type="checkbox" id="chk-chain-protect-drain" checked />
+            <span>防烧流：避开长视频与大下载</span>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button type="button" class="role-chip-btn on" id="btn-chain-all-overseas" title="默认模式：所有海外业务全部走你的家宽出口（国内微信/网盘仍直连不绕路）；取消后可按大类或具体网站自选">🌐 全部海外业务</button>
+          <button type="button" class="role-chip-btn" data-chain-cat="ai">AI 平台</button>
+          <button type="button" class="role-chip-btn" data-chain-cat="payment">支付与银行</button>
+          <button type="button" class="role-chip-btn" data-chain-cat="ecommerce">跨境电商</button>
+          <button type="button" class="role-chip-btn" data-chain-cat="accounts">账号与交易所</button>
+          <button type="button" class="role-chip-btn" data-chain-cat="social">社媒与视频</button>
+        </div>
+        <details id="chain-sites-details" style="margin-top:2px;">
+          <summary style="cursor:pointer;font-size:0.74rem;color:var(--fl-primary,#6950b8);font-weight:700;user-select:none;">展开勾选具体网站（ChatGPT / PayPal / Amazon / TikTok 等）或添加自定义域名</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:7px;">
+            <div id="chain-granular-sites-box" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;"></div>
+            <input id="inp-chain-custom-dom" type="text" placeholder="自定义额外走家宽的网站域名（逗号分隔，如 experts.appen.com, upwork.com）" style="padding:6px 10px;font-size:0.74rem;" />
+          </div>
+        </details>
+      </div>
+
+      <!-- 清晰生效步骤引导条（始终可见，保存后亮绿确认） -->
+      <div id="chain-step-guide-box" style="padding:9px 12px;border-radius:10px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.74rem;color:var(--text-soft);line-height:1.55;">
+        <strong>生效步骤：</strong>1. 导入并勾选你要用的国家/城市家宽 -&gt; 2. 点右下角「保存并立即启用」-&gt; 3. 去代理软件点一次「更新订阅」即可生效（节点失联时会自动切回普通机场保底并弹窗/滚动提醒）。
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--card-border);padding-top:9px;">
+        <span style="font-size:0.71rem;color:var(--muted);">全部家宽 IP 与账密仅在本机 AES-256 加密保存</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-chain-save-only" class="btn btn-gray btn-sm" style="padding:6px 12px;">仅保存</button>
+          <button type="button" id="btn-chain-save-enable" class="btn btn-green btn-sm" style="padding:6px 16px;font-weight:800;">保存并立即启用</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 🏠 节点详细配置 · 家庭宽带精准分流居中弹窗（挂在 body 顶层，任何标签页点击立即可见！） -->
   <dialog id="res-routing-modal" closedby="any" style="max-width:740px;width:92vw;border:1px solid var(--card-border);border-radius:16px;padding:0;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(15,23,42,0.36);">
@@ -6556,6 +6759,32 @@
             ? `<span class="pill pill-warn" style="font-size:0.72rem;" title="${escapeAttr(ap.rescueReason || '临近到期还有较多剩余流量，已自动优先消耗防清零')}">🔥 临期优先消耗</span>`
             : '';
 
+        const syncReportItem = (appState?.lastPoolSyncReport?.items || []).find((x) => x.id === ap.id || x.name === ap.name);
+        let syncDiffHtml = '';
+        if (ap.status && ap.status.ok === false && ap.status.error) {
+          const errTxt = String(ap.status.error).slice(0, 120);
+          syncDiffHtml = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px 9px;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.35);font-size:0.72rem;color:#dc2626;font-weight:700;"><span>同步失败：${escapeHtml(errTxt)}${syncReportItem?.usedCachedFallback ? '（已保留旧缓存保底不断网）' : ''}</span></div>`;
+        } else if (syncReportItem) {
+          const diffParts = [];
+          if (!syncReportItem.ok) {
+            diffParts.push(`<span style="color:#dc2626;font-weight:700;">同步失败：${escapeHtml(String(syncReportItem.error || '连接超时').slice(0, 90))}${syncReportItem.usedCachedFallback ? '（已用缓存保底）' : ''}</span>`);
+          } else {
+            diffParts.push(`<span style="color:#059669;font-weight:700;">同步成功</span>`);
+            if (syncReportItem.addedCount > 0 || syncReportItem.removedCount > 0) {
+              diffParts.push(`<span style="color:#059669;font-weight:700;">节点变动 +${syncReportItem.addedCount} / -${syncReportItem.removedCount}</span>`);
+            } else {
+              diffParts.push(`<span>节点无变化 (${syncReportItem.totalNodes}个)</span>`);
+            }
+            if (syncReportItem.bestDelayMs > 0) {
+              diffParts.push(`<span style="color:var(--fl-primary,#6950b8);font-weight:700;">最快 ${syncReportItem.bestDelayMs}ms${syncReportItem.avgDelayMs ? ` · 均 ${syncReportItem.avgDelayMs}ms` : ''}</span>`);
+            }
+            if (syncReportItem.bestMbps > 0) {
+              diffParts.push(`<span style="color:#0284c7;font-weight:700;">实测 ${syncReportItem.bestMbps} Mbps</span>`);
+            }
+          }
+          syncDiffHtml = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 8px;border-radius:7px;background:var(--surface-soft);border:1px solid var(--card-border);font-size:0.71rem;color:var(--text-soft);">${diffParts.join(' · ')}</div>`;
+        }
+
         card.innerHTML = `
           <div class="ap-top">
             <div class="ap-name">
@@ -6578,6 +6807,7 @@
 
           <div class="role-chips-row" title="点击可多选双重角色（自动保存）">${roleChipsHtml}</div>
           ${resSummaryStripHtml}
+          ${syncDiffHtml}
 
           <div class="progress-track" title="已用 ${pct}%">
             <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
@@ -6602,6 +6832,7 @@
             <button type="button" class="btn btn-green btn-sm" data-act="sync" data-id="${ap.id}">🔄 同步节点</button>
             ${(ap.panelUrls?.length > 0 || ap.publishPageUrl) ? `<button type="button" class="btn btn-gray btn-sm" data-act="diagnose" data-id="${ap.id}" title="并发测速所有备用域名并识别面板类型">🩺 域名诊断</button>` : ''}
             ${hasPanelLogin ? `<button type="button" class="btn btn-amber btn-sm" data-act="reset-token" data-id="${ap.id}" title="自动登录官网调用 resetSecurity 重置订阅链接并同步">🧨 重置换链</button>` : ''}
+            <button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="${ap.id}" style="margin-left:auto;" title="从本地保险箱删除此机场并重新聚合订阅">🗑 删除</button>
           </div>
         `;
         grid.appendChild(card);
@@ -6751,6 +6982,8 @@
         data.airports || []
       );
       renderResidentialRoutingCard(data.settings?.routing?.residentialRouting || {}, data.airports || []);
+      renderChainResidentialUi(data.settings?.routing?.chainResidential || {}, data.airports || [], data.purityNodeOptions || [], data.chainSiteCatalog || null);
+      renderPoolSyncReportBar(data.lastPoolSyncReport || null);
       renderPurityCenter(
         data.settings?.routing?.purityRouting || {},
         data.puritySummary || null,
@@ -6830,7 +7063,7 @@
           `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">✅ CSRF/DNS重绑定防护</span>`,
           `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">🔐 密钥与配置ACL隔离</span>`,
           sa.autoInstallSilent
-            ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fcd34d;" title="建议在高级设置关闭静默自动覆盖代码，改为手动确认升级">⚠️ 已开静默自动更新</span>`
+            ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fcd34d;" title="可在设置中切换为手动确认升级">自动更新已开启</span>`
             : `<span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;">✋ 手动确认更新</span>`,
         ];
         if (sa.skipCertVerifyCount > 0) {
@@ -6852,7 +7085,7 @@
       if ($('set-ctrl-secret')) $('set-ctrl-secret').value = data.settings?.mihomoApi?.secret || '';
 
       const autoBtn = $('btn-autostart');
-      autoBtn.textContent = data.autostartEnabled ? '✅ 开机静默守护：已开启' : '🚀 开启开机静默守护';
+      autoBtn.textContent = data.autostartEnabled ? '✅ 开机后台守护：已开启' : '🚀 开启开机后台守护';
       autoBtn.className = data.autostartEnabled ? 'btn btn-green btn-sm' : 'btn btn-gray btn-sm';
     }
 
@@ -8199,20 +8432,49 @@
           await navigator.clipboard.writeText(r.password);
           showToast(`已复制「${ap.name}」密码到剪贴板`);
         }
+      } else if (act === 'delete') {
+        if (!confirm(`确定删除机场「${ap.name}」吗？\n删除后将自动移出本地保险箱并重新聚合订阅。`)) return;
+        btn.disabled = true;
+        try {
+          const r = await (await fetch('/api/airport/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+          })).json();
+          if (r && r.ok) {
+            showToast(`已删除「${ap.name}」并更新聚合订阅`);
+            await refreshState();
+          } else {
+            showToast(`删除失败：${r?.error || '未知错误'}`);
+          }
+        } finally {
+          btn.disabled = false;
+        }
       } else if (act === 'sync' || act === 'reset-token') {
         if (act === 'reset-token' && !confirm(`确定要重置「${ap.name}」的机场订阅链接并自动换上新链接吗？`)) return;
+        const origTxt = btn.textContent;
         btn.disabled = true;
-        showToast(act === 'reset-token' ? `正在重置「${ap.name}」订阅并换链...` : `正在同步「${ap.name}」...`);
+        btn.textContent = '⏳ 同步中...';
+        showToast(act === 'reset-token' ? `正在重置「${ap.name}」订阅并换链...` : `正在同步「${ap.name}」节点与流量...`);
         try {
           const r = await (await fetch('/api/airport/sync', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, resetSubToken: act === 'reset-token' }),
           })).json();
-          showToast(r.ok ? `「${ap.name}」同步聚合完成！` : `失败：${r.error}`);
           await refreshState();
+          const updatedAp = (appState?.airports || []).find((x) => x.id === id);
+          if (r && r.ok) {
+            const cnt = updatedAp?.status?.nodeCount ?? r.nodeCount ?? '';
+            showToast(`「${ap.name}」同步成功${cnt !== '' ? `（共 ${cnt} 个节点）` : ''}，已自动重新聚合！`);
+          } else {
+            showToast(`「${ap.name}」同步失败：${r?.error || updatedAp?.status?.error || '连接超时或订阅不可用'}`);
+          }
+        } catch (err) {
+          showToast(`「${ap.name}」同步失败：${err.message || '网络异常'}`);
         } finally {
           btn.disabled = false;
+          btn.textContent = origTxt;
         }
       }
     });
@@ -8288,18 +8550,79 @@
       }
     });
 
-    $('btn-sync-all').addEventListener('click', async () => {
-      const btn = $('btn-sync-all');
-      btn.disabled = true;
-      showToast('正在全量同步所有启用机场并重新聚合...');
-      try {
-        await fetch('/api/sync-all', { method: 'POST' });
-        showToast('✅ 聚合同步完成！已导入过客户端【无需重新导入】，只需在代理软件里点一下「更新订阅」即可生效（首次请点下方「⚡ 一键导入」）。');
-        await refreshState();
-      } finally {
-        btn.disabled = false;
+    function renderPoolSyncReportBar(report) {
+      const bar = $('pool-sync-report-bar');
+      if (!bar) return;
+      if (!report || !Array.isArray(report.items) || report.items.length === 0) {
+        bar.classList.remove('show');
+        return;
       }
-    });
+      const okCnt = report.items.filter((x) => x.ok).length;
+      const failCnt = report.items.length - okCnt;
+      const totalAdded = report.items.reduce((s, x) => s + (x.addedCount || 0), 0);
+      const totalRemoved = report.items.reduce((s, x) => s + (x.removedCount || 0), 0);
+      const chips = report.items.map((it) => {
+        const stColor = it.ok ? '#059669' : '#dc2626';
+        const errShort = it.error ? String(it.error).slice(0, 38) : '连接超时';
+        const diffTxt = !it.ok
+          ? `失败：${errShort}${it.usedCachedFallback ? '(已保底)' : ''}`
+          : `成功 · ${it.addedCount || it.removedCount ? `+${it.addedCount}/-${it.removedCount}` : `${it.totalNodes}节点无变化`}`;
+        const speedTxt = it.ok && it.bestDelayMs > 0
+          ? ` · ${it.bestDelayMs}ms${it.bestMbps > 0 ? ` / ${it.bestMbps}Mbps` : ''}`
+          : (it.ok && it.bestMbps > 0 ? ` · ${it.bestMbps}Mbps` : '');
+        const tip = [
+          it.addedSample?.length ? `新增: ${it.addedSample.join(', ')}` : '',
+          it.removedSample?.length ? `下线: ${it.removedSample.join(', ')}` : '',
+          it.error ? `失败原因: ${it.error}` : '',
+        ].filter(Boolean).join('\n');
+        return `<span class="pool-sync-chip" style="${!it.ok ? 'border-color:rgba(220,38,38,0.4);background:rgba(239,68,68,0.06);' : ''}" title="${escapeAttr(tip || it.name)}"><strong style="color:${stColor};">${escapeHtml(it.name)}</strong><span>${escapeHtml(diffTxt + speedTxt)}</span></span>`;
+      }).join('');
+      bar.style.borderColor = failCnt > 0 ? 'rgba(220,38,38,0.4)' : 'rgba(5,150,105,0.34)';
+      bar.style.background = failCnt > 0 ? 'rgba(239,68,68,0.06)' : 'rgba(16,185,129,0.08)';
+      bar.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <strong>同步结果（${escapeHtml(report.syncedAt || '刚刚')}）：成功 ${okCnt} 家${failCnt ? ` · 失败 ${failCnt} 家` : '（全部正常）'} · 节点变化 +${totalAdded} / -${totalRemoved}</strong>
+          <span style="font-size:0.71rem;color:var(--muted);">悬停机场标签可看具体增减节点名与完整报错</span>
+        </div>
+        <div class="pool-sync-chips">${chips}</div>
+      `;
+      bar.classList.add('show');
+    }
+
+    async function runFullPoolSyncAndProbe(triggerBtn) {
+      const btn = triggerBtn || $('btn-sync-all');
+      const origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 同步节点并测速率中...'; }
+      showToast('正在拉取全部启用机场最新节点、对比变动并检测速率...');
+      try {
+        const r = await (await fetch('/api/sync-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ probeSpeed: true }),
+        })).json();
+        await refreshState();
+        const items = r?.poolSyncReport?.items || [];
+        if (r?.poolSyncReport) {
+          renderPoolSyncReportBar(r.poolSyncReport);
+          $('pool-sync-report-bar')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        const okList = items.filter((x) => x.ok);
+        const failList = items.filter((x) => !x.ok);
+        if (failList.length > 0) {
+          const failSummary = failList.map((x) => `${x.name}(${String(x.error || '超时').slice(0, 26)})`).join('、');
+          showToast(`同步完成：成功 ${okList.length} 家，失败 ${failList.length} 家：${failSummary}（失败项已用旧缓存保底）`);
+        } else {
+          showToast(`同步完成：全部 ${okList.length} 家机场均同步成功，已自动重新聚合！`);
+        }
+      } catch (err) {
+        showToast(`全量同步失败：${err.message || '网络异常'}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    }
+
+    $('btn-sync-all').addEventListener('click', () => runFullPoolSyncAndProbe($('btn-sync-all')));
+    $('btn-pool-sync-status')?.addEventListener('click', () => runFullPoolSyncAndProbe($('btn-pool-sync-status')));
 
     $('btn-copy-sub').addEventListener('click', async () => {
       await navigator.clipboard.writeText(appState?.localSubUrl || 'http://127.0.0.1:25599/sub');
@@ -8416,7 +8739,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled: next }),
       });
-      showToast(next ? '已开启开机静默守护' : '已关闭开机自启');
+      showToast(next ? '已开启开机后台守护' : '已关闭开机自启');
       await refreshState();
     });
 
@@ -8867,7 +9190,640 @@
       if (e.target.closest('button[data-open-res-cfg]')) {
         openResRoutingModal();
       }
+      if (e.target.closest('button[data-open-chain-res]')) {
+        openChainResModal();
+      }
     });
+
+    // === 🏠 我有家庭宽带 IP · 链式净化向导弹窗控制器 ===
+    let chainResDraft = {
+      enabled: false,
+      billingMode: 'monthly',
+      frontMode: 'auto',
+      frontTarget: '',
+      includeAi: true,
+      payment: true,
+      ecommerce: true,
+      accounts: true,
+      platforms: [],
+      customDomains: '',
+      nodes: [],
+    };
+    let chainAirportsCache = [];
+    let chainNodeOptsCache = [];
+
+    function updateChainWizardProgress() {
+      const hasNodes = (chainResDraft.nodes || []).length > 0;
+      const hasProbed = (chainResDraft.nodes || []).some((n) => n.lastProbe && n.lastProbe.ok);
+      const isEn = Boolean(chainResDraft.enabled) && (chainResDraft.nodes || []).some((n) => n.enabled);
+      const setPill = (id, state) => {
+        const el = $(id);
+        if (!el) return;
+        el.classList.remove('active', 'done');
+        if (state) el.classList.add(state);
+      };
+      setPill('cstep-1', hasNodes ? 'done' : 'active');
+      setPill('cstep-2', hasNodes ? 'done' : '');
+      setPill('cstep-3', hasProbed ? 'done' : (hasNodes ? 'active' : ''));
+      setPill('cstep-4', isEn ? 'done' : (hasNodes ? 'active' : ''));
+    }
+
+    function syncChainBillingLockUi() {
+      const isTraffic = chainResDraft.billingMode === 'traffic';
+      $('btn-chain-bill-monthly')?.classList.toggle('on', !isTraffic);
+      $('btn-chain-bill-traffic')?.classList.toggle('on', isTraffic);
+      const drainLbl = $('lbl-chain-protect-drain');
+      if (drainLbl) drainLbl.style.display = (isTraffic && chainResDraft.allOverseas) ? 'inline-flex' : 'none';
+      if ($('chk-chain-protect-drain')) $('chk-chain-protect-drain').checked = chainResDraft.trafficProtectHighDrain !== false;
+      document.querySelectorAll('#chain-granular-sites-box button[data-high-drain="1"]').forEach((btn) => {
+        if (isTraffic) {
+          btn.classList.remove('on');
+          btn.disabled = true;
+          btn.title = '按流量计费模式下已自动避开高耗流长视频平台，防止烧光家宽流量';
+        } else {
+          btn.disabled = false;
+          btn.title = '';
+        }
+      });
+    }
+
+    let chainSiteCatalogCache = [
+      { catId: 'ai', label: 'AI 平台', sites: [
+        { id: 'chatgpt', label: 'ChatGPT' }, { id: 'claude', label: 'Claude' }, { id: 'gemini', label: 'Gemini' },
+        { id: 'antigravity', label: 'Antigravity' }, { id: 'cursor', label: 'Cursor' }, { id: 'perplexity', label: 'Perplexity' },
+        { id: 'grok', label: 'Grok' }, { id: 'copilot', label: 'Copilot' },
+      ]},
+      { catId: 'payment', label: '支付与银行', sites: [
+        { id: 'paypal', label: 'PayPal / Venmo' }, { id: 'stripe', label: 'Stripe' }, { id: 'wise', label: 'Wise' },
+        { id: 'revolut', label: 'Revolut' }, { id: 'payoneer', label: 'Payoneer' }, { id: 'us_banks', label: 'Chase / Citi / Amex' },
+      ]},
+      { catId: 'ecommerce', label: '跨境电商', sites: [
+        { id: 'amazon', label: 'Amazon' }, { id: 'tiktok_shop', label: 'TikTok Shop' }, { id: 'shopify', label: 'Shopify' },
+        { id: 'ebay', label: 'eBay' }, { id: 'etsy', label: 'Etsy' }, { id: 'shopee', label: 'Shopee / Temu' },
+      ]},
+      { catId: 'accounts', label: '账号与交易所', sites: [
+        { id: 'google_acc', label: 'Google 账号' }, { id: 'apple_ms', label: 'Apple / Microsoft' },
+        { id: 'crypto_ex', label: 'Binance / OKX / Coinbase' }, { id: 'work_plat', label: 'Appen / Upwork / Outlier' },
+      ]},
+      { catId: 'social', label: '社媒与视频', sites: [
+        { id: 'tiktok', label: 'TikTok' }, { id: 'x', label: 'X (Twitter)' }, { id: 'reddit', label: 'Reddit' },
+        { id: 'instagram', label: 'Instagram' }, { id: 'facebook', label: 'Facebook' }, { id: 'linkedin', label: 'LinkedIn' },
+        { id: 'discord', label: 'Discord' }, { id: 'youtube', label: 'YouTube', highDrain: true },
+        { id: 'netflix', label: 'Netflix', highDrain: true }, { id: 'disney', label: 'Disney+', highDrain: true },
+      ]},
+    ];
+    let chainDemoPreviewMode = false;
+    let liveChainFailoverMsg = '';
+
+    function getDefaultSelectedSiteIds() {
+      const ids = [];
+      for (const cat of chainSiteCatalogCache) {
+        if (cat.catId === 'social') continue;
+        for (const s of cat.sites) ids.push(s.id);
+      }
+      return ids;
+    }
+
+    function renderChainGranularSites() {
+      const box = $('chain-granular-sites-box');
+      if (!box) return;
+      const isAll = Boolean(chainResDraft.allOverseas);
+      const isTraffic = chainResDraft.billingMode === 'traffic';
+      const activeSet = new Set(Array.isArray(chainResDraft.siteIds) ? chainResDraft.siteIds : getDefaultSelectedSiteIds());
+      $('btn-chain-all-overseas')?.classList.toggle('on', isAll);
+      document.querySelectorAll('#chain-res-modal button[data-chain-cat]').forEach((b) => {
+        const cat = chainSiteCatalogCache.find((c) => c.catId === b.dataset.chainCat);
+        const anyOn = isAll ? (b.dataset.chainCat !== 'social' || !isTraffic) : Boolean(cat && cat.sites.some((s) => activeSet.has(s.id)));
+        b.classList.toggle('on', anyOn);
+      });
+      box.innerHTML = chainSiteCatalogCache.map((cat) => {
+        const pills = cat.sites.map((s) => {
+          const disabled = isTraffic && s.highDrain;
+          const on = !disabled && (isAll ? !(isTraffic && s.highDrain) : activeSet.has(s.id));
+          return `<button type="button" class="chain-site-pill ${on ? 'on' : ''}" data-chain-site="${escapeAttr(s.id)}" data-chain-site-cat="${escapeAttr(cat.catId)}" ${s.highDrain ? 'data-high-drain="1"' : ''} ${disabled ? 'disabled' : ''}>${escapeHtml(s.label)}</button>`;
+        }).join('');
+        return `<div class="chain-site-group"><div class="chain-site-group-head"><span>${escapeHtml(cat.label)}</span></div><div class="chain-site-pills">${pills}</div></div>`;
+      }).join('');
+      syncChainBillingLockUi();
+    }
+
+    function populateChainGeoFilters() {
+      const cSel = $('sel-chain-country');
+      const citySel = $('sel-chain-city');
+      if (!cSel || !citySel) return;
+      const all = Array.isArray(chainResDraft.nodes) ? chainResDraft.nodes : [];
+      const prevCountry = cSel.value || 'ALL';
+      const prevCity = citySel.value || 'ALL';
+
+      const countryCounts = new Map();
+      const countryNames = new Map();
+      for (const n of all) {
+        const cc = String(n.lastProbe?.country || n.country || '').toUpperCase();
+        if (!cc || cc === '--') continue;
+        countryCounts.set(cc, (countryCounts.get(cc) || 0) + 1);
+        countryNames.set(cc, n.lastProbe?.countryName || n.countryName || cc);
+      }
+      const cOpts = ['<option value="ALL">全部国家/地区</option>'];
+      [...countryCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([cc, cnt]) => {
+        cOpts.push(`<option value="${escapeAttr(cc)}">${escapeHtml(countryNames.get(cc))} (${cc}) · ${cnt}</option>`);
+      });
+      cSel.innerHTML = cOpts.join('');
+      cSel.value = countryCounts.has(prevCountry) ? prevCountry : 'ALL';
+
+      const curCountry = cSel.value;
+      const cityCounts = new Map();
+      for (const n of all) {
+        const cc = String(n.lastProbe?.country || n.country || '').toUpperCase();
+        if (curCountry !== 'ALL' && cc !== curCountry) continue;
+        const city = String(n.lastProbe?.city || n.city || '').trim();
+        if (!city) continue;
+        cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
+      }
+      const cityOpts = ['<option value="ALL">全部城市</option>'];
+      [...cityCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([city, cnt]) => {
+        cityOpts.push(`<option value="${escapeAttr(city)}">${escapeHtml(city)} (${cnt})</option>`);
+      });
+      citySel.innerHTML = cityOpts.join('');
+      citySel.value = cityCounts.has(prevCity) ? prevCity : 'ALL';
+    }
+
+    function getFilteredChainNodes() {
+      const all = Array.isArray(chainResDraft.nodes) ? chainResDraft.nodes : [];
+      const ccFilter = $('sel-chain-country')?.value || 'ALL';
+      const cityFilter = $('sel-chain-city')?.value || 'ALL';
+      const q = ($('inp-chain-search')?.value || '').trim().toLowerCase();
+      return all.filter((n) => {
+        const cc = String(n.lastProbe?.country || n.country || '').toUpperCase();
+        const city = String(n.lastProbe?.city || n.city || '').trim();
+        if (ccFilter !== 'ALL' && cc !== ccFilter) return false;
+        if (cityFilter !== 'ALL' && city !== cityFilter) return false;
+        if (!q) return true;
+        return `${n.name} ${n.server}:${n.port} ${cc} ${n.lastProbe?.countryName || n.countryName || ''} ${city} ${n.lastProbe?.isp || ''}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderChainNodeList() {
+      const box = $('chain-node-list');
+      const statEl = $('chain-pool-stat');
+      if (!box) return;
+      const all = Array.isArray(chainResDraft.nodes) ? chainResDraft.nodes : [];
+      const activeCnt = all.filter((n) => n.enabled).length;
+      const coldCnt = Math.max(0, all.length - activeCnt);
+      if (statEl) {
+        statEl.textContent = all.length
+          ? `${chainDemoPreviewMode ? '[演示预览] ' : ''}已上岗 ${activeCnt} 条 / 冷备 ${coldCnt} 条`
+          : '仓库 0 条';
+      }
+      const filtered = getFilteredChainNodes();
+      if (!filtered.length) {
+        box.innerHTML = `<div style="font-size:0.74rem;color:var(--muted);padding:12px;text-align:center;">${all.length ? '当前国家/城市筛选条件下暂无匹配节点' : '请先在上方第 ① 步导入家宽 IP，或点「预览示例效果」体验多国多城市筛选'}</div>`;
+        return;
+      }
+      let activeRank = 0;
+      const rankMap = new Map();
+      all.forEach((n) => { if (n.enabled) { activeRank += 1; rankMap.set(n.id, activeRank); } });
+
+      box.innerHTML = filtered.slice(0, 200).map((n) => {
+        const rk = rankMap.get(n.id) || 0;
+        const roleTag = rk === 1
+          ? '<span style="padding:1px 6px;border-radius:5px;background:#059669;color:#fff;font-size:0.66rem;font-weight:800;">主用锁IP</span>'
+          : rk > 1
+            ? `<span style="padding:1px 6px;border-radius:5px;background:#0284c7;color:#fff;font-size:0.66rem;font-weight:800;">热备#${rk}</span>`
+            : '<span style="padding:1px 6px;border-radius:5px;border:1px solid var(--card-border);color:var(--muted);font-size:0.66rem;">冷备0耗</span>';
+        const cc = String(n.lastProbe?.country || n.country || '').toUpperCase();
+        const cName = n.lastProbe?.countryName || n.countryName || cc;
+        const city = n.lastProbe?.city || n.city || '';
+        const geoTag = cc && cc !== '--'
+          ? `<span style="padding:1px 6px;border-radius:5px;background:rgba(105,80,184,0.12);color:var(--fl-primary,#6950b8);font-size:0.67rem;font-weight:700;white-space:nowrap;">${escapeHtml(cName)}${city ? ' · ' + escapeHtml(city) : ''}</span>`
+          : '';
+        let probeTag = '<span style="color:var(--muted);font-size:0.7rem;">未验真</span>';
+        if (n.lastProbe) {
+          if (n.lastProbe.ok) {
+            const cleanTxt = n.lastProbe.protocolOnly
+              ? n.lastProbe.isp
+              : `${n.lastProbe.isResidential ? '真住宅' : '疑似机房'} (${n.lastProbe.isp || 'ISP'}) · ${n.lastProbe.delayMs}ms`;
+            const c = n.lastProbe.isResidential ? '#059669' : '#d97706';
+            probeTag = `<span style="color:${c};font-weight:700;font-size:0.71rem;">${escapeHtml(cleanTxt)}</span>`;
+          } else {
+            probeTag = `<span style="color:#e11d48;font-weight:700;font-size:0.71rem;">失联: ${escapeHtml(n.lastProbe.error || '超时')}</span>`;
+          }
+        }
+        return `<div class="chain-node-row ${n.enabled ? 'is-active' : ''}">
+          <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer;margin:0;flex-wrap:wrap;">
+            <input type="checkbox" data-chain-chk="${escapeAttr(n.id)}" ${n.enabled ? 'checked' : ''} />
+            ${roleTag}
+            ${geoTag}
+            <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;" title="${escapeAttr(n.server + ':' + n.port)}">${escapeHtml(n.name)} <span style="font-weight:400;color:var(--muted);font-size:0.68rem;">(${escapeHtml(n.server)}:${n.port})</span></span>
+            ${probeTag}
+          </label>
+          <button type="button" class="btn btn-gray btn-sm" data-chain-del="${escapeAttr(n.id)}" style="padding:2px 7px;font-size:0.68rem;">删</button>
+        </div>`;
+      }).join('');
+    }
+
+    function updateChainFailoverBadges() {
+      const enNodes = (chainResDraft.nodes || []).filter((n) => n && n.enabled);
+      const allProbedDead = Boolean(chainResDraft.enabled && enNodes.length > 0 && enNodes.every((n) => n.lastProbe && n.lastProbe.ok === false));
+      const warnMsg = liveChainFailoverMsg || (allProbedDead ? '你勾选的家庭宽带 IP 当前均无法连通，已自动切回普通机场保底不断网，请及时更换其他可用家宽节点。' : '');
+
+      const alertBox = $('chain-failover-alert');
+      if (alertBox) {
+        if (warnMsg) {
+          alertBox.textContent = `家宽掉线提醒：${warnMsg}`;
+          alertBox.style.display = 'block';
+        } else {
+          alertBox.style.display = 'none';
+        }
+      }
+
+      const topBtn = $('fl-btn-top-chain');
+      const miniBtn = $('fl-btn-mini-chain');
+      const activeCnt = enNodes.length;
+      if (topBtn) {
+        topBtn.classList.toggle('warn', Boolean(warnMsg));
+        topBtn.textContent = warnMsg ? '⚠️ 家宽掉线保底中' : (chainResDraft.enabled && activeCnt > 0 ? `🏠 家宽出口 (${activeCnt})` : '🏠 我有家宽 IP');
+      }
+      if (miniBtn) {
+        miniBtn.classList.toggle('warn', Boolean(warnMsg));
+        miniBtn.textContent = warnMsg ? '⚠️ 家宽掉线' : (chainResDraft.enabled && activeCnt > 0 ? `🏠 家宽已开(${activeCnt})` : '🏠 我有家宽 IP');
+      }
+    }
+
+    function checkLiveChainFailover(groups = []) {
+      liveChainFailoverMsg = '';
+      if (chainResDraft.enabled) {
+        const grp = (groups || []).find((g) => g && g.name === '🏠 链式家宽最终出口');
+        if (grp && grp.now && !String(grp.now).startsWith('[链式家宽]')) {
+          liveChainFailoverMsg = `家宽出口当前已自动退回「${grp.now}」保底不断网（所选家宽节点暂不可达），请点击「我有家宽 IP」更换可用节点。`;
+        }
+      }
+      updateChainFailoverBadges();
+      if (typeof updateUnifiedBottomTicker === 'function') updateUnifiedBottomTicker();
+    }
+
+    function populateChainFrontSelect() {
+      const sel = $('sel-chain-front');
+      if (!sel) return;
+      const curVal = chainResDraft.frontMode === 'airport' && chainResDraft.frontTarget
+        ? `AP:${chainResDraft.frontTarget}`
+        : (chainResDraft.frontMode === 'node' && chainResDraft.frontTarget ? `NODE:${chainResDraft.frontTarget}` : 'AUTO');
+      let html = `<option value="AUTO" ${curVal === 'AUTO' ? 'selected' : ''}>⚡ 自动优选低延迟主力机场（避开高倍率 · 推荐）</option>`;
+      const normalAps = (chainAirportsCache || []).filter((a) => a && a.enabled && !(a.effectiveRoles || []).includes('residential_ai_only'));
+      if (normalAps.length) {
+        html += '<optgroup label="指定某家高速机场做跳板">' + normalAps.map((a) => {
+          const v = `AP:${a.name}`;
+          return `<option value="${escapeAttr(v)}" ${curVal === v ? 'selected' : ''}>🏢 ${escapeHtml(a.name)}</option>`;
+        }).join('') + '</optgroup>';
+      }
+      const fastNodes = (chainNodeOptsCache || []).filter((o) => o && o.airport !== '链式家宽').slice(0, 80);
+      if (fastNodes.length) {
+        html += '<optgroup label="指定单条前置节点（断线自动回退高速池）">' + fastNodes.map((o) => {
+          const v = `NODE:${o.name}`;
+          return `<option value="${escapeAttr(v)}" ${curVal === v ? 'selected' : ''}>${escapeHtml(o.name)}</option>`;
+        }).join('') + '</optgroup>';
+      }
+      sel.innerHTML = html;
+    }
+
+    function renderChainResidentialUi(cfg, airports = [], nodeOpts = [], siteCatalog = null) {
+      if (Array.isArray(siteCatalog) && siteCatalog.length > 0) chainSiteCatalogCache = siteCatalog;
+      chainAirportsCache = airports;
+      chainNodeOptsCache = nodeOpts;
+      chainDemoPreviewMode = false;
+      chainResDraft = {
+        enabled: Boolean(cfg?.enabled),
+        billingMode: cfg?.billingMode === 'traffic' ? 'traffic' : 'monthly',
+        frontMode: cfg?.frontMode || 'auto',
+        frontTarget: cfg?.frontTarget || '',
+        allOverseas: cfg?.allOverseas !== undefined ? Boolean(cfg.allOverseas) : true,
+        trafficProtectHighDrain: cfg?.trafficProtectHighDrain !== false,
+        includeAi: cfg?.includeAi !== false,
+        payment: cfg?.payment !== false,
+        ecommerce: cfg?.ecommerce !== false,
+        accounts: cfg?.accounts !== false,
+        platforms: Array.isArray(cfg?.platforms) ? [...cfg.platforms] : [],
+        siteIds: Array.isArray(cfg?.siteIds) ? [...cfg.siteIds] : null,
+        customDomains: cfg?.customDomains || '',
+        nodes: Array.isArray(cfg?.nodes) ? cfg.nodes.map((n) => ({ ...n })) : [],
+      };
+      if ($('chk-chain-enabled')) $('chk-chain-enabled').checked = chainResDraft.enabled;
+      if ($('inp-chain-custom-dom')) $('inp-chain-custom-dom').value = chainResDraft.customDomains;
+      populateChainFrontSelect();
+      populateChainGeoFilters();
+      renderChainNodeList();
+      renderChainGranularSites();
+      updateChainWizardProgress();
+      updateChainFailoverBadges();
+
+      const strip = $('chain-res-live-strip');
+      if (strip) {
+        const total = chainResDraft.nodes.length;
+        const activeCnt = chainResDraft.nodes.filter((n) => n.enabled).length;
+        if (total === 0) {
+          strip.style.display = 'none';
+        } else {
+          strip.style.display = 'flex';
+          const billTxt = chainResDraft.billingMode === 'traffic' ? '按流量省流锁' : '包月不限流';
+          const scopeTxt = chainResDraft.allOverseas
+            ? (chainResDraft.billingMode === 'traffic' && chainResDraft.trafficProtectHighDrain ? '全部海外(避长视频/大下载)' : '全部海外业务')
+            : `${(Array.isArray(chainResDraft.siteIds) ? chainResDraft.siteIds.length : getDefaultSelectedSiteIds().length)} 个指定网站`;
+          strip.innerHTML = liveChainFailoverMsg
+            ? `<span style="color:#d97706;"><strong>⚠️ ${escapeHtml(liveChainFailoverMsg)}</strong></span><button type="button" class="btn btn-amber btn-sm" style="padding:2px 9px;font-size:0.72rem;" data-open-chain-res="1">立即更换节点 ▸</button>`
+            : (chainResDraft.enabled && activeCnt > 0
+              ? `<span><strong>🏠 链式家宽已生效：</strong>上岗 ${activeCnt} 条 / 仓库 ${total} 条 · ${billTxt} · ${escapeHtml(scopeTxt)}</span><button type="button" class="btn btn-green btn-sm" style="padding:2px 9px;font-size:0.72rem;" data-open-chain-res="1">管理 / 选城市 ▸</button>`
+              : `<span style="color:var(--muted);">🏠 家宽仓库已存 ${total} 条（未启用）</span><button type="button" class="btn btn-gray btn-sm" style="padding:2px 9px;font-size:0.72rem;" data-open-chain-res="1">点此启用 ▸</button>`);
+        }
+      }
+    }
+
+    function openChainResModal() {
+      const dlg = $('chain-res-modal');
+      if (!dlg) return;
+      const det = $('chain-import-details');
+      if (det) det.open = (chainResDraft.nodes || []).length === 0;
+      if (!dlg.open) dlg.showModal();
+    }
+
+    $('btn-chain-modal-x')?.addEventListener('click', () => {
+      if (chainDemoPreviewMode) {
+        chainDemoPreviewMode = false;
+        loadState();
+      }
+      $('chain-res-modal')?.close();
+    });
+    $('btn-chain-file')?.addEventListener('click', () => $('file-chain-txt')?.click());
+    $('file-chain-txt')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const txt = await f.text();
+      if ($('inp-chain-batch')) {
+        const cur = $('inp-chain-batch').value.trim();
+        $('inp-chain-batch').value = cur ? `${cur}\n${txt}` : txt;
+      }
+      e.target.value = '';
+      showToast('已读取 .txt 文件，点击「加入家宽仓库」即可入库');
+    });
+
+    $('btn-chain-demo-preview')?.addEventListener('click', () => {
+      if (chainDemoPreviewMode) {
+        chainDemoPreviewMode = false;
+        loadState();
+        showToast('已退出演示预览');
+        return;
+      }
+      chainDemoPreviewMode = true;
+      chainResDraft.nodes = [
+        { id: 'demo_us_la', name: 'AT&T 洛杉矶住宅01', type: 'socks5', server: '38.15.22.88', port: 10801, country: 'US', countryName: '美国', city: 'Los Angeles', enabled: true, lastProbe: { ok: true, delayMs: 186, country: 'US', countryName: '美国', city: 'Los Angeles', isp: 'AT&T Services', isResidential: true } },
+        { id: 'demo_us_ny', name: 'Verizon 纽约家宽02', type: 'socks5', server: '108.35.91.14', port: 10802, country: 'US', countryName: '美国', city: 'New York', enabled: true, lastProbe: { ok: true, delayMs: 214, country: 'US', countryName: '美国', city: 'New York', isp: 'Verizon Fios', isResidential: true } },
+        { id: 'demo_gb_lon', name: 'BT 伦敦住宅03', type: 'http', server: '82.11.9.4', port: 8080, country: 'GB', countryName: '英国', city: 'London', enabled: true, lastProbe: { ok: true, delayMs: 238, country: 'GB', countryName: '英国', city: 'London', isp: 'British Telecom', isResidential: true } },
+        { id: 'demo_jp_tyo', name: 'NTT 东京家庭宽带04', type: 'socks5', server: '126.14.88.21', port: 10804, country: 'JP', countryName: '日本', city: 'Tokyo', enabled: false, lastProbe: { ok: true, delayMs: 92, country: 'JP', countryName: '日本', city: 'Tokyo', isp: 'NTT Communications', isResidential: true } },
+        { id: 'demo_de_fra', name: 'Telekom 法兰克福05', type: 'socks5', server: '91.42.11.73', port: 10805, country: 'DE', countryName: '德国', city: 'Frankfurt', enabled: false, lastProbe: { ok: true, delayMs: 251, country: 'DE', countryName: '德国', city: 'Frankfurt', isp: 'Deutsche Telekom', isResidential: true } },
+        { id: 'demo_dead_06', name: '失效测试节点06', type: 'socks5', server: '203.0.113.99', port: 10806, country: 'US', countryName: '美国', city: 'Dallas', enabled: false, lastProbe: { ok: false, error: '连接超时' } },
+      ];
+      if ($('chain-import-details')) $('chain-import-details').open = false;
+      populateChainGeoFilters();
+      renderChainNodeList();
+      renderChainGranularSites();
+      updateChainWizardProgress();
+      showToast('已载入多国多城市演示样本（仅预览，不会写入你的真实配置）');
+    });
+
+    $('btn-chain-parse-import')?.addEventListener('click', async () => {
+      const rawText = ($('inp-chain-batch')?.value || '').trim();
+      if (!rawText) { showToast('请先粘贴家庭宽带 IP（或导入 .txt 文件）'); return; }
+      const btn = $('btn-chain-parse-import');
+      if (btn) { btn.disabled = true; btn.textContent = '解析中...'; }
+      try {
+        const r = await api('/api/chain-residential/import', {
+          method: 'POST',
+          body: JSON.stringify({
+            rawText,
+            defaultProto: $('sel-chain-proto')?.value || 'socks5',
+            billingMode: chainResDraft.billingMode,
+          }),
+        });
+        if (r && r.ok) {
+          if ($('inp-chain-batch')) $('inp-chain-batch').value = '';
+          if ($('chain-import-details') && r.total > 0) $('chain-import-details').open = false;
+          showToast(`成功入库：新增 ${r.added} 条（共 ${r.total} 条）-> 可点「一键验真」识别国家与城市`);
+          await loadState();
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '加入家宽仓库'; }
+      }
+    });
+
+    $('btn-chain-probe')?.addEventListener('click', async () => {
+      if (!chainResDraft.nodes.length) { showToast('请先在第 ① 步导入家宽 IP'); return; }
+      if (chainDemoPreviewMode) { showToast('当前为演示样本预览，所有国家、城市与真住宅属性已展示'); return; }
+      const btn = $('btn-chain-probe');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 验真测速中...'; }
+      try {
+        const filteredIds = getFilteredChainNodes().map((n) => n.id);
+        const r = await api('/api/chain-residential/probe', {
+          method: 'POST',
+          body: JSON.stringify({
+            autoPickClean: true,
+            pickCount: 3,
+            targetIds: filteredIds.length > 0 && filteredIds.length < chainResDraft.nodes.length ? filteredIds : null,
+          }),
+        });
+        if (r && r.ok) {
+          showToast(`验真完成：连通 ${r.aliveCount} 条，真住宅 ${r.cleanResidentialCount} 条（国家与城市已更新）`);
+          await loadState();
+        }
+      } catch (e) {
+        showToast('验真失败: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🩺 一键验真'; }
+      }
+    });
+
+    $('sel-chain-country')?.addEventListener('change', () => {
+      populateChainGeoFilters();
+      renderChainNodeList();
+    });
+    $('sel-chain-city')?.addEventListener('change', () => renderChainNodeList());
+    $('inp-chain-search')?.addEventListener('input', () => renderChainNodeList());
+    $('chk-chain-protect-drain')?.addEventListener('change', (e) => {
+      chainResDraft.trafficProtectHighDrain = Boolean(e.target.checked);
+    });
+
+    $('chain-res-modal')?.addEventListener('click', async (e) => {
+      const billBtn = e.target.closest('button[data-chain-bill]');
+      if (billBtn) {
+        chainResDraft.billingMode = billBtn.dataset.chainBill;
+        renderChainGranularSites();
+        return;
+      }
+      if (e.target.closest('#btn-chain-all-overseas')) {
+        chainResDraft.allOverseas = !chainResDraft.allOverseas;
+        if (!chainResDraft.allOverseas && !Array.isArray(chainResDraft.siteIds)) {
+          chainResDraft.siteIds = getDefaultSelectedSiteIds();
+        }
+        renderChainGranularSites();
+        return;
+      }
+      const catBtn = e.target.closest('button[data-chain-cat]');
+      if (catBtn) {
+        const catId = catBtn.dataset.chainCat;
+        const cat = chainSiteCatalogCache.find((c) => c.catId === catId);
+        if (!cat) return;
+        const isTraffic = chainResDraft.billingMode === 'traffic';
+        if (chainResDraft.allOverseas) {
+          chainResDraft.allOverseas = false;
+          chainResDraft.siteIds = getDefaultSelectedSiteIds();
+        }
+        const curSet = new Set(Array.isArray(chainResDraft.siteIds) ? chainResDraft.siteIds : getDefaultSelectedSiteIds());
+        const eligibleIds = cat.sites.filter((s) => !(isTraffic && s.highDrain)).map((s) => s.id);
+        const allOn = eligibleIds.length > 0 && eligibleIds.every((id) => curSet.has(id));
+        for (const id of eligibleIds) {
+          if (allOn) curSet.delete(id);
+          else curSet.add(id);
+        }
+        chainResDraft.siteIds = [...curSet];
+        renderChainGranularSites();
+        return;
+      }
+      const siteBtn = e.target.closest('button[data-chain-site]');
+      if (siteBtn && !siteBtn.disabled) {
+        const sid = siteBtn.dataset.chainSite;
+        if (chainResDraft.allOverseas) {
+          chainResDraft.allOverseas = false;
+          chainResDraft.siteIds = chainSiteCatalogCache.flatMap((c) => c.sites).filter((s) => !(chainResDraft.billingMode === 'traffic' && s.highDrain)).map((s) => s.id);
+        }
+        const curSet = new Set(Array.isArray(chainResDraft.siteIds) ? chainResDraft.siteIds : getDefaultSelectedSiteIds());
+        if (curSet.has(sid)) curSet.delete(sid);
+        else curSet.add(sid);
+        chainResDraft.siteIds = [...curSet];
+        renderChainGranularSites();
+        return;
+      }
+      const delBtn = e.target.closest('button[data-chain-del]');
+      if (delBtn) {
+        if (chainDemoPreviewMode) {
+          chainResDraft.nodes = chainResDraft.nodes.filter((n) => n.id !== delBtn.dataset.chainDel);
+          populateChainGeoFilters();
+          renderChainNodeList();
+          return;
+        }
+        await api('/api/chain-residential/save', {
+          method: 'POST',
+          body: JSON.stringify({ deleteId: delBtn.dataset.chainDel }),
+        });
+        await loadState();
+      }
+    });
+
+    $('chain-node-list')?.addEventListener('change', (e) => {
+      const chk = e.target.closest('input[data-chain-chk]');
+      if (!chk) return;
+      const item = chainResDraft.nodes.find((n) => n.id === chk.dataset.chainChk);
+      if (item) item.enabled = chk.checked;
+      renderChainNodeList();
+      updateChainWizardProgress();
+    });
+
+    $('btn-chain-pick3')?.addEventListener('click', async () => {
+      if (chainDemoPreviewMode) {
+        let c = 0;
+        chainResDraft.nodes.forEach((n) => { n.enabled = Boolean(n.lastProbe?.ok && c++ < 3); });
+        renderChainNodeList();
+        return;
+      }
+      await api('/api/chain-residential/save', { method: 'POST', body: JSON.stringify({ pickTopN: 3 }) });
+      showToast('已勾选前 3 条可用家宽上岗，其余冷备 0 消耗');
+      await loadState();
+    });
+    $('btn-chain-clear-dead')?.addEventListener('click', async () => {
+      if (chainDemoPreviewMode) {
+        chainResDraft.nodes = chainResDraft.nodes.filter((n) => !n.lastProbe || n.lastProbe.ok);
+        populateChainGeoFilters();
+        renderChainNodeList();
+        return;
+      }
+      await api('/api/chain-residential/save', { method: 'POST', body: JSON.stringify({ clearDead: true }) });
+      showToast('已清理失联节点');
+      await loadState();
+    });
+    $('btn-chain-clear-all')?.addEventListener('click', async () => {
+      if (chainDemoPreviewMode) {
+        chainDemoPreviewMode = false;
+        await loadState();
+        showToast('已退出演示预览');
+        return;
+      }
+      await api('/api/chain-residential/save', { method: 'POST', body: JSON.stringify({ clearAll: true, enabled: false }) });
+      showToast('已清空家宽仓库');
+      await loadState();
+    });
+
+    async function submitChainResidentialSave(forceEnable) {
+      if (chainDemoPreviewMode) {
+        showToast('当前为演示样本预览，请先粘贴你自己的真实家宽 IP 再保存启用');
+        return;
+      }
+      const pendingText = ($('inp-chain-batch')?.value || '').trim();
+      if (pendingText) {
+        const imp = await api('/api/chain-residential/import', {
+          method: 'POST',
+          body: JSON.stringify({
+            rawText: pendingText,
+            defaultProto: $('sel-chain-proto')?.value || 'socks5',
+            billingMode: chainResDraft.billingMode,
+          }),
+        });
+        if (imp && imp.ok) {
+          if ($('inp-chain-batch')) $('inp-chain-batch').value = '';
+          chainResDraft.nodes = imp.config?.nodes || chainResDraft.nodes;
+        }
+      }
+      const frontRaw = $('sel-chain-front')?.value || 'AUTO';
+      let frontMode = 'auto';
+      let frontTarget = '';
+      if (frontRaw.startsWith('AP:')) { frontMode = 'airport'; frontTarget = frontRaw.slice(3); }
+      else if (frontRaw.startsWith('NODE:')) { frontMode = 'node'; frontTarget = frontRaw.slice(5); }
+
+      let enabledIds = chainResDraft.nodes.filter((n) => n.enabled).map((n) => n.id);
+      if (forceEnable && enabledIds.length === 0 && chainResDraft.nodes.length > 0) {
+        enabledIds = chainResDraft.nodes.slice(0, 3).map((n) => n.id);
+      }
+      const nextEnabled = forceEnable ? (chainResDraft.nodes.length > 0) : Boolean($('chk-chain-enabled')?.checked);
+      const effectiveSiteIds = chainResDraft.allOverseas
+        ? null
+        : (Array.isArray(chainResDraft.siteIds) ? chainResDraft.siteIds : getDefaultSelectedSiteIds());
+
+      const r = await api('/api/chain-residential/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          enabled: nextEnabled,
+          billingMode: chainResDraft.billingMode,
+          frontMode,
+          frontTarget,
+          allOverseas: Boolean(chainResDraft.allOverseas),
+          trafficProtectHighDrain: Boolean($('chk-chain-protect-drain')?.checked !== false),
+          siteIds: effectiveSiteIds,
+          customDomains: ($('inp-chain-custom-dom')?.value || '').trim(),
+          enabledIds,
+        }),
+      });
+      if (r && r.ok) {
+        await loadState();
+        const guide = $('chain-step-guide-box');
+        if (guide) {
+          const actCnt = (r.config?.nodes || []).filter((n) => n.enabled).length;
+          guide.style.background = nextEnabled && actCnt > 0 ? 'rgba(16,185,129,0.13)' : 'rgba(105,80,184,0.08)';
+          guide.style.borderColor = nextEnabled && actCnt > 0 ? 'rgba(16,185,129,0.42)' : 'rgba(105,80,184,0.24)';
+          guide.innerHTML = nextEnabled && actCnt > 0
+            ? `<strong>✅ 链式家宽已启用并自动聚合（激活 ${actCnt} 条出口，${r.config.allOverseas ? '全部海外业务走家宽，国内直连' : '已按指定网站分流'}）：</strong><br/>1. 去代理软件（FlClash / Clash Verge / Karing）点一次<strong>「更新订阅」</strong>即生效；<br/>2. 若所选家宽节点断线失联，会自动退回普通机场保底不断网并在底部滚动提醒你更换。`
+            : `<strong>已保存到本地加密仓库</strong>（尚未开启链式出口，需要生效时点击右下角「保存并立即启用」）。`;
+        }
+        showToast(nextEnabled ? '链式家宽出口已启用并自动聚合' : '家宽仓库已保存');
+      }
+    }
+
+    $('btn-chain-save-only')?.addEventListener('click', () => submitChainResidentialSave(false));
+    $('btn-chain-save-enable')?.addEventListener('click', () => submitChainResidentialSave(true));
 
     // === 纯净度智能分级分流中心 + 3步箭头引导 ===
     const PURITY_CAT_DEFS = [
@@ -9398,8 +10354,9 @@
         if (dotsEl) {
           dotsEl.innerHTML = COACH_STEPS.map((_, di) => `<span class="am-coach-dot ${di === idx ? 'on' : ''}" data-coach-jump="${di}" title="跳到第 ${di + 1} 步"></span>`).join('');
         }
-        $('am-coach-title').textContent = step.title;
-        $('am-coach-body').textContent = step.body;
+        const locStep = (window.amI18n && typeof window.amI18n.tCoach === 'function') ? window.amI18n.tCoach(idx, step) : step;
+        $('am-coach-title').textContent = locStep.title || step.title;
+        $('am-coach-body').textContent = locStep.body || step.body;
         if ($('btn-coach-prev')) $('btn-coach-prev').style.display = idx > 0 ? 'inline-block' : 'none';
         $('btn-coach-next').textContent = idx === COACH_STEPS.length - 1 ? '完成，开始使用' : '下一步 ->';
         box.style.display = 'block';
@@ -10080,26 +11037,84 @@
     $('btn-close-drawer')?.addEventListener('click', closeSideDrawer);
     $('am-drawer-backdrop')?.addEventListener('click', closeSideDrawer);
     let cloudBroadcastData = null;
-    function renderCloudBroadcastIfNeeded() {
+    function sanitizeBroadcastText(raw) {
+      return String(raw || '')
+        .replace(/✨?\s*静默升级已送达[：:]\s*/g, '本次功能更新：')
+        .replace(/静默热更新|静默更新|静默升级/g, '版本更新')
+        .replace(/云端热更快讯/g, '版本动态');
+    }
+    function updateUnifiedBottomTicker() {
       const tickerEl = $('kill-ticker-bar');
       const tickerTxt = $('kill-ticker-text');
       const badgeTxtEl = $('kill-ticker-badge');
       const actTxtEl = $('kill-ticker-act');
       if (!tickerEl || !tickerTxt) return;
-      if (tickerEl.dataset.mode === 'kill' && tickerEl.classList.contains('show')) return;
+
+      const airports = appState?.airports || [];
+      const items = airports.filter((a) => a.enabled && (a.reserveLevel === 'kill_lock' || a.reserveLevel === 'low_reserve' || a.reserveLevel === 'kill_bypassed'));
+      const hasRealKillLock = items.some((a) => a.reserveLevel === 'kill_lock');
+      const healthyRichCount = airports.filter((a) => a.enabled && (!a.reserveLevel || a.reserveLevel === 'none')).length;
+      const intel = appState?.tickerIntel || { anomalies: [], spikeAlerts: [], usageBriefs: [] };
+
+      const urgentMsgs = [];
+      if (simKillLineOn && !simKillUnlocked) {
+        urgentMsgs.push('[模拟] 「演示主力机场」已触及保底线（仅剩 1.18 GB），已自动切其他健康机场保底不断网');
+      }
+      for (const ap of items) {
+        if (ap.reserveLevel === 'kill_lock' || (ap.reserveLevel === 'low_reserve' && healthyRichCount <= 1)) {
+          urgentMsgs.push(`「${ap.name}」${ap.reserveMessage}`);
+        }
+      }
+      if (liveChainFailoverMsg) urgentMsgs.push(liveChainFailoverMsg);
+      for (const a of (intel.anomalies || [])) urgentMsgs.push(a);
+      if (appState?.networkLeakCheck?.hasRisk) {
+        urgentMsgs.push('IPv6 泄露提醒：检测到物理网卡分配了运营商 IPv6，可能绕过代理引发 AI 地区异常');
+      }
+
+      if (urgentMsgs.length > 0 && (hasRealKillLock || simKillLineOn || healthyRichCount <= 1 || liveChainFailoverMsg || (intel.anomalies || []).length > 0 || appState?.networkLeakCheck?.hasRisk)) {
+        tickerEl.dataset.mode = liveChainFailoverMsg ? 'chain_warn' : 'kill';
+        tickerEl.classList.remove('cloud-info');
+        if (badgeTxtEl) badgeTxtEl.textContent = hasRealKillLock ? '流量保底提醒' : '运行异常提醒';
+        if (actTxtEl) actTxtEl.textContent = liveChainFailoverMsg ? '更换家宽节点 ›' : '点此查看处理 ›';
+        tickerTxt.textContent = urgentMsgs.join('　　|　　');
+        tickerEl.classList.add('show');
+        return;
+      }
+
+      const spikeMsgs = Array.isArray(intel.spikeAlerts) ? intel.spikeAlerts : [];
+      if (spikeMsgs.length > 0) {
+        tickerEl.dataset.mode = 'spike';
+        tickerEl.classList.remove('cloud-info');
+        if (badgeTxtEl) badgeTxtEl.textContent = '单日流量突增';
+        if (actTxtEl) actTxtEl.textContent = '查看用量详情 ›';
+        tickerTxt.textContent = spikeMsgs.join('　　|　　');
+        tickerEl.classList.add('show');
+        return;
+      }
+
+      const infoParts = [];
       const bc = cloudBroadcastData;
       let dismissed = '';
       try { dismissed = localStorage.getItem('am_dismissed_bc') || ''; } catch {}
       if (bc && bc.enabled && bc.text && bc.id && dismissed !== bc.id) {
+        infoParts.push(sanitizeBroadcastText(bc.text));
+      }
+      if (Array.isArray(intel.usageBriefs) && intel.usageBriefs.length > 0) {
+        infoParts.push(`机场用量简报：${intel.usageBriefs.slice(0, 5).join(' · ')}`);
+      }
+      if (infoParts.length > 0) {
         tickerEl.dataset.mode = 'cloud';
-        tickerEl.classList.toggle('cloud-info', bc.level !== 'urgent');
-        if (badgeTxtEl) badgeTxtEl.textContent = bc.badge || (bc.level === 'urgent' ? '❗ 紧急插播' : '📢 云端热更快讯');
-        if (actTxtEl) actTxtEl.textContent = '✕ 已知晓';
-        tickerTxt.textContent = bc.text;
+        tickerEl.classList.add('cloud-info');
+        if (badgeTxtEl) badgeTxtEl.textContent = (bc && bc.enabled && dismissed !== bc.id) ? sanitizeBroadcastText(bc.badge || '版本动态') : '机场用量简报';
+        if (actTxtEl) actTxtEl.textContent = '✕ 收起';
+        tickerTxt.textContent = infoParts.join('　　|　　');
         tickerEl.classList.add('show');
       } else {
         tickerEl.classList.remove('show', 'cloud-info');
       }
+    }
+    function renderCloudBroadcastIfNeeded() {
+      updateUnifiedBottomTicker();
     }
     async function fetchCloudBroadcast() {
       const ts = Date.now();
@@ -10127,7 +11142,16 @@
 
     $('kill-ticker-bar')?.addEventListener('click', () => {
       const tickerEl = $('kill-ticker-bar');
-      if (tickerEl?.dataset.mode === 'cloud') {
+      const mode = tickerEl?.dataset.mode || '';
+      if (mode === 'chain_warn') {
+        openChainResModal();
+        return;
+      }
+      if (mode === 'spike') {
+        if (typeof window.switchFlView === 'function') window.switchFlView('airports');
+        return;
+      }
+      if (mode === 'cloud') {
         if (cloudBroadcastData?.id) {
           try { localStorage.setItem('am_dismissed_bc', cloudBroadcastData.id); } catch {}
         }
@@ -13592,6 +14616,7 @@
       if (d && d.connected) {
         proxyGroupsCache = d.groups || [];
         if (stEl) stEl.textContent = `已连接内核 · ${proxyGroupsCache.length} 个策略组`;
+        if (typeof checkLiveChainFailover === 'function') checkLiveChainFailover(proxyGroupsCache);
       } else {
         proxyGroupsCache = [];
         if (stEl) stEl.textContent = '本机内核未运行';
@@ -13804,5 +14829,6 @@
 })();
 
   </script>
+  <script src="/i18n.js" defer></script>
 </body>
 </html>

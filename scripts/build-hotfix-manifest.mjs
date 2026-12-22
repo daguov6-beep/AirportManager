@@ -31,7 +31,7 @@ if (!/^[0-9a-f]{40}$/i.test(commitSha)) {
   throw new Error(`Invalid commitSha: ${commitSha}`);
 }
 
-const candidateFiles = ['package.json', 'server.mjs', 'public/index.html'];
+const candidateFiles = ['package.json', 'server.mjs', 'public/index.html', 'public/i18n.js'];
 for (const dir of ['lib', 'rules']) {
   const full = path.join(REPO_ROOT, dir);
   if (!fs.existsSync(full)) continue;

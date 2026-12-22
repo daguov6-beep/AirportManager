@@ -34,6 +34,16 @@ import {
   resolveRuntimeAssetDirs,
 } from './lib/hotfix.mjs';
 import {
+  CHAIN_EXIT_GROUP,
+  CHAIN_FRONT_GROUP,
+  CHAIN_SITE_CATALOG,
+  batchProbeChainNodes,
+  compileChainResidentialYaml,
+  defaultChainResidentialConfig,
+  mergeResidentialBatch,
+  parseSingleResidentialLine,
+} from './lib/chain-residential.mjs';
+import {
   getGlobeNodesSnapshot,
   getLiveGlobeFlows,
   runGlobeLatencySpeedtest,
@@ -331,6 +341,8 @@ function createDefaultState() {
           platforms: [],
           customDomains: '',
         },
+        // 🏠 链式代理 · 家庭宽带最终出口（支持 1~500 条批量 Socks5/HTTP/VLESS 家宽 IP，包月 vs 按流量省流铁锁）
+        chainResidential: defaultChainResidentialConfig(),
         // 节点纯净度智能分级分流（T1 极净 / T2 洁净 / T3 高速带宽 / 指定具体节点，默认关闭，扫描满意后再开启，0 副作用）
         purityRouting: {
           enabled: false,
@@ -558,6 +570,13 @@ function loadVault() {
           adBlock: { ...def.settings.routing.adBlock, ...(dec.settings?.routing?.adBlock || {}) },
           download: { ...def.settings.routing.download, ...(dec.settings?.routing?.download || {}) },
           residentialRouting: { ...def.settings.routing.residentialRouting, ...(dec.settings?.routing?.residentialRouting || {}) },
+          chainResidential: {
+            ...defaultChainResidentialConfig(),
+            ...(dec.settings?.routing?.chainResidential || {}),
+            nodes: Array.isArray(dec.settings?.routing?.chainResidential?.nodes)
+              ? dec.settings.routing.chainResidential.nodes
+              : [],
+          },
           purityRouting: {
             ...def.settings.routing.purityRouting,
             ...(dec.settings?.routing?.purityRouting || {}),
@@ -3098,6 +3117,34 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     'binance.com', 'okx.com', 'coinbase.com', 'bybit.com', 'bitget.com', 'kraken.com', 'gate.io',
   ];
   const resCfg = routingCfg.residentialRouting || {};
+  const chainOut = compileChainResidentialYaml(routingCfg.chainResidential, {
+    allNodes,
+    testUrl,
+    AI_GOOGLE_TEST_URL,
+    AI_MASTER_GROUP,
+    DAILY_FAST_GROUP,
+    RES_PAYMENT_DOMAINS,
+    RES_ECOMMERCE_DOMAINS,
+    RES_ACCOUNTS_DOMAINS,
+    RES_PLATFORM_DOMAINS,
+  });
+  if (chainOut.active) {
+    extraGroupsYaml.push(...chainOut.extraGroupBlocks);
+    chainOut.chainProxyNames.forEach((cn) => pinAllNodeSet.add(cn));
+    if (chainOut.aiPrependNames.length > 0 && aiMasterYaml) {
+      aiMasterYaml = aiMasterYaml
+        .replace(/    type: url-test\n/, '    type: fallback\n')
+        .replace(/    tolerance: \d+\n/, '');
+      const existingLines = aiMasterYaml.split('\n');
+      const pinSet = new Set(chainOut.aiPrependNames.map((n) => `      - ${JSON.stringify(n)}`));
+      const filteredLines = existingLines.filter((l) => !pinSet.has(l));
+      const pinnedLines = chainOut.aiPrependNames.map((n) => `      - ${JSON.stringify(n)}`);
+      aiMasterYaml = filteredLines.join('\n').replace(
+        '    proxies:\n',
+        `    proxies:\n${pinnedLines.join('\n')}\n`
+      );
+    }
+  }
   const residentialRuleLines = [];
   if (hasResidentialGroup) {
     const resTarget = RESIDENTIAL_GROUP;
@@ -3563,9 +3610,18 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
-  const mainSelectOptions = lockedRegionActive
+  const chainGlobalActive = Boolean(chainOut.active && chainOut.allOverseas);
+  const chainMediaTarget = chainGlobalActive ? (chainOut.protectHighDrain ? MEDIA_GROUP : CHAIN_EXIT_GROUP) : MEDIA_GROUP;
+  const chainUsMediaTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : US_MEDIA_GROUP;
+  const chainDailyTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : DAILY_FAST_GROUP;
+  const chainGithubTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : GITHUB_GROUP;
+  const chainMainTarget = chainGlobalActive ? CHAIN_EXIT_GROUP : (lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP);
+
+  const rawMainSelectOptions = lockedRegionActive
     ? [
+        ...(chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         LOCKED_REGION_GROUP,
+        ...(chainOut.active && !chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         DAILY_FAST_GROUP,
         AI_MASTER_GROUP,
         ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
@@ -3575,7 +3631,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       ]
     : isSimpleMode
     ? [
+        ...(chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         DAILY_FAST_GROUP,
+        ...(chainOut.active && !chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         AI_MASTER_GROUP,
         ...(hasBackupSplit ? [BACKUP_POOL_GROUP] : []),
         ...airportAllGroupNames,
@@ -3583,7 +3641,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         'DIRECT',
       ]
     : [
+        ...(chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         DAILY_FAST_GROUP,
+        ...(chainOut.active && !chainGlobalActive ? [CHAIN_EXIT_GROUP] : []),
         AI_MASTER_GROUP,
         MEDIA_GROUP,
         US_MEDIA_GROUP,
@@ -3594,6 +3654,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         ...activeRegionGroupNames,
         'DIRECT',
       ];
+  const mainSelectOptions = [...new Set(rawMainSelectOptions)];
   const mainSelectYaml = [
     `  - name: ${JSON.stringify(MAIN_SELECT_GROUP)}`,
     `    type: select`,
@@ -3601,16 +3662,19 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...mainSelectOptions.map((o) => `      - ${JSON.stringify(o)}`),
   ].join('\n');
 
-  const aiTarget = lockedRegionActive
-    ? (normLockedCode === 'HK_MO' ? (useAiIsolation ? AI_MASTER_GROUP : LOCKED_REGION_GROUP) : LOCKED_REGION_GROUP)
-    : (useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP);
+  const aiTarget = chainGlobalActive
+    ? CHAIN_EXIT_GROUP
+    : lockedRegionActive
+      ? (normLockedCode === 'HK_MO' ? (useAiIsolation ? AI_MASTER_GROUP : LOCKED_REGION_GROUP) : LOCKED_REGION_GROUP)
+      : (useAiIsolation ? AI_MASTER_GROUP : MAIN_SELECT_GROUP);
 
   // Chrome Finch / Variations 国家码校验域名（clientservices.googleapis.com）：未锁其他非美区时精准走美国节点，让 X-Country 稳定返回 us
   const hasUsAiCleanGroup =
     aiRegionChain.includes('🇺🇸 美国AI洁净优选') ||
     extraGroupsYaml.some((y) => y.includes('name: "🇺🇸 美国AI洁净优选"'));
-  const chromeUsTarget =
-    lockedRegionActive && normLockedCode !== 'US'
+  const chromeUsTarget = chainGlobalActive
+    ? CHAIN_EXIT_GROUP
+    : lockedRegionActive && normLockedCode !== 'US'
       ? aiTarget
       : (hasUsAiCleanGroup
           ? '🇺🇸 美国AI洁净优选'
@@ -4367,6 +4431,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ``,
     `proxies:`,
     ...allNodes.map((n) => n.yamlBlock),
+    ...chainOut.extraProxyBlocks,
     ``,
     `proxy-groups:`,
     mainSelectYaml,
@@ -4406,6 +4471,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
     ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive && unlockFixRuleLines.length > 0 ? [`  # === 🔧 解锁实测一键修复单平台精准覆盖 ===`, ...unlockFixRuleLines] : []),
+    ...(chainOut.ruleLines.length > 0 ? [`  # === 🏠 链式代理 · 家庭宽带最终出口精准分流（前置高速跳板 -> 家宽IP，未勾选业务0消耗） ===`, ...chainOut.ruleLines] : []),
     ...(residentialRuleLines.length > 0 ? [`  # === 🏠 家庭宽带专享精准分流（按需勾选的支付/电商/指定运营平台/自定义网站，高于普通流媒体与去广告） ===`, ...residentialRuleLines] : []),
     ...(purityRuleLines.length > 0 ? [`  # === 纯净度智能分级分流（T1 极净防风控 / T2 洁净解锁，高于普通流媒体与去广告；低纯净大流量机场照跑 T3） ===`, ...purityRuleLines] : []),
     ...(!isSimpleMode && !lockedRegionActive ? communityRuleLines : []),
@@ -4468,88 +4534,88 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
     ] : [
       `  # === 0. 美区专属电视/流媒体 & TikTok 全家桶避港（排在去广告与国内直连之前，防 IP 签名分裂与黑屏！） ===`,
-      `  - RULE-SET,am_us_streaming,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,samsungcloud.tv,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,internetat.tv,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-KEYWORD,samsungtvplus,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,roku.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,rokucdn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,sling.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,slingtv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,xumo.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,pluto.tv,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tubitv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,hulu.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,peacocktv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,paramountplus.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,max.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,espn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,discoveryplus.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,crunchyroll.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,voice.google.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,soundcloud.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,pandora.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,acorn.tv,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,shudder.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nbc.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,fubo.tv,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,philo.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,starz.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,aetv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,cwtv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,directv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,mgmplus.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,fxnetworks.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nfl.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tlc.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktok.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn-us.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokcdn-eu.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokv.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokv.us,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokv.eu,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokw.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokw.us,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokw.eu,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tiktokrow-cdn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ttlivecdn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-KEYWORD,tiktok,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ttwstatic.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,tik-tokapi.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,musical.ly,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,muscdn.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteoversea.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteoversea.net,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,bytegecko-i18n.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintl.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintlstatic.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteeffecttos-g.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ibytedtos.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ibyteimg.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ipstatp.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintl.net,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,byteintlapi.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,sgsnssdk.com,${US_MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,isnssdk.com,${US_MEDIA_GROUP}`,
+      `  - RULE-SET,am_us_streaming,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,samsungcloud.tv,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,internetat.tv,${chainUsMediaTarget}`,
+      `  - DOMAIN-KEYWORD,samsungtvplus,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,roku.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,rokucdn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,sling.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,slingtv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,xumo.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,pluto.tv,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tubitv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,hulu.com,${chainGlobalActive ? chainMediaTarget : US_MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,peacocktv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,paramountplus.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,max.com,${chainGlobalActive ? chainMediaTarget : US_MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,espn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,discoveryplus.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,crunchyroll.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,voice.google.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,soundcloud.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,pandora.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,acorn.tv,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,shudder.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nbc.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,fubo.tv,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,philo.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,starz.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,aetv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,cwtv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,directv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,mgmplus.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,fxnetworks.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nfl.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tlc.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktok.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn-us.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokcdn-eu.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokv.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokv.us,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokv.eu,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokw.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokw.us,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokw.eu,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tiktokrow-cdn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ttlivecdn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-KEYWORD,tiktok,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ttwstatic.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,tik-tokapi.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,musical.ly,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,muscdn.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteoversea.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteoversea.net,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,bytegecko-i18n.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteintl.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteintlstatic.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteeffecttos-g.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ibytedtos.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ibyteimg.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ipstatp.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteintl.net,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,byteintlapi.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,sgsnssdk.com,${chainUsMediaTarget}`,
+      `  - DOMAIN-SUFFIX,isnssdk.com,${chainUsMediaTarget}`,
       `  # === 0.45 YouTube 伴生域置顶防分裂（必须排在 ggpht.com 日常规则之前，防手机油管开头卡顿与 VPN 误报） ===`,
-      `  - DOMAIN,youtubei.googleapis.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ytimg.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,yt3.ggpht.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,yt4.ggpht.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtube-nocookie.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,yt.be,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtubekids.com,${MEDIA_GROUP}`,
-      `  # === 0.5 X (Twitter) 与 Google Play 强制极速通道（就算主选切在美国/AI节点，刷推特和下 Play 依然 65ms 秒开！） ===`,
-      `  - DOMAIN-SUFFIX,x.com,${DAILY_FAST_GROUP}`,
-      `  - DOMAIN-SUFFIX,twitter.com,${DAILY_FAST_GROUP}`,
-      `  - DOMAIN-SUFFIX,twimg.com,${DAILY_FAST_GROUP}`,
-      `  - DOMAIN-SUFFIX,t.co,${DAILY_FAST_GROUP}`,
-      `  - DOMAIN-SUFFIX,twttr.com,${DAILY_FAST_GROUP}`,
-      `  - RULE-SET,am_daily_fast,${DAILY_FAST_GROUP}`,
+      `  - DOMAIN,youtubei.googleapis.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,googlevideo.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtube.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtu.be,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ytimg.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,yt3.ggpht.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,yt4.ggpht.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtube-nocookie.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,yt.be,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtubekids.com,${chainMediaTarget}`,
+      `  # === 0.5 X (Twitter) 与 Google Play 强制极速通道 ===`,
+      `  - DOMAIN-SUFFIX,x.com,${chainDailyTarget}`,
+      `  - DOMAIN-SUFFIX,twitter.com,${chainDailyTarget}`,
+      `  - DOMAIN-SUFFIX,twimg.com,${chainDailyTarget}`,
+      `  - DOMAIN-SUFFIX,t.co,${chainDailyTarget}`,
+      `  - DOMAIN-SUFFIX,twttr.com,${chainDailyTarget}`,
+      `  - RULE-SET,am_daily_fast,${chainDailyTarget}`,
       `  - DOMAIN-SUFFIX,play.google.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,play-fe.googleapis.com,${DAILY_FAST_GROUP}`,
       `  - DOMAIN-SUFFIX,playatoms-pa.googleapis.com,${DAILY_FAST_GROUP}`,
@@ -4577,8 +4643,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,${DAILY_FAST_GROUP}`,
     ]),
     `  # === 0.7 Cloudflare Turnstile 人机验证 + 纯 AI 核心洁净分流（严格置顶于去广告规则与国内直连之前，杜绝广告规则误杀 AI/验证！） ===`,
-    `  - DOMAIN,challenges.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
-    `  - DOMAIN,turnstile.cloudflare.com,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+    `  - DOMAIN,challenges.cloudflare.com,${chainMainTarget}`,
+    `  - DOMAIN,turnstile.cloudflare.com,${chainMainTarget}`,
     `  - DOMAIN,clientservices.googleapis.com,${chromeUsTarget}`,
     `  - RULE-SET,am_ai_extra,${aiTarget}`,
     `  - DOMAIN-SUFFIX,openai.com,${aiTarget}`,
@@ -4762,69 +4828,71 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `  # === ${lockedRegionActive ? `🌍 全局锁定单地区 (${LOCKED_REGION_LABELS[normLockedCode]})：全部海外流量统一从该国节点优选` : '🧘 原生极简模式：其余全部海外流量统一走单一主出口'} ===`,
       ...(routingCfg.blacklistGfwMode === true ? [
         `  # === 🛡️ GFWList 黑名单极省流模式 (Loyalsoldier/clash-rules + gfwlist) ===`,
-        `  - RULE-SET,loyal_gfw,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
-        `  - RULE-SET,loyal_proxy,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
-        `  - RULE-SET,loyal_tld_not_cn,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+        `  - RULE-SET,loyal_gfw,${chainMainTarget}`,
+        `  - RULE-SET,loyal_proxy,${chainMainTarget}`,
+        `  - RULE-SET,loyal_tld_not_cn,${chainMainTarget}`,
         `  - MATCH,DIRECT`,
       ] : [
-        `  - MATCH,${lockedRegionActive ? LOCKED_REGION_GROUP : MAIN_SELECT_GROUP}`,
+        `  - MATCH,${chainMainTarget}`,
       ]),
     ] : [
-      `  # === 2. 全球视频流媒体大带宽专线（就算主选点在 AI/美国节点，看 YouTube/Netflix/Disney+/Twitch/Spotify 依然自动走大带宽高速池！） ===`,
-      `  - RULE-SET,am_media,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,googlevideo.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtube.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,youtu.be,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ytimg.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,netflix.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nflxvideo.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nflximg.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nflxext.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,nflxso.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,fast.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,disneyplus.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,disney-plus.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,dssott.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,disneystreaming.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,bamgrid.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,twitch.tv,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,ttvnw.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,jtvnw.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,live-video.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,primevideo.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,aiv-cdn.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,aiv-delivery.net,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,atv-ps.amazon.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,spotify.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,scdn.co,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,spotifycdn.com,${MEDIA_GROUP}`,
-      `  - DOMAIN,spclient.wg.spotify.com,${MEDIA_GROUP}`,
-      `  - DOMAIN-SUFFIX,vimeo.com,${MEDIA_GROUP}`,
-      ...downloadRuleLines,
+      `  # === 2. 全球视频流媒体大带宽专线 ===`,
+      `  - RULE-SET,am_media,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,googlevideo.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtube.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,youtu.be,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ytimg.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,netflix.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nflxvideo.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nflximg.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nflxext.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,nflxso.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,fast.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,disneyplus.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,disney-plus.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,dssott.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,disneystreaming.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,bamgrid.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,twitch.tv,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,ttvnw.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,jtvnw.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,live-video.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,primevideo.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,aiv-cdn.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,aiv-delivery.net,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,atv-ps.amazon.com,${chainMediaTarget}`,
+      `  - DOMAIN-SUFFIX,spotify.com,${chainGlobalActive ? CHAIN_EXIT_GROUP : MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,scdn.co,${chainGlobalActive ? CHAIN_EXIT_GROUP : MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,spotifycdn.com,${chainGlobalActive ? CHAIN_EXIT_GROUP : MEDIA_GROUP}`,
+      `  - DOMAIN,spclient.wg.spotify.com,${chainGlobalActive ? CHAIN_EXIT_GROUP : MEDIA_GROUP}`,
+      `  - DOMAIN-SUFFIX,vimeo.com,${chainMediaTarget}`,
+      ...(chainGlobalActive && !chainOut.protectHighDrain
+        ? downloadRuleLines.map((l) => l.replace(new RegExp(`,${DOWNLOAD_GROUP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), `,${CHAIN_EXIT_GROUP}`).replace(new RegExp(`,${DAILY_FAST_GROUP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), `,${CHAIN_EXIT_GROUP}`))
+        : downloadRuleLines),
       `  # === GitHub 全家桶高速直通 ===`,
-      `  - DOMAIN-SUFFIX,github.com,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,gist.github.com,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,githubusercontent.com,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,raw.githubusercontent.com,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,githubassets.com,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,github.io,${GITHUB_GROUP}`,
-      `  - DOMAIN-SUFFIX,ghcr.io,${GITHUB_GROUP}`,
+      `  - DOMAIN-SUFFIX,github.com,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,gist.github.com,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,githubusercontent.com,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,raw.githubusercontent.com,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,githubassets.com,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,github.io,${chainGithubTarget}`,
+      `  - DOMAIN-SUFFIX,ghcr.io,${chainGithubTarget}`,
       ...((Array.isArray(routingCfg.extraRulePacks) ? routingCfg.extraRulePacks : [])
         .filter((k) => EXTRA_RULE_PACKS[k])
         .map((k) => {
           if (k === 'paypal') return `  - RULE-SET,bm7_paypal,${chromeUsTarget}`;
           if (k === 'game') return `  - RULE-SET,bm7_game,${dlTarget}`;
           if (k === 'bahamut') return `  - RULE-SET,bm7_bahamut,${activeRegionSet.has('🇹🇼 台湾测速组') ? '🇹🇼 台湾测速组' : MEDIA_GROUP}`;
-          return `  - RULE-SET,bm7_microsoft,${MAIN_SELECT_GROUP}`;
+          return `  - RULE-SET,bm7_microsoft,${chainMainTarget}`;
         })),
       ...(routingCfg.blacklistGfwMode === true ? [
         `  # === 🛡️ GFWList 黑名单极省流模式 (Loyalsoldier/clash-rules + gfwlist · 未知国内站全直连) ===`,
-        `  - RULE-SET,loyal_gfw,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
-        `  - RULE-SET,loyal_proxy,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
-        `  - RULE-SET,loyal_tld_not_cn,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - RULE-SET,loyal_gfw,${chainGlobalActive ? CHAIN_EXIT_GROUP : resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - RULE-SET,loyal_proxy,${chainGlobalActive ? CHAIN_EXIT_GROUP : resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - RULE-SET,loyal_tld_not_cn,${chainGlobalActive ? CHAIN_EXIT_GROUP : resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
         `  - MATCH,DIRECT`,
       ] : [
-        `  - MATCH,${resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
+        `  - MATCH,${chainGlobalActive ? CHAIN_EXIT_GROUP : resolveLearnedTarget(routingCfg.defaultWebsiteTarget || 'MAIN')}`,
       ]),
     ]),
     ``,
@@ -4962,6 +5030,21 @@ function parseShareUriToProxy(line) {
           password: userPass.slice(colon + 1),
           udp: true,
         };
+      }
+    }
+    if (/^(?:socks5h?|socks|http):\/\//i.test(s)) {
+      const p = parseSingleResidentialLine(s, 'socks5', 1, null);
+      if (p && (p.type === 'socks5' || p.type === 'http')) {
+        const obj = {
+          name: p.name,
+          type: p.type,
+          server: p.server,
+          port: p.port,
+        };
+        if (p.username) obj.username = p.username;
+        if (p.password) obj.password = p.password;
+        if (p.type === 'socks5') obj.udp = true;
+        return obj;
       }
     }
   } catch {}
@@ -5387,9 +5470,18 @@ async function rebuildMasterAggregation(state, log) {
   return state.lastAggregation;
 }
 
-async function syncAllEnabledAirports(log = pushLog) {
+async function syncAllEnabledAirports(log = pushLog, { probeSpeed = false } = {}) {
   const state = loadVault();
   let updatedAny = false;
+
+  // 1) 同步前快照各机场节点清单，用于精确对比「新增 / 下线 / 无变化」
+  const prevNodesMap = new Map();
+  for (const item of (state.lastAggregation?.nodesByAirport || [])) {
+    if (item && item.name && Array.isArray(item.nodes)) {
+      prevNodesMap.set(item.name, new Set(item.nodes));
+    }
+  }
+  const syncOutcomeByApName = new Map();
 
   for (const ap of state.airports) {
     if (!ap.enabled) continue;
@@ -5398,9 +5490,12 @@ async function syncAllEnabledAirports(log = pushLog) {
       (ap.email && ap.password && ((ap.panelUrls && ap.panelUrls.length > 0) || ap.publishPageUrl));
     if (!hasConfig) continue;
 
+    const cacheFile = path.join(CACHE_DIR, `${ap.id}.yaml`);
+    const hadCacheBefore = fs.existsSync(cacheFile);
     try {
       await syncSingleAirport(state, ap, log);
       updatedAny = true;
+      syncOutcomeByApName.set(ap.name, { ok: true, error: '', usedCachedFallback: false });
     } catch (err) {
       ap.status = {
         ...(ap.status || {}),
@@ -5408,20 +5503,91 @@ async function syncAllEnabledAirports(log = pushLog) {
         lastSyncTime: new Date().toLocaleString('zh-CN', { hour12: false }),
         error: err.message,
       };
-      log(`✖ [${ap.name}] 失败: ${err.message}`);
+      syncOutcomeByApName.set(ap.name, { ok: false, error: err.message, usedCachedFallback: hadCacheBefore });
+      log(`✖ [${ap.name}] 失败: ${err.message}${hadCacheBefore ? '（已保留本地缓存节点兜底）' : ''}`);
     }
   }
 
   saveVault(state);
   if (updatedAny || fs.existsSync(OUTPUT_YAML_PATH)) {
     await rebuildMasterAggregation(state, log);
-    // 🔍 同步完成后，若开启了「新节点自动后台增量嗅探」，非阻塞检测新出现的未测 AI 候选节点
     if (state.aiNodeMemory?.autoSniffNewNodes !== false) {
       setTimeout(() => {
         sniffAiNodesAndMemorize(loadVault(), { mode: 'new_only', maxNodes: 10, silent: true }).catch(() => {});
       }, 2200);
     }
   }
+
+  // 2) 读取内核实时延迟与历史实测带宽，生成「一键更新同步状态报告」（节点增减 + 延迟 + 带宽速率）
+  let liveDelayByNode = new Map();
+  try {
+    if (probeSpeed) {
+      await testMihomoGroupDelay('⚡ 日常极速优选', state.settings?.mihomoApi, 'http://cp.cloudflare.com/generate_204', 2200).catch(() => {});
+    }
+    const mihomoSnap = await getLiveMihomoProxyGroups(state.settings?.mihomoApi).catch(() => null);
+    if (mihomoSnap && mihomoSnap.ok && mihomoSnap.allDelays && typeof mihomoSnap.allDelays === 'object') {
+      for (const [nName, dMs] of Object.entries(mihomoSnap.allDelays)) {
+        if (Number(dMs) > 0) liveDelayByNode.set(nName, Number(dMs));
+      }
+    } else if (mihomoSnap && Array.isArray(mihomoSnap.groups)) {
+      for (const g of mihomoSnap.groups) {
+        for (const item of (g.items || [])) {
+          if (item?.name && Number(item.delay) > 0) liveDelayByNode.set(item.name, Number(item.delay));
+        }
+      }
+    }
+  } catch {}
+
+  const bwByNode = new Map();
+  for (const r of (state.lastBandwidthAudit?.results || [])) {
+    if (r?.name && Number(r.mbps) > 0) bwByNode.set(r.name, Number(r.mbps));
+  }
+
+  const nextNodesMap = new Map();
+  for (const item of (state.lastAggregation?.nodesByAirport || [])) {
+    if (item && item.name && Array.isArray(item.nodes)) {
+      nextNodesMap.set(item.name, item.nodes);
+    }
+  }
+
+  const reportItems = [];
+  for (const ap of state.airports) {
+    if (!ap.enabled) continue;
+    const prevSet = prevNodesMap.get(ap.name) || new Set();
+    const curNodes = nextNodesMap.get(ap.name) || [];
+    const curSet = new Set(curNodes);
+    const addedList = prevSet.size > 0 ? curNodes.filter((n) => !prevSet.has(n)) : [];
+    const removedList = prevSet.size > 0 ? [...prevSet].filter((n) => !curSet.has(n)) : [];
+    const delays = curNodes.map((n) => liveDelayByNode.get(n)).filter((d) => Number.isFinite(d) && d > 0);
+    const mbpsList = curNodes.map((n) => bwByNode.get(n)).filter((b) => Number.isFinite(b) && b > 0);
+    const bestDelayMs = delays.length > 0 ? Math.min(...delays) : 0;
+    const avgDelayMs = delays.length > 0 ? Math.round(delays.reduce((a, b) => a + b, 0) / delays.length) : 0;
+    const bestMbps = mbpsList.length > 0 ? Number(Math.max(...mbpsList).toFixed(1)) : 0;
+    const outcome = syncOutcomeByApName.get(ap.name) || { ok: ap.status?.ok !== false, error: ap.status?.error || '', usedCachedFallback: false };
+    reportItems.push({
+      id: ap.id,
+      name: ap.name,
+      ok: outcome.ok,
+      error: outcome.error,
+      usedCachedFallback: outcome.usedCachedFallback,
+      totalNodes: curNodes.length,
+      addedCount: addedList.length,
+      removedCount: removedList.length,
+      addedSample: addedList.slice(0, 3),
+      removedSample: removedList.slice(0, 3),
+      testedAliveCount: delays.length,
+      bestDelayMs,
+      avgDelayMs,
+      bestMbps,
+    });
+  }
+
+  state.lastPoolSyncReport = {
+    syncedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+    syncedAtIso: new Date().toISOString(),
+    items: reportItems,
+  };
+  saveVault(state);
   return state;
 }
 
@@ -6504,6 +6670,71 @@ function buildSecurityAudit(state, mihomoNoSecret = false) {
   };
 }
 
+function buildTickerRuntimeIntel(state) {
+  const anomalies = [];
+  const spikeAlerts = [];
+  const usageBriefs = [];
+  try {
+    const hist = loadTrafficHistory();
+    const today = getLocalDateKey();
+    const todayMap = hist.daily?.[today] || {};
+    const enabledAirports = (state.airports || []).filter((a) => a && a.enabled);
+
+    for (const ap of enabledAirports) {
+      const q = evaluateAirportQuota(
+        ap.status?.userInfoHeader,
+        ap.customExpireDate,
+        state.settings?.alerts?.expireWarnDays || 14,
+        state.settings?.alerts?.lowTrafficPercent || 10
+      );
+      if (ap.status && ap.status.ok === false) {
+        anomalies.push(`同步异常：[${ap.name}] 订阅刷新失败（${ap.status.error || '连接超时'}），已启用本地缓存节点兜底不断网`);
+      } else if (ap.status && Number(ap.status.nodeCount) === 0 && ap.status.lastSyncTime) {
+        anomalies.push(`节点异常：[${ap.name}] 当前可用节点为 0，请点击机场池「一键更新同步状态」排查`);
+      }
+
+      const todayRec = todayMap[ap.id];
+      const todayUsed = Math.max(0, Number(todayRec?.used || 0));
+      const total = Math.max(0, Number(q.total || 0));
+      const used = Math.max(0, Number(q.used || 0));
+      if (total > 0) {
+        const totalPct = Math.min(100, (used / total) * 100);
+        const todayPct = (todayUsed / total) * 100;
+        if (todayPct >= 10) {
+          spikeAlerts.push(`流量突增提醒：[${ap.name}] 今日一天已消耗 ${todayPct.toFixed(1)}%（${formatBytes(todayUsed)}），套餐累计已用 ${totalPct.toFixed(0)}%`);
+        }
+        usageBriefs.push(`${ap.name} 已用 ${totalPct.toFixed(0)}%${todayUsed > 10 * 1048576 ? `（今日 ${formatBytes(todayUsed)}）` : `（剩 ${formatBytes(q.remain)}）`}`);
+      } else if (todayUsed > 0) {
+        if (todayUsed >= 25 * 1073741824) {
+          spikeAlerts.push(`高流量提醒：[${ap.name}] 今日已累计消耗 ${formatBytes(todayUsed)}`);
+        }
+        usageBriefs.push(`${ap.name} 今日已用 ${formatBytes(todayUsed)}`);
+      }
+    }
+
+    const chainCfg = state.settings?.routing?.chainResidential;
+    if (chainCfg && chainCfg.enabled) {
+      const enNodes = (chainCfg.nodes || []).filter((n) => n && n.enabled);
+      if (enNodes.length === 0) {
+        anomalies.push('家宽出口提醒：已开启链式家宽但未勾选任何上岗 IP，当前自动走普通机场池');
+      } else if (enNodes.every((n) => n.lastProbe && n.lastProbe.ok === false)) {
+        anomalies.push('家宽出口掉线：你勾选的家庭宽带 IP 当前无法连通，已自动退回普通机场池保底不断网，请点此更换其他可用家宽 IP');
+      }
+    }
+
+    // 检查最近一次同步是否有大量节点下线变动
+    const syncRep = state.lastPoolSyncReport;
+    if (syncRep && syncRep.syncedAtIso && (Date.now() - Date.parse(syncRep.syncedAtIso)) < 6 * 3600 * 1000) {
+      for (const it of (syncRep.items || [])) {
+        if (it.removedCount >= 5) {
+          anomalies.push(`节点变动提醒：[${it.name}] 最近同步下线 ${it.removedCount} 个节点（当前在线 ${it.totalNodes} 个），已自动重编策略组`);
+        }
+      }
+    }
+  } catch {}
+  return { anomalies, spikeAlerts, usageBriefs };
+}
+
 function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
   const q = evaluateAirportQuota(
     ap.status?.userInfoHeader,
@@ -6667,6 +6898,18 @@ function startServer() {
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/i18n.js') {
+        const activePub = getActivePublicDir();
+        const i18nPath = fs.existsSync(path.join(activePub, 'i18n.js'))
+          ? path.join(activePub, 'i18n.js')
+          : path.join(PUBLIC_DIR, 'i18n.js');
+        if (fs.existsSync(i18nPath)) {
+          res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(fs.readFileSync(i18nPath, 'utf8'));
+          return;
+        }
+      }
+
       if (req.method === 'GET' && url.pathname === '/mascot.png') {
         const activePub = getActivePublicDir();
         const mascotPath = fs.existsSync(path.join(activePub, 'mascot.png'))
@@ -6783,6 +7026,9 @@ function startServer() {
             serializeAirportForUi(a, state.settings.alerts, state.settings.routing?.aiPreferredAirports || [])
           ),
           lastAggregation: state.lastAggregation,
+          lastPoolSyncReport: state.lastPoolSyncReport || null,
+          tickerIntel: buildTickerRuntimeIntel(state),
+          chainSiteCatalog: CHAIN_SITE_CATALOG,
           lastProbeReport: state.lastProbeReport || null,
           lastAiAudit: state.lastAiAudit || null,
           lastAiCleanReport: state.lastAiCleanReport || null,
@@ -7257,6 +7503,22 @@ function buildPurityNodeOptions(state) {
   const seen = new Set();
   const list = [];
   const tierRank = { T1: 0, T2: 1, T3: 2 };
+  const chainCfg = state.settings?.routing?.chainResidential;
+  if (chainCfg?.enabled && Array.isArray(chainCfg.nodes)) {
+    for (const cn of chainCfg.nodes.filter((x) => x && x.enabled && x.server && x.port).slice(0, 25)) {
+      const fullName = `[链式家宽] ${String(cn.name || cn.server).replace(/[\r\n"\\]/g, '').trim()}`;
+      if (!seen.has(fullName)) {
+        seen.add(fullName);
+        list.push({
+          name: fullName,
+          airport: '链式家宽',
+          tier: 'T1',
+          score: 99,
+          country: cn.lastProbe?.country || '',
+        });
+      }
+    }
+  }
   for (const ap of (Array.isArray(state.lastAggregation?.nodesByAirport) ? state.lastAggregation.nodesByAirport : [])) {
     for (const rawName of (Array.isArray(ap.nodes) ? ap.nodes : [])) {
       const name = String(rawName || '').trim();
@@ -7452,6 +7714,153 @@ function buildPurityPinGroups(state) {
         saveVault(state);
         if (cfg.enabled) await rebuildMasterAggregation(state, pushLog);
         sendJson(res, { ok: true, pinnedT1Nodes: cfg.pinnedT1Nodes, blockedPurityNodes: cfg.blockedPurityNodes });
+        return;
+      }
+
+      // 🏠 链式代理 · 家庭宽带最终出口 API（批量导入 1~500 条 / 通过前置跳板免重载一键验真净化 / 包月与按流量模式保存）
+      if (req.method === 'POST' && url.pathname === '/api/chain-residential/import') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const prev = state.settings?.routing?.chainResidential || defaultChainResidentialConfig();
+        const merged = mergeResidentialBatch(prev.nodes, body.rawText || '', {
+          defaultProto: body.defaultProto === 'http' ? 'http' : 'socks5',
+          maxActiveCount: Number(prev.maxActiveCount || 3),
+          parseShareUriFn: parseShareUriToProxy,
+        });
+        state.settings.routing.chainResidential = {
+          ...prev,
+          ...(body.billingMode === 'traffic' || body.billingMode === 'monthly' ? { billingMode: body.billingMode } : {}),
+          nodes: merged.nodes,
+        };
+        saveVault(state);
+        if (state.settings.routing.chainResidential.enabled) {
+          await rebuildMasterAggregation(state, pushLog);
+        }
+        pushLog(`🏠 已批量导入家庭宽带落地 IP：新增 ${merged.added} 条（仓库共 ${merged.total} 条）`);
+        sendJson(res, {
+          ok: true,
+          added: merged.added,
+          skipped: merged.skipped,
+          total: merged.total,
+          config: state.settings.routing.chainResidential,
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/chain-residential/probe') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const prev = state.settings?.routing?.chainResidential || defaultChainResidentialConfig();
+        const activePort = await detectActiveProxyPort();
+        let probed = await batchProbeChainNodes(prev.nodes || [], activePort || 0, {
+          onlyUnchecked: Boolean(body.onlyUnchecked),
+          targetIds: Array.isArray(body.targetIds) ? body.targetIds : null,
+          maxBatch: Number(body.maxBatch || 60),
+          concurrency: 6,
+        });
+        // 自动将「真住宅 + 连通低延迟」排到最前面，不通或机房节点排后
+        probed.sort((a, b) => {
+          const aOk = a.lastProbe?.ok ? 1 : 0;
+          const bOk = b.lastProbe?.ok ? 1 : 0;
+          if (aOk !== bOk) return bOk - aOk;
+          const aRes = a.lastProbe?.isResidential ? 1 : 0;
+          const bRes = b.lastProbe?.isResidential ? 1 : 0;
+          if (aRes !== bRes) return bRes - aRes;
+          return (a.lastProbe?.delayMs || 9999) - (b.lastProbe?.delayMs || 9999);
+        });
+        if (body.autoPickClean !== false) {
+          const pickLimit = Math.max(1, Math.min(15, Number(body.pickCount || prev.maxActiveCount || 3)));
+          let picked = 0;
+          probed = probed.map((n) => {
+            if (n.lastProbe?.ok && picked < pickLimit) {
+              picked += 1;
+              return { ...n, enabled: true };
+            }
+            return { ...n, enabled: false };
+          });
+        }
+        state.settings.routing.chainResidential = { ...prev, nodes: probed };
+        saveVault(state);
+        if (state.settings.routing.chainResidential.enabled) {
+          await rebuildMasterAggregation(state, pushLog);
+        }
+        const aliveCnt = probed.filter((n) => n.lastProbe?.ok).length;
+        const cleanResCnt = probed.filter((n) => n.lastProbe?.ok && n.lastProbe?.isResidential).length;
+        pushLog(`🏠 家宽链式验真完成：连通 ${aliveCnt}/${probed.length} 条，纯净住宅 ISP ${cleanResCnt} 条`);
+        sendJson(res, {
+          ok: true,
+          localProxyPort: activePort || 0,
+          aliveCount: aliveCnt,
+          cleanResidentialCount: cleanResCnt,
+          config: state.settings.routing.chainResidential,
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/chain-residential/save') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const prev = state.settings?.routing?.chainResidential || defaultChainResidentialConfig();
+        let nextNodes = Array.isArray(prev.nodes) ? [...prev.nodes] : [];
+
+        if (body.clearAll) {
+          nextNodes = [];
+        } else if (body.clearDead) {
+          nextNodes = nextNodes.filter((n) => !n.lastProbe || n.lastProbe.ok);
+        } else if (body.deleteId) {
+          nextNodes = nextNodes.filter((n) => n.id !== String(body.deleteId));
+        }
+
+        if (Array.isArray(body.enabledIds)) {
+          const enSet = new Set(body.enabledIds.map(String));
+          nextNodes = nextNodes.map((n) => ({ ...n, enabled: enSet.has(n.id) }));
+        } else if (Number(body.pickTopN) > 0) {
+          const topN = Math.max(1, Math.min(25, Number(body.pickTopN)));
+          let cnt = 0;
+          nextNodes = nextNodes.map((n) => {
+            const usable = !n.lastProbe || n.lastProbe.ok;
+            if (usable && cnt < topN) {
+              cnt += 1;
+              return { ...n, enabled: true };
+            }
+            return { ...n, enabled: false };
+          });
+        }
+
+        const nextBilling = body.billingMode === 'traffic' ? 'traffic' : (body.billingMode === 'monthly' ? 'monthly' : prev.billingMode);
+        const HIGH_DRAIN_VIDEOS = new Set(['youtube', 'netflix', 'disney', 'hbomax', 'hulu', 'twitch', 'primevideo', 'appletv']);
+        let nextPlatforms = Array.isArray(body.platforms) ? body.platforms.map(String) : (prev.platforms || []);
+        if (nextBilling === 'traffic') {
+          nextPlatforms = nextPlatforms.filter((p) => !HIGH_DRAIN_VIDEOS.has(p));
+        }
+
+        let nextSiteIds = prev.siteIds ?? null;
+        if (body.siteIds === null) {
+          nextSiteIds = null;
+        } else if (Array.isArray(body.siteIds)) {
+          nextSiteIds = body.siteIds.map(String).filter((sid) => !(nextBilling === 'traffic' && HIGH_DRAIN_VIDEOS.has(sid)));
+        }
+
+        state.settings.routing.chainResidential = {
+          ...prev,
+          enabled: body.enabled !== undefined ? Boolean(body.enabled) : Boolean(prev.enabled),
+          billingMode: nextBilling,
+          frontMode: ['auto', 'airport', 'node'].includes(body.frontMode) ? body.frontMode : (prev.frontMode || 'auto'),
+          frontTarget: body.frontTarget !== undefined ? String(body.frontTarget || '').trim() : (prev.frontTarget || ''),
+          allOverseas: body.allOverseas !== undefined ? Boolean(body.allOverseas) : Boolean(prev.allOverseas ?? true),
+          trafficProtectHighDrain: body.trafficProtectHighDrain !== undefined ? Boolean(body.trafficProtectHighDrain) : (prev.trafficProtectHighDrain !== false),
+          includeAi: body.includeAi !== undefined ? Boolean(body.includeAi) : (prev.includeAi !== false),
+          payment: body.payment !== undefined ? Boolean(body.payment) : Boolean(prev.payment),
+          ecommerce: body.ecommerce !== undefined ? Boolean(body.ecommerce) : Boolean(prev.ecommerce),
+          accounts: body.accounts !== undefined ? Boolean(body.accounts) : Boolean(prev.accounts),
+          platforms: nextPlatforms,
+          siteIds: nextSiteIds,
+          customDomains: body.customDomains !== undefined ? String(body.customDomains || '').trim() : (prev.customDomains || ''),
+          nodes: nextNodes,
+        };
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        sendJson(res, { ok: true, config: state.settings.routing.chainResidential });
         return;
       }
 
@@ -10015,10 +10424,11 @@ function buildPurityPinGroups(state) {
       }
 
       if (req.method === 'POST' && url.pathname === '/api/sync-all') {
+        const body = await readJsonBody(req).catch(() => ({}));
         const logs = [];
         const log = (m) => logs.push(pushLog(m));
-        await syncAllEnabledAirports(log);
-        sendJson(res, { ok: true, logs });
+        const nextState = await syncAllEnabledAirports(log, { probeSpeed: Boolean(body.probeSpeed) });
+        sendJson(res, { ok: true, logs, poolSyncReport: nextState.lastPoolSyncReport || null });
         return;
       }
 
@@ -10073,7 +10483,7 @@ function buildPurityPinGroups(state) {
       if (req.method === 'POST' && url.pathname === '/api/autostart') {
         const { enabled } = await readJsonBody(req);
         const nowEnabled = await setAutostartEnabled(Boolean(enabled));
-        pushLog(nowEnabled ? '✅ 已开启开机静默守护（指向 D:\\AirportManager）。' : '⏹ 已关闭开机静默守护。');
+        pushLog(nowEnabled ? '✅ 已开启开机后台守护（指向 D:\\AirportManager）。' : '⏹ 已关闭开机后台守护。');
         sendJson(res, { ok: true, enabled: nowEnabled });
         return;
       }

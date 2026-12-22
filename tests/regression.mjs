@@ -13,6 +13,12 @@ import {
   testMihomoGroupDelay,
 } from '../lib/mihomo.mjs';
 import { detectCountryFromNodeName, GEO_COUNTRIES } from '../lib/globe.mjs';
+import {
+  CHAIN_FRONT_GROUP,
+  CHAIN_EXIT_GROUP,
+  parseSingleResidentialLine,
+  mergeResidentialBatch,
+} from '../lib/chain-residential.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -603,6 +609,95 @@ test('14. 独立指定单节点/机场地区锁定（未开纯净度分级也生
   for (const token of ['fl-btn-eye-mode', 'am-simple-mode', 'sel-gp-ai-pin', 'sel-gp-pin-target', 'am-hidden-cards-bar']) {
     assert.ok(pubHtml.includes(token), `public/index.html missing UI token: ${token}`);
   }
+});
+
+// 15) 链式家宽最终出口 (dialer-proxy) 不限量导入、国家城市识别、默认全部海外/具体网站勾选、按流量省流铁锁与7国零闪烁i18n校验
+test('15. 链式家宽最终出口(dialer-proxy)不限量导入、国家城市筛选、默认全部海外与具体网站勾选校验', () => {
+  const rawLines = [];
+  rawLines.push('198.51.100.11:10801:res_user-country-us-city-losangeles:pass:with:colon#AT&T美国家宽');
+  rawLines.push('socks5://u2:p2@198.51.100.12:10802#英国-伦敦住宅');
+  rawLines.push('http://u3:p3@198.51.100.13:8080#日本-东京家庭宽带');
+  rawLines.push('198.51.100.11:10801:res_user-country-us-city-losangeles:pass:with:colon#重复项测试'); // duplicate
+  for (let i = 4; i <= 520; i++) {
+    const oct3 = Math.floor(i / 250);
+    const oct4 = (i % 250) + 1;
+    rawLines.push(`203.0.${100 + oct3}.${oct4}:20000:user${i}:pwd${i}`);
+  }
+  const batch = mergeResidentialBatch([], rawLines.join('\n'), { defaultProto: 'socks5', maxActiveCount: 3 });
+  assert.equal(batch.total, 520, 'Batch parser must support >500 unlimited lines and deduplicate');
+  assert.equal(batch.nodes.filter((n) => n.enabled).length, 3, 'Only top 3 nodes should be active by default; remaining stay in 0-cost cold standby');
+  assert.equal(batch.nodes[0].password, 'pass:with:colon', 'Colon inside residential password must be preserved');
+  assert.equal(batch.nodes[0].country, 'US', 'Country hint must be extracted from username/remark');
+  assert.equal(batch.nodes[0].city, 'Losangeles', 'City hint must be extracted from username');
+  assert.equal(batch.nodes[1].country, 'GB', 'GB country hint must be extracted from Chinese remark');
+  assert.equal(batch.nodes[1].city, 'London', 'London city hint must be extracted from Chinese remark');
+
+  const inputsWith3x = [
+    ...MOCK_INPUTS,
+    {
+      name: 'ExpensivePool',
+      priority: 3,
+      effectiveRole: 'monthly_main',
+      effectiveRoles: ['monthly_main'],
+      yamlContent: buildMockAirportYaml([{ name: '🇺🇸 美国 IPLC 3x 专线', net: 4 }]),
+    },
+  ];
+
+  // 15A) 默认 allOverseas=true + 按流量计费省流保护（海外全部走家宽，国内直连，长视频避开家宽）
+  const resAllTraffic = buildAggregatedClashYaml(inputsWith3x, {
+    useAiIsolation: true,
+    excludeHighRateNodes: false,
+    chainResidential: {
+      enabled: true,
+      billingMode: 'traffic',
+      allOverseas: true,
+      trafficProtectHighDrain: true,
+      frontMode: 'auto',
+      frontTarget: '',
+      nodes: batch.nodes,
+    },
+  });
+  const parsedAll = parseYamlStructure(resAllTraffic.yaml);
+  const validAll = new Set([...parsedAll.proxyNames, ...parsedAll.groupNames, 'DIRECT', 'REJECT']);
+  for (const [gName, gInfo] of parsedAll.groupMembers.entries()) {
+    for (const m of gInfo.members) assert.ok(validAll.has(m), `Dangling proxy ref in ${gName}: ${m}`);
+  }
+  assert.equal([...parsedAll.proxyNames].filter((n) => n.startsWith('[链式家宽]')).length, 3, 'Only 3 enabled chain proxies may enter Clash YAML');
+  assert.ok(resAllTraffic.yaml.includes(`dialer-proxy: ${JSON.stringify(CHAIN_FRONT_GROUP)}`), 'Chain proxies must wire dialer-proxy to front hop group');
+  assert.ok(!parsedAll.groupMembers.get(CHAIN_FRONT_GROUP).members.some((m) => /3x/i.test(m)), 'Front hop group must exclude >1x high-multiplier airport nodes');
+  assert.ok(resAllTraffic.yaml.includes('interval: 1800\n    timeout: 2500\n    lazy: true'), 'Traffic billing mode must enforce lazy: true and 1800s interval');
+  assert.equal(matchDomainAgainstRules(parsedAll.rules, 'openai.com'), CHAIN_EXIT_GROUP, 'allOverseas must route openai.com to chain exit');
+  assert.equal(matchDomainAgainstRules(parsedAll.rules, 'x.com'), CHAIN_EXIT_GROUP, 'allOverseas must route x.com to chain exit');
+  assert.equal(matchDomainAgainstRules(parsedAll.rules, 'qq.com'), 'DIRECT', 'allOverseas must NEVER route domestic qq.com through residential IP');
+  assert.notEqual(matchDomainAgainstRules(parsedAll.rules, 'youtube.com'), CHAIN_EXIT_GROUP, 'Traffic billing protection must keep youtube.com off residential quota');
+
+  // 15B) 精细到单个具体网站勾选模式（allOverseas=false + siteIds=['chatgpt', 'paypal']）
+  const resGranular = buildAggregatedClashYaml(inputsWith3x, {
+    useAiIsolation: true,
+    chainResidential: {
+      enabled: true,
+      billingMode: 'monthly',
+      allOverseas: false,
+      siteIds: ['chatgpt', 'paypal'],
+      customDomains: 'my-bank-portal.example',
+      nodes: batch.nodes,
+    },
+  });
+  const parsedG = parseYamlStructure(resGranular.yaml);
+  assert.equal(matchDomainAgainstRules(parsedG.rules, 'chatgpt.com'), CHAIN_EXIT_GROUP, 'Selected site chatgpt.com must route to chain exit');
+  assert.equal(matchDomainAgainstRules(parsedG.rules, 'paypal.com'), CHAIN_EXIT_GROUP, 'Selected site paypal.com must route to chain exit');
+  assert.equal(matchDomainAgainstRules(parsedG.rules, 'my-bank-portal.example'), CHAIN_EXIT_GROUP, 'Custom domain must route to chain exit');
+  assert.notEqual(matchDomainAgainstRules(parsedG.rules, 'amazon.com'), CHAIN_EXIT_GROUP, 'Unselected site amazon.com must NOT route to chain exit');
+
+  const pubHtml = fs.readFileSync(path.join(REPO_ROOT, 'public/index.html'), 'utf8');
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, 'web/index.html'), 'utf8');
+  const pubI18n = fs.readFileSync(path.join(REPO_ROOT, 'public/i18n.js'), 'utf8');
+  assert.ok(!pubHtml.includes('display=swap') && !webHtml.includes('display=swap'), 'Google Fonts display=swap FOUT flicker trigger must be removed from both desktop and web');
+  assert.ok(!pubI18n.includes("root.setAttribute('lang'"), 'i18n.js must not mutate html[lang]');
+  for (const token of ['chain-res-modal', 'fl-btn-top-chain', 'btn-pool-sync-status', 'sel-chain-country', 'sel-chain-city', 'btn-chain-all-overseas', 'chain-granular-sites-box', 'chain-failover-alert', '/i18n.js']) {
+    assert.ok(pubHtml.includes(token), `public/index.html missing token: ${token}`);
+  }
+  assert.ok(webHtml.includes('webChainResDetails') && webHtml.includes('./i18n.js'), 'web/index.html missing synced chain residential or i18n');
 });
 
 if (process.exitCode) {
