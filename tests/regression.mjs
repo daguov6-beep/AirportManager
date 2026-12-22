@@ -871,6 +871,45 @@ test('19. 全球日更净网规则源（HaGeZi / OISD / Pi-hole / Sukka / MetaCu
   assert.ok(!dedupOut.yaml.includes('adblock_cn_mobile:'), 'cnMobileBoost must auto-deduplicate when main source is awavenue');
 });
 
+// 20) 家庭宽带倍率与速率自动匹配（纯10x高倍率地区组绝不混入AI主组 + 家宽大容差自动选快1x）+ 有道等国产Chromium软件直连防误烧家宽校验
+test('20. 家宽倍率与速率自动匹配（纯10x地区组禁入AI主组）+ 有道/WPS/网盘进程前置直连防误烧家宽校验', () => {
+  const resInputs = [
+    {
+      name: 'MainPool',
+      priority: 1,
+      effectiveRole: 'main_daily',
+      effectiveRoles: ['main_daily'],
+      yamlContent: `proxies:
+  - { name: "🇭🇰 香港 - 三网 - 极速02", type: vless, server: 1.1.1.1, port: 443, uuid: 11111111-1111-1111-1111-111111111111 }
+`,
+    },
+    {
+      name: 'ResAI',
+      priority: 2,
+      effectiveRole: 'residential_ai_only',
+      effectiveRoles: ['residential_ai_only'],
+      yamlContent: `proxies:
+  - { name: "🇸🇬 新加坡 1 家宽 10x", type: vless, server: 2.2.2.1, port: 443, uuid: 22222222-2222-2222-2222-222222222221 }
+  - { name: "🇸🇬 新加坡 2 家宽 10x", type: vless, server: 2.2.2.2, port: 443, uuid: 22222222-2222-2222-2222-222222222222 }
+  - { name: "🇯🇵 日本 1 家宽", type: vless, server: 2.2.2.3, port: 443, uuid: 22222222-2222-2222-2222-222222222223 }
+  - { name: "🇺🇸 美国 1 家宽", type: vless, server: 2.2.2.4, port: 443, uuid: 22222222-2222-2222-2222-222222222224 }
+`,
+    },
+  ];
+  const out = buildAggregatedClashYaml(resInputs, { useAiIsolation: true, excludeHighRateNodes: true, directBypassApps: true });
+  const p = parseYamlStructure(out.yaml);
+  const aiMaster = p.groupMembers.get('🤖 AI专属解锁 (隔离港澳锁区)');
+  const resGrp = p.groupMembers.get('🏠 家庭宽带专享');
+  assert.ok(aiMaster && !aiMaster.members.includes('🇸🇬 新加坡AI洁净优选'), 'Pure-10x SG AI group must NOT be auto-included in AI master fallback when 1x regions exist');
+  assert.ok(aiMaster.members.includes('🇯🇵 日本AI洁净优选') && aiMaster.members.includes('🇺🇸 美国AI洁净优选'), '1x JP/US AI regions must remain in AI master');
+  assert.ok(resGrp && resGrp.type === 'url-test', 'Residential group must auto-match fastest 1x node via high-tolerance url-test');
+  assert.ok(!resGrp.members.some((m) => /10x/i.test(m)), 'Residential group must exclude 10x nodes when 1x nodes exist');
+  // YoudaoDictHelper.exe must appear BEFORE optimizationguide-pa.googleapis.com and route DIRECT
+  const idxYoudao = p.rules.findIndex((r) => r === 'PROCESS-NAME,YoudaoDictHelper.exe,DIRECT');
+  const idxOptGuide = p.rules.findIndex((r) => r.includes('optimizationguide-pa.googleapis.com'));
+  assert.ok(idxYoudao >= 0 && idxOptGuide > idxYoudao, 'YoudaoDictHelper.exe DIRECT rule must precede optimizationguide-pa.googleapis.com AI rule');
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

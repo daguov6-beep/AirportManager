@@ -2996,7 +2996,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
       `    interval: 600`,
       `    tolerance: 350`,
-      `    timeout: 1500`,
+      `    timeout: 2500`,
       `    lazy: false`,
       `    proxies:`,
       ...aiFastLeafNames.map((n) => `      - ${JSON.stringify(n)}`),
@@ -3019,19 +3019,32 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       aiPreferredObjs = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag));
     }
     if (clientViewMode === 'region_compact' && aiPreferredObjs.length > 0) {
-      // 极简地区视图：顶部内置 ⚡ AI洁净极速直测（自动选最快非港节点），下方保留各国家 AI 分组兜底！
+      // 极简地区视图：顶部内置 ⚡ AI洁净极速直测（自动选最快 1x 非港节点），下方仅保留含 1x 节点的国家 AI 分组兜底（纯 10x 高倍率地区组绝不自动混入烧流！）
       const aiCompactGroups = aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : [];
+      const normalAiRegionLabels = [];
+      const highRateOnlyAiRegionLabels = [];
       for (const code of normalizedOrder) {
         if (useAiIsolation && code === 'HK_MO') continue;
-        let matched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
-        if (excludeHighRateGlobal && matched.length > 0) {
-          const noHi = matched.filter((n) => !HIGH_RATE_REGEX.test(n));
-          if (noHi.length > 0) matched = noHi;
-        }
-        if (matched.length > 0) {
-          const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
-          aiCompactGroups.push(cleanLabel);
+        const rawMatched = aiPreferredObjs.filter((n) => classifyNodeRegion(n.rawName) === code).map((n) => n.name);
+        if (rawMatched.length === 0) continue;
+        const noHi = rawMatched.filter((n) => !HIGH_RATE_REGEX.test(n));
+        const isPureHighRateRegion = noHi.length === 0;
+        const matched = excludeHighRateGlobal && noHi.length > 0 ? noHi : rawMatched;
+        const cleanLabel = regionLabelMap[code].replace('测速组', 'AI洁净优选');
+        if (excludeHighRateGlobal && isPureHighRateRegion) {
+          highRateOnlyAiRegionLabels.push({ cleanLabel, matched });
+        } else {
+          normalAiRegionLabels.push(cleanLabel);
           extraGroupsYaml.push(makeUrlTest(cleanLabel, matched, Math.max(fastInterval, 600), 350, 'ai'));
+        }
+      }
+      if (normalAiRegionLabels.length > 0) {
+        aiCompactGroups.push(...normalAiRegionLabels);
+      } else {
+        // 仅当所有地区全为高倍率节点时才兜底保留，绝不断网
+        for (const item of highRateOnlyAiRegionLabels) {
+          aiCompactGroups.push(item.cleanLabel);
+          extraGroupsYaml.push(makeUrlTest(item.cleanLabel, item.matched, Math.max(fastInterval, 600), 350, 'ai'));
         }
       }
       if (backupAiSafeNodes.length > 0) aiCompactGroups.push(BACKUP_AI_POOL_GROUP);
@@ -3040,8 +3053,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
           ? makeFallback(AI_MASTER_GROUP, aiCompactGroups, Math.max(fastInterval, 600))
           : makeUrlTest(AI_MASTER_GROUP, aiPreferredObjs.map((n) => n.name), Math.max(fastInterval, 600), 350, 'ai');
     } else {
-      const aiPreferredPool = aiPreferredObjs.length > 0 ? aiPreferredObjs.map((n) => n.name) : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name));
-      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool, Math.max(fastInterval, 600), 350, 'ai');
+      const noHiPref = excludeHighRateGlobal ? aiPreferredObjs.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)) : aiPreferredObjs;
+      const aiPreferredPool = (noHiPref.length > 0 ? noHiPref : aiPreferredObjs).map((n) => n.name);
+      aiMasterYaml = makeUrlTest(AI_MASTER_GROUP, aiPreferredPool.length > 0 ? aiPreferredPool : (aiSafeAll.length > 0 ? aiSafeAll : allNodes.map((n) => n.name)), Math.max(fastInterval, 600), 350, 'ai');
     }
   } else if (!useAiIsolation) {
     const chain = hasBackupSplit ? [...activeRegionGroupNames, BACKUP_POOL_GROUP] : activeRegionGroupNames;
@@ -3150,12 +3164,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   );
   const hasResidentialGroup = resLeafNames.length > 0;
   if (hasResidentialGroup) {
+    // 🏠 家庭宽带专享：自动剔除 10x/5x/3x 高倍率，采用大容差防抖 url-test (tolerance: 350ms, interval: 600s) 自动匹配最快 1x 住宅节点（平时粘性不跳 IP，慢或断线才自动切）
     extraGroupsYaml.push([
       `  - name: ${JSON.stringify(RESIDENTIAL_GROUP)}`,
-      `    type: fallback`,
+      `    type: url-test`,
       `    url: ${JSON.stringify(AI_GOOGLE_TEST_URL)}`,
       `    interval: 600`,
-      `    timeout: 1800`,
+      `    tolerance: 350`,
+      `    timeout: 2500`,
+      `    lazy: false`,
       `    proxies:`,
       ...resLeafNames.map((n) => `      - ${JSON.stringify(n)}`),
       `      - ${JSON.stringify(AI_MASTER_GROUP)}`,
@@ -4697,7 +4714,17 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `  - IP-CIDR,1.1.1.1/32,${DAILY_FAST_GROUP},no-resolve`,
     `  - IP-CIDR,8.8.8.8/32,${DAILY_FAST_GROUP},no-resolve`,
     ...(appRuleLines.length > 0 ? [`  # === 🧩 用户指定应用进程分流 ===`, ...appRuleLines] : []),
-    ...(routingCfg.directBypassApps !== false ? [`  # === 🧲 Loyalsoldier BT/迅雷/内网穿透进程直连防烧流 ===`, `  - RULE-SET,cn_applications,DIRECT`] : []),
+    ...(routingCfg.directBypassApps !== false ? [
+      `  # === 🧲 Loyalsoldier BT/迅雷/内网穿透 + 国产桌面客户端内嵌 Chromium 进程直连防误烧家宽/代理 ===`,
+      `  - RULE-SET,cn_applications,DIRECT`,
+      ...[
+        'YoudaoDict.exe', 'YoudaoDictHelper.exe', 'DictService.exe', 'YoudaoNote.exe', 'YoudaoCloudNote.exe',
+        'wps.exe', 'wpsoffice.exe', 'wpscloudsvr.exe', 'DingTalk.exe',
+        'BaiduNetdisk.exe', 'BaiduNetdiskHost.exe', 'aDrive.exe', 'QuarkCloudDrive.exe',
+        'cloudmusic.exe', 'QQMusic.exe', 'Kugou.exe',
+        'ToDesk.exe', 'ToDesk_Service.exe', 'SunloginClient.exe',
+      ].map((proc) => `  - PROCESS-NAME,${proc},DIRECT`),
+    ] : []),
     ...(socialIpRuleLines.length > 0 ? [`  # === 📍 国内社交平台 IP 属地独立分流 ===`, ...socialIpRuleLines] : []),
     ...(learnedRuleLines.length > 0 ? [`  # === 🧠 用户自学习专属域名分流 ===`, ...learnedRuleLines] : []),
     ...(verifiedLockRuleLines.length > 0 ? [`  # === 🔒 已实测锁定专线（最高优先级 · 改流媒体/换主选/切模式绝不覆盖！） ===`, ...verifiedLockRuleLines] : []),
