@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.3+hot1",
+  "hotfixId": "3.3.3+hot2",
   "baseVersion": "3.3.3",
   "minAppVersion": "3.3.2",
-  "commitSha": "1500ad84905ae4c582497f8d40f290c969208654",
-  "publishedAt": "2026-12-22T13:38:45.068Z",
-  "title": "v3.3.3 · 羽量级小插件极致瘦身（托盘0MB/打开降71%）与微信小红书/RedNote修复",
+  "commitSha": "1cc56a702acf2bb12d0e0a9dfc6138bd3ccd36ca",
+  "publishedAt": "2026-12-29T13:30:51.728Z",
+  "title": "v3.3.3+hot2 · 混装订阅四源真/假/隐藏家宽验真 + 新增机场同步缺口闭环与测速扩容",
   "benefits": [
-    "羽量级极致低占用：3D 地球按需加载且离开即销毁显存，底部播报栏升级平滑切换零卡顿，打开面板内存降 71%、CPU 降至 0.16%，原生 v3.3.3 外壳关闭到托盘 WebView2 归零",
-    "彻底修复电脑微信打开小红书分享跳 rednote.com 302 死循环：rednote.com/rednote.app 与 xiaohongshu.com 绑定同出口，分享短链与微信唤端永久前置直连防去广告误杀",
-    "修复浅色模式下顶部「我有家宽 IP」按钮文字对比度与轻量地球卡片边距细节"
+    "新增 ipapi.is 第四源交叉验真与 24h 出口 IP 去重缓存，自动识别实测真家宽、普通订阅隐藏真家宽与伪家宽（>=2源共识机房封顶禁入 T1）",
+    "支持一键勾选跨订阅收录 1x 真家宽并自动踢出伪家宽（严格隔离高倍率与普通机房、内置防掏空熔断兜底），纯净度榜新增真/伪家宽筛选与徽章",
+    "新增客户端未同步缺口横幅与闭环刷新按钮，纯净度/雷达/分流完整展示新增订阅，全球测速上限扩容至 450 节点并修复导入弹窗跳转"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,13 +20,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "98481fffcc3f3c60b97acc6bad58d3010a2e2ad45efe78bcf80ce9cf3641fc10",
-      "size": 556928
+      "sha256": "a791dea6aed4f4624fa05deed762caa1f0fd68d7ebadda78056989dff9631cdb",
+      "size": 559465
     },
     {
       "path": "public/index.html",
-      "sha256": "7cd514d993d4e877013561da5fe88ba967590e7684bee12727da263418f8602e",
-      "size": 815069
+      "sha256": "f012b319618f5588cbc19e40ae9943e8efce8f6fb17851386c3c36bad6534b44",
+      "size": 826310
     },
     {
       "path": "public/i18n.js",
@@ -45,8 +45,8 @@
     },
     {
       "path": "lib/globe.mjs",
-      "sha256": "17deab86ed41cfe7521dbbe10aa8d2322b1e6c62a26d3e3f69121870c2a5d568",
-      "size": 22359
+      "sha256": "4066253988d7a02dc43c1dce9d9d791371878d9ad249e68f86e7dc60b70c879f",
+      "size": 22360
     },
     {
       "path": "lib/hotfix.mjs",
@@ -60,8 +60,8 @@
     },
     {
       "path": "lib/purity.mjs",
-      "sha256": "eec33a81dc9ca5c00d1e8d3bf8c1e871fe7577875b39a76c9317bc0485db3aa9",
-      "size": 20596
+      "sha256": "1abf48787465454b963f90141b795a39248a256b9277a9a9620cca76e8573fcb",
+      "size": 31653
     },
     {
       "path": "lib/rules-loader.mjs",
@@ -100,8 +100,8 @@
     },
     {
       "path": "rules/config.json",
-      "sha256": "bd60dffba23dff3494415b86e0e74f2c6f30b9ff5c4da27d3c5fa6e4085133d2",
-      "size": 1054
+      "sha256": "878bd99ecdf9bee1bc5d919eb966a469364343aca5cc50aa02388090dca2116e",
+      "size": 1029
     },
     {
       "path": "rules/daily_fast.yaml",
