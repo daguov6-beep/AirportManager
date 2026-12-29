@@ -5906,6 +5906,17 @@
           <div id="purity-mode-banner" style="padding:6px 10px;border-radius:8px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.24);font-size:0.73rem;color:var(--text);font-weight:600;">
             当前：整机场家宽/AI 模式 · 勾选「启用分级」可切为单节点接管
           </div>
+          <div id="purity-sync-gap-banner" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 11px;border-radius:9px;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.45);font-size:0.74rem;color:#b45309;font-weight:700;">
+            <span id="purity-sync-gap-text"></span>
+            <button type="button" id="btn-purity-recheck-gap" class="btn btn-gray btn-sm" style="padding:3px 9px;font-size:0.71rem;white-space:nowrap;">我已更新订阅，刷新检测</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);font-size:0.72rem;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--text);" title="默认关闭；扫描看清真假家宽榜单后勾选：自动跨全部订阅收录 1x 正常倍率实测真家宽进「家庭宽带专享」，并把挂羊头卖狗肉的伪家宽踢回普通池（带防掏空兜底与高倍率保护）">
+              <input type="checkbox" id="chk-purity-auto-res" />
+              <span>跨订阅自动收录 1x 实测真家宽并剔除伪家宽</span>
+            </label>
+            <span id="purity-verdict-summary" style="color:var(--muted);font-weight:600;">四源验真（ip-api + ipinfo + ip.sb + ipapi.is）：扫描后区分真/假/隐藏家宽</span>
+          </div>
 
           <div class="purity-tier-cards">
             <div class="purity-tier-card" style="border-color:rgba(5,150,105,0.4);">
@@ -5958,8 +5969,10 @@
             <div style="display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                 <span style="font-size:0.77rem;font-weight:800;">节点纯净度榜</span>
-                <div style="display:flex;gap:4px;">
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
                   <button type="button" class="purity-pill on-T2" data-purity-filter="ALL">全部</button>
+                  <button type="button" class="purity-pill" data-purity-filter="VERIFIED_RES">真家宽</button>
+                  <button type="button" class="purity-pill" data-purity-filter="FAKE_RES">伪家宽</button>
                   <button type="button" class="purity-pill" data-purity-filter="T1">T1</button>
                   <button type="button" class="purity-pill" data-purity-filter="T2">T2</button>
                   <button type="button" class="purity-pill" data-purity-filter="T3">T3</button>
@@ -7166,8 +7179,16 @@
         data.settings?.routing?.purityRouting || {},
         data.puritySummary || null,
         data.purityNodeOptions || [],
-        data.purityPinGroups || []
+        data.purityPinGroups || [],
+        data.puritySyncGap || null
       );
+      if (typeof window.amReloadGlobeNodes === 'function') {
+        const gSig = `${(data.airports || []).filter((a) => a.enabled).map((a) => `${a.id}:${a.name}`).join('|')}#${data.lastAggregation?.totalNodes || 0}`;
+        if (window._amLastGlobeReloadSig !== gSig) {
+          window._amLastGlobeReloadSig = gSig;
+          window.amReloadGlobeNodes();
+        }
+      }
       refreshAiLiveExitBar();
       renderGeneralPrimaryPanel(
         data.settings?.routing?.generalPrimary || {},
@@ -10183,38 +10204,77 @@
       const nodes = Array.isArray(summary?.nodes) ? summary.nodes : [];
       const pinnedSet = new Set(purityDraft.pinnedT1Nodes || []);
       const blockedSet = new Set(purityDraft.blockedPurityNodes || []);
-      const filtered = nodes.filter((n) => purityNodeFilter === 'ALL' || n.tier === purityNodeFilter);
+      const filtered = nodes.filter((n) => {
+        if (purityNodeFilter === 'ALL') return true;
+        if (purityNodeFilter === 'VERIFIED_RES') return n.residentialVerdict === 'verified_residential' || Boolean(n.isResidentialVerified);
+        if (purityNodeFilter === 'FAKE_RES') return n.residentialVerdict === 'fake_residential' || Boolean(n.isFakeResidential);
+        return n.tier === purityNodeFilter;
+      });
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="font-size:0.74rem;color:var(--muted);padding:10px;text-align:center;">${nodes.length ? '当前筛选下暂无节点' : '点击上方「0断流扫描纯净度」即可生成实测节点榜'}</div>`;
+        listEl.innerHTML = `<div style="font-size:0.74rem;color:var(--muted);padding:10px;text-align:center;">${nodes.length ? '当前筛选下暂无节点' : '点击上方「开始扫描」即可生成四源实测节点榜'}</div>`;
         return;
       }
-      listEl.innerHTML = filtered.slice(0, 30).map((n) => {
+      listEl.innerHTML = filtered.slice(0, 40).map((n) => {
         const isPinned = pinnedSet.has(n.nodeName);
         const isBlocked = blockedSet.has(n.nodeName);
-        const badgeColor = n.tier === 'T1' ? '#059669' : (n.tier === 'T2' ? '#6950b8' : '#0284c7');
+        const isFakeRes = n.residentialVerdict === 'fake_residential' || Boolean(n.isFakeResidential);
+        const isVerRes = n.residentialVerdict === 'verified_residential' || Boolean(n.isResidentialVerified);
+        const isHiddenRes = Boolean(n.isHiddenResidential);
+        const isContested = n.residentialVerdict === 'contested';
+        const badgeColor = isFakeRes ? '#dc2626' : (n.tier === 'T1' ? '#059669' : (n.tier === 'T2' ? '#6950b8' : '#0284c7'));
+        const verdictPill = isFakeRes
+          ? '<span style="padding:1px 5px;border-radius:5px;background:rgba(220,38,38,0.14);color:#dc2626;border:1px solid rgba(220,38,38,0.35);font-size:0.65rem;font-weight:800;">伪家宽·实机房</span>'
+          : isHiddenRes
+            ? '<span style="padding:1px 5px;border-radius:5px;background:rgba(13,148,136,0.15);color:#0f766e;border:1px solid rgba(13,148,136,0.35);font-size:0.65rem;font-weight:800;">隐藏真家宽</span>'
+            : isVerRes
+              ? '<span style="padding:1px 5px;border-radius:5px;background:rgba(5,150,105,0.14);color:#047857;border:1px solid rgba(5,150,105,0.35);font-size:0.65rem;font-weight:800;">实测真家宽</span>'
+              : isContested
+                ? '<span style="padding:1px 5px;border-radius:5px;background:rgba(217,119,6,0.14);color:#b45309;border:1px solid rgba(217,119,6,0.35);font-size:0.65rem;font-weight:700;">家宽待复核</span>'
+                : '';
         return `<div class="purity-node-item" style="${isBlocked ? 'opacity:0.5;' : ''}">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <span style="padding:1px 6px;border-radius:6px;background:${badgeColor};color:#fff;font-size:0.68rem;font-weight:800;">${n.tier} ${n.score}分</span>
-              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:175px;" title="${escapeAttr(n.nodeName)}">${escapeHtml(n.nodeName)}</span>
+              ${verdictPill}
+              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;" title="${escapeAttr(n.nodeName)}">${escapeHtml(n.nodeName)}</span>
               ${isPinned ? '<span style="font-size:0.68rem;color:#059669;font-weight:800;">[已锁T1首选]</span>' : ''}
             </div>
             <div style="font-size:0.69rem;color:var(--muted);margin-top:2px;">${escapeHtml(n.summary || '')}</div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
-            ${n.tier !== 'T3' && !isBlocked ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ppin-node="${escapeAttr(n.nodeName)}" data-ppin-act="${isPinned ? 'unpin_t1' : 'pin_t1'}">${isPinned ? '解绑' : '锁T1'}</button>` : ''}
+            ${n.tier !== 'T3' && !isFakeRes && !isBlocked ? `<button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ppin-node="${escapeAttr(n.nodeName)}" data-ppin-act="${isPinned ? 'unpin_t1' : 'pin_t1'}">${isPinned ? '解绑' : '锁T1'}</button>` : ''}
             <button type="button" class="btn btn-gray btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-ppin-node="${escapeAttr(n.nodeName)}" data-ppin-act="${isBlocked ? 'unblock' : 'block'}">${isBlocked ? '恢复' : '剔除'}</button>
           </div>
         </div>`;
       }).join('');
     }
 
-    function renderPurityCenter(cfg, summary, nodeOptions, pinGroups) {
+    let lastPuritySyncGapCache = null;
+    function renderPuritySyncGapBanner(syncGap) {
+      if (syncGap) lastPuritySyncGapCache = syncGap;
+      const g = lastPuritySyncGapCache;
+      const box = $('purity-sync-gap-banner');
+      const txt = $('purity-sync-gap-text');
+      if (!box || !txt) return;
+      const list = Array.isArray(g?.unloadedAirports) ? g.unloadedAirports : [];
+      if (g && g.mihomoOnline && list.length > 0 && Number(g.unloadedNewCount || 0) > 0) {
+        const names = list.map((a) => `${a.name}(${a.unloadedCount}节点)`).join('、');
+        txt.textContent = `检测到 ${list.length} 个机场有新增/更新节点（${names}，共 ${g.unloadedNewCount} 节点）尚未载入代理客户端，测速与纯净度暂无法测到它们；请先去 FlClash 等客户端点一次「更新订阅」，再点「仅测新增」！`;
+        box.style.display = 'flex';
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function renderPurityCenter(cfg, summary, nodeOptions, pinGroups, syncGap) {
       lastPuritySummaryCache = summary || lastPuritySummaryCache;
+      if (syncGap) lastPuritySyncGapCache = syncGap;
       if (Array.isArray(nodeOptions) && nodeOptions.length > 0) purityNodeOptions = nodeOptions;
       if (Array.isArray(pinGroups) && pinGroups.length > 0) purityPinGroups = pinGroups;
+      renderPuritySyncGapBanner(lastPuritySyncGapCache);
       purityDraft = {
         enabled: Boolean(cfg?.enabled),
+        autoSyncVerifiedResidential: Boolean(cfg?.autoSyncVerifiedResidential),
         categories: { ai: 'T1', payment: 'T1', ecommerce: 'T1', accounts: 'T1', tiktok: 'T3', youtube: 'T3', instagram: 'T3', x: 'T3', netflix: 'T2', disney: 'T2', ...(cfg?.categories || {}) },
         categoryPins: { ...(cfg?.categoryPins || {}) },
         customRules: Array.isArray(cfg?.customRules) ? cfg.customRules.map((x) => ({ ...x })) : [],
@@ -10223,6 +10283,8 @@
       };
       const enChk = $('chk-purity-enabled');
       if (enChk) enChk.checked = purityDraft.enabled;
+      const autoResChk = $('chk-purity-auto-res');
+      if (autoResChk) autoResChk.checked = purityDraft.autoSyncVerifiedResidential;
       const modeBanner = $('purity-mode-banner');
       if (modeBanner) {
         const pinCnt =
@@ -10247,16 +10309,48 @@
         if ($('purity-t1-stat')) $('purity-t1-stat').textContent = `${s.t1Count} 节点${s.topT1 ? ' · ' + s.topT1.country + ' ' + s.topT1.score + '分' : ''}`;
         if ($('purity-t2-stat')) $('purity-t2-stat').textContent = `${s.t2Count} 节点${s.topT2 ? ' · ' + s.topT2.country + ' ' + s.topT2.score + '分' : ''}`;
         if ($('purity-t3-stat')) $('purity-t3-stat').textContent = `${s.t3Count} 常规 + 大流量主力`;
+        const vSum = $('purity-verdict-summary');
+        if (vSum) {
+          const vr = Number(s.verifiedResidentialCount || 0);
+          const hr = Number(s.hiddenResidentialCount || 0);
+          const fr = Number(s.fakeResidentialCount || 0);
+          const cd = Number(s.cleanDatacenterCount || 0);
+          vSum.textContent = `实测真家宽 ${vr} 条${hr > 0 ? `（含隐藏 ${hr}）` : ''} · 伪家宽预警 ${fr} 条 · 洁净机房 ${cd} 条`;
+        }
       }
       renderPurityRowsAndTags();
       syncQuickPinCardUi();
       renderPurityNodeLeaderboard(lastPuritySummaryCache);
       const apSumBox = $('purity-airport-summary-chips');
-      if (apSumBox && lastPuritySummaryCache && Array.isArray(lastPuritySummaryCache.airportSummary) && lastPuritySummaryCache.airportSummary.length > 0) {
-        apSumBox.innerHTML = lastPuritySummaryCache.airportSummary.map((a) => {
+      if (apSumBox) {
+        const scoredList = Array.isArray(lastPuritySummaryCache?.airportSummary) ? lastPuritySummaryCache.airportSummary : [];
+        const scoredNames = new Set(scoredList.map((a) => a.airport));
+        const unloadedMap = new Map(
+          (Array.isArray(lastPuritySyncGapCache?.unloadedAirports) ? lastPuritySyncGapCache.unloadedAirports : [])
+            .map((u) => [u.name, u.unloadedCount])
+        );
+        const aggNodesByAp = new Map(
+          (Array.isArray(appState?.lastAggregation?.nodesByAirport) ? appState.lastAggregation.nodesByAirport : [])
+            .map((x) => [x.name, Array.isArray(x.nodes) ? x.nodes.length : 0])
+        );
+        const chipsHtml = scoredList.map((a) => {
           const c = a.grade === 'S' ? '#059669' : (a.grade === 'A' ? '#1d4ed8' : (a.grade === 'B' ? '#b45309' : '#be123c'));
-          return `<span style="padding:2px 8px;border-radius:7px;border:1px solid ${c}44;background:${c}14;color:${c};font-weight:700;">${a.grade}级 ${escapeHtml(a.airport)} (最高${a.bestScore}分 · T1:${a.t1Count} / T2:${a.t2Count})</span>`;
-        }).join('');
+          const pendingUnloaded = unloadedMap.get(a.airport) || 0;
+          const resInfo = (a.verifiedResCount > 0 ? ` · 真家宽:${a.verifiedResCount}` : '') + (a.fakeResCount > 0 ? ` · 伪家宽:${a.fakeResCount}` : '');
+          const extra = pendingUnloaded > 0 ? ` · +${pendingUnloaded}待同步` : '';
+          return `<span style="padding:2px 8px;border-radius:7px;border:1px solid ${c}44;background:${c}14;color:${c};font-weight:700;">${a.grade}级 ${escapeHtml(a.airport)} (最高${a.bestScore}分 · T1:${a.t1Count} / T2:${a.t2Count}${resInfo}${extra})</span>`;
+        });
+        for (const ap of (Array.isArray(appState?.airports) ? appState.airports : [])) {
+          if (!ap || !ap.enabled || !ap.name || scoredNames.has(ap.name)) continue;
+          const unlCnt = unloadedMap.get(ap.name) || 0;
+          const aggCnt = aggNodesByAp.get(ap.name) || Number(ap.status?.nodeCount || 0);
+          if (unlCnt > 0) {
+            chipsHtml.push(`<span style="padding:2px 8px;border-radius:7px;border:1px dashed rgba(217,119,6,0.6);background:rgba(245,158,11,0.13);color:#b45309;font-weight:700;" title="该新增机场尚未载入代理客户端，请先去 FlClash 点一次「更新订阅」再测">待更新订阅 · ${escapeHtml(ap.name)} (${unlCnt}节点)</span>`);
+          } else if (aggCnt > 0) {
+            chipsHtml.push(`<span style="padding:2px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.5);background:rgba(105,80,184,0.1);color:#5b21b6;font-weight:700;" title="点击上方「仅测新增」快速检测该机场纯净度">待测 · ${escapeHtml(ap.name)} (${aggCnt}节点)</span>`);
+          }
+        }
+        if (chipsHtml.length > 0) apSumBox.innerHTML = chipsHtml.join('');
       }
     }
 
@@ -10265,6 +10359,7 @@
         method: 'POST',
         body: JSON.stringify({
           enabled: Boolean($('chk-purity-enabled')?.checked),
+          autoSyncVerifiedResidential: Boolean($('chk-purity-auto-res')?.checked),
           categories: purityDraft.categories,
           categoryPins: purityDraft.categoryPins || {},
           customRules: purityDraft.customRules,
@@ -10318,6 +10413,7 @@
     });
 
     $('chk-purity-enabled')?.addEventListener('change', () => savePurityConfig(true));
+    $('chk-purity-auto-res')?.addEventListener('change', () => savePurityConfig(true));
     $('btn-purity-save')?.addEventListener('click', () => savePurityConfig(true));
     let purityPollTimer = null;
     function stopPurityPolling() {
@@ -10358,13 +10454,22 @@
           const st = await api('/api/purity/status');
           if (!st || !st.ok) return;
           syncPurityScanProgressUi(st.progress, st.untestedCount);
+          if (st.syncGap) renderPuritySyncGapBanner(st.syncGap);
           if (st.summary) {
             lastPuritySummaryCache = st.summary;
-            renderPurityCenter(st.config || purityDraft, st.summary, st.nodeOptions || purityNodeOptions, st.pinGroups || purityPinGroups);
+            renderPurityCenter(st.config || purityDraft, st.summary, st.nodeOptions || purityNodeOptions, st.pinGroups || purityPinGroups, st.syncGap || lastPuritySyncGapCache);
           }
           if (!st.progress || !st.progress.running) {
             stopPurityPolling();
-            if (st.summary && st.summary.total > 0) {
+            const unlAps = Array.isArray(st.syncGap?.unloadedAirports) && st.syncGap.unloadedAirports.length > 0
+              ? st.syncGap.unloadedAirports
+              : (Array.isArray(st.progress?.unloadedAirports) ? st.progress.unloadedAirports : []);
+            if (st.progress?.lastMessage) {
+              showToast(st.progress.lastMessage);
+            } else if (unlAps.length > 0) {
+              const nm = unlAps.map((a) => a.name).join('、');
+              showToast(`扫描完成；另有新机场「${nm}」尚未载入客户端，请去 FlClash 点「更新订阅」再点「仅测新增」`);
+            } else if (st.summary && st.summary.total > 0) {
               showToast(`纯净度扫描完成：已并入全池排序，共 ${st.summary.total} 节点 (T1极净 ${st.summary.t1Count} / T2洁净 ${st.summary.t2Count} / T3高速 ${st.summary.t3Count})`);
             }
             await loadState();
@@ -10400,22 +10505,41 @@
       const descEl = $('post-import-desc');
       const scanBtn = $('btn-post-import-scan');
       if (titleEl) titleEl.textContent = `✨ 「${airportName || '新机场'}」已导入完成`;
-      if (descEl) descEl.textContent = `当前共有 ${untested} 个新增待测节点。要现在只检测这批新节点的 IP 纯净度并自动并入全池排序吗？（跳过已测老机场，测完按钮自动隐藏）`;
+      if (descEl) descEl.textContent = `当前共有 ${untested} 个新增待测节点。若使用 FlClash 等代理客户端，请先在客户端点一次「更新订阅」载入新节点，再点下方按钮仅测这批新增节点的 IP 纯净度并自动并入全池排序。`;
       if (scanBtn) scanBtn.textContent = `🚀 立即仅测新增 (${untested})`;
       if (!modal.open) modal.showModal();
     }
     $('btn-post-import-x')?.addEventListener('click', () => $('am-post-import-modal')?.close());
     $('btn-post-import-later')?.addEventListener('click', () => {
       $('am-post-import-modal')?.close();
-      showToast('已记下待测新增节点，全部导完后随时去「解锁体检 -> 仅测新增」一次测完');
+      showToast('已记下待测新增节点，全部导完后去代理客户端点一次「更新订阅」，再到「解锁体检 -> 仅测新增」一次测完');
     });
     $('btn-post-import-scan')?.addEventListener('click', () => {
       $('am-post-import-modal')?.close();
-      if (typeof window.flSwitchView === 'function') window.flSwitchView('unlock');
+      if (typeof window.switchFlView === 'function') window.switchFlView('unlock');
       setTimeout(() => {
         $('card-purity-center')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         triggerPurityScan(false);
-      }, 120);
+      }, 150);
+    });
+    $('btn-purity-recheck-gap')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '检查中...';
+      try {
+        const st = await api('/api/purity/status?refresh=1');
+        if (st && st.ok) {
+          renderPuritySyncGapBanner(st.syncGap);
+          await loadState();
+          const left = Number(st.syncGap?.unloadedNewCount || 0);
+          showToast(left > 0
+            ? `客户端仍未载入这 ${left} 个新节点，请确认已在 FlClash 中点击「更新订阅」`
+            : '已检测到新机场全部载入客户端！现在可直接点「仅测新增」快速测出评分');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '我已更新订阅，刷新检测';
+      }
     });
     $('sel-purity-scope')?.addEventListener('change', () => {
       const btn = $('btn-purity-scan');
@@ -10698,6 +10822,24 @@
       let html = activeList.length > 0
         ? activeList.map((r) => mkChip(r, activeSet.size > 0)).join('')
         : report.results.map((r) => mkChip(r, false)).join('');
+      const ratedNames = new Set(report.results.map((r) => r.airport));
+      const unloadedMap = new Map(
+        (Array.isArray(appState?.puritySyncGap?.unloadedAirports) ? appState.puritySyncGap.unloadedAirports : [])
+          .map((u) => [u.name, u.unloadedCount])
+      );
+      const pendingChips = [];
+      for (const a of (Array.isArray(airports) ? airports : [])) {
+        if (!a || !a.enabled || !a.name || ratedNames.has(a.name)) continue;
+        const unlCnt = unloadedMap.get(a.name) || 0;
+        if (unlCnt > 0) {
+          pendingChips.push(`<span title="该新增机场尚未载入代理客户端，请先去 FlClash 点「更新订阅」再测" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(217,119,6,0.58);background:rgba(245,158,11,0.12);color:#b45309;font-weight:700;"><span>待客户端更新订阅</span><span>${escapeHtml(a.name)}</span><span style="opacity:0.8;font-weight:500;">(${unlCnt}节点)</span></span>`);
+        } else {
+          pendingChips.push(`<span title="点击「仅测新增」或「全池纯净度联合评估」获取评分" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.48);background:rgba(105,80,184,0.09);color:#5b21b6;font-weight:700;"><span>待测</span><span>${escapeHtml(a.name)}</span></span>`);
+        }
+      }
+      if (pendingChips.length > 0) {
+        html += pendingChips.join('');
+      }
       if (isolatedList.length > 0) {
         html += `<details style="width:100%;margin-top:4px;"><summary style="cursor:pointer;font-size:0.73rem;color:var(--muted);user-select:none;">已隔离 ${isolatedList.length} 个普通机场（不进 AI 池 · 查看评分）</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${isolatedList.map((r) => mkChip(r, false)).join('')}</div></details>`;
       }
@@ -14124,6 +14266,7 @@
         setTimeout(() => { syncAnimationState(); resizeGlobe(); pollLiveFlows(); }, 60);
       });
 
+      window.amReloadGlobeNodes = loadGlobeNodes;
       loadGlobeNodes();
       setInterval(pollLiveFlows, 6000);
       setInterval(() => { if (isGlobeVisible()) loadGlobeNodes(); }, 45000);
@@ -14990,7 +15133,9 @@
       const d = await r.json();
       if (d && d.connected) {
         proxyGroupsCache = d.groups || [];
-        if (stEl) stEl.textContent = `已连接内核 · ${proxyGroupsCache.length} 个策略组`;
+        const gapAps = Array.isArray(appState?.puritySyncGap?.unloadedAirports) ? appState.puritySyncGap.unloadedAirports : [];
+        const gapTxt = gapAps.length > 0 ? ` · 另有 ${gapAps.length} 个机场有新节点待去客户端点「更新订阅」载入` : '';
+        if (stEl) stEl.textContent = `已连接内核 · ${proxyGroupsCache.length} 个策略组${gapTxt}`;
         if (typeof checkLiveChainFailover === 'function') checkLiveChainFailover(proxyGroupsCache);
       } else {
         proxyGroupsCache = [];

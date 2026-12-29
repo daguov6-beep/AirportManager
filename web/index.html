@@ -550,6 +550,7 @@
         <label style="display:inline-flex;align-items:center;gap:6px;"><span>🌍 全局锁区：</span><select id="selWebLockedRegion" style="padding:4px 8px;font-size:0.76rem;border-radius:7px;"><option value="AUTO">🎯 自动黄金5轨分流</option><option value="US">🇺🇸 全部海外锁美国</option><option value="JP">🇯🇵 全部海外锁日本</option><option value="SG">🇸🇬 全部海外锁新加坡</option><option value="TW">🇹🇼 全部海外锁台湾</option><option value="GB">🇬🇧 全部海外锁英国</option><option value="DE">🇩🇪 全部海外锁德国</option><option value="HK">🇭🇰 全部海外锁港澳(保AI)</option></select></label>
         <label class="chk" style="margin:0;" title="仿原机场订阅：不拦截 UDP 443，减少多出口分裂"><input type="checkbox" id="chkWebSimpleMode" /><span>🎯 黄金5轨零冲突 (默认已关UDP443拦截)</span></label>
         <label class="chk" style="margin:0;"><input type="checkbox" id="chkWebExcludeHighRate" checked /><span>💰 自动避开高倍率节点 (1.5x/2x/3倍+)</span></label>
+        <label class="chk" style="margin:0;" title="混装订阅静态识别：自动从全部订阅提取 1x 家宽/住宅/ISP 节点优先进 AI 洁净池（注：真假家宽四源 IP 实测仅桌面端支持）"><input type="checkbox" id="chkWebExtractResByName" /><span>🏠 混装订阅提取 1x 家宽/ISP 节点优先供 AI (网页静态识别·真伪实测请用桌面端)</span></label>
         <label class="chk" style="margin:0;" title="仅 Mihomo 内核 (FlClash / Clash Verge Rev / Mihomo Party / Karing) 支持"><input type="checkbox" id="chkWebUseMrs" /><span>⚡ 启用 Mihomo .mrs 二进制规则集 (体积降10倍)</span></label>
         <label class="chk" style="margin:0;" title="Loyalsoldier/clash-rules applications.txt：BT/迅雷/Tailscale/ZeroTier 进程直连防烧流"><input type="checkbox" id="chkWebDirectApps" checked /><span>🧲 BT/迅雷/内网穿透直连防烧流</span></label>
         <label class="chk" style="margin:0;" title="Loyalsoldier/clash-rules telegramcidr.txt：Telegram 官方全段 IP 秒连"><input type="checkbox" id="chkWebTgCidr" checked /><span>✈️ Telegram 官方全段 IP 秒连</span></label>
@@ -1253,7 +1254,15 @@
 
       const allNames = activePool.map((n) => n.uniqName);
       const aiVipNodes = valid.filter((n) => n.role === 'ai_vip');
-      const aiVipSafe = opts.aiIsolation ? aiVipNodes.filter((n) => !aiBlockedRegex.test(n.rawName)) : aiVipNodes;
+      const extractWebRes = Boolean(document.getElementById('chkWebExtractResByName')?.checked);
+      const WEB_RES_NAME_RE = /(家宽|家庭宽带|住宅|双\s*isp|\bisp\b|原生(?:ip|家宽|住宅)?|静态(?:ip|住宅|家宽)|residential)/i;
+      const exHiWeb = document.getElementById('chkWebExcludeHighRate')?.checked !== false;
+      const webResHarvested = extractWebRes
+        ? valid.filter((n) => WEB_RES_NAME_RE.test(n.rawName) && (!exHiWeb || !HIGH_RATE_REGEX.test(n.rawName)) && (!opts.aiIsolation || !aiBlockedRegex.test(n.rawName)))
+        : [];
+      const aiVipMergedMap = new Map();
+      for (const n of [...aiVipNodes, ...webResHarvested]) aiVipMergedMap.set(n.uniqName, n);
+      const aiVipSafe = opts.aiIsolation ? [...aiVipMergedMap.values()].filter((n) => !aiBlockedRegex.test(n.rawName)) : [...aiVipMergedMap.values()];
       const aiSourcePool = aiVipSafe.length ? aiVipSafe : (opts.aiIsolation ? activePool.filter((n) => !aiBlockedRegex.test(n.rawName)) : activePool);
       const aiFinalPool = aiSourcePool.length ? aiSourcePool : (opts.aiIsolation ? valid.filter((n) => !aiBlockedRegex.test(n.rawName)) : valid);
       const effAi = [...(aiFinalPool.length ? aiFinalPool : valid)]

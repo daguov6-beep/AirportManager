@@ -54,6 +54,7 @@ import {
   PURITY_THRESHOLDS,
   countUntestedPurityNodes,
   getPurityScanProgress,
+  inspectPuritySyncGap,
   runPurityNodeScan,
   summarizePurityMap,
 } from './lib/purity.mjs';
@@ -388,6 +389,7 @@ function createDefaultState() {
         // 节点纯净度智能分级分流（T1 极净 / T2 洁净 / T3 高速带宽 / 指定具体节点，默认关闭，扫描满意后再开启，0 副作用）
         purityRouting: {
           enabled: false,
+          autoSyncVerifiedResidential: false,
           autoScanHours: 24,
           categories: {
             ai: 'T1',
@@ -3145,17 +3147,45 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     );
   }
 
-  // 🏠 家庭宽带专享独立策略组（仅装入标为 🏠 家庭宽带 的机场节点，断线无缝兜底 AI_MASTER_GROUP，绝不断网）
+  // 🏠 家庭宽带专享独立策略组（默认装入标为 🏠 家庭宽带 的机场节点；若开启「跨订阅自动收录实测真家宽并剔除伪家宽」，则按单节点四源验真精准收录全池 1x 真家宽并自动踢出伪家宽，断线无缝兜底 AI_MASTER_GROUP）
   const RESIDENTIAL_GROUP = '🏠 家庭宽带专享';
+  const purityCfgEarly = routingCfg.purityRouting || {};
+  const purityMapEarly = routingCfg._nodePurityMap && typeof routingCfg._nodePurityMap === 'object' ? routingCfg._nodePurityMap : {};
+  const purityBlockedEarly = new Set(Array.isArray(purityCfgEarly.blockedPurityNodes) ? purityCfgEarly.blockedPurityNodes : []);
+  const autoSyncVerifiedRes = Boolean(purityCfgEarly.autoSyncVerifiedResidential);
   const resApNames = perAirport
     .filter((ap) => {
       const rs = ap.roles || [ap.role];
       return rs.includes('residential_ai_only') || rs.includes('residential_all');
     })
     .map((ap) => ap.name);
-  const resSafeNodesRaw = allNodes
+  const resRoleNodesRaw = allNodes
     .filter((n) => resApNames.includes(n.airportTag))
     .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
+  // 跨订阅单节点提纯：只收录实测 verified_residential 且 1x 正常倍率（避开高倍率偷烧流量），绝不拉入同机场普通机房节点
+  const harvestedVerifiedResNodes = autoSyncVerifiedRes
+    ? allNodes.filter((n) => {
+        if (purityBlockedEarly.has(n.name)) return false;
+        if (useAiIsolation && aiIsolatedNodes.includes(n.name)) return false;
+        if (excludeHighRateGlobal && HIGH_RATE_REGEX.test(n.rawName)) return false;
+        const rec = purityMapEarly[n.name];
+        return Boolean(rec && (rec.residentialVerdict === 'verified_residential' || rec.isResidentialVerified) && !rec.isFakeResidential && !rec.isBlockedCountry);
+      })
+    : [];
+  const mergedResMap = new Map();
+  for (const n of resRoleNodesRaw) {
+    if (autoSyncVerifiedRes) {
+      const rec = purityMapEarly[n.name];
+      if (rec && (rec.residentialVerdict === 'fake_residential' || rec.isFakeResidential)) continue;
+      if (purityBlockedEarly.has(n.name)) continue;
+    }
+    mergedResMap.set(n.name, n);
+  }
+  for (const n of harvestedVerifiedResNodes) {
+    if (!mergedResMap.has(n.name)) mergedResMap.set(n.name, n);
+  }
+  // 防掏空熔断兜底：若自动剔除伪家宽后结果为空，安全回退保留原家宽节点列表，绝不断网或产生悬空引用
+  const resSafeNodesRaw = mergedResMap.size > 0 ? [...mergedResMap.values()] : resRoleNodesRaw;
   const resNoHiNodes = excludeHighRateGlobal
     ? resSafeNodesRaw.filter((n) => !HIGH_RATE_REGEX.test(n.rawName))
     : resSafeNodesRaw;
@@ -3322,7 +3352,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const t1Qualified = safeForPurity
       .filter((n) => {
         const rec = purityMap[n.name];
-        if (rec) return Number(rec.score || 0) >= PURITY_THRESHOLDS.T1_MIN && !rec.isBlockedCountry;
+        if (rec) {
+          if (rec.residentialVerdict === 'fake_residential' || rec.isFakeResidential) return false;
+          return Number(rec.score || 0) >= PURITY_THRESHOLDS.T1_MIN && !rec.isBlockedCountry;
+        }
         return resApNames.includes(n.airportTag);
       })
       .sort((a, b) => scoreForT1(b) - scoreForT1(a))
@@ -7457,6 +7490,7 @@ function startServer() {
           lastAiCleanReport: state.lastAiCleanReport || null,
           puritySummary: summarizePurityMap(state.nodePurityMap || {}),
           purityUntestedCount: countUntestedPurityNodes(state),
+          puritySyncGap: await inspectPuritySyncGap(state),
           purityNodeOptions: buildPurityNodeOptions(state),
           purityPinGroups: buildPurityPinGroups(state),
           lastBandwidthAudit: state.lastBandwidthAudit || null,
@@ -8010,11 +8044,13 @@ function buildPurityPinGroups(state) {
       // 节点纯净度智能分级分流 API（全池多源 0 断流扫描 / 实时进度 / 保存分级规则 / 锁定 T1 首选防跳 IP）
       if (req.method === 'GET' && url.pathname === '/api/purity/status') {
         const state = loadVault();
+        const forceRefresh = url.searchParams.get('refresh') === '1';
         sendJson(res, {
           ok: true,
           config: state.settings?.routing?.purityRouting || {},
           summary: summarizePurityMap(state.nodePurityMap || {}),
           untestedCount: countUntestedPurityNodes(state),
+          syncGap: await inspectPuritySyncGap(state, { forceRefresh }),
           nodeOptions: buildPurityNodeOptions(state),
           pinGroups: buildPurityPinGroups(state),
           progress: getPurityScanProgress(),
@@ -8116,6 +8152,9 @@ function buildPurityPinGroups(state) {
         state.settings.routing.purityRouting = {
           ...prev,
           enabled: body.enabled !== undefined ? Boolean(body.enabled) : Boolean(prev.enabled),
+          autoSyncVerifiedResidential: body.autoSyncVerifiedResidential !== undefined
+            ? Boolean(body.autoSyncVerifiedResidential)
+            : Boolean(prev.autoSyncVerifiedResidential),
           autoScanHours: Math.max(6, Math.min(72, Number(body.autoScanHours || prev.autoScanHours || 24))),
           categories: nextCats,
           categoryPins: nextCatPins,

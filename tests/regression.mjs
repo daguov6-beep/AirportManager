@@ -13,6 +13,7 @@ import {
   testMihomoGroupDelay,
 } from '../lib/mihomo.mjs';
 import { detectCountryFromNodeName, GEO_COUNTRIES } from '../lib/globe.mjs';
+import { computePuritySyncGapFromProxies, scoreSingleNodePurity, summarizePurityMap } from '../lib/purity.mjs';
 import {
   CHAIN_FRONT_GROUP,
   CHAIN_EXIT_GROUP,
@@ -988,6 +989,151 @@ test('22. 微信分享小红书短链直连防误杀 + xiaohongshu/rednote 同�
     const idxDom = pd.rules.findIndex((r) => r.includes(`,${dom},DIRECT`));
     assert.ok(idxDom >= 0 && idxDom < idxReject, `${dom} DIRECT whitelist must precede REJECT rules`);
   }
+});
+
+// 23) 新增机场未载入代理客户端（如 FlClash 尚未点「更新订阅」）时的纯净度缺口识别 + 全球测速不截断 + 导入弹窗正确跳转校验
+test('23. 新增机场同步缺口精准识别（含域名型机场）+ 全球测速上限扩容 + 导入弹窗跳转修复校验', () => {
+  const fakeState = {
+    airports: [
+      { id: 'a1', name: '旧机场', enabled: true },
+      { id: 'a2', name: 'example-new.fit', enabled: true },
+      { id: 'a3', name: '停用机场', enabled: false },
+    ],
+    lastAggregation: {
+      nodesByAirport: [
+        { name: '旧机场', nodes: ['[旧机场] 🇺🇸 美国 01'] },
+        { name: 'example-new.fit', nodes: ['[example-new.fit] 🇯🇵 日本 01', '[example-new.fit] 🇸🇬 新加坡 02', '[example-new.fit] 剩余流量：100GB'] },
+        { name: '停用机场', nodes: ['[停用机场] 🇺🇸 停用 01'] },
+      ],
+    },
+  };
+  const staleMihomoProxies = {
+    '[旧机场] 🇺🇸 美国 01': { type: 'Shadowsocks' },
+  };
+  const gap = computePuritySyncGapFromProxies(fakeState, staleMihomoProxies);
+  assert.equal(gap.mihomoOnline, true);
+  assert.equal(gap.unloadedNewCount, 2, 'Should count exact 2 valid nodes of domain-named new airport while ignoring info node and disabled airport');
+  assert.equal(gap.unloadedAirports.length, 1);
+  assert.equal(gap.unloadedAirports[0].name, 'example-new.fit');
+  assert.equal(gap.unloadedAirports[0].unloadedCount, 2);
+
+  const uiHtml = fs.readFileSync(path.join(REPO_ROOT, 'public', 'index.html'), 'utf8');
+  assert.ok(!uiHtml.includes('window.flSwitchView'), 'Broken window.flSwitchView call must be replaced with window.switchFlView');
+  assert.ok(uiHtml.includes('purity-sync-gap-banner'), 'Purity card must include sync-gap guidance banner');
+  assert.ok(uiHtml.includes('window.amReloadGlobeNodes'), 'Globe airport chips must auto-refresh when new airports are added');
+  const globeJs = fs.readFileSync(path.join(REPO_ROOT, 'lib', 'globe.mjs'), 'utf8');
+  assert.ok(globeJs.includes('limit = 450'), 'Globe latency speedtest limit must cover 200+ multi-airport nodes without truncating new airports');
+});
+
+// 24) 混装订阅单节点四源真/假/隐藏家宽验真 + 跨订阅收录 1x 真家宽并自动剔除伪家宽（含高倍率保护与防掏空兜底）校验
+test('24. 混装订阅四源真/假/隐藏家宽验真 + 跨订阅 1x 真家宽收录与伪家宽踢出（防高倍率/防掏空）校验', () => {
+  // 1. 隐藏真家宽：普通机场节点名未标家宽，但 4 源一致判定为住宅 ISP -> verified_residential + isHiddenResidential + T1
+  const hiddenRes = scoreSingleNodePurity({
+    nodeName: '[OrdinaryPool] 🇺🇸 美国普通 01',
+    isResidentialRole: false,
+    exitInfo: { exitCountry: 'US', isResidential: true, isDcByOrg: false, resVotes: 2, dcVotes: 0, sourcesHit: 4, isp: 'Comcast Cable' },
+    geminiDelay: 180,
+    chatgptDelay: 190,
+    claudeDelay: 200,
+    cfDelay: 160,
+  });
+  assert.equal(hiddenRes.residentialVerdict, 'verified_residential');
+  assert.equal(hiddenRes.isHiddenResidential, true);
+  assert.equal(hiddenRes.tier, 'T1');
+  assert.ok(hiddenRes.score >= 80);
+
+  // 2. 伪家宽：标称双ISP家宽，但 >=2 源判定为机房 hosting -> fake_residential + 封顶 <=68 禁入 T1
+  const fakeRes = scoreSingleNodePurity({
+    nodeName: '[ResPool] 🇺🇸 美国 双ISP 家宽',
+    isResidentialRole: true,
+    exitInfo: { exitCountry: 'US', isResidential: false, isDcByOrg: true, resVotes: 0, dcVotes: 2, sourcesHit: 4, isp: 'M247 Hosting' },
+    geminiDelay: 160,
+    chatgptDelay: 170,
+    claudeDelay: 180,
+    cfDelay: 150,
+  });
+  assert.equal(fakeRes.residentialVerdict, 'fake_residential');
+  assert.equal(fakeRes.isFakeResidential, true);
+  assert.equal(fakeRes.isResidential, false);
+  assert.ok(fakeRes.score <= 68 && fakeRes.tier !== 'T1', 'Fake residential must be capped <=68 and barred from T1');
+
+  // 3. 源分歧待复核：1源住宅 + 1源机房 -> contested，绝不误判为伪家宽
+  const contested = scoreSingleNodePurity({
+    nodeName: '[ResPool] 🇯🇵 日本 原生ISP',
+    isResidentialRole: true,
+    exitInfo: { exitCountry: 'JP', isResidential: false, isDcByOrg: false, resVotes: 1, dcVotes: 1, sourcesHit: 3, isp: 'Business Broadband' },
+    geminiDelay: 150,
+    chatgptDelay: 160,
+    claudeDelay: 170,
+    cfDelay: 140,
+  });
+  assert.equal(contested.residentialVerdict, 'contested');
+  assert.equal(contested.isFakeResidential, false);
+
+  // 4. 共享滥用住宅降档：虽为住宅但 isAbuser=true 且 AI 仅通 1/3 -> 自动降入 T2 不污染 T1
+  const abusedRes = scoreSingleNodePurity({
+    nodeName: '[OrdinaryPool] 🇺🇸 美国 住宅共享',
+    isResidentialRole: false,
+    exitInfo: { exitCountry: 'US', isResidential: true, isDcByOrg: false, resVotes: 2, dcVotes: 0, isAbuser: true, abuserScore: 0.12, sourcesHit: 4, isp: 'AT&T' },
+    geminiDelay: 220,
+    chatgptDelay: 0,
+    claudeDelay: 0,
+    cfDelay: 190,
+  });
+  assert.equal(abusedRes.residentialVerdict, 'verified_residential');
+  assert.ok(abusedRes.tier !== 'T1', 'Heavily abused residential IP with low AI pass must drop out of T1');
+
+  // 5. 汇总统计字段校验
+  const sum = summarizePurityMap({ [hiddenRes.nodeName]: hiddenRes, [fakeRes.nodeName]: fakeRes });
+  assert.equal(sum.verifiedResidentialCount, 1);
+  assert.equal(sum.hiddenResidentialCount, 1);
+  assert.equal(sum.fakeResidentialCount, 1);
+
+  // 6. 跨订阅自动收录 1x 真家宽并踢出伪家宽（普通机房不串池、10x 高倍率真家宽不误收录）
+  const mixedInputs = [
+    {
+      name: 'ResPool',
+      priority: 1,
+      roles: ['residential_ai_only'],
+      yamlContent: [
+        'proxies:',
+        '  - { name: "🇺🇸 美国真家宽 01", type: ss, server: 1.1.1.1, port: 443, cipher: aes-128-gcm, password: p }',
+        '  - { name: "🇺🇸 美国伪家宽 02", type: ss, server: 1.1.1.2, port: 443, cipher: aes-128-gcm, password: p }',
+      ].join('\n'),
+    },
+    {
+      name: 'OrdinaryPool',
+      priority: 2,
+      roles: ['monthly_main'],
+      yamlContent: [
+        'proxies:',
+        '  - { name: "🇺🇸 普通节点实为真家宽", type: ss, server: 2.2.2.1, port: 443, cipher: aes-128-gcm, password: p }',
+        '  - { name: "🇺🇸 高倍率真家宽 10x", type: ss, server: 2.2.2.2, port: 443, cipher: aes-128-gcm, password: p }',
+        '  - { name: "🇺🇸 普通机房节点", type: ss, server: 2.2.2.3, port: 443, cipher: aes-128-gcm, password: p }',
+      ].join('\n'),
+    },
+  ];
+  const mockPurityMap = {
+    '[ResPool] 🇺🇸 美国真家宽 01': { ...hiddenRes, nodeName: '[ResPool] 🇺🇸 美国真家宽 01', isHiddenResidential: false },
+    '[ResPool] 🇺🇸 美国伪家宽 02': { ...fakeRes, nodeName: '[ResPool] 🇺🇸 美国伪家宽 02' },
+    '[OrdinaryPool] 🇺🇸 普通节点实为真家宽': { ...hiddenRes, nodeName: '[OrdinaryPool] 🇺🇸 普通节点实为真家宽' },
+    '[OrdinaryPool] 🇺🇸 高倍率真家宽 10x': { ...hiddenRes, nodeName: '[OrdinaryPool] 🇺🇸 高倍率真家宽 10x' },
+    '[OrdinaryPool] 🇺🇸 普通机房节点': { nodeName: '[OrdinaryPool] 🇺🇸 普通机房节点', score: 62, tier: 'T2', residentialVerdict: 'datacenter', isResidentialVerified: false, isFakeResidential: false, isBlockedCountry: false },
+  };
+  const out = buildAggregatedClashYaml(mixedInputs, {
+    excludeHighRateNodes: true,
+    _nodePurityMap: mockPurityMap,
+    purityRouting: { enabled: true, autoSyncVerifiedResidential: true, categories: { ai: 'T1' } },
+  });
+  const parsed = parseYamlStructure(out.yaml);
+  const resMembers = parsed.groupMembers.get('🏠 家庭宽带专享')?.members || [];
+  const t1Members = parsed.groupMembers.get('T1-极净防风控池')?.members || [];
+  assert.ok(resMembers.includes('[ResPool] 🇺🇸 美国真家宽 01'), 'Verified real residential in ResPool must stay in residential group');
+  assert.ok(resMembers.includes('[OrdinaryPool] 🇺🇸 普通节点实为真家宽'), '1x hidden verified residential from OrdinaryPool must be harvested into residential group');
+  assert.ok(!resMembers.includes('[ResPool] 🇺🇸 美国伪家宽 02'), 'Fake residential must be kicked out of residential group');
+  assert.ok(!resMembers.includes('[OrdinaryPool] 🇺🇸 高倍率真家宽 10x'), '10x high-rate verified residential must NOT be auto-harvested when excludeHighRateNodes is on');
+  assert.ok(!resMembers.includes('[OrdinaryPool] 🇺🇸 普通机房节点'), 'Ordinary datacenter sibling must NOT leak into residential group');
+  assert.ok(!t1Members.includes('[ResPool] 🇺🇸 美国伪家宽 02'), 'Fake residential must NEVER enter T1 group');
 });
 
 if (process.exitCode) {
