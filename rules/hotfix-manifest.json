@@ -1,13 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.4+hot1",
+  "hotfixId": "3.3.4+hot2",
   "baseVersion": "3.3.4",
   "minAppVersion": "3.3.2",
-  "commitSha": "84308f3c4c2b788db80eb62bd90cc8010d151169",
-  "publishedAt": "2026-12-31T11:46:26.249Z",
-  "title": "修复全量同步后面板时间显示",
+  "commitSha": "0f341e279dd154cb739d49fe0e31e563be875915",
+  "publishedAt": "2026-12-31T13:57:56.333Z",
+  "title": "日常与视频选路优化",
   "benefits": [
-    "修复 fmtTime 未定义，区分请求失败和界面刷新失败"
+    "缩小日常与视频切换容差，YouTube 自动组排除回国线路，优先完整测速表现良好的节点",
+    "完整抽测保留其他节点有效测速记录，增加近区候选"
   ],
   "requiresRestart": true,
   "files": [
@@ -18,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "a4a13b86c81190c53d1c1147c3eb666171549475d749b999166ea0d6f74d8d39",
-      "size": 590911
+      "sha256": "084197337433325ad8c975788d667c9c086bfdf3b040ae5508873ac929a1d813",
+      "size": 592114
     },
     {
       "path": "public/index.html",
