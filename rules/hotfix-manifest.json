@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.3+hot3",
+  "hotfixId": "3.3.3+hot4",
   "baseVersion": "3.3.3",
   "minAppVersion": "3.3.2",
-  "commitSha": "f1815f9870eaa9722149a45fc64520a02670d5db",
-  "publishedAt": "2026-12-31T09:03:35.996Z",
-  "title": "下载证书校验与过期节点复测",
+  "commitSha": "1aee44b6588e787848d45a286a8c485a9d0e4ac8",
+  "publishedAt": "2026-12-31T09:06:52.320Z",
+  "title": "下载证书校验与自动复测",
   "benefits": [
-    "下载自动组排除跳过证书校验的节点，无合格线路时拒绝连接",
-    "可开启24小时增量复测，改进出口交叉核验与AI入口检测"
+    "下载自动组排除跳过证书校验的节点，缺少合格线路时拒绝连接",
+    "支持24小时增量复测与出口交叉核验，后台AI检测和纯净度复测错开"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,8 +19,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "c13ed9a4c6c411f7023d6a951081e5eeef98004ac0e8a3c443e989981956ab7b",
-      "size": 590258
+      "sha256": "a4a13b86c81190c53d1c1147c3eb666171549475d749b999166ea0d6f74d8d39",
+      "size": 590911
     },
     {
       "path": "public/index.html",
