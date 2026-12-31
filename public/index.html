@@ -8834,6 +8834,7 @@
         const tip = [
           it.addedSample?.length ? `新增: ${it.addedSample.join(', ')}` : '',
           it.removedSample?.length ? `下线: ${it.removedSample.join(', ')}` : '',
+          it.retriedAt ? `单独同步于 ${it.retriedAt}` : '',
           it.error ? `失败原因: ${it.error}` : '',
         ].filter(Boolean).join('\n');
         return `<span class="pool-sync-chip" style="${!it.ok ? 'border-color:rgba(220,38,38,0.4);background:rgba(239,68,68,0.06);' : ''}" title="${escapeAttr(tip || it.name)}"><strong style="color:${stColor};">${escapeHtml(it.name)}</strong><span>${escapeHtml(diffTxt + speedTxt)}</span></span>`;

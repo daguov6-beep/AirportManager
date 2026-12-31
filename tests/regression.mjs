@@ -1374,6 +1374,33 @@ test('39. 日常与视频避开回国线路，YouTube 优先完整带宽样本',
   assert.equal(groups.get('▶️ YouTube自动容灾').members[0],'[Test] 日本普通');
 });
 
+import {refreshAirportReport,dailyRaceTarget,dailySlow} from '../server.mjs';
+test('40. 体检只统计本次聚合中加载的真实节点',()=>{
+  const state={lastAggregation:{nodesByAirport:[{name:'Demo',nodes:['[Demo] Japan','[Demo] SG']}]}};
+  const gap=computePuritySyncGapFromProxies(state,{'[Demo] Japan':{type:'Trojan'},extra:{type:'Trojan'},drop:{type:'RejectDrop'},pass:{type:'PassRule'}});
+  assert.deepEqual([gap.loadedTotal,gap.aggregatedTotal,gap.unloadedNewCount],[1,2,1]);
+});
+test('41. 机场名不随流量变化，分组引用保持一致',()=>{
+  const groups=quotaBadge=>[...parseYamlStructure(buildAggregatedClashYaml([{...MOCK_INPUTS[1],quotaBadge}],{}).yaml).groupMembers.keys()];
+  assert.deepEqual(groups('剩396.93GB'),groups('剩396.92GB'));
+});
+test('42. 单机场重试修正状态，保留其他机场及原全量同步时间',()=>{
+  const row={id:'a',ok:false,error:'TLS',usedCachedFallback:true};
+  const state={lastPoolSyncReport:{syncedAt:'old',items:[row,{id:'b',ok:false}]},lastAggregation:{nodesByAirport:[{name:'A',nodes:['JP']}]}};
+  refreshAirportReport(state,{id:'a',name:'A',status:{ok:true}});
+  assert.deepEqual([row.ok,row.error,row.usedCachedFallback,row.totalNodes,state.lastPoolSyncReport.syncedAt,state.lastPoolSyncReport.items[1].ok],[true,'',false,1,'old',false]);
+  refreshAirportReport(state,{id:'a',name:'A',status:{ok:false,error:'timeout'}},true);
+  assert.equal(row.error,'timeout');assert.equal(row.usedCachedFallback,true);
+});
+test('43. 仅对日常自动测速组加速复测，保留手选和AI分流',()=>{
+  const main='🚀 日常上网主选',fast='⚡ 日常极速优选 (含港澳全节点)';
+  const cfg={[main]:{now:fast},[fast]:{type:'URLTest'}};
+  assert.equal(dailyRaceTarget(cfg),fast);
+  cfg[main].now='AI · Claude';assert.equal(dailyRaceTarget(cfg),'');
+  assert.deepEqual([null,0,85,300,301].map(v=>dailySlow(v,1200)),[true,true,false,false,true]);
+  assert.equal(dailySlow(180,150),true);
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

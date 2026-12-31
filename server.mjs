@@ -2903,7 +2903,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
 
-  // 2. 各原始机场独立分组（始终保留在国家地区组后面！标题直显 P1~P4 优先级、角色标签、剩余流量与到期状态）
+  // 2. 各原始机场独立分组（始终保留在国家地区组后面！标题直显 P1~P4 优先级、角色标签，流量和到期时间仅显示在面板）
   const airportAllGroupNames = [];
   const primaryAirportAllGroupNames = [];
   const airportGroupByName = new Map();
@@ -2911,8 +2911,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const emitAirportAiGroups = clientViewMode === 'detailed' || mode === 'same_airport';
   for (const ap of perAirport) {
     const roleTag = AIRPORT_ROLE_META[ap.role]?.icon || '📅';
-    const badge = ap.quotaBadge ? ap.quotaBadge : `${ap.allNodeNames.length}节点`;
-    const gAll = `📦 [P${ap.priority}·${roleTag}] ${ap.name} (${badge})`;
+    const gAll = `📦 [P${ap.priority}·${roleTag}] ${ap.name}`;
     airportAllGroupNames.push(gAll);
     airportGroupByName.set(ap.name, gAll);
     if (ap.role !== 'backup_never_expire') primaryAirportAllGroupNames.push(gAll);
@@ -2922,7 +2921,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     extraGroupsYaml.push(makeUrlTest(gAll, apDailyNodes, fastInterval, 30, 'daily'));
 
     if (emitAirportAiGroups && ap.aiSafeNodeNames.length > 0) {
-      const gAi = `🤖 [P${ap.priority}·${roleTag}] ${ap.name}·AI可用 (${ap.aiSafeNodeNames.length})`;
+      const gAi = `🤖 [P${ap.priority}·${roleTag}] ${ap.name}·AI可用`;
       airportAiGroupNames.push(gAi);
       extraGroupsYaml.push(makeUrlTest(gAi, ap.aiSafeNodeNames, fastInterval, 30, 'ai'));
     }
@@ -5890,7 +5889,7 @@ async function getRemoteRuleSyncInterval() {
   return _cachedRemoteRuleInterval;
 }
 
-async function rebuildMasterAggregation(state, log) {
+async function rebuildMasterAggregation(state, log, retriedAirport=null) {
   const warnDays = Number(state.settings.alerts?.expireWarnDays || 14);
   const lowPct = Number(state.settings.alerts?.lowTrafficPercent || 10);
   const sortedAirports = [...state.airports].sort((a, b) => Number(a.priority || 99) - Number(b.priority || 99));
@@ -5988,7 +5987,7 @@ async function rebuildMasterAggregation(state, log) {
   fs.renameSync(tmpYamlPath, OUTPUT_YAML_PATH);
   hardenPrivateFile(OUTPUT_YAML_PATH);
   state.lastAggregation = {
-    routeHealthVersion: 5,
+    routeHealthVersion: 6,
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
     totalNodes: agg.totalNodes,
     aiAvailableNodes: agg.aiAvailableNodes,
@@ -6035,6 +6034,7 @@ async function rebuildMasterAggregation(state, log) {
   if (healedItems.length > 0) {
     log(`🔄 节点绑定自动自愈（0断流）：${healedItems.slice(0, 4).join('；')}${healedItems.length > 4 ? ` 等 ${healedItems.length} 项` : ''}`);
   }
+  if (retriedAirport) refreshAirportReport(state,retriedAirport);
   saveVault(state);
   const evaluated = [...activeNodeNameSet].map(n => state.nodePurityMap?.[n]);
   log('[分流] 节点 ' + evaluated.length + ' · 已验家宽 ' + evaluated.filter(x => lineKind(x) === '已验家宽').length
@@ -6078,6 +6078,16 @@ async function rebuildMasterAggregation(state, log) {
 
   await checkAndTriggerAlerts(state);
   return state.lastAggregation;
+}
+
+export function refreshAirportReport(state,ap,usedCachedFallback=false) {
+  const item=state.lastPoolSyncReport?.items?.find(row=>row.id===ap.id);
+  if (!item) return;
+  const ok=ap.status?.ok===true;
+  Object.assign(item,{ok,error:ok?'':ap.status?.error||'同步失败',usedCachedFallback:!ok && usedCachedFallback,
+    retriedAt:new Date().toLocaleString('zh-CN',{hour12:false})});
+  const nodes=state.lastAggregation?.nodesByAirport?.find(row=>row.name===ap.name)?.nodes;
+  if (ok && nodes) item.totalNodes=nodes.length;
 }
 
 async function syncAllEnabledAirports(log = pushLog, { probeSpeed = false } = {}) {
@@ -6132,7 +6142,7 @@ async function syncAllEnabledAirports(log = pushLog, { probeSpeed = false } = {}
   let liveDelayByNode = new Map();
   try {
     if (probeSpeed) {
-      await testMihomoGroupDelay('⚡ 日常极速优选', state.settings?.mihomoApi, 'http://cp.cloudflare.com/generate_204', 2200).catch(() => {});
+      await testMihomoGroupDelay(state.settings?.mihomoApi, DAILY_FAST_GROUP).catch(() => {});
     }
     const mihomoSnap = await getLiveMihomoProxyGroups(state.settings?.mihomoApi).catch(() => null);
     if (mihomoSnap && mihomoSnap.ok && mihomoSnap.allDelays && typeof mihomoSnap.allDelays === 'object') {
@@ -6314,6 +6324,16 @@ Write-Output "$lnk1 | $lnk2"
 // ==================== 主动防抖看门狗（时间窗口评分 + 连续异常确认 + 冷却锁） ====================
 
 let consecutiveFailCount = 0;
+let observedLeaf = '';
+export function dailyRaceTarget(proxies) {
+  if (proxies?.[MAIN_SELECT_GROUP]?.now !== DAILY_FAST_GROUP) return '';
+  const group=proxies[DAILY_FAST_GROUP];
+  if (group?.type==='URLTest') return DAILY_FAST_GROUP;
+  return group?.now==='⚡ 主力极速直测' && proxies[group.now]?.type==='URLTest' ? group.now : '';
+}
+export function dailySlow(delay,limit) {
+  return !(delay>0) || delay>Math.min(300,Number(limit)||1200);
+}
 let lastSwitchTimestamp = 0;
 
 export function pickReplacementCandidate(currentNodeName, candidatesWithDelay, mode = 'same_region') {
@@ -6349,21 +6369,11 @@ export function pickReplacementCandidate(currentNodeName, candidatesWithDelay, m
 async function activeLatencyWatchdog(log = pushLog) {
   const state = loadVault();
   if (!state.settings.autoFailover?.enabled) return { checked: false };
-  const ctrlUrl = (state.settings.mihomoApi?.controllerUrl || '').trim().replace(/\/+$/, '');
-  if (!ctrlUrl) return { checked: false };
-
+  if (purityBusy || measuringBandwidth || syncLock) return {checked:false};
   try {
-    const cu = new URL(ctrlUrl);
-    if (!(await checkPortOpen(Number(cu.port || 9090), cu.hostname, 200))) return { checked: false };
-
-    const headers = {};
-    if (state.settings.mihomoApi.secret) headers.Authorization = `Bearer ${state.settings.mihomoApi.secret}`;
-
-    const pRes = await fetch(`${ctrlUrl}/proxies`, { headers });
-    if (!pRes.ok) return { checked: false };
-    const { proxies } = await pRes.json();
-
-    const mainGroup = proxies?.[MAIN_SELECT_GROUP] || Object.values(proxies || {}).find((p) => p.type === 'Selector' && p.name !== 'GLOBAL');
+    const {ctrlBase:ctrlUrl,authHeaders:headers,proxiesData:proxies}=await detectMihomoController(state.settings.mihomoApi,1800);
+    const mainGroup = proxies?.[MAIN_SELECT_GROUP];
+    const race=dailyRaceTarget(proxies);
     if (!mainGroup?.now) return { checked: false };
 
     let leaf = mainGroup.now;
@@ -6378,20 +6388,17 @@ async function activeLatencyWatchdog(log = pushLog) {
     const profile = state.settings.autoFailover.stabilityProfile || 'sticky_fallback';
     const requiredFails = Math.max(1, Number(state.settings.autoFailover.consecutiveFailuresToSwitch || 2));
     const cooldownMs = Math.max(1, Number(state.settings.autoFailover.cooldownMinutes || 10)) * 60 * 1000;
-    const testUrl = encodeURIComponent(state.settings.autoFailover.testUrl || 'http://www.gstatic.com/generate_204');
-
-    const dRes = await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(leaf)}/delay?timeout=${timeoutMs}&url=${testUrl}`, { headers });
-    let curDelay = null;
-    if (dRes.ok) {
-      const dj = await dRes.json();
-      if (dj?.delay > 0) curDelay = dj.delay;
-    }
+    if (observedLeaf!==leaf) { observedLeaf=leaf; consecutiveFailCount=0; }
+    const rawUrl=state.settings.autoFailover.testUrl || 'http://www.gstatic.com/generate_204';
+    const probeUrl=race && rawUrl==='http://www.gstatic.com/generate_204' ? 'http://cp.cloudflare.com/generate_204' : rawUrl;
+    const testUrl=encodeURIComponent(probeUrl);
+    const curDelay=await mihomoProbeNodeDelay(ctrlUrl,headers,leaf,probeUrl,'200-399',timeoutMs) || null;
 
     // 记录当前节点滑动时间窗口健康样本
     recordNodeSample(leaf, curDelay !== null, curDelay);
 
     // 在纯粘性模式下：只要没超时断线（且未超过极端高延迟阈值），就绝对不切换！
-    const isHealthy = curDelay !== null && (profile === 'sticky_fallback' ? curDelay <= Math.max(maxLatencyMs, 1500) : curDelay <= maxLatencyMs);
+    const isHealthy = race ? !dailySlow(curDelay,maxLatencyMs) : curDelay !== null && (profile === 'sticky_fallback' ? curDelay <= Math.max(maxLatencyMs, 1500) : curDelay <= maxLatencyMs);
     if (isHealthy) {
       consecutiveFailCount = 0;
       return { checked: true, ok: true, current: leaf, delay: curDelay };
@@ -6409,6 +6416,19 @@ async function activeLatencyWatchdog(log = pushLog) {
       return { checked: true, ok: false, inCooldown: true };
     }
 
+    if (race) {
+      // Re-evaluate only the managed race. Never pin a leaf or change the AI selector.
+      const result=await testMihomoGroupDelay(state.settings.mihomoApi,race);
+      if (!result.ok) return {checked:true,ok:false};
+      const next=(await detectMihomoController(state.settings.mihomoApi,1800)).proxiesData;
+      if (dailyRaceTarget(next)!==race) return {checked:true,switched:false};
+      const current=next[race]?.now;
+      const switched=!!current && current!==leaf && next[race].all?.includes(current);
+      consecutiveFailCount=0;
+      if (switched) lastSwitchTimestamp=Date.now();
+      log(switched ? '日常组连续异常，复测后已切换至 '+current : '日常组复测完成，未切换线路');
+      return {checked:true,switched,current};
+    }
     const mode = state.settings.routing?.mode || 'same_region';
     log(`⚠ 节点「${leaf}」连续 ${consecutiveFailCount} 次异常 (${reasonStr})，正在按时间窗口稳定性评分筛选替代节点...`);
 
@@ -6443,12 +6463,16 @@ async function activeLatencyWatchdog(log = pushLog) {
     const best = pickReplacementCandidate(leaf, tested, mode);
     if (!best) return { checked: true, ok: false };
 
-    if (mainGroup.all?.includes(best.name)) {
-      await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(mainGroup.name)}`, {
+    if (!mainGroup.all?.includes(best.name)) return {checked:true,switched:false};
+    {
+      const response=await fetch(`${ctrlUrl}/proxies/${encodeURIComponent(mainGroup.name)}`, {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: best.name }),
+        signal:AbortSignal.timeout(3000),
       });
+      if (!response.ok || (await detectMihomoController(state.settings.mihomoApi,1800)).proxiesData?.[MAIN_SELECT_GROUP]?.now!==best.name)
+        return {checked:true,switched:false};
     }
     consecutiveFailCount = 0;
     lastSwitchTimestamp = Date.now();
@@ -11414,11 +11438,11 @@ function buildPurityPinGroups(state) {
         const log = (m) => logs.push(pushLog(m));
         try {
           await syncSingleAirport(state, ap, log, { resetSubToken: Boolean(resetSubToken) });
-          saveVault(state);
-          await rebuildMasterAggregation(state, log);
+          await rebuildMasterAggregation(state, log, ap);
           sendJson(res, { ok: true, logs });
         } catch (err) {
           ap.status = { ...(ap.status || {}), ok: false, error: err.message };
+          refreshAirportReport(state,ap,fs.existsSync(path.join(CACHE_DIR,ap.id+".yaml")));
           saveVault(state);
           await checkAndTriggerAlerts(state);
           log(`✖ [${ap.name}] 失败: ${err.message}`);
@@ -12117,7 +12141,7 @@ function buildPurityPinGroups(state) {
     try {
       const st = loadVault();
       const bootedEffVer = hotfixManager.getEffectiveVersion();
-      if (st.airports.some(a => a.enabled) && st.lastAggregation?.totalNodes && st.lastAggregation?.routeHealthVersion !== 5
+      if (st.airports.some(a => a.enabled) && st.lastAggregation?.totalNodes && st.lastAggregation?.routeHealthVersion !== 6
           && st.airports.filter(a => a.enabled).every(a => fs.existsSync(path.join(CACHE_DIR,a.id + '.yaml')))) {
         st.lastBootedVersion = bootedEffVer;
         rebuildMasterAggregation(st,pushLog).catch(() => pushLog('⚠ [分流] 启动时重建失败，请检查缓存'));
