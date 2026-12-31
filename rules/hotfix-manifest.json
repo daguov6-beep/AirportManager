@@ -1,15 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.3+hot2",
+  "hotfixId": "3.3.3+hot3",
   "baseVersion": "3.3.3",
   "minAppVersion": "3.3.2",
-  "commitSha": "1cc56a702acf2bb12d0e0a9dfc6138bd3ccd36ca",
-  "publishedAt": "2026-12-29T13:30:51.728Z",
-  "title": "v3.3.3+hot2 · 混装订阅四源真/假/隐藏家宽验真 + 新增机场同步缺口闭环与测速扩容",
+  "commitSha": "f1815f9870eaa9722149a45fc64520a02670d5db",
+  "publishedAt": "2026-12-31T09:03:35.996Z",
+  "title": "下载证书校验与过期节点复测",
   "benefits": [
-    "新增 ipapi.is 第四源交叉验真与 24h 出口 IP 去重缓存，自动识别实测真家宽、普通订阅隐藏真家宽与伪家宽（>=2源共识机房封顶禁入 T1）",
-    "支持一键勾选跨订阅收录 1x 真家宽并自动踢出伪家宽（严格隔离高倍率与普通机房、内置防掏空熔断兜底），纯净度榜新增真/伪家宽筛选与徽章",
-    "新增客户端未同步缺口横幅与闭环刷新按钮，纯净度/雷达/分流完整展示新增订阅，全球测速上限扩容至 450 节点并修复导入弹窗跳转"
+    "下载自动组排除跳过证书校验的节点，无合格线路时拒绝连接",
+    "可开启24小时增量复测，改进出口交叉核验与AI入口检测"
   ],
   "requiresRestart": true,
   "files": [
@@ -20,13 +19,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "a791dea6aed4f4624fa05deed762caa1f0fd68d7ebadda78056989dff9631cdb",
-      "size": 559465
+      "sha256": "c13ed9a4c6c411f7023d6a951081e5eeef98004ac0e8a3c443e989981956ab7b",
+      "size": 590258
     },
     {
       "path": "public/index.html",
-      "sha256": "f012b319618f5588cbc19e40ae9943e8efce8f6fb17851386c3c36bad6534b44",
-      "size": 826310
+      "sha256": "039e9d618101167f91c6688a244e91e45c4c7cf2553e7f0dcfb38001eb08fd30",
+      "size": 851013
     },
     {
       "path": "public/i18n.js",
@@ -60,13 +59,28 @@
     },
     {
       "path": "lib/purity.mjs",
-      "sha256": "1abf48787465454b963f90141b795a39248a256b9277a9a9620cca76e8573fcb",
-      "size": 31653
+      "sha256": "2db9ce7de432aba99fb654ec0077ed94c1b75b1321ea312664787fe9eb17ad37",
+      "size": 31457
+    },
+    {
+      "path": "lib/route-health.mjs",
+      "sha256": "8e7ec13c1f34fb0d16c621f0fd8ea99b1f7fffdb2e956aacfb81ddf134219e12",
+      "size": 3627
+    },
+    {
+      "path": "lib/route-speed.mjs",
+      "sha256": "43e5a691f3bd106f6f0e284adc567fab4a26b1ce32777c295a500641cf35e187",
+      "size": 2116
     },
     {
       "path": "lib/rules-loader.mjs",
       "sha256": "a5b340afe6bd9d7b26465a9637fd81ee1a0a746b9d5b4c7e29832d8b73f94b6a",
       "size": 4801
+    },
+    {
+      "path": "lib/subscription-changes.mjs",
+      "sha256": "c65faf07e4c5ad1d60465a4881e564481049c7c17cf8153803936acb1cd7630b",
+      "size": 3348
     },
     {
       "path": "rules/ai_extra.yaml",
