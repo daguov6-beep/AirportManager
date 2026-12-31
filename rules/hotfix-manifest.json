@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.4+hot2",
+  "hotfixId": "3.3.4+hot3",
   "baseVersion": "3.3.4",
   "minAppVersion": "3.3.2",
-  "commitSha": "0f341e279dd154cb739d49fe0e31e563be875915",
-  "publishedAt": "2026-12-31T13:57:56.333Z",
-  "title": "日常与视频选路优化",
+  "commitSha": "c34b2e2bb3a6d2fbba108d2065989e32054ebc54",
+  "publishedAt": "2026-12-31T14:41:35.575Z",
+  "title": "日常线路复测与订阅同步修复",
   "benefits": [
-    "缩小日常与视频切换容差，YouTube 自动组排除回国线路，优先完整测速表现良好的节点",
-    "完整抽测保留其他节点有效测速记录，增加近区候选"
+    "日常自动组连续高延迟时提前复测，校验内核实际选择",
+    "固定机场组名，修正已加载节点计数、全量测速和单机场重试状态"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +19,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "084197337433325ad8c975788d667c9c086bfdf3b040ae5508873ac929a1d813",
-      "size": 592114
+      "sha256": "4dafc4dcb661bd5b89487a929c0ceab31c577648e6288ff16e3138115afe2898",
+      "size": 593851
     },
     {
       "path": "public/index.html",
-      "sha256": "85ee19dddcdeab4b08727aff534211f9b734ca1f05fa42f4b9f98e29256dab1d",
-      "size": 851566
+      "sha256": "ffea91a315e8333bf5b127101289c6ddf1abd2cb00d783f4271b2d68fd76eddc",
+      "size": 851631
     },
     {
       "path": "public/i18n.js",
@@ -59,8 +59,8 @@
     },
     {
       "path": "lib/purity.mjs",
-      "sha256": "2db9ce7de432aba99fb654ec0077ed94c1b75b1321ea312664787fe9eb17ad37",
-      "size": 31457
+      "sha256": "2535bb6c7df8536c1c4cad6566625f16d6692ef44e955d753e67f2f9787b4223",
+      "size": 31477
     },
     {
       "path": "lib/route-health.mjs",
