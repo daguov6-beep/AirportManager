@@ -6190,14 +6190,19 @@ async function syncAllEnabledAirports(log = pushLog, { probeSpeed = false } = {}
 
 // ==================== 🧠 AI 节点记忆库 / Chrome 自检 / 政策巡检（已模块化至 lib/ai-memory.mjs 与 lib/mihomo.mjs） ====================
 
+let sniffBusy=false;
 async function sniffAiNodesAndMemorize(state, options = {}) {
-  return runAiNodeSniffEngine(state, options, {
+  if(purityBusy || sniffBusy || aiCleanEvalLock) return {ok:false,busy:true,error:'已有线路检测正在进行'};
+  sniffBusy=true;
+  try {
+    return await runAiNodeSniffEngine(state, options, {
     buildAiBlockedRegex,
     detectActiveProxyPort,
     saveVault,
     rebuildMasterAggregation,
     pushLog,
-  });
+    });
+  } finally { sniffBusy=false; }
 }
 
 // ==================== 自启与快捷方式 ====================
@@ -6772,7 +6777,7 @@ const hotfixManager = createHotfixManager({
   dataDir: DATA_DIR,
   appVersion: APP_VERSION,
   port: PORT,
-  getBusyReason: () => (syncLock || purityBusy || measuringBandwidth ? '正在同步或体检' : ''),
+  getBusyReason: () => (syncLock || purityBusy || sniffBusy || aiCleanEvalLock || measuringBandwidth ? '正在同步或体检' : ''),
   onRestartRequested: () => {
     try {
       if (activeHttpServer) {
@@ -6892,7 +6897,7 @@ async function checkCloudRuleUpdateAndHotRefresh(force = false) {
 
 let purityBusy = false;
 async function runManagedPurityScan(forceFull=false,targetAirport='') {
-  if (purityBusy || measuringBandwidth || syncLock) return {ok:false,busy:true,reason:'已有体检、测速或同步正在进行'};
+  if (purityBusy || sniffBusy || aiCleanEvalLock || measuringBandwidth || syncLock) return {ok:false,busy:true,reason:'已有体检、测速或同步正在进行'};
   purityBusy=true;
   try {
       let state = loadVault();
@@ -6998,7 +7003,7 @@ function startBackgroundWatchers() {
     try {
       const procs = await detectClashProcess();
       const isRunning = procs.some((p) => /FlClash/i.test(p.ProcessName));
-      if (isRunning && !wasFlClashRunning) {
+      if (isRunning && !wasFlClashRunning && !purityBusy) {
         wasFlClashRunning = true;
         const st = loadVault();
         if (st.settings.autoSync?.syncOnFlClashStart && !syncLock) {
@@ -7066,6 +7071,7 @@ const BLOCKED_AI_COUNTRIES = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 
 const CHEAP_DIRTY_AP_RE = /(公益|免费|白嫖|0\.1\s*[x倍]|0\.01\s*[x倍]|低倍率|实验)/i;
 
 export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log = pushLog } = {}) {
+  if (purityBusy || sniffBusy) return {ok:false,busy:true,reason:'正在体检'};
   if (aiCleanEvalLock) return state.lastAiCleanReport || { ok: false, reason: 'busy' };
   aiCleanEvalLock = true;
   try {
@@ -8564,7 +8570,11 @@ function buildPurityPinGroups(state) {
             sendJson(res, { ok: true, started: false, running: true, progress: getPurityScanProgress() });
             return;
           }
-          runTask().catch(() => {});
+          if (sniffBusy || aiCleanEvalLock || measuringBandwidth || syncLock || purityBusy) {
+            sendJson(res,{ok:false,started:false,busy:true,error:'已有同步或线路检测，请稍后重试'});
+            return;
+          }
+          runTask().catch(() => pushLog('⚠ [纯净度] 本轮检测中断'));
           sendJson(res, { ok: true, started: true, progress: getPurityScanProgress() });
           return;
         }
