@@ -1,5 +1,6 @@
 import { lineKind, freshAt, groupDrift, routeRows, redactLog, preferMeasured } from '../lib/route-health.mjs';
 import {compareNodes,skipsVerification,clearMeasurements,trend,rateLabel} from '../lib/subscription-changes.mjs';
+import { prunePurityHistory } from '../lib/purity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1340,6 +1341,15 @@ test('35. 跳过证书校验与已知 CN 出口不进入自动 AI 直测',()=>{
   const yamlContent='proxies:\n  - { name: "JP normal", type: trojan, server: example.org, port: 443, password: demo }\n  - { name: "JP unsafe", type: trojan, server: example.org, port: 445, password: demo, skip-cert-verify: true }\n  - { name: "US CN", type: trojan, server: example.org, port: 446, password: demo }';
   const a=buildAggregatedClashYaml([{name:'Test',yamlContent}],{_nodePurityMap:{'[Test] US CN':{country:'CN'}}});
   assert.deepEqual(parseYamlStructure(a.yaml).groupMembers.get('⚡ AI洁净极速直测').members,['[Test] JP normal']);
+});
+
+test('36. 单机场复测不会删除其他机场的历史检测',()=>{
+  const rec={checkedAt:new Date().toISOString()};
+  const entries={'[A] old':rec,'[A] current':rec,'[B] offline':rec};
+  prunePurityHistory(entries,['[A] current'],'[A] ');
+  assert.deepEqual(Object.keys(entries),['[A] current','[B] offline']);
+  prunePurityHistory(entries,['[A] current']);
+  assert.deepEqual(Object.keys(entries),['[A] current']);
 });
 
 if (process.exitCode) {
