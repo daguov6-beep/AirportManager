@@ -1242,13 +1242,21 @@
     function insecureEntry(p){
       return reviewFlag(p,/(?:^|[,{ \t-])["']?skip-cert-verify["']?\s*:\s*["']?(true|yes|1)\b/im);
     }
+    function downloadCandidates(pool) {
+      const eligible = pool.filter(n => !insecureEntry(n) && !n.costProtect && n.role !== 'ai_vip');
+      const bulkNodes = eligible.filter((n) => n.role === 'bulk_download');
+      const dlPool = bulkNodes.length ? bulkNodes : eligible;
+      const lowNames = dlPool.filter((n) => LOW_RATE_REGEX.test(n.rawName)).map((n) => n.uniqName);
+      const names = lowNames.length ? lowNames : [...dlPool].sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'download')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'download'))).map((n) => n.uniqName);
+      return names.length ? names : ['REJECT'];
+    }
     function renderReview(sources){
       const items=sources.flatMap(src=>extractProxiesFromContent(src.content,''));
       const tls=items.filter(insecureEntry).length;
       const ws=items.filter(p=>reviewFlag(p,/["']?network["']?\s*:\s*["']?ws\b/i)).length;
       const high=items.filter(p=>HIGH_RATE_REGEX.test(p.rawName)).length;
       [items.length,tls,ws,high].forEach((n,i)=>document.getElementById(['rev-count','rev-tls','rev-ws','rev-rate'][i]).textContent=n);
-      document.getElementById('rev-note').textContent=(tls?'有线路跳过证书验证，建议先向服务商确认。':'')+'统计为过滤前的静态配置。WebSocket 不代表使用 Cloudflare，入口也不能证明出口地区。动态订阅在客户端拉取，不在本页检测。';
+      document.getElementById('rev-note').textContent=(tls?'有线路跳过证书验证，建议先向服务商确认。':'')+'统计为过滤前的静态配置。WebSocket 不代表使用 Cloudflare，入口也不能证明出口地区。静态下载组排除跳过证书校验的节点，无合格线路时拒绝连接。动态订阅由客户端拉取，开启下载分流时下载源及其共享分组要求校验证书。';
     }
     function compileAggregatedYaml(sources, opts) {
       renderReview(sources);
@@ -1303,10 +1311,7 @@
         .map((n) => n.uniqName);
 
       if (!effAi.length) effAi.push('REJECT');
-      const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
-      const dlPool = bulkNodes.length ? bulkNodes : activePool;
-      const lowNames = dlPool.filter((n) => LOW_RATE_REGEX.test(n.rawName)).map((n) => n.uniqName);
-      const effDl = lowNames.length ? lowNames : [...dlPool].sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'download')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'download'))).map((n) => n.uniqName);
+      const effDl = downloadCandidates(activePool);
 
       const orderCodes = PRESET_ORDERS[opts.preset] || PRESET_ORDERS.asia_fast;
       const rgs = [], dailyOrder = [], aiOrder = [];
@@ -1810,6 +1815,7 @@
         `      interval: 180`,
         `      lazy: true`,
         `    override:`,
+        ...(opts.dlSplit && dlKeys.includes(p.key) ? [`      skip-cert-verify: false`] : []),
         `      additional-prefix: ${JSON.stringify(`[${p.label}] `)}`,
         ...(excludeFilter ? [`    exclude-filter: ${JSON.stringify(`(?i)${excludeFilter}`)}`] : []),
       ].join('\n')).join('\n');
@@ -2416,7 +2422,7 @@
           `    port: ${n.port}`,
           ...(n.username ? [`    username: ${JSON.stringify(n.username)}`, `    password: ${JSON.stringify(n.password || '')}`] : []),
           ...(n.type === 'socks5' ? [`    udp: true`] : []),
-          ...(n.tls ? [`    tls: true`, `    skip-cert-verify: true`] : []),
+          ...(n.tls ? [`    tls: true`, `    skip-cert-verify: false`] : []),
           `    dialer-proxy: ${JSON.stringify(FRONT_GROUP)}`,
         ].join('\n');
       });
