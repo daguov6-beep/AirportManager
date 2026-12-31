@@ -1364,6 +1364,16 @@ test('38. 满24小时复测，缺失或异常时间立即复测',()=>{
   assert.ok(purityDue({}));
 });
 
+test('39. 日常与视频避开回国线路，YouTube 优先完整带宽样本',()=>{
+  const yamlContent='proxies:\n'+['美国回国线路','美国三网极速','日本普通'].map((name,i)=>'  - { name: "' + name + '", type: trojan, server: example.org, port: '+(443+i)+', password: demo }').join('\n');
+  const config={_bandwidthMap:{'[Test] 日本普通':{mbps:50,delayMs:90,sampleBytes:3000000}}};
+  const groups=parseYamlStructure(buildAggregatedClashYaml([{name:'Test',yamlContent}],config).yaml).groupMembers;
+  for(const group of ['⚡ 日常极速优选 (含港澳全节点)','🎬 视频流媒体大带宽','▶️ YouTube自动容灾']){
+    assert.ok(!groups.get(group).members.some(n=>n.includes('回国')));
+  }
+  assert.equal(groups.get('▶️ YouTube自动容灾').members[0],'[Test] 日本普通');
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {

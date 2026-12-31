@@ -107,6 +107,7 @@ const STARTUP_REG_NAME = 'ClashSubFollowFlClash';
 const MAIN_SELECT_GROUP = '🚀 日常上网主选';
 const DAILY_FAST_GROUP = '⚡ 日常极速优选 (含港澳全节点)';
 const AI_MASTER_GROUP = '🤖 AI专属解锁 (隔离港澳锁区)';
+const RETURN_LINE = /回国|回大陆|回中国|国内落地|大陆落地|回程专线|back\s*to\s*china/i;
 const MEDIA_GROUP = '🎬 视频流媒体大带宽';
 const US_MEDIA_GROUP = '🇺🇸 美区电视/流媒体';
 const GITHUB_GROUP = '🐙 GitHub高速直通';
@@ -2741,9 +2742,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const ordinaryPool = nodes => {
     const eligible = nodes.filter(n => !nodeMetaMap.get(n.name)?.costProtect
       && !n.airportRoles?.includes('residential_ai_only') && !deadNodeSet.has(n.name));
-    const ordinary = eligible.filter(n => lineKind(routingCfg._nodePurityMap?.[n.name]) !== '已验家宽'
+    const outbound = eligible.filter(n => !RETURN_LINE.test(n.rawName));
+    const ordinary = outbound.filter(n => lineKind(routingCfg._nodePurityMap?.[n.name]) !== '已验家宽'
       && !n.airportRoles?.includes('residential_all'));
-    return ordinary.length ? ordinary : eligible.length ? eligible : nodes;
+    return ordinary.length ? ordinary : outbound.length ? outbound : eligible.length ? eligible : nodes;
   };
   const primaryNodes = allNodes.filter((n) => n.airportRole !== 'backup_never_expire');
   const backupNodes = allNodes.filter((n) => n.airportRole === 'backup_never_expire');
@@ -2816,7 +2818,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       ].join('\n');
     }
     const effInterval = scene === 'media' ? Math.max(600, interval) : Math.max(300, interval);
-    const effTolerance = scene === 'media' ? Math.max(220, tolerance) : Math.max(180, tolerance);
+    const effTolerance = groupName === MEDIA_GROUP ? 60 : groupName === DAILY_FAST_GROUP || groupName === '⚡ 主力极速直测' ? 35
+      : scene === 'media' ? Math.max(220, tolerance) : Math.max(180, tolerance);
     const effTimeout = scene === 'media' ? 1800 : 1800;
     return [
       `  - name: ${JSON.stringify(groupName)}`,
@@ -3012,7 +3015,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `    type: url-test`,
         `    url: ${JSON.stringify(testUrl)}`,
         `    interval: ${Math.max(fastInterval, 300)}`,
-        `    tolerance: ${Math.max(toleranceMs, 180)}`,
+        `    tolerance: 35`,
         `    timeout: 2000`,
         `    lazy: false`,
         `    proxies:`,
@@ -3025,7 +3028,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `    type: url-test`,
         `    url: ${JSON.stringify(testUrl)}`,
         `    interval: ${Math.max(fastInterval, 300)}`,
-        `    tolerance: ${Math.max(toleranceMs, 180)}`,
+        `    tolerance: 35`,
         `    timeout: 2000`,
         `    lazy: false`,
         `    proxies:`,
@@ -3692,7 +3695,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
-  // 若手动指定了流媒体主力则锁死主力+备用；否则采用 1 层大带宽防抖 url-test (tolerance: 180ms)
+  // 若手动指定了流媒体主力则锁死主力+备用；否则采用 1 层大带宽防抖 url-test (tolerance: 60ms)
   const mediaGroupYaml = resolvedMediaPrimary
     ? makeFallback(MEDIA_GROUP, [resolvedMediaPrimary, ...mediaSortedNames.filter((n) => n !== resolvedMediaPrimary).slice(0, 20)], fastInterval)
     : makeUrlTest(MEDIA_GROUP, mediaSortedNames.slice(0, 25), fastInterval, 180, 'media');
@@ -3704,16 +3707,26 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const YT_NATIVE_FAST_REGEX = /三网|极速|HKT|Netvigator|HGC|HiNet|原生|家宽|住宅/i;
   const ytEligible = mediaPoolUse.filter((n) => {
     const meta = nodeMetaMap.get(n.name);
-    return !ytBadNodeSet.has(n.name) && !deadNodeSet.has(n.name)
+    return !RETURN_LINE.test(n.rawName) && !ytBadNodeSet.has(n.name) && !deadNodeSet.has(n.name)
       && !meta?.costProtect && !meta?.roles?.includes('residential_ai_only');
   });
   const ytCleanNonBad = ytEligible
     .filter((n) => !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName) && !/避免晚高峰|下载专用|\bipv6\b/i.test(n.rawName))
     .sort((a, b) => {
       if (mediaResRank(a) !== mediaResRank(b)) return mediaResRank(a) - mediaResRank(b);
+      // Prefer verified throughput over marketing labels for sticky playback.
+      const videoRank = node => {
+        const sample=bwMap[node.name];
+        if (!sample || sample.sampleBytes < 3000000 || !sample.sampleBytes) return 0;
+        if (sample.slow || sample.mbps < 8) return -1;
+        return sample.mbps >= 15 && sample.delayMs > 0 && sample.delayMs <= 250 ? 1 : 0;
+      };
+      const rankDiff=videoRank(b)-videoRank(a);
+      if (rankDiff) return rankDiff;
       const pa = Number(purityMap[a.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(a.rawName) ? 24 : 0);
       const pb = Number(purityMap[b.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(b.rawName) ? 24 : 0);
-      return (pb - pa) * 1.4 + (scoreMediaNode(b) - scoreMediaNode(a));
+      const near = n => videoRank(n) === 1 && asiaMediaRegions.has(classifyNodeRegion(n.rawName)) ? 35 : 0;
+      return near(b)-near(a)+(pb - pa) * 1.4 + (scoreMediaNode(b) - scoreMediaNode(a));
     })
     .map((n) => n.name);
   const YOUTUBE_FALLBACK_GROUP = '▶️ YouTube自动容灾';
@@ -5947,7 +5960,7 @@ async function rebuildMasterAggregation(state, log) {
   const _bandwidthMap = {};
   if (bwFresh && Array.isArray(bwCache.results)) {
     for (const r of bwCache.results) {
-      if (r && r.name && freshAt(r.testedAt || bwCache.auditedAt,168) && Number(r.mbps) > 0) _bandwidthMap[r.name] = { mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
+      if (r && r.name && freshAt(r.testedAt || bwCache.auditedAt,168) && Number(r.mbps) > 0) _bandwidthMap[r.name] = { sampleBytes:Number(r.sampleBytes||0), slow:!!r.slow, mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
     }
   }
   // 24 小时后自动释放历史踢出的慢/死节点，给晚高峰回血节点重新参战机会
@@ -5975,7 +5988,7 @@ async function rebuildMasterAggregation(state, log) {
   fs.renameSync(tmpYamlPath, OUTPUT_YAML_PATH);
   hardenPrivateFile(OUTPUT_YAML_PATH);
   state.lastAggregation = {
-    routeHealthVersion: 4,
+    routeHealthVersion: 5,
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
     totalNodes: agg.totalNodes,
     aiAvailableNodes: agg.aiAvailableNodes,
@@ -6192,7 +6205,7 @@ async function syncAllEnabledAirports(log = pushLog, { probeSpeed = false } = {}
 
 let sniffBusy=false;
 async function sniffAiNodesAndMemorize(state, options = {}) {
-  if(purityBusy || sniffBusy || aiCleanEvalLock) return {ok:false,busy:true,error:'已有线路检测正在进行'};
+  if(purityBusy || measuringBandwidth || sniffBusy || aiCleanEvalLock) return {ok:false,busy:true,error:'已有线路检测正在进行'};
   sniffBusy=true;
   try {
     return await runAiNodeSniffEngine(state, options, {
@@ -7022,7 +7035,7 @@ function startBackgroundWatchers() {
   setInterval(() => {
     const st = loadVault();
     checkAndTriggerAlerts(st).catch(() => {});
-    if (!st.settings.autoSync?.enabled || syncLock || purityBusy) return;
+    if (!st.settings.autoSync?.enabled || syncLock || measuringBandwidth || purityBusy) return;
     const intervalMs = Math.max(10, Number(st.settings.autoSync.intervalMinutes || 30)) * 60 * 1000;
     if (Date.now() - lastSyncAt >= intervalMs) {
       lastSyncAt = Date.now();
@@ -7071,7 +7084,7 @@ const BLOCKED_AI_COUNTRIES = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 
 const CHEAP_DIRTY_AP_RE = /(公益|免费|白嫖|0\.1\s*[x倍]|0\.01\s*[x倍]|低倍率|实验)/i;
 
 export async function runAiCleanPoolEvaluation(state, { trigger = 'manual', log = pushLog } = {}) {
-  if (purityBusy || sniffBusy) return {ok:false,busy:true,reason:'正在体检'};
+  if (measuringBandwidth || purityBusy || sniffBusy) return {ok:false,busy:true,reason:'正在体检'};
   if (aiCleanEvalLock) return state.lastAiCleanReport || { ok: false, reason: 'busy' };
   aiCleanEvalLock = true;
   try {
@@ -9220,7 +9233,7 @@ function buildPurityPinGroups(state) {
 
         const groupMembers = Array.isArray(proxiesData[probeGroupName].all) ? proxiesData[probeGroupName].all : [];
         const candidates = groupMembers.filter((name) => {
-          if (lineKind(state.nodePurityMap?.[name]) === '已验家宽' || HIGH_RATE_REGEX.test(name)) return false;
+          if (RETURN_LINE.test(name) || LOW_RATE_REGEX.test(name) || lineKind(state.nodePurityMap?.[name]) === '已验家宽' || HIGH_RATE_REGEX.test(name)) return false;
           for (const pref of skipAirportPrefixes) {
             if (name.startsWith(pref)) return false;
           }
@@ -9249,7 +9262,7 @@ function buildPurityPinGroups(state) {
           } catch { return -1; }
         };
 
-        // 公平抽样：按每家机场分组（绝不 slice 截断排后面的新机场！小机场 1~5 条全部必测，大机场先抽前 8 条测延迟再取最快 2~3 条）
+        // 公平抽样：按每家机场分组（绝不 slice 截断排后面的新机场！小机场 1~5 条全部必测，大机场优先抽近区 16 条测延迟再取最快 2~3 条）
         const byAirport = new Map();
         for (const name of candidates) {
           const apMatch = name.match(/^\[([^\]]+)\]/);
@@ -9259,7 +9272,9 @@ function buildPurityPinGroups(state) {
         }
         const preSample = [];
         for (const [, list] of byAirport) {
-          preSample.push(...(list.length <= 6 ? list : list.slice(0, 8)));
+          const nearby = n => ['JP','HK_MO','SG','TW','KR'].includes(classifyNodeRegion(n));
+          list.sort((a,b)=>Number(nearby(b))-Number(nearby(a)));
+          preSample.push(...list.slice(0, 16));
         }
         const aliveByAp = new Map();
         for (let i = 0; i < preSample.length; i += 8) {
@@ -9284,7 +9299,7 @@ function buildPurityPinGroups(state) {
         const bytes = quick ? 524288 : 3000000;
         if (quick) finalists.sort((a,b) => a.delayMs - b.delayMs);
         finalists.splice(quick ? 4 : 12);
-        if (measuringBandwidth || purityBusy) return sendJson(res,{ok:false,error:'已有带宽测速在运行'},409);
+        if (measuringBandwidth || purityBusy || sniffBusy || aiCleanEvalLock || syncLock) return sendJson(res,{ok:false,error:'已有带宽测速在运行'},409);
         if (!finalists.length) return sendJson(res,{ok:false,error:'没有符合条件的新节点，可取消「仅测新节点」后重试。'},400);
         const freshResults = [];
         const prev = proxiesData[probeGroupName].now;
@@ -9317,10 +9332,8 @@ function buildPurityPinGroups(state) {
         if (!freshResults.length) return sendJson(res,{ok:false,error:'测速未取得完整响应，未覆盖历史结果。'},502);
 
         // 合并已有 7 天缓存（增量测速或单地区 PK 时保留其他地区的历史实测记录！）
-        const mergedMap = new Map();
-        if (quick || incremental || targetRegion !== 'ALL' || freshResults.length !== finalists.length) {
-          for (const [k, v] of prevMap) mergedMap.set(k, v);
-        }
+        // Even a full run samples at most 12 finalists. Keep other fresh measurements.
+        const mergedMap = new Map(prevMap);
         for (const r of freshResults) mergedMap.set(r.name, r);
         const results = [...mergedMap.values()].sort((a, b) => b.mbps - a.mbps || a.delayMs - b.delayMs);
 
@@ -11529,7 +11542,7 @@ function buildPurityPinGroups(state) {
           const isExpensiveRes = Boolean(apObj?.costProtect || (apObj?.roles || [apObj?.role]).includes('residential_ai_only'));
           if (isExpensiveRes) continue;
           for (const n of (apBlock.nodes || [])) {
-            if (HIGH_RATE_REGEX.test(n) || /避免晚高峰|下载专用|0\.1倍|到期|流量|官网|剩余/i.test(n)) continue;
+            if (RETURN_LINE.test(n) || HIGH_RATE_REGEX.test(n) || /避免晚高峰|下载专用|0\.1倍|到期|流量|官网|剩余/i.test(n)) continue;
             if (probeAllSet.size > 0 && !probeAllSet.has(n)) continue;
             rawCands.push({ name: n, apName: apBlock.name, isExpensiveRes, purity: Number(pMap[n]?.score || 55) });
           }
@@ -12104,7 +12117,7 @@ function buildPurityPinGroups(state) {
     try {
       const st = loadVault();
       const bootedEffVer = hotfixManager.getEffectiveVersion();
-      if (st.airports.some(a => a.enabled) && st.lastAggregation?.totalNodes && st.lastAggregation?.routeHealthVersion !== 4
+      if (st.airports.some(a => a.enabled) && st.lastAggregation?.totalNodes && st.lastAggregation?.routeHealthVersion !== 5
           && st.airports.filter(a => a.enabled).every(a => fs.existsSync(path.join(CACHE_DIR,a.id + '.yaml')))) {
         st.lastBootedVersion = bootedEffVer;
         rebuildMasterAggregation(st,pushLog).catch(() => pushLog('⚠ [分流] 启动时重建失败，请检查缓存'));
