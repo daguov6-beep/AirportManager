@@ -7047,6 +7047,12 @@
       }
     }
 
+    function fmtTime(value) {
+      if (value == null || value === '') return '暂无时间';
+      const time = new Date(value);
+      return Number.isFinite(time.getTime()) ? time.toLocaleString('zh-CN', { hour12: false }) : '暂无时间';
+    }
+
     function escapeHtml(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -8850,12 +8856,19 @@
       if (btn) { btn.disabled = true; btn.textContent = '⏳ 同步节点并测速率中...'; }
       showToast('正在拉取全部启用机场最新节点、对比变动并检测速率...');
       try {
-        const r = await (await fetch('/api/sync-all', {
+        const response = await fetch('/api/sync-all', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ probeSpeed: true }),
-        })).json();
-        await refreshState();
+        });
+        const r = await response.json();
+        if (!response.ok || !r.ok) throw new Error(r.error || '同步请求未成功');
+        try {
+          await refreshState();
+        } catch (err) {
+          showToast('同步请求已完成，面板刷新失败，请刷新页面查看结果。' + err.message);
+          return;
+        }
         const items = r?.poolSyncReport?.items || [];
         if (r?.poolSyncReport) {
           renderPoolSyncReportBar(r.poolSyncReport);

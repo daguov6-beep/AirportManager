@@ -27,3 +27,21 @@ const unsafe={uniqName:'bad',rawName:'0.1x',role:'bulk_download',flowLine:'{skip
 assert.deepEqual([...ctx.downloadCandidates([unsafe,safe])],['safe']);
 assert.deepEqual([...ctx.downloadCandidates([unsafe,{...safe,costProtect:true}])],['REJECT']);
 assert.ok(web.includes('opts.dlSplit && dlKeys.includes(p.key) ? [`      skip-cert-verify: false`]'));
+
+const timeFn=desktop.slice(desktop.indexOf('    function fmtTime('),desktop.indexOf('    function escapeHtml('));
+vm.runInContext(timeFn,ctx);
+assert.match(ctx.fmtTime('2026-12-31T09:00:00Z'),/2026/);
+for(const invalid of [null,undefined,'','invalid'])assert.equal(ctx.fmtTime(invalid),'暂无时间');
+const syncStart=desktop.indexOf('    async function runFullPoolSyncAndProbe(');
+vm.runInContext(desktop.slice(syncStart,desktop.indexOf('\n    }',syncStart)+6),ctx);
+let toast;
+ctx.showToast=t=>toast=t;
+ctx.fetch=async()=>({ok:true,json:async()=>({ok:true})});
+ctx.refreshState=async()=>{throw new Error('render')};
+const button={textContent:'同步'};
+await ctx.runFullPoolSyncAndProbe(button);
+assert.match(toast,/面板刷新失败/);
+assert.equal(button.disabled,false);
+ctx.fetch=async()=>({ok:false,json:async()=>({ok:false,error:'offline'})});
+await ctx.runFullPoolSyncAndProbe(button);
+assert.match(toast,/全量同步失败.*offline/);
