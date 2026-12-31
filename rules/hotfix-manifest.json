@@ -1,20 +1,19 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.3+hot4",
-  "baseVersion": "3.3.3",
+  "hotfixId": "3.3.4+hot1",
+  "baseVersion": "3.3.4",
   "minAppVersion": "3.3.2",
-  "commitSha": "1aee44b6588e787848d45a286a8c485a9d0e4ac8",
-  "publishedAt": "2026-12-31T09:06:52.320Z",
-  "title": "下载证书校验与自动复测",
+  "commitSha": "84308f3c4c2b788db80eb62bd90cc8010d151169",
+  "publishedAt": "2026-12-31T11:46:26.249Z",
+  "title": "修复全量同步后面板时间显示",
   "benefits": [
-    "下载自动组排除跳过证书校验的节点，缺少合格线路时拒绝连接",
-    "支持24小时增量复测与出口交叉核验，后台AI检测和纯净度复测错开"
+    "修复 fmtTime 未定义，区分请求失败和界面刷新失败"
   ],
   "requiresRestart": true,
   "files": [
     {
       "path": "package.json",
-      "sha256": "6e576ed5b9157d1afba4b88db7611001d584eec65bf8532dbda19d41a488187b",
+      "sha256": "d546f1a01d3626add9994d7ed621faf3d2901b3ee029e136445052eeb59c5b48",
       "size": 416
     },
     {
@@ -24,8 +23,8 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "039e9d618101167f91c6688a244e91e45c4c7cf2553e7f0dcfb38001eb08fd30",
-      "size": 851013
+      "sha256": "85ee19dddcdeab4b08727aff534211f9b734ca1f05fa42f4b9f98e29256dab1d",
+      "size": 851566
     },
     {
       "path": "public/i18n.js",
