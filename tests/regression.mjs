@@ -1,8 +1,10 @@
+import { lineKind, freshAt, groupDrift, routeRows, redactLog, preferMeasured } from '../lib/route-health.mjs';
+import {compareNodes,skipsVerification,clearMeasurements,trend,rateLabel} from '../lib/subscription-changes.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildAggregatedClashYaml, recordOfficialTrafficSnapshot } from '../server.mjs';
+import { buildAggregatedClashYaml, buildSmartPoolStrategyAdvisor, evaluateCostTier, recordOfficialTrafficSnapshot } from '../server.mjs';
 import { compareHotfixVersion, isAllowedHotfixFilePath } from '../lib/hotfix.mjs';
 import {
   inspectLocalIpv6LeakRisk,
@@ -1134,6 +1136,210 @@ test('24. 混装订阅四源真/假/隐藏家宽验真 + 跨订阅 1x 真家宽�
   assert.ok(!resMembers.includes('[OrdinaryPool] 🇺🇸 高倍率真家宽 10x'), '10x high-rate verified residential must NOT be auto-harvested when excludeHighRateNodes is on');
   assert.ok(!resMembers.includes('[OrdinaryPool] 🇺🇸 普通机房节点'), 'Ordinary datacenter sibling must NOT leak into residential group');
   assert.ok(!t1Members.includes('[ResPool] 🇺🇸 美国伪家宽 02'), 'Fake residential must NEVER enter T1 group');
+});
+
+// 25) T1 纯净度池严格遵守 AI 专属机场白名单（防泄露到未选订阅）+ 流量/周期分级与智能策略梳理校验
+test('25. T1 纯净度池 AI 机场白名单隔离 + evaluateCostTier 超大/小流量/超长期分级 + 智能策略梳理校验', () => {
+  // 1) T1 AI 机场范围锁死：未开 cross-subscription harvesting 时，T1 与其 fallback 绝不漏入未选中的其他订阅
+  const scopeInputs = [
+    {
+      name: 'ResPool',
+      priority: 1,
+      roles: ['residential_ai_only'],
+      yamlContent: 'proxies:\n  - { name: "🇯🇵 日本家宽 01", type: ss, server: 1.1.1.1, port: 443, cipher: aes-128-gcm, password: p }',
+    },
+    {
+      name: 'OtherPool',
+      priority: 2,
+      roles: ['monthly_main'],
+      yamlContent: 'proxies:\n  - { name: "🇹🇼 台湾高速 01", type: ss, server: 2.2.2.1, port: 443, cipher: aes-128-gcm, password: p }',
+    },
+  ];
+  const scopePurityMap = {
+    '[ResPool] 🇯🇵 日本家宽 01': { nodeName: '[ResPool] 🇯🇵 日本家宽 01', score: 84, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true, isBlockedCountry: false },
+    '[OtherPool] 🇹🇼 台湾高速 01': { nodeName: '[OtherPool] 🇹🇼 台湾高速 01', score: 92, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true, isBlockedCountry: false },
+  };
+  const scopedOut = buildAggregatedClashYaml(scopeInputs, {
+    aiPreferredAirports: ['ResPool'],
+    _nodePurityMap: scopePurityMap,
+    purityRouting: { enabled: true, autoSyncVerifiedResidential: false, categories: { ai: 'T1' } },
+  });
+  const sp = parseYamlStructure(scopedOut.yaml);
+  const t1ScopeMembers = sp.groupMembers.get('T1-极净防风控池')?.members || [];
+  assert.ok(t1ScopeMembers.includes('[ResPool] 🇯🇵 日本家宽 01'), 'T1 must include chosen AI airport node');
+  assert.ok(!t1ScopeMembers.includes('[OtherPool] 🇹🇼 台湾高速 01'), 'T1 must NOT leak into unselected airport when autoSyncVerifiedResidential is false');
+  assert.ok(!t1ScopeMembers.includes('T2-洁净解锁池'), 'T1 must NOT fall back to T2 pool containing unselected airports under strict scope');
+  assert.ok(t1ScopeMembers.includes('🤖 AI专属解锁 (隔离港澳锁区)'), 'T1 fallback must go to AI master group');
+
+  // 2) evaluateCostTier 分级校验
+  assert.equal(evaluateCostTier({ roles: ['monthly_main'], totalGb: 2000, remGb: 1998, daysLeft: null, billingCycle: 'monthly_reset' }), 'mega_abundant');
+  assert.equal(evaluateCostTier({ roles: ['monthly_main'], totalGb: 100, remGb: 59, daysLeft: 94 }), 'small_quota');
+  assert.equal(evaluateCostTier({ roles: ['monthly_main'], totalGb: 400, remGb: 360, daysLeft: 3271 }), 'strict_protect');
+
+  // 3) buildSmartPoolStrategyAdvisor 诊断校验
+  const nowSec = Math.floor(Date.now() / 1000);
+  const gb = 1073741824;
+  const mockState = {
+    airports: [
+      {
+        id: 'ap_mega',
+        name: 'MegaMixed',
+        enabled: true,
+        priority: 2,
+        role: 'ai_vip',
+        roles: ['ai_vip'],
+        status: { userInfoHeader: `upload=0; download=${2 * gb}; total=${2000 * gb}` },
+      },
+      {
+        id: 'ap_tiny',
+        name: 'TinyDC',
+        enabled: true,
+        priority: 2,
+        role: 'bulk_download',
+        roles: ['bulk_download'],
+        status: { userInfoHeader: `upload=0; download=${41 * gb}; total=${100 * gb}; expire=${nowSec + 94 * 86400}` },
+      },
+      {
+        id: 'ap_long',
+        name: 'LongMixed',
+        enabled: true,
+        priority: 2,
+        role: 'monthly_main',
+        roles: ['monthly_main'],
+        status: { userInfoHeader: `upload=0; download=${40 * gb}; total=${400 * gb}; expire=${nowSec + 3271 * 86400}` },
+      },
+    ],
+    settings: { alerts: { expireWarnDays: 14, lowTrafficPercent: 10 }, routing: { purityRouting: { autoSyncVerifiedResidential: false } } },
+    nodePurityMap: {
+      '[MegaMixed] r1': { nodeName: '[MegaMixed] r1', score: 92, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true },
+      '[MegaMixed] r2': { nodeName: '[MegaMixed] r2', score: 90, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true },
+      '[MegaMixed] r3': { nodeName: '[MegaMixed] r3', score: 88, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true },
+      '[MegaMixed] r4': { nodeName: '[MegaMixed] r4', score: 85, tier: 'T1', residentialVerdict: 'verified_residential', isResidentialVerified: true },
+      '[LongMixed] f1': { nodeName: '[LongMixed] f1', score: 62, tier: 'T2', residentialVerdict: 'fake_residential', isFakeResidential: true },
+      '[LongMixed] f2': { nodeName: '[LongMixed] f2', score: 60, tier: 'T2', residentialVerdict: 'fake_residential', isFakeResidential: true },
+    },
+  };
+  const adv = buildSmartPoolStrategyAdvisor(mockState);
+  assert.equal(adv.ok, true);
+  assert.equal(adv.recommendAutoSyncVerifiedRes, true);
+  const megaItem = adv.items.find((x) => x.id === 'ap_mega');
+  assert.equal(megaItem.needsCycleConfirm, true);
+  assert.deepEqual(megaItem.recommendedRoles, ['monthly_main', 'bulk_download']);
+  const tinyItem = adv.items.find((x) => x.id === 'ap_tiny');
+  assert.ok(tinyItem.warnings.length > 0, 'Tiny airport set to bulk_download must emit warning');
+  assert.deepEqual(tinyItem.recommendedRoles, ['monthly_main']);
+  assert.equal(tinyItem.recommendedPriority, 3);
+  const longItem = adv.items.find((x) => x.id === 'ap_long');
+  assert.deepEqual(longItem.recommendedRoles, ['backup_never_expire']);
+  assert.ok(longItem.warnings.some((w) => w.includes('长期')) && longItem.warnings.some((w) => w.includes('伪家宽')), 'Ultra-long mixed airport with fake res must emit both warnings');
+});
+
+test('26. YouTube 自动容灾排除费用保护、多角色 AI 家宽和被拦截的固定节点', () => {
+  const bad = '[MainPool] 🇭🇰 香港高速 01';
+  const inputs = [
+    { ...MOCK_INPUTS[0], costProtect: true },
+    MOCK_INPUTS[1],
+    { ...MOCK_INPUTS[0], name: 'Mixed', effectiveRole: 'monthly_main', effectiveRoles: ['monthly_main', 'residential_ai_only'] },
+  ];
+  const group = (target) => parseYamlStructure(buildAggregatedClashYaml(inputs, {
+    generalPrimary: { youtubeTarget: target }, ytAntiVpnBadNodes: [bad],
+  }).yaml).groupMembers.get('▶️ YouTube自动容灾').members;
+  for (const target of ['AUTO', 'NODE:' + bad, 'AP:MainPool']) {
+    const members = group(target);
+    assert.ok(members.length && members.every(n => n.startsWith('[MainPool] ') && n !== bad), target);
+  }
+});
+
+test('27. YouTube 无合规自动出口时保留手动选择，禁止回退至受保护机场', () => {
+  const parsed = parseYamlStructure(buildAggregatedClashYaml([{ ...MOCK_INPUTS[1], costProtect: true }], {}).yaml);
+  assert.deepEqual(parsed.groupMembers.get('▶️ YouTube自动容灾').members, ['REJECT']);
+  assert.ok(parsed.groupMembers.get('▶️ YouTube防拦截专线').members.includes('[MainPool] 🇺🇸 美国普通 01'));
+});
+
+test('28. 混装机场视频优先普通节点，已验家宽保留为后备', () => {
+  const home = '[MainPool] 🇺🇸 美国普通 01';
+  const parsed = parseYamlStructure(buildAggregatedClashYaml([MOCK_INPUTS[1]], {
+    _nodePurityMap: { [home]: { score: 100, isResidentialVerified: true } },
+  }).yaml);
+  const members = parsed.groupMembers.get('▶️ YouTube自动容灾').members;
+  assert.ok(members.indexOf(home) > 0);
+});
+
+test('29. 分类、检测时效和黑名单单独判断', () => {
+  assert.equal(lineKind({isFakeResidential:true,isResidentialVerified:true}),'疑似伪家宽');
+  assert.equal(freshAt('2025-01-01T00:00Z',24,Date.parse('2025-01-02T00:00Z')),false);
+  const map={a:{score:99,isFakeResidential:true}, b:{score:81}, c:{score:63}, d:{score:15}};
+  assert.deepEqual(preferMeasured(Object.keys(map),map,new Set(['b']),60),['c']);
+});
+
+test('30. AI 服务选路独立，Gemini 进程优先于共享下载域名，T2 优先已验机房', () => {
+  const jp='[MainPool] 🇯🇵 日本普通 01', us='[MainPool] 🇺🇸 美国普通 01', uk='[MainPool] 🇬🇧 英国 01';
+  const at=new Date().toISOString();
+  const cfg={purityRouting:{enabled:true,categories:{ai:'T1',netflix:'T2'}},download:{enabled:true},
+    _nodePurityMap:{[jp]:{score:90,isResidentialVerified:true},[us]:{score:85,isResidentialVerified:true},[uk]:{score:65,residentialVerdict:'datacenter'}},
+    _serviceChecks:{[jp]:{at,chatgptOk:300,geminiOk:0},[us]:{at,chatgptOk:0,geminiOk:123}}};
+  const {yaml}=buildAggregatedClashYaml([MOCK_INPUTS[1]],cfg);
+  const parsed=parseYamlStructure(yaml);
+  assert.deepEqual(parsed.groupMembers.get('AI · ChatGPT').members,[jp]);
+  assert.deepEqual(parsed.groupMembers.get('AI · Gemini').members,[us]);
+  assert.equal(matchDomainAgainstRules(parsed.rules,'gemini.google.com'),'AI · Gemini');
+  assert.ok(yaml.includes('PROCESS-NAME,Gemini.exe,AI · Gemini'));
+  assert.ok(yaml.indexOf('PROCESS-NAME,Gemini.exe') < yaml.indexOf('RULE-SET,am_download,'));
+  assert.equal(parsed.groupMembers.get('T2-洁净解锁池').members[0],uk);
+  assert.ok(!parsed.groupMembers.get('T2-洁净解锁池').members.includes(jp));
+  const groups=Object.fromEntries([...parsed.groupMembers].map(([key,entry])=>[key,{all:entry.members}]));
+  assert.deepEqual(groupDrift(yaml,groups),[]);
+  groups['AI · Gemini'].all=[jp];
+  assert.deepEqual(groupDrift(yaml,groups),['AI · Gemini']);
+});
+
+test('31. 日志遮盖地址和令牌，连接统计不包含域名或进程路径', () => {
+  assert.ok(!redactLog('https://dummy.test/secret?x=1 token=private').includes('private'));
+  assert.ok(!redactLog('https://dummy.test/private').includes('private'));
+  const c={chains:['node','group'],metadata:{process:'app.exe',host:'private',processPath:'private'},upload:6,download:8};
+  const rows=routeRows([c,c],{},{});assert.equal(rows[0].bytes,28);assert.equal(rows[0].count,2);
+  assert.ok(!JSON.stringify(rows).includes('private'));
+});
+
+test('32. 日常和美区视频自动测速有普通线路时不选家宽', () => {
+  const home='[MainPool] 🇺🇸 美国普通 01';
+  const ap={...MOCK_INPUTS[1],yamlContent:buildMockAirportYaml([{name:'🇺🇸 美国普通 01',net:2},{name:'🇺🇸 美国普通 02',net:2}])};
+  const parsed=parseYamlStructure(buildAggregatedClashYaml([ap],{_nodePurityMap:{[home]:{isResidentialVerified:true,score:98}}}).yaml);
+  for (const group of ['⚡ 日常极速优选 (含港澳全节点)','🇺🇸 美区电视/流媒体','🎬 视频流媒体大带宽']) {
+    const names=parsed.groupMembers.get(group).members;
+    assert.ok(names.includes('[MainPool] 🇺🇸 美国普通 02') && !names.includes(home),group);
+  }
+});
+
+test('33. 重排不告警，唯一匹配识别改名和倍率，替换线路清除旧记录', () => {
+  const mk=(name,port)=>({name,rawName:name,yamlBlock:'  - name: "'+name+'"\n    port: '+port});
+  const a=mk('JP 1x',443),b=mk('SG',8443);
+  assert.deepEqual(compareNodes([a,b],[b,a]),[]);
+  const events=compareNodes([a,b,mk('old',123)],[mk('JP 2x',443),mk('SG',444),mk('US',888)]);
+  assert.deepEqual(events.map(e=>e.kind).sort(),['参数变化','新增','倍率或标称速率','移除'].sort());
+  assert.equal(rateLabel('JP 2倍 500Mbps'),'2× 500M');
+  assert.equal(compareNodes([a],[mk('Tokyo 1x',443)])[0].kind,'改名');
+  const state={nodePurityMap:{SG:{score:90}},serviceChecks:{SG:{}},lastBandwidthAudit:{results:[{name:'SG'}]}};
+  clearMeasurements(state,events);
+  assert.equal(state.nodePurityMap.SG,undefined);
+  assert.equal(state.lastBandwidthAudit.totalCached,0);
+  assert.equal(state.serviceChecks.SG,undefined);
+});
+
+test('34. 单次波动和不同采样大小不报限速，连续下降提示复测',()=>{
+  let prev;
+  for(const mbps of [50,55,20]) prev=trend(prev,{mbps,sampleBytes:524288,testedAt:new Date().toISOString()});
+  assert.equal(prev.slow,false);
+  assert.equal(trend(prev,{...prev,mbps:19}).slow,true);
+  assert.equal(trend(prev,{...prev,mbps:19,sampleBytes:3000000}).slow,false);
+});
+
+test('35. 跳过证书校验与已知 CN 出口不进入自动 AI 直测',()=>{
+  assert.ok(skipsVerification('{"skip-cert-verify":true}'));
+  assert.ok(!skipsVerification('skip-cert-verify: false'));
+  const yamlContent='proxies:\n  - { name: "JP normal", type: trojan, server: example.org, port: 443, password: demo }\n  - { name: "JP unsafe", type: trojan, server: example.org, port: 445, password: demo, skip-cert-verify: true }\n  - { name: "US CN", type: trojan, server: example.org, port: 446, password: demo }';
+  const a=buildAggregatedClashYaml([{name:'Test',yamlContent}],{_nodePurityMap:{'[Test] US CN':{country:'CN'}}});
+  assert.deepEqual(parseYamlStructure(a.yaml).groupMembers.get('⚡ AI洁净极速直测').members,['[Test] JP normal']);
 });
 
 if (process.exitCode) {

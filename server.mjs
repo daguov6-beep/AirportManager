@@ -1,3 +1,6 @@
+import { lineKind, freshAt, preferMeasured, groupDrift, routeRows, redactLog } from './lib/route-health.mjs';
+import { sampleDownload } from './lib/route-speed.mjs';
+import { compareNodes, clearMeasurements, skipsVerification, trend } from './lib/subscription-changes.mjs';
 import http from 'node:http';
 import https from 'node:https';
 import fs from 'node:fs';
@@ -585,6 +588,21 @@ export function decryptObject(payload, keyBuf = getOrCreateMasterKey()) {
   return JSON.parse(json);
 }
 
+// Each long-running task holds a snapshot. Refresh only measurements it did not edit.
+let writeRevision = 0;
+const readRevisions = new WeakMap();
+function trackSnapshot(state) {
+  readRevisions.set(state,{revision:writeRevision, serviceChecks:state.serviceChecks, lastBandwidthAudit:state.lastBandwidthAudit});
+  return state;
+}
+function reconcileMeasurements(state) {
+  const snapshot = readRevisions.get(state);
+  if (!snapshot || snapshot.revision === writeRevision) return;
+  const current = loadVault();
+  for (const field of ['serviceChecks','lastBandwidthAudit']) {
+    if (state[field] === snapshot[field]) state[field] = current[field];
+  }
+}
 function loadVault() {
   ensureDirs();
   if (!fs.existsSync(VAULT_PATH)) {
@@ -603,7 +621,9 @@ function loadVault() {
       ...ap,
     }));
     airports.sort((a, b) => Number(a.priority || 99) - Number(b.priority || 99));
-    return {
+    return trackSnapshot({
+      // Preserve reports, AI history and future top-level fields across read-modify-write.
+      ...dec,
       settings: {
         ...def.settings,
         ...(dec.settings || {}),
@@ -645,26 +665,39 @@ function loadVault() {
       lastAggregation: { ...def.lastAggregation, ...(dec.lastAggregation || {}) },
       nodePurityMap: dec.nodePurityMap && typeof dec.nodePurityMap === 'object' ? dec.nodePurityMap : {},
       lastAiCleanReport: dec.lastAiCleanReport || null,
-    };
+    });
   } catch (err) {
-    console.error('[Vault] 解密失败，回退默认状态:', err.message);
-    return createDefaultState();
+    throw new Error('无法读取本地保险箱，已停止本次操作，原文件未覆盖。');
   }
 }
 
 function saveVault(state) {
   ensureDirs();
+  reconcileMeasurements(state);
   const payload = encryptObject(state);
-  fs.writeFileSync(VAULT_PATH, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+  const pending = VAULT_PATH + '.pending';
+  fs.writeFileSync(pending, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+  // Windows may briefly hold the previous vault open during ACL updates.
+  for (let attempt=0; ; attempt++) {
+    try { fs.renameSync(pending, VAULT_PATH); break; }
+    catch (error) {
+      if (attempt >= 5 || !['EPERM','EBUSY','EACCES'].includes(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,15 * (attempt+1));
+    }
+  }
+  writeRevision++;
+  trackSnapshot(state);
   hardenPrivateFile(VAULT_PATH);
 }
 
 // ==================== 日志与通用工具 ====================
 
+let checkingServices = false;
+let measuringBandwidth = false;
 const runtimeLogs = [];
 function pushLog(msg) {
   const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  const line = `[${ts}] ${msg}`;
+  const line = '[' + ts + '] ' + redactLog(msg);
   runtimeLogs.push(line);
   if (runtimeLogs.length > 260) runtimeLogs.shift();
   console.log(line);
@@ -2329,7 +2362,16 @@ export function resolveEffectiveAirportRole(ap, quota, aiPreferredAirports = [])
   if (Array.isArray(aiPreferredAirports) && aiPreferredAirports.includes(ap?.name)) {
     return 'ai_vip';
   }
+  const bc = String(ap?.billingCycle || 'auto');
+  if (bc === 'never_expire') return 'backup_never_expire';
+  if (bc === 'monthly_reset') return 'monthly_main';
   if (quota && quota.total > 0 && !quota.expireDateStr) {
+    // 若无到期日但总流量 >= 500 GB（常见于不返回 expire 的大流量包月订阅），仍按包月主力处理避免雪藏
+    const totGb = quota.total / 1073741824;
+    return totGb >= 500 ? 'monthly_main' : 'backup_never_expire';
+  }
+  // 超长期珍惜包（>365 天且非超大流量包）：自动归入不限时长期储备防误烧
+  if (quota && quota.total > 0 && quota.daysLeft != null && quota.daysLeft > 365 && (quota.total / 1073741824) < 800) {
     return 'backup_never_expire';
   }
   return 'monthly_main';
@@ -2423,25 +2465,49 @@ function computePriorityBonus(priority) {
   return -4;
 }
 
-function evaluateCostTier(meta) {
+export function evaluateCostTier(meta) {
   const roles = Array.isArray(meta?.roles) && meta.roles.length > 0 ? meta.roles : [meta?.role || 'monthly_main'];
-  if (roles.includes('backup_never_expire') || meta?.costProtect === true) return 'strict_protect';
+  const billingCycle = String(meta?.billingCycle || 'auto');
   const totalGb = meta?.totalGb != null ? Number(meta.totalGb) : null;
   const remGb = meta?.remGb != null ? Number(meta.remGb) : null;
+  const daysLeft = meta?.daysLeft != null && Number.isFinite(Number(meta.daysLeft)) ? Number(meta.daysLeft) : null;
+
+  if (
+    roles.includes('backup_never_expire')
+    || meta?.costProtect === true
+    || billingCycle === 'never_expire'
+    || (!roles.includes('unlimited_main') && daysLeft != null && daysLeft > 365 && (remGb == null || remGb < 800))
+  ) {
+    return 'strict_protect';
+  }
+  const dailyBudgetGb = (daysLeft != null && daysLeft > 0 && remGb != null) ? (remGb / daysLeft) : null;
   if (
     roles.includes('unlimited_main')
-    || roles.includes('bulk_download')
+    || (remGb != null && remGb >= 500 && (daysLeft == null || daysLeft <= 365))
+    || (dailyBudgetGb != null && dailyBudgetGb >= 15)
+  ) {
+    return 'mega_abundant';
+  }
+  if (
+    roles.includes('bulk_download')
     || Number(meta?.monthEndBonus || 0) > 0
-    || (totalGb != null && totalGb >= 150)
-    || (remGb != null && remGb >= 80)
+    || (remGb != null && remGb >= 150 && (daysLeft == null || daysLeft <= 180))
+    || (dailyBudgetGb != null && dailyBudgetGb >= 5)
   ) {
     return 'abundant';
   }
-  if (totalGb != null && totalGb > 0 && totalGb < 80) return 'small_quota';
+  if (
+    (totalGb != null && totalGb > 0 && totalGb < 120)
+    || (dailyBudgetGb != null && dailyBudgetGb < 1.2)
+  ) {
+    return 'small_quota';
+  }
   return 'normal';
 }
 
 function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal') {
+  const megaBoost = costTier === 'mega_abundant' ? 20 : 0;
+  const smallPen = costTier === 'small_quota' ? -12 : 0;
   if (scene === 'ai') {
     if (role === 'residential_ai_only') return 55 + mBonus + pBonus;
     if (role === 'residential_all') return 50 + mBonus + pBonus;
@@ -2453,13 +2519,14 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
   }
   if (scene === 'media') {
     if (role === 'unlimited_main') return 55 + pBonus;
-    if (role === 'residential_all') return costTier === 'strict_protect' ? -20 : 36 + mBonus + pBonus;
+    if (role === 'residential_all') return costTier === 'strict_protect' ? -20 : 36 + mBonus + pBonus + Math.round(megaBoost * 0.6);
     if (role === 'residential_ai_only') return -48;
-    if (role === 'bulk_download') return 22 + mBonus + pBonus;
-    if (role === 'monthly_main') return 14 + mBonus + pBonus;
+    if (role === 'bulk_download') return 22 + mBonus + pBonus + megaBoost + smallPen;
+    if (role === 'monthly_main') return 14 + mBonus + pBonus + megaBoost + smallPen;
     if (role === 'ai_vip') {
       if (costTier === 'strict_protect') return -28;
       if (costTier === 'small_quota') return -10;
+      if (costTier === 'mega_abundant') return 28 + mBonus + pBonus;
       if (costTier === 'abundant') return 12 + mBonus + pBonus;
       return 4 + mBonus + pBonus;
     }
@@ -2467,12 +2534,14 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
   }
   if (scene === 'download') {
     if (role === 'unlimited_main') return 65 + pBonus;
-    if (role === 'bulk_download') return 40 + mBonus + pBonus;
-    if (role === 'monthly_main') return 15 + mBonus + pBonus;
-    if (role === 'residential_ai_only' || role === 'residential_all') return -55;
+    if (role === 'bulk_download') return 40 + mBonus + pBonus + megaBoost + smallPen;
+    if (role === 'monthly_main') return 15 + mBonus + pBonus + Math.round(megaBoost * 1.2) + smallPen;
+    if (role === 'residential_ai_only') return -55;
+    if (role === 'residential_all') return costTier === 'mega_abundant' ? 18 + mBonus + pBonus : -55;
     if (role === 'ai_vip') {
-      if (costTier === 'strict_protect') return -40;
-      if (costTier === 'small_quota') return -20;
+      if (costTier === 'strict_protect') return -45;
+      if (costTier === 'small_quota') return -22;
+      if (costTier === 'mega_abundant') return 26 + mBonus + pBonus;
       if (costTier === 'abundant') return 12 + mBonus + pBonus;
       return -6;
     }
@@ -2481,12 +2550,13 @@ function computeSingleRoleScore(role, scene, pBonus, mBonus, costTier = 'normal'
   // daily
   if (role === 'unlimited_main') return 55 + pBonus;
   if (role === 'residential_ai_only') return -40;
-  if (role === 'residential_all') return costTier === 'strict_protect' ? -18 : 8 + pBonus;
-  if (role === 'monthly_main') return 12 + mBonus + pBonus;
-  if (role === 'bulk_download') return 4 + mBonus + pBonus;
+  if (role === 'residential_all') return costTier === 'strict_protect' ? -18 : 8 + pBonus + Math.round(megaBoost * 0.8);
+  if (role === 'monthly_main') return 12 + mBonus + pBonus + Math.round(megaBoost * 0.9) + smallPen;
+  if (role === 'bulk_download') return 4 + mBonus + pBonus + Math.round(megaBoost * 0.8) + smallPen;
   if (role === 'ai_vip') {
     if (costTier === 'strict_protect') return -22;
     if (costTier === 'small_quota') return -4 + pBonus;
+    if (costTier === 'mega_abundant') return 24 + mBonus + pBonus;
     return 10 + mBonus + pBonus;
   }
   return -40; // backup_never_expire
@@ -2614,6 +2684,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const reservePenalty = Number(ap.reservePenalty || 0);
     if (nodes.length > 0) {
       for (const n of nodes) {
+        const record = routingCfg._nodePurityMap?.[n.name];
+        n.aiRisk = skipsVerification(n.yamlBlock) || record?.country === 'CN' || record?.isBlockedCountry
+          || lineKind(record) === '疑似伪家宽' || routingCfg.purityRouting?.blockedPurityNodes?.includes(n.name);
         n.airportRole = effRole;
         n.airportRoles = effRoles;
         n.airportPriority = effPriority;
@@ -2631,6 +2704,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
           reservePenalty,
           measuredMbps,
           costProtect: Boolean(ap.costProtect),
+          billingCycle: String(ap.billingCycle || 'auto'),
+          daysLeft: ap.daysLeft != null ? Number(ap.daysLeft) : null,
           totalGb: ap.totalGb != null ? Number(ap.totalGb) : null,
           remGb: ap.remGb != null ? Number(ap.remGb) : null,
           aiMemStatus: aiMem?.status || '',
@@ -2650,7 +2725,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         reserveLevel: ap.reserveLevel || 'none',
         quotaBadge: ap.quotaBadge || '',
         allNodeNames: nodes.map((n) => n.name),
-        aiSafeNodeNames: nodes.filter((n) => !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
+        aiSafeNodeNames: nodes.filter((n) => !n.aiRisk && !aiBlockedRegex.test(n.rawName)).map((n) => n.name),
       });
     }
   }
@@ -2660,6 +2735,15 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   }
 
   // 🔋 不限时备用机场保护：只要存在非备用主力机场，不限时备用节点不混入日常测速/地区主力池，仅放入「🔋 不限时备用兜底池」作为最后防线（平时 0 消耗！）
+  // URLTest may choose any member irrespective of its rank. Keep protected exits
+  // outside these races when ordinary alternatives are available.
+  const ordinaryPool = nodes => {
+    const eligible = nodes.filter(n => !nodeMetaMap.get(n.name)?.costProtect
+      && !n.airportRoles?.includes('residential_ai_only') && !deadNodeSet.has(n.name));
+    const ordinary = eligible.filter(n => lineKind(routingCfg._nodePurityMap?.[n.name]) !== '已验家宽'
+      && !n.airportRoles?.includes('residential_all'));
+    return ordinary.length ? ordinary : eligible.length ? eligible : nodes;
+  };
   const primaryNodes = allNodes.filter((n) => n.airportRole !== 'backup_never_expire');
   const backupNodes = allNodes.filter((n) => n.airportRole === 'backup_never_expire');
   const hasBackupSplit = primaryNodes.length > 0 && backupNodes.length > 0;
@@ -2676,7 +2760,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     buckets[rCode].push(n.name);
   }
   // 🧠 AI 记忆库自动隔离熔断保护：至少保留 2 条非锁区 AI 节点，绝不因网络临时抖动掏空 AI 池！
-  const regexAiSafeNodes = allNodes.filter((n) => !aiBlockedRegex.test(n.rawName));
+  const regexAiSafeNodes = allNodes.filter((n) => !n.aiRisk && !aiBlockedRegex.test(n.rawName));
   const candidateAfterMemBlock = regexAiSafeNodes.filter((n) => !isMemAiBlocked(n.name));
   const applyAiMemBlacklist = candidateAfterMemBlock.length >= 2;
   const aiMemBlockedCount = applyAiMemBlacklist ? (regexAiSafeNodes.length - candidateAfterMemBlock.length) : 0;
@@ -2686,7 +2770,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     }
   }
   for (const n of allNodes) {
-    if (aiBlockedRegex.test(n.rawName) || (applyAiMemBlacklist && isMemAiBlocked(n.name))) {
+    if (n.aiRisk || aiBlockedRegex.test(n.rawName) || (applyAiMemBlacklist && isMemAiBlocked(n.name))) {
       aiIsolatedNodes.push(n.name);
     } else {
       aiSafeAll.push(n.name);
@@ -2910,7 +2994,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     const nonHighRateFlat = excludeHighRate ? baseFlatPool.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)) : baseFlatPool;
     const flatPoolObjs = nonHighRateFlat.length > 0 ? nonHighRateFlat : baseFlatPool;
     const flatPoolUse = flatPoolObjs.length > 0 ? flatPoolObjs : (primaryNodes.length > 0 ? primaryNodes : allNodes);
-    const flatLeafNames = [...flatPoolUse]
+    const flatLeafNames = [...ordinaryPool(flatPoolUse)]
       .sort((a, b) => {
         const ra = asiaFastSet.has(classifyNodeRegion(a.rawName)) ? 18 : 0;
         const rb = asiaFastSet.has(classifyNodeRegion(b.rawName)) ? 18 : 0;
@@ -2951,12 +3035,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     // 全池最优：主力池优先，不限时备用排最末兜底
     if (hasBackupSplit && !isStickyFallback) {
       const primaryFastName = '⚡ 主力池极速测速';
-      extraGroupsYaml.push(makeUrlTest(primaryFastName, primaryNodes.map((n) => n.name), fastInterval, 25, 'daily'));
+      extraGroupsYaml.push(makeUrlTest(primaryFastName, ordinaryPool(primaryNodes).map((n) => n.name), fastInterval, 25, 'daily'));
       dailyFastYaml = makeFallback(DAILY_FAST_GROUP, [primaryFastName, BACKUP_POOL_GROUP], fastInterval);
     } else {
       dailyFastYaml = makeUrlTest(
         DAILY_FAST_GROUP,
-        allNodes.map((n) => n.name),
+        ordinaryPool(allNodes).map((n) => n.name),
         fastInterval,
         25,
         'daily'
@@ -2993,7 +3077,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const aiFastCandidates = aiFastCandidatesRaw.length > 0
     ? aiFastCandidatesRaw
     : activePoolNodes.filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
-  const aiFastLeafNames = sortNodesByStability(aiFastCandidates.map((n) => n.name), nodeMetaMap, 'ai').slice(0, 25);
+  const fastOrdered = sortNodesByStability(aiFastCandidates.filter(n => !n.aiRisk).map(n => n.name), nodeMetaMap, 'ai');
+  const fastBlocked = new Set([...(routingCfg.purityRouting?.blockedPurityNodes || []), ...deadNodeSet]);
+  const aiFastLeafNames = (routingCfg.purityRouting?.enabled
+    ? preferMeasured(fastOrdered, routingCfg._nodePurityMap || {}, fastBlocked, PURITY_THRESHOLDS.T2_MIN)
+    : fastOrdered).slice(0, 25);
   if (aiFastLeafNames.length > 0) {
     extraGroupsYaml.push([
       `  - name: ${JSON.stringify(AI_FAST_DIRECT_GROUP)}`,
@@ -3023,6 +3111,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     if (aiPreferredObjs.length === 0) {
       aiPreferredObjs = allNodes.filter((n) => aiPrefAirports.includes(n.airportTag));
     }
+    aiPreferredObjs = aiPreferredObjs.filter(n=>!n.aiRisk);
     if (clientViewMode === 'region_compact' && aiPreferredObjs.length > 0) {
       // 极简地区视图：顶部内置 ⚡ AI洁净极速直测（自动选最快 1x 非港节点），下方仅保留含 1x 节点的国家 AI 分组兜底（纯 10x 高倍率地区组绝不自动混入烧流！）
       const aiCompactGroups = aiFastLeafNames.length > 0 ? [AI_FAST_DIRECT_GROUP] : [];
@@ -3111,13 +3200,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     routingCfg.purityRouting?.categories?.ai === 'PIN'
       ? String(routingCfg.purityRouting?.categoryPins?.ai || '').trim()
       : '';
-  const explicitAiPinNodes = explicitAiPinSpec ? resolvePinSpecNodes(explicitAiPinSpec) : [];
+  const explicitAiPinNodes = explicitAiPinSpec ? resolvePinSpecNodes(explicitAiPinSpec).filter(name=>!allNodes.some(n=>n.name===name && n.aiRisk)) : [];
 
   // 🛡️ 严格联动：若用户已指定家宽/AI专享机场，旧的普通机场置顶节点绝不越权抢占！
   const pinnedAiNodes = Array.isArray(routingCfg.pinnedAiNodes)
     ? routingCfg.pinnedAiNodes.filter((name) => {
         const nodeObj = allNodes.find((n) => n.name === name);
-        if (!nodeObj) return false;
+        if (!nodeObj || nodeObj.aiRisk) return false;
         if (aiPrefAirports.length > 0 && !aiPrefAirports.includes(nodeObj.airportTag)) return false;
         return true;
       })
@@ -3160,12 +3249,12 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     })
     .map((ap) => ap.name);
   const resRoleNodesRaw = allNodes
-    .filter((n) => resApNames.includes(n.airportTag))
+    .filter((n) => !n.aiRisk && resApNames.includes(n.airportTag))
     .filter((n) => !useAiIsolation || !aiIsolatedNodes.includes(n.name));
   // 跨订阅单节点提纯：只收录实测 verified_residential 且 1x 正常倍率（避开高倍率偷烧流量），绝不拉入同机场普通机房节点
   const harvestedVerifiedResNodes = autoSyncVerifiedRes
     ? allNodes.filter((n) => {
-        if (purityBlockedEarly.has(n.name)) return false;
+        if (n.aiRisk || purityBlockedEarly.has(n.name)) return false;
         if (useAiIsolation && aiIsolatedNodes.includes(n.name)) return false;
         if (excludeHighRateGlobal && HIGH_RATE_REGEX.test(n.rawName)) return false;
         const rec = purityMapEarly[n.name];
@@ -3191,7 +3280,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     : resSafeNodesRaw;
   const resSafeNodes = resNoHiNodes.length > 0 ? resNoHiNodes : resSafeNodesRaw;
   const resLeafNames = sortNodesByStability(
-    (resSafeNodes.length > 0 ? resSafeNodes : allNodes.filter((n) => resApNames.includes(n.airportTag))).map((n) => n.name),
+    (resSafeNodes.length > 0 ? resSafeNodes : allNodes.filter((n) => !n.aiRisk && resApNames.includes(n.airportTag))).map((n) => n.name),
     nodeMetaMap,
     'ai'
   );
@@ -3310,6 +3399,9 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   }
 
   // 节点纯净度智能分级池（T1 极净防风控池 >=80分 / T2 洁净解锁池 60-79分；低纯净大流量机场保留在 T3 高速池照跑视频与下载）
+  if (useAiIsolation && !aiSafeAll.length && allNodes.some(n => n.aiRisk)) {
+    aiMasterYaml = makeFallback(AI_MASTER_GROUP,['REJECT'],600);
+  }
   const PURITY_T1_GROUP = 'T1-极净防风控池';
   const PURITY_T2_GROUP = 'T2-洁净解锁池';
   const purityCfg = routingCfg.purityRouting || {};
@@ -3317,14 +3409,14 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const purityMap = routingCfg._nodePurityMap && typeof routingCfg._nodePurityMap === 'object' ? routingCfg._nodePurityMap : {};
   const purityBlockedSet = new Set(Array.isArray(purityCfg.blockedPurityNodes) ? purityCfg.blockedPurityNodes : []);
   const purityPinnedT1 = Array.isArray(purityCfg.pinnedT1Nodes)
-    ? purityCfg.pinnedT1Nodes.filter((n) => allNodes.some((x) => x.name === n) && !purityBlockedSet.has(n))
+    ? purityCfg.pinnedT1Nodes.filter((n) => allNodes.some((x) => x.name === n && !x.aiRisk) && !purityBlockedSet.has(n))
     : [];
   const purityRuleLines = [];
 
   let t1Members = [];
   let t2Members = [];
   if (purityEnabled) {
-    const safeForPurityAll = allNodes.filter((n) => !purityBlockedSet.has(n.name) && (!useAiIsolation || !aiIsolatedNodes.includes(n.name)));
+    const safeForPurityAll = allNodes.filter((n) => !n.aiRisk && !purityBlockedSet.has(n.name) && (!useAiIsolation || !aiIsolatedNodes.includes(n.name)));
     const safeForPurityNoHi = excludeHighRateGlobal
       ? safeForPurityAll.filter((n) => !HIGH_RATE_REGEX.test(n.rawName) && !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName))
       : safeForPurityAll;
@@ -3349,7 +3441,16 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       return basePurity * 0.45 + (Math.min(100, Math.max(0, stab)) + bwBonus) * 0.55 + ipv6Pen + hiPen;
     };
 
-    const t1Qualified = safeForPurity
+    // 尊重用户显式圈定的 AI/家宽专属订阅白名单：未开启「跨订阅自动收录真家宽」时，T1-极净防风控池严格只在已选 AI/家宽订阅内部按纯净度择优排序，绝不私自混入未选中的其他订阅！
+    const t1AllowedApSet = new Set([...aiPrefAirports, ...resApNames]);
+    const strictAiScopeForT1 = t1AllowedApSet.size > 0 && !autoSyncVerifiedRes;
+    const t1PoolCandidates = strictAiScopeForT1
+      ? safeForPurity.filter((n) => t1AllowedApSet.has(n.airportTag))
+      : safeForPurity;
+    const t1Pool = t1PoolCandidates.filter(n => !deadNodeSet.has(n.name)
+      && lineKind(purityMap[n.name]) !== '疑似伪家宽' && !purityMap[n.name]?.isBlockedCountry);
+
+    const t1Qualified = t1Pool
       .filter((n) => {
         const rec = purityMap[n.name];
         if (rec) {
@@ -3361,7 +3462,10 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       .sort((a, b) => scoreForT1(b) - scoreForT1(a))
       .map((n) => n.name);
 
-    const t2Qualified = safeForPurity
+    const t2Candidates = safeForPurity.filter(n => !deadNodeSet.has(n.name)
+      && !nodeMetaMap.get(n.name)?.costProtect && !n.airportRoles?.includes('residential_ai_only')
+      && !purityMap[n.name]?.isBlockedCountry && lineKind(purityMap[n.name]) !== '疑似伪家宽');
+    const t2Qualified = t2Candidates
       .filter((n) => {
         const rec = purityMap[n.name];
         if (rec) return Number(rec.score || 0) >= PURITY_THRESHOLDS.T2_MIN && !rec.isBlockedCountry;
@@ -3370,10 +3474,13 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       .sort((a, b) => scoreForT2(b) - scoreForT2(a))
       .map((n) => n.name);
 
-    // 三级熔断兜底：若实测 T1 为空，取全池综合分最高 Top 3 节点补位 + 末尾挂 T2 与 AI_MASTER_GROUP，保证不断网
-    const t1FallbackTop = safeForPurity.sort((a, b) => scoreForT1(b) - scoreForT1(a)).slice(0, 3).map((n) => n.name);
+    // 三级熔断兜底：若实测 T1 为空，先在用户圈定的 AI/家宽池内取 Top 3 补位；末尾优先挂 AI_MASTER_GROUP，strictAiScopeForT1 模式下绝不落入含未选订阅的 T2 池！
+    const t1FallbackTop = [...t1Pool].sort((a, b) => scoreForT1(b) - scoreForT1(a)).slice(0, 3).map((n) => n.name);
     t1Members = [...new Set([...purityPinnedT1, ...(t1Qualified.length > 0 ? t1Qualified : t1FallbackTop)])].slice(0, 18);
-    t2Members = [...new Set(t2Qualified)].slice(0, 24);
+    // 优先已知机房。只有无已知机房时才考虑未知线路，家宽最后兜底。
+    const dc = t2Qualified.filter(n => lineKind(purityMap[n]) === '机房');
+    const other = t2Qualified.filter(n => lineKind(purityMap[n]) !== '已验家宽');
+    t2Members = [...new Set(dc.length ? dc : other.length ? other : t2Qualified)].slice(0, 24);
 
     if (t1Members.length > 0) {
       extraGroupsYaml.push([
@@ -3384,8 +3491,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
         `    timeout: 1800`,
         `    proxies:`,
         ...t1Members.map((n) => `      - ${JSON.stringify(n)}`),
-        ...(t2Members.length > 0 ? [`      - ${JSON.stringify(PURITY_T2_GROUP)}`] : []),
         `      - ${JSON.stringify(AI_MASTER_GROUP)}`,
+        ...(!strictAiScopeForT1 && t2Members.length > 0 ? [`      - ${JSON.stringify(PURITY_T2_GROUP)}`] : []),
       ].join('\n'));
     }
     if (t2Members.length > 0) {
@@ -3483,6 +3590,29 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const catMap = purityCfg.categories || {};
   const catPins = purityCfg.categoryPins || {};
   const PURITY_HIGH_SENS_CATS = new Set(['ai', 'payment', 'ecommerce', 'accounts']);
+  // 按服务隔离候选。用户指定规则已先写入；通用 Google API 不做全局劫持。
+  if (purityEnabled && catMap.ai === 'T1' && t1Members.length && !purityPinnedT1.length
+      && !(chainOut.active && chainOut.allOverseas) && String(routingCfg.lockedRegion || 'AUTO').toUpperCase() === 'AUTO') {
+    const services = [
+      ['ChatGPT', 'chatgptOk', ['openai.com','chatgpt.com','oaistatic.com','oaiusercontent.com'], ['ChatGPT.exe','codex.exe']],
+      ['Claude', 'claudeOk', ['claude.ai','claude.com','anthropic.com','claudeusercontent.com'], ['Claude.exe']],
+      ['Gemini', 'geminiOk', ['gemini.google.com','geminiweb-pa.clients6.google.com','geminiweb-pa.googleapis.com','generativelanguage.googleapis.com','aistudio.google.com','cloudcode-pa.googleapis.com','daily-cloudcode-pa.googleapis.com','antigravity.google'], ['Gemini.exe']],
+    ];
+    for (const [label, flag, domains, processes] of services) {
+      const serviceChecks = routingCfg._serviceChecks || {};
+      const records = Object.fromEntries(t1Members.map(name => {
+        const check = serviceChecks[name];
+        const rec = purityMap[name];
+        if (!freshAt(check?.at,24)) return [name,rec];
+        return [name,{...rec,checkedAt:check.at,[flag]:check[flag] > 0}];
+      }));
+      const pool = preferMeasured(t1Members, records, fastBlocked, PURITY_THRESHOLDS.T1_MIN, flag);
+      const target = pool.length ? 'AI · ' + label : PURITY_T1_GROUP;
+      if (pool.length) extraGroupsYaml.push(makeFallback(target, pool, 600));
+      domains.forEach(d => pushPurityDom(d, target));
+      processes.forEach(proc => pushPurityProc(proc, target));
+    }
+  }
   const PURITY_CAT_DOMAINS = {
     ai: ['openai.com', 'chatgpt.com', 'anthropic.com', 'claude.ai', 'claude.com', 'gemini.google.com', 'geminiweb-pa.clients6.google.com', 'aistudio.google.com', 'antigravity.google', 'cloudcode-pa.googleapis.com', 'daily-cloudcode-pa.googleapis.com', 'cursor.com', 'cursor.sh', 'perplexity.ai', 'grok.com'],
     payment: RES_PAYMENT_DOMAINS,
@@ -3531,6 +3661,11 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const YOUTUBE_GROUP = '▶️ YouTube防拦截专线';
   const ytBadNodeSet = new Set(Array.isArray(routingCfg.ytAntiVpnBadNodes) ? routingCfg.ytAntiVpnBadNodes : []);
   const asiaMediaRegions = new Set(['HK_MO', 'TW', 'SG', 'JP', 'KR']);
+  // 混装机场按节点验真结果排序，普通线路优先，保留家宽作为后备。
+  const mediaResRank = (node) => {
+    const rec = purityMap[node.name];
+    return Number(Boolean(rec && !rec.isFakeResidential && (rec.isResidentialVerified || rec.residentialVerdict === 'verified_residential')));
+  };
   const scoreMediaNode = (nodeObj) => {
     let s = computeNodeStabilityScore(nodeObj.name) + computeSceneRoleBonus(nodeMetaMap.get(nodeObj.name), 'media');
     if (asiaMediaRegions.has(classifyNodeRegion(nodeObj.rawName))) s += 18;
@@ -3551,8 +3686,8 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   const excludeHighRateMedia = routingCfg.excludeHighRateNodes !== false;
   const mediaBasePool = excludeHighRateMedia ? activePoolNodes.filter((n) => !HIGH_RATE_REGEX.test(n.rawName)) : activePoolNodes;
   const mediaPoolUse = mediaBasePool.length > 0 ? mediaBasePool : activePoolNodes;
-  const mediaSortedNames = [...mediaPoolUse]
-    .sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a))
+  const mediaSortedNames = [...ordinaryPool(mediaPoolUse)]
+    .sort((a, b) => mediaResRank(a) - mediaResRank(b) || scoreMediaNode(b) - scoreMediaNode(a))
     .map((n) => n.name);
   const resolvedMediaPrimary = gpMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpMediaRaw);
   const hasMeasuredBw = Object.keys(bwMap).length > 0;
@@ -3566,20 +3701,31 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     ? resolvePrimarySpec(gpYoutubeRaw)
     : null;
   const YT_NATIVE_FAST_REGEX = /三网|极速|HKT|Netvigator|HGC|HiNet|原生|家宽|住宅/i;
-  const ytCleanNonBad = mediaPoolUse
-    .filter((n) => !ytBadNodeSet.has(n.name) && !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName) && !/避免晚高峰|下载专用|\bipv6\b/i.test(n.rawName) && n.airportRole !== 'residential_ai_only' && !n.costProtect)
+  const ytEligible = mediaPoolUse.filter((n) => {
+    const meta = nodeMetaMap.get(n.name);
+    return !ytBadNodeSet.has(n.name) && !deadNodeSet.has(n.name)
+      && !meta?.costProtect && !meta?.roles?.includes('residential_ai_only');
+  });
+  const ytCleanNonBad = ytEligible
+    .filter((n) => !MEDIA_SLOW_PENALTY_REGEX.test(n.rawName) && !/避免晚高峰|下载专用|\bipv6\b/i.test(n.rawName))
     .sort((a, b) => {
+      if (mediaResRank(a) !== mediaResRank(b)) return mediaResRank(a) - mediaResRank(b);
       const pa = Number(purityMap[a.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(a.rawName) ? 24 : 0);
       const pb = Number(purityMap[b.name]?.score || 55) + (YT_NATIVE_FAST_REGEX.test(b.rawName) ? 24 : 0);
       return (pb - pa) * 1.4 + (scoreMediaNode(b) - scoreMediaNode(a));
     })
     .map((n) => n.name);
   const YOUTUBE_FALLBACK_GROUP = '▶️ YouTube自动容灾';
+  // 展开固定机场，避免通过嵌套策略组重新选中已排除节点。
+  const ytPinned = resolvedYoutubePrimary ? ytEligible.filter((n) =>
+    n.name === resolvedYoutubePrimary || airportGroupByName.get(n.airportTag) === resolvedYoutubePrimary
+  ).map((n) => n.name) : [];
   const ytFallbackMembers = [...new Set([
-    ...(resolvedYoutubePrimary ? [resolvedYoutubePrimary] : []),
-    ...ytCleanNonBad.slice(0, 12),
-    MEDIA_GROUP,
+    ...ytPinned,
+    ...(ytCleanNonBad.length ? ytCleanNonBad : ytEligible.map((n) => n.name)).slice(0, 12),
   ])];
+  // 无合规出口时禁止自动切换至受保护线路，仍可在 select 组手动选择。
+  if (!ytFallbackMembers.length) ytFallbackMembers.push('REJECT');
   const ytSelectMembers = [...new Set([
     YOUTUBE_FALLBACK_GROUP,
     ...(resolvedYoutubePrimary ? [resolvedYoutubePrimary] : []),
@@ -3610,7 +3756,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
   if (usMediaPool.length === 0) usMediaPool = allNodes.filter((n) => classifyNodeRegion(n.rawName) === 'US');
   if (usMediaPool.length === 0) usMediaPool = activePoolNodes.filter((n) => !aiIsolatedNodes.includes(n.name));
   if (usMediaPool.length === 0) usMediaPool = activePoolNodes;
-  const usMediaSortedNames = [...usMediaPool]
+  const usMediaSortedNames = [...ordinaryPool(usMediaPool)]
     .sort((a, b) => scoreUsMediaNode(b) - scoreUsMediaNode(a))
     .map((n) => n.name);
   const resolvedUsMediaPrimary = gpUsMediaRaw === 'FOLLOW' ? resolvedGeneralPrimary : resolvePrimarySpec(gpUsMediaRaw);
@@ -3654,7 +3800,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
       return matchRegion;
     });
     // 若无限流量机场存在多条协议节点（如 🇺🇸 Hysteria2 30Mbps vs Reality 2Mbps），按稳定性与实测带宽排序，确保最快的排在最前
-    dlCandidates = [...dlCandidates].sort((a, b) => scoreMediaNode(b) - scoreMediaNode(a));
+    dlCandidates = [...dlCandidates].sort((a, b) => mediaResRank(a) - mediaResRank(b) || scoreMediaNode(b) - scoreMediaNode(a));
 
     if (routingCfg.excludeHighRateNodes !== false) {
       const dlNonHigh = dlCandidates.filter((n) => !HIGH_RATE_REGEX.test(n.rawName));
@@ -4580,7 +4726,7 @@ export function buildAggregatedClashYaml(airportInputs, routingCfg = {}, failove
     `ipv6: false`,
     `mode: rule`,
     `log-level: info`,
-    `find-process-mode: ${(appRuleLines.length > 0 || routingCfg.directBypassApps !== false) ? 'strict' : 'off'}`,
+    `find-process-mode: ${(appRuleLines.length > 0 || purityRuleLines.some(l => l.includes('PROCESS-NAME,')) || routingCfg.directBypassApps !== false) ? 'strict' : 'off'}`,
     ...(routingCfg.useLoyalsoldierGeox === true ? [
       `# 来源: https://github.com/Loyalsoldier/v2ray-rules-dat (每日增强版 GeoIP / GeoSite)`,
       `geo-auto-update: true`,
@@ -5374,6 +5520,31 @@ function parseShareUriToProxy(line) {
   return null;
 }
 
+function updateSubscriptionCache(state, airport, cacheFile, text, log) {
+  const nodes = extractAndPrefixProxyBlocks(text,airport.name);
+  if (!nodes.length) throw new Error('未解析到有效节点，保留上次缓存。仅含远程提供器的订阅需要先展开。');
+  const old = fs.existsSync(cacheFile) ? extractAndPrefixProxyBlocks(fs.readFileSync(cacheFile,'utf8'),airport.name) : [];
+  const changes = old.length ? compareNodes(old,nodes) : [];
+  if (nodes.some(n => !/(?:^|[\s,{])["']?server["']?\s*:/m.test(n.yamlBlock))) throw new Error('节点缺少服务器信息，保留旧缓存');
+  const pending = cacheFile + '.pending';
+  fs.writeFileSync(pending,text,{encoding:'utf8',mode:0o600});
+  fs.renameSync(pending,cacheFile);
+  hardenPrivateFile(cacheFile);
+  airport.lastCheckedAt = new Date().toISOString();
+  if (changes.length) {
+    reconcileMeasurements(state);
+    clearMeasurements(state,changes);
+    const counts = {};
+    for (const x of changes) counts[x.kind] = (counts[x.kind]||0)+1;
+    const summary = Object.entries(counts).map(([k,v])=> k+' '+v).join(' · ');
+    const entry={at:airport.lastCheckedAt,airport:airport.name,summary,total:changes.length,changes:changes.slice(0,60)};
+    state.subscriptionChanges=[entry,...(state.subscriptionChanges||[])].slice(0,30);
+    log('[订阅变动] '+airport.name+' · '+summary+'，受影响的历史检测已清除');
+    sendWindowsNotification('机场管家 · 订阅发生变化',summary+'。打开实时分流与日志查看。').catch(()=>{});
+  }
+  return nodes;
+}
+
 async function syncSingleAirport(state, airport, log, { resetSubToken = false } = {}) {
   let subUrl = (airport.manualSubUrl || '').trim();
   let panelUserInfo = '';
@@ -5390,7 +5561,7 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
     }
     const yamlBody = 'proxies:\n' + parsed.map((p) => `  - ${JSON.stringify(p)}`).join('\n') + '\n';
     const cacheFile = path.join(CACHE_DIR, `${airport.id}.yaml`);
-    fs.writeFileSync(cacheFile, yamlBody, 'utf8');
+    updateSubscriptionCache(state,airport,cacheFile,yamlBody,log);
     airport.status = {
       ok: true,
       lastSyncTime: new Date().toLocaleString('zh-CN', { hour12: false }),
@@ -5533,10 +5704,9 @@ async function syncSingleAirport(state, airport, log, { resetSubToken = false } 
   }
 
   const cacheFile = path.join(CACHE_DIR, `${airport.id}.yaml`);
-  fs.writeFileSync(cacheFile, res.body, 'utf8');
+  const nodes = updateSubscriptionCache(state,airport,cacheFile,res.body,log);
 
   const userInfoHeader = res.headers['subscription-userinfo'] || panelUserInfo || '';
-  const nodes = extractAndPrefixProxyBlocks(res.body, airport.name);
   const quota = evaluateAirportQuota(
     userInfoHeader,
     airport.customExpireDate,
@@ -5741,6 +5911,8 @@ async function rebuildMasterAggregation(state, log) {
       effectiveRole,
       effectiveRoles,
       costProtect: Boolean(ap.costProtect),
+      billingCycle: String(ap.billingCycle || 'auto'),
+      daysLeft: q.daysLeft != null ? Number(q.daysLeft) : null,
       totalGb: q.total > 0 ? Number((q.total / 1073741824).toFixed(1)) : null,
       remGb: q.total > 0 ? Number((remBytes / 1073741824).toFixed(1)) : null,
       monthEndBonus,
@@ -5756,22 +5928,23 @@ async function rebuildMasterAggregation(state, log) {
     return null;
   }
 
+  const _amRuleInterval = await getRemoteRuleSyncInterval();
+  reconcileMeasurements(state);
   // 注入 7 天内有效的真实带宽实测缓存（优化日常/视频权重，自动识别真千兆 vs 假快限速节点）
   const bwCache = state.lastBandwidthAudit;
   const bwFresh = bwCache && bwCache.auditedAt && (Date.now() - Date.parse(bwCache.auditedAt)) < 7 * 86400 * 1000;
   const _bandwidthMap = {};
   if (bwFresh && Array.isArray(bwCache.results)) {
     for (const r of bwCache.results) {
-      if (r && r.name && Number(r.mbps) > 0) _bandwidthMap[r.name] = { mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
+      if (r && r.name && freshAt(r.testedAt || bwCache.auditedAt,168) && Number(r.mbps) > 0) _bandwidthMap[r.name] = { mbps: Number(r.mbps), delayMs: Number(r.delayMs || 0) };
     }
   }
-  const _amRuleInterval = await getRemoteRuleSyncInterval();
   // 24 小时后自动释放历史踢出的慢/死节点，给晚高峰回血节点重新参战机会
   const probeAgeMs = state.lastProbeReport?.probedAt ? (Date.now() - Date.parse(state.lastProbeReport.probedAt)) : 0;
   const activeDeadNodes = probeAgeMs > 24 * 3600 * 1000 ? [] : (state.lastProbeReport?.deadNodes || []);
   const agg = buildAggregatedClashYaml(
     validInputs,
-    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _aiNodeMemory: state.aiNodeMemory || {}, _nodePurityMap: state.nodePurityMap || {}, _amRuleInterval },
+    { ...(state.settings.routing || {}), _deadNodeNames: activeDeadNodes, _bandwidthMap, _aiNodeMemory: state.aiNodeMemory || {}, _nodePurityMap: state.nodePurityMap || {}, _serviceChecks: state.serviceChecks || {}, _amRuleInterval },
     state.settings.autoFailover
   );
 
@@ -5791,6 +5964,7 @@ async function rebuildMasterAggregation(state, log) {
   fs.renameSync(tmpYamlPath, OUTPUT_YAML_PATH);
   hardenPrivateFile(OUTPUT_YAML_PATH);
   state.lastAggregation = {
+    routeHealthVersion: 3,
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
     totalNodes: agg.totalNodes,
     aiAvailableNodes: agg.aiAvailableNodes,
@@ -5838,6 +6012,9 @@ async function rebuildMasterAggregation(state, log) {
     log(`🔄 节点绑定自动自愈（0断流）：${healedItems.slice(0, 4).join('；')}${healedItems.length > 4 ? ` 等 ${healedItems.length} 项` : ''}`);
   }
   saveVault(state);
+  const evaluated = [...activeNodeNameSet].map(n => state.nodePurityMap?.[n]);
+  log('[分流] 节点 ' + evaluated.length + ' · 已验家宽 ' + evaluated.filter(x => lineKind(x) === '已验家宽').length
+    + ' · 缺少检测 ' + evaluated.filter(x => !x).length + ' · 超过24小时 ' + evaluated.filter(x => x && !freshAt(x.checkedAt,24)).length);
 
   const m = state.settings.routing?.mode;
   const modeLabel =
@@ -7144,6 +7321,186 @@ function buildTickerRuntimeIntel(state) {
   return { anomalies, spikeAlerts, usageBriefs };
 }
 
+export function buildSmartPoolStrategyAdvisor(state) {
+  const aiPref = Array.isArray(state?.settings?.routing?.aiPreferredAirports) ? state.settings.routing.aiPreferredAirports : [];
+  const alertsCfg = state?.settings?.alerts || {};
+  const puritySum = summarizePurityMap(state?.nodePurityMap || {});
+  const purityByAp = new Map((puritySum.airportSummary || []).map((x) => [x.airport, x]));
+  const enabledAps = (Array.isArray(state?.airports) ? state.airports : []).filter((a) => a && a.enabled);
+  const autoSyncCurrentlyOn = Boolean(state?.settings?.routing?.purityRouting?.autoSyncVerifiedResidential);
+
+  const items = [];
+  let totalVerifiedRes = 0;
+  let totalFakeRes = 0;
+  let misconfigCount = 0;
+
+  for (const ap of enabledAps) {
+    const q = evaluateAirportQuota(
+      ap.status?.userInfoHeader,
+      ap.customExpireDate,
+      alertsCfg?.expireWarnDays || 14,
+      alertsCfg?.lowTrafficPercent || 10
+    );
+    const currentRoles = resolveEffectiveAirportRoles(ap, q, aiPref);
+    const billingCycle = ['monthly_reset', 'never_expire'].includes(ap.billingCycle) ? ap.billingCycle : 'auto';
+    const totGb = q.total > 0 ? Number((q.total / 1073741824).toFixed(1)) : 0;
+    const remBytes = q.total > 0 ? Math.max(0, q.total - (q.used || 0)) : 0;
+    const remGb = q.total > 0 ? Number((remBytes / 1073741824).toFixed(1)) : -1;
+    const daysLeft = q.daysLeft != null && Number.isFinite(Number(q.daysLeft)) ? Number(q.daysLeft) : null;
+    const isUnlimited = totGb <= 0 || currentRoles.includes('unlimited_main');
+    const ps = purityByAp.get(ap.name) || null;
+    const verifiedResCount = Number(ps?.verifiedResCount || 0);
+    const fakeResCount = Number(ps?.fakeResCount || 0);
+    const scannedNodes = Number(ps?.nodeCount || 0);
+    const resRatio = scannedNodes > 0 ? (verifiedResCount / scannedNodes) : 0;
+    totalVerifiedRes += verifiedResCount;
+    totalFakeRes += fakeResCount;
+
+    const warnings = [];
+    let profileTag = '常规主力';
+    let recommendedRoles = [...currentRoles];
+    let recommendedBillingCycle = billingCycle;
+    let recommendedPriority = Number(ap.priority || 2);
+    let recommendedCostProtect = Boolean(ap.costProtect);
+    let needsCycleConfirm = false;
+    let reason = '当前分工基本合理，保持现状即可。';
+
+    const effectiveLongTerm = (!isUnlimited && daysLeft != null && daysLeft > 365 && (remGb < 800 || remGb < 0)) || billingCycle === 'never_expire';
+
+    if (isUnlimited) {
+      if (verifiedResCount > 0) {
+        profileTag = '不限量 · 含真家宽';
+        recommendedRoles = ['unlimited_main', 'residential_all'];
+        recommendedPriority = 1;
+        recommendedCostProtect = false;
+        reason = `不限流量且含 ${verifiedResCount} 条实测真家宽：推荐同时扛日常/下载与家宽/AI 主力。`;
+      } else {
+        profileTag = '不限量 · 日常与下载兜底';
+        recommendedRoles = ['unlimited_main'];
+        recommendedPriority = 2;
+        recommendedCostProtect = false;
+        reason = '不限流量非家宽节点：最适合扛日常、视频与大文件下载，不占 AI 洁净主池。';
+        if (currentRoles.includes('ai_vip') || currentRoles.includes('residential_ai_only')) {
+          warnings.push('无实测真家宽，不建议放进 AI 专享主池');
+        }
+      }
+    } else if (remGb >= 500 && !effectiveLongTerm) {
+      needsCycleConfirm = !q.expireDateStr && billingCycle === 'auto';
+      if (needsCycleConfirm) recommendedBillingCycle = 'monthly_reset';
+      if (verifiedResCount > 0) {
+        profileTag = '超大流量 · 混装真家宽';
+        recommendedRoles = ['monthly_main', 'bulk_download'];
+        recommendedPriority = 1;
+        recommendedCostProtect = false;
+        reason = `余量 ${remGb.toFixed(0)}G 且含 ${verifiedResCount} 条 S/A 级真家宽：建议开启单节点提纯让真家宽供 AI/家宽，同订阅普通高速节点主力扛日常/视频/下载，避免大流量闲置。`;
+        if (currentRoles.length === 1 && (currentRoles[0] === 'ai_vip' || currentRoles[0] === 'residential_ai_only')) {
+          warnings.push(`剩余 ${remGb.toFixed(0)}G 大流量却只锁 AI 使用，极易闲置浪费`);
+        }
+      } else {
+        profileTag = '超大流量 · 日常与下载主力';
+        recommendedRoles = ['monthly_main', 'bulk_download'];
+        recommendedPriority = 1;
+        recommendedCostProtect = false;
+        reason = `余量高达 ${remGb.toFixed(0)}G：最适合做日常极速、视频流媒体与大文件下载主力。`;
+      }
+    } else if (effectiveLongTerm) {
+      profileTag = fakeResCount > 0
+        ? '超长期储备 · 含伪家宽'
+        : (verifiedResCount > 0 ? '超长期储备 · 含真家宽' : '超长期储备 · 防误烧兜底');
+      recommendedRoles = ['backup_never_expire'];
+      recommendedBillingCycle = billingCycle === 'auto' ? 'never_expire' : billingCycle;
+      recommendedPriority = 4;
+      recommendedCostProtect = true;
+      reason = `${daysLeft != null ? `剩 ${daysLeft} 天` : '不限时'}长期珍惜流量（余 ${remGb.toFixed(0)}G）：建议作为长期备用防误烧${verifiedResCount > 0 ? `；开启单节点提纯后仍可只取其 ${verifiedResCount} 条真家宽供 AI 容灾` : ''}。`;
+      if (currentRoles.includes('monthly_main') || currentRoles.includes('bulk_download')) {
+        warnings.push(`${daysLeft != null ? `剩 ${daysLeft} 天` : '不限时'}属超长期珍惜流量，当前按主力/下载消耗易提前烧完`);
+      }
+    } else if (verifiedResCount >= 2 && resRatio >= 0.35 && remGb < 500) {
+      profileTag = '珍惜真家宽 · 专供 AI 与风控';
+      recommendedRoles = ['residential_ai_only'];
+      recommendedPriority = 1;
+      recommendedCostProtect = true;
+      reason = `真家宽占比高（${verifiedResCount}/${scannedNodes}）且流量珍贵（余 ${remGb.toFixed(0)}G）：建议专供 AI、支付与风控业务，避开大视频与下载。`;
+    } else if (daysLeft != null && daysLeft >= 120 && verifiedResCount > 0 && remGb >= 200) {
+      profileTag = '中长期 · AI/家宽辅助';
+      recommendedRoles = ['ai_vip'];
+      recommendedPriority = 2;
+      recommendedCostProtect = false;
+      reason = `剩 ${daysLeft} 天且含 ${verifiedResCount} 条真家宽（余 ${remGb.toFixed(0)}G）：适合做 AI/家宽辅助与常规分担，不抢大下载。`;
+    } else if (remGb > 0 && remGb < 150 && verifiedResCount === 0) {
+      profileTag = '中小流量 · 低优先辅助';
+      recommendedRoles = ['monthly_main'];
+      recommendedPriority = 3;
+      recommendedCostProtect = totGb > 0 && totGb < 120;
+      reason = `总流量较小（余 ${remGb.toFixed(1)}G${daysLeft != null ? ` / 剩 ${daysLeft} 天` : ''}）且无真家宽：建议降为低优先辅助，避开大文件下载以免提前耗尽。`;
+      if (currentRoles.includes('bulk_download')) {
+        warnings.push(`仅剩 ${remGb.toFixed(1)}G 却设为下载专用，极易提前耗尽`);
+      }
+    } else {
+      profileTag = verifiedResCount > 0 ? '常规混装 · 含真家宽' : '常规主力';
+      recommendedRoles = currentRoles.length > 0 ? [...currentRoles] : ['monthly_main'];
+      recommendedPriority = Number(ap.priority || 2);
+      recommendedCostProtect = Boolean(ap.costProtect);
+      reason = verifiedResCount > 0
+        ? `常规余量（${remGb >= 0 ? remGb.toFixed(0) + 'G' : '未知'}）且含 ${verifiedResCount} 条真家宽：保持主力并由单节点提纯收录真家宽。`
+        : '余量与定位均衡，保持当前分工即可。';
+    }
+
+    if (fakeResCount > 0) {
+      warnings.push(`检出 ${fakeResCount} 条伪家宽（标家宽实为机房），建议开启自动剔除`);
+    }
+
+    const curRoleSig = [...currentRoles].sort().join(',');
+    const recRoleSig = [...recommendedRoles].sort().join(',');
+    const hasDiff = curRoleSig !== recRoleSig
+      || recommendedBillingCycle !== billingCycle
+      || recommendedPriority !== Number(ap.priority || 2)
+      || recommendedCostProtect !== Boolean(ap.costProtect)
+      || warnings.length > 0;
+    if (warnings.length > 0) misconfigCount += 1;
+
+    items.push({
+      id: ap.id,
+      name: ap.name,
+      totalGb: totGb,
+      remGb,
+      daysLeft,
+      isUnlimited,
+      hasExpireHeader: Boolean(q.expireDateStr),
+      billingCycle,
+      recommendedBillingCycle,
+      needsCycleConfirm,
+      currentRoles,
+      recommendedRoles,
+      currentPriority: Number(ap.priority || 2),
+      recommendedPriority,
+      currentCostProtect: Boolean(ap.costProtect),
+      recommendedCostProtect,
+      grade: ps?.grade || '',
+      bestScore: Number(ps?.bestScore || 0),
+      verifiedResCount,
+      fakeResCount,
+      profileTag,
+      warnings,
+      reason,
+      hasDiff,
+    });
+  }
+
+  const recommendAutoSyncVerifiedRes = (totalVerifiedRes > 0 || totalFakeRes > 0) && !autoSyncCurrentlyOn;
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    totalEnabled: items.length,
+    misconfigCount,
+    totalVerifiedRes,
+    totalFakeRes,
+    autoSyncCurrentlyOn,
+    recommendAutoSyncVerifiedRes,
+    items,
+  };
+}
+
 function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
   const q = evaluateAirportQuota(
     ap.status?.userInfoHeader,
@@ -7165,6 +7522,7 @@ function serializeAirportForUi(ap, alertsCfg, aiPreferredAirports = []) {
     effectiveRole,
     effectiveRoles,
     costProtect: Boolean(ap.costProtect),
+    billingCycle: ['monthly_reset', 'never_expire'].includes(ap.billingCycle) ? ap.billingCycle : 'auto',
     monthEndBonus: rescue.bonus,
     rescueLevel: rescue.level,
     rescueReason: rescue.reason,
@@ -7632,6 +7990,55 @@ function startServer() {
       }
 
       // 🔄 客户端订阅同步状态实时自检（对比本地最新 /sub 与 Mihomo 控制器当前已加载配置，消除“改了却没点更新订阅”的认知落差）
+      if (req.method === 'POST' && url.pathname === '/api/check-ai-routes') {
+        if (checkingServices) return sendJson(res,{ok:false,error:'检测已在进行'},409);
+        checkingServices = true;
+        try {
+          const state = loadVault();
+          const {ctrlBase,authHeaders,proxiesData} = await detectMihomoController(state.settings.mihomoApi,1500);
+          const candidates = (proxiesData?.['T1-极净防风控池']?.all || [])
+            .filter(n => proxiesData[n] && !proxiesData[n].all && state.nodePurityMap?.[n]).slice(0,18);
+          if (!candidates.length) return sendJson(res,{ok:false,error:'没有已加载的 T1 节点'},400);
+          const checks = {};
+          for (let i=0; i<candidates.length; i+=3) {
+            await Promise.all(candidates.slice(i,i+3).map(async n => {
+              const [chatgptOk,claudeOk,geminiOk] = await Promise.all(['https://chatgpt.com','https://claude.ai','https://gemini.google.com/app']
+                .map(url => mihomoProbeNodeDelay(ctrlBase,authHeaders,n,url,'200-399',4500)));
+              checks[n] = {chatgptOk,claudeOk,geminiOk,at:new Date().toISOString()};
+            }));
+          }
+          const latest = loadVault();
+          latest.serviceChecks = checks;
+          await rebuildMasterAggregation(latest,pushLog);
+          const counts = ['chatgptOk','claudeOk','geminiOk'].map(k => Object.values(checks).filter(x => x[k]>0).length);
+          pushLog('[分流] T1 访问测试 ' + candidates.length + ' 条，ChatGPT / Claude / Gemini 通过数 ' + counts.join(' / '));
+          sendJson(res,{ok:true,counts,total:candidates.length});
+        } finally { checkingServices = false; }
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/route-health') {
+        const state = loadVault();
+        const {ctrlBase, authHeaders, proxiesData} = await detectMihomoController(state.settings.mihomoApi, 1500);
+        if (!proxiesData) return sendJson(res, {ok:false,error:'未连接到代理内核'});
+        const response = await fetch(ctrlBase + '/connections', {headers: authHeaders,signal: AbortSignal.timeout(3000)});
+        if (!response.ok) return sendJson(res, {ok:false,error:'无法读取活动连接'});
+        const rows = routeRows((await response.json()).connections || [], proxiesData, state);
+        const drift = fs.existsSync(OUTPUT_YAML_PATH) ? groupDrift(fs.readFileSync(OUTPUT_YAML_PATH,'utf8'),proxiesData) : null;
+        const sources = state.airports.map(ap => {
+          const file=path.join(CACHE_DIR,ap.id+'.yaml');
+          const nodes=fs.existsSync(file)?extractAndPrefixProxyBlocks(fs.readFileSync(file,'utf8'),ap.name):[];
+          const records=nodes.map(n=>state.nodePurityMap?.[n.name]);
+          return {name:ap.name,enabled:ap.enabled,count:nodes.length,at:ap.lastCheckedAt || ap.status?.lastSyncTime,
+            insecure:nodes.filter(n=>skipsVerification(n.yamlBlock)).length,cn:records.filter(x=>x?.country==='CN').length,
+            stale:records.filter(x=>!freshAt(x?.checkedAt,24)).length};
+        });
+        const slow=(state.lastBandwidthAudit?.results||[]).filter(x=>x.slow && freshAt(x.testedAt,168)).map(x=>x.name);
+        sendJson(res, {ok:true,rows,drift,logs:runtimeLogs.slice(-150),sources,slow,auto:state.settings.autoSync,
+          changes:(state.subscriptionChanges||[]).slice(0,30)});
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/client-sync-status') {
         const state = loadVault();
         const { proxiesData } = await detectMihomoController(state.settings?.mihomoApi, 1400);
@@ -7660,9 +8067,11 @@ function startServer() {
         // 检查最新生成的 /sub 里的锁定专线组与节点是否都已同步进客户端
         const missingGroups = [];
         let localAiTop = '';
+        let drift = [];
         if (fs.existsSync(OUTPUT_YAML_PATH)) {
           try {
             const y = fs.readFileSync(OUTPUT_YAML_PATH, 'utf8');
+            drift = groupDrift(y, proxiesData);
             for (const m of y.matchAll(/^\s*-\s*name:\s*"(🔒 [^"]+)"/gm)) {
               if (!proxiesData[m[1]]) missingGroups.push(m[1]);
             }
@@ -7676,8 +8085,9 @@ function startServer() {
         const aiTopMismatch = Boolean(localAiTop && clientAiAll[0] && clientAiAll[0] !== localAiTop);
         const nodeDelta = Math.abs(localTotal - loadedLeafNames.length);
 
-        if (missingGroups.length > 0 || aiTopMismatch || (localTotal > 0 && nodeDelta > 3)) {
+        if (drift.length || missingGroups.length > 0 || aiTopMismatch || (localTotal > 0 && nodeDelta > 3)) {
           const reasons = [];
+          if (drift.length) reasons.push('策略组成员或顺序不同：' + drift.join('、'));
           if (missingGroups.length > 0) reasons.push(`缺少新锁定专线 ${missingGroups.join('、')}`);
           if (aiTopMismatch) reasons.push('AI 首选策略已更新');
           if (localTotal > 0 && nodeDelta > 3) reasons.push(`节点数差异（本机 ${localTotal} vs 客户端 ${loadedLeafNames.length}）`);
@@ -8184,6 +8594,52 @@ function buildPurityPinGroups(state) {
         saveVault(state);
         if (cfg.enabled) await rebuildMasterAggregation(state, pushLog);
         sendJson(res, { ok: true, pinnedT1Nodes: cfg.pinnedT1Nodes, blockedPurityNodes: cfg.blockedPurityNodes });
+        return;
+      }
+
+      // 🧭 智能订阅特征体检与策略分工梳理 API（综合流量体量、到期周期、四源真假家宽实测给出最佳角色建议，确认后一键生效）
+      if (req.method === 'GET' && url.pathname === '/api/strategy/advisor') {
+        const state = loadVault();
+        sendJson(res, buildSmartPoolStrategyAdvisor(state));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/strategy/advisor/apply') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const state = loadVault();
+        const validMulti = ['unlimited_main', 'residential_ai_only', 'residential_all', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
+        const items = Array.isArray(body.items) ? body.items : [];
+        let updatedCount = 0;
+        for (const it of items) {
+          const ap = state.airports.find((x) => x.id === it?.id);
+          if (!ap) continue;
+          if (Array.isArray(it.roles) && it.roles.length > 0) {
+            const cleaned = [...new Set(it.roles.filter((r) => validMulti.includes(r)))];
+            if (cleaned.length > 0) {
+              ap.roles = cleaned.includes('backup_never_expire') ? ['backup_never_expire'] : cleaned;
+              ap.role = ap.roles[0];
+            }
+          }
+          if (['auto', 'monthly_reset', 'never_expire'].includes(it.billingCycle)) {
+            ap.billingCycle = it.billingCycle;
+          }
+          if (it.priority != null && Number.isFinite(Number(it.priority))) {
+            ap.priority = Math.max(1, Math.min(99, Math.round(Number(it.priority))));
+          }
+          if (it.costProtect !== undefined) {
+            ap.costProtect = Boolean(it.costProtect);
+          }
+          updatedCount += 1;
+        }
+        let autoSyncEnabledNow = Boolean(state.settings?.routing?.purityRouting?.autoSyncVerifiedResidential);
+        if (body.enableAutoSyncVerifiedRes === true) {
+          if (!state.settings.routing.purityRouting) state.settings.routing.purityRouting = { enabled: false };
+          state.settings.routing.purityRouting.autoSyncVerifiedResidential = true;
+          autoSyncEnabledNow = true;
+        }
+        saveVault(state);
+        await rebuildMasterAggregation(state, pushLog);
+        pushLog(`🧭 智能策略梳理已生效：更新 ${updatedCount} 家订阅分工${autoSyncEnabledNow ? '，已开启跨订阅 1x 真家宽收录与伪家宽踢出' : ''}，请去代理客户端点一次「更新订阅」生效。`);
+        sendJson(res, { ok: true, updatedCount, autoSyncVerifiedResidential: autoSyncEnabledNow });
         return;
       }
 
@@ -8694,7 +9150,7 @@ function buildPurityPinGroups(state) {
           const roles = resolveEffectiveAirportRoles(ap, q, state.settings.routing?.aiPreferredAirports || []);
           const onlyAiVip = roles.length === 1 && roles[0] === 'ai_vip';
           const totalGb = q.total > 0 ? q.total / 1073741824 : null;
-          if (roles.includes('backup_never_expire') || ap.costProtect === true || (onlyAiVip && totalGb != null && totalGb < 80)) {
+          if (roles.includes('residential_ai_only') || roles.includes('backup_never_expire') || ap.costProtect === true || (onlyAiVip && totalGb != null && totalGb < 80)) {
             skipAirportPrefixes.add(`[${ap.name}]`);
           }
         }
@@ -8704,12 +9160,13 @@ function buildPurityPinGroups(state) {
         const prevMap = new Map();
         if (prevFresh && Array.isArray(state.lastBandwidthAudit.results)) {
           for (const r of state.lastBandwidthAudit.results) {
-            if (r && r.name && Number(r.mbps) > 0) prevMap.set(r.name, r);
+            if (r && r.name && freshAt(r.testedAt || state.lastBandwidthAudit.auditedAt,168) && Number(r.mbps) > 0) prevMap.set(r.name, {...r, testedAt:r.testedAt || state.lastBandwidthAudit.auditedAt});
           }
         }
 
         const groupMembers = Array.isArray(proxiesData[probeGroupName].all) ? proxiesData[probeGroupName].all : [];
         const candidates = groupMembers.filter((name) => {
+          if (lineKind(state.nodePurityMap?.[name]) === '已验家宽' || HIGH_RATE_REGEX.test(name)) return false;
           for (const pref of skipAirportPrefixes) {
             if (name.startsWith(pref)) return false;
           }
@@ -8769,53 +9226,53 @@ function buildPurityPinGroups(state) {
           const quota = list.length <= 3 ? list.length : (targetRegion !== 'ALL' ? 3 : 2);
           finalists.push(...list.slice(0, quota));
         }
-        finalists.splice(12);
-
-        // 串行逐条通过独立体检通道拉取 3MB（0 断流，不并发打满网卡）
+        const quick = reqBody.quick !== false;
+        const bytes = quick ? 524288 : 3000000;
+        if (quick) finalists.sort((a,b) => a.delayMs - b.delayMs);
+        finalists.splice(quick ? 4 : 12);
+        if (measuringBandwidth) return sendJson(res,{ok:false,error:'已有带宽测速在运行'},409);
+        if (!finalists.length) return sendJson(res,{ok:false,error:'没有符合条件的新节点，可取消「仅测新节点」后重试。'},400);
         const freshResults = [];
-        for (const item of finalists) {
-          try {
-            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(probeGroupName)}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', ...authHeaders },
-              body: JSON.stringify({ name: item.name }),
-            });
-            const start = Date.now();
-            const bytes = await new Promise((resolve) => {
-              let received = 0;
-              const reqHttp = http.request({
-                host: '127.0.0.1',
-                port: proxyPort,
-                method: 'GET',
-                path: 'http://speed.cloudflare.com/__down?bytes=3000000',
-                headers: { Host: 'speed.cloudflare.com', 'User-Agent': 'AirportManager-Speed/3.0' },
-                timeout: 6500,
-              }, (resp) => {
-                resp.on('data', (chunk) => { received += chunk.length; });
-                resp.on('end', () => resolve(received));
-              });
-              reqHttp.on('error', () => resolve(received));
-              reqHttp.on('timeout', () => { reqHttp.destroy(); resolve(received); });
-              reqHttp.end();
-            });
-            const sec = Math.max(0.05, (Date.now() - start) / 1000);
-            const mbps = bytes >= 200000 ? Number(((bytes * 8) / (sec * 1e6)).toFixed(1)) : 0;
-            const grade = mbps >= 150 ? '🏆 4K千兆' : mbps >= 50 ? '✅ 4K流畅' : mbps >= 15 ? '⚠️ 1080P' : '🐢 限速';
-            freshResults.push({ name: item.name, region: item.region, delayMs: item.delayMs, mbps, grade });
-          } catch {
-            freshResults.push({ name: item.name, region: item.region, delayMs: item.delayMs, mbps: 0, grade: '❌ 失败' });
+        const prev = proxiesData[probeGroupName].now;
+        const endpoint = ctrlBase + '/proxies/' + encodeURIComponent(probeGroupName);
+        const switchProbe = async name => {
+          const result = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json',...authHeaders},
+            body:JSON.stringify({name}),signal:AbortSignal.timeout(3000)});
+          if (!result.ok) throw new Error('体检通道切换失败');
+        };
+        measuringBandwidth = true;
+        try {
+          for (const item of finalists) {
+            try {
+              await switchProbe(item.name);
+              const mbps = await sampleDownload(proxyPort,bytes);
+              const current = await fetch(endpoint,{headers:authHeaders,signal:AbortSignal.timeout(3000)}).then(r => r.json());
+              if (current.now !== item.name) throw new Error('体检出口发生变化');
+              const grade = quick ? '小样本估算' : '下载实测';
+              const sample=trend(prevMap.get(item.name),{...item,mbps,grade,testedAt:new Date().toISOString(),sampleBytes:bytes});
+              if (sample.slow) pushLog('⚠ [测速] 连续两次低于以往样本的 55%，请复测，不能直接判定限速');
+              freshResults.push(sample);
+            } catch {
+              pushLog('⚠ [测速] 采样失败，保留原记录');
+            }
           }
+        } finally {
+          try { if (prev) await switchProbe(prev); } catch { pushLog('⚠ [测速] 未能恢复体检通道'); }
+          measuringBandwidth = false;
         }
+        if (!freshResults.length) return sendJson(res,{ok:false,error:'测速未取得完整响应，未覆盖历史结果。'},502);
 
         // 合并已有 7 天缓存（增量测速或单地区 PK 时保留其他地区的历史实测记录！）
         const mergedMap = new Map();
-        if (incremental || targetRegion !== 'ALL') {
+        if (quick || incremental || targetRegion !== 'ALL' || freshResults.length !== finalists.length) {
           for (const [k, v] of prevMap) mergedMap.set(k, v);
         }
         for (const r of freshResults) mergedMap.set(r.name, r);
         const results = [...mergedMap.values()].sort((a, b) => b.mbps - a.mbps || a.delayMs - b.delayMs);
 
-        state.lastBandwidthAudit = {
+        const latest = loadVault();
+        latest.lastBandwidthAudit = {
+          quick,
           auditedAt: new Date().toISOString(),
           region: targetRegion,
           incremental,
@@ -8823,10 +9280,10 @@ function buildPurityPinGroups(state) {
           totalCached: results.length,
           results,
         };
-        saveVault(state);
-        await rebuildMasterAggregation(state, pushLog);
-        pushLog(`🚀 真实带宽测速完成（地区:${targetRegion}${incremental ? '·增量' : ''}，本次实测 ${freshResults.length} 条，总榜 ${results.length} 条）：榜首「${results[0]?.name || '-'}」${results[0]?.mbps || 0} Mbps，已自动优化日常/视频双维权重！`);
-        sendJson(res, { ok: true, audit: state.lastBandwidthAudit });
+        saveVault(latest);
+        await rebuildMasterAggregation(latest, pushLog);
+        pushLog('[测速] ' + (quick ? '小样本估算' : '下载实测') + ' 完成 ' + freshResults.length + '/' + finalists.length + ' 条');
+        sendJson(res, { ok: true, audit: latest.lastBandwidthAudit });
         return;
       }
 
@@ -9983,13 +10440,14 @@ function buildPurityPinGroups(state) {
                 region = gl;
                 if (gl === 'CN') {
                   status = 'flagged';
-                  note = 'IP已送中 (CN)';
+                  note = '本次 YouTube 判区 CN，需对照出口复查';
                 } else if (/Premium is not available in your country|unavailable in your country/i.test(txt)) {
                   status = 'flagged';
                   note = `Premium 受限${gl ? ' (' + gl + ')' : ''}`;
                 } else {
                   status = ms >= 2500 ? 'warn' : 'ok';
-                  note = ms >= 2500 ? `极慢/拥堵 (${ms}ms)` : (gl ? `已解锁 (${gl})` : '已解锁');
+                  if (!gl) status = 'warn';
+                  note = gl ? '页面可达，判区 ' + gl : '页面可达，判区未知';
                 }
               } else {
                 r.body?.cancel?.().catch?.(() => {});
@@ -10807,6 +11265,9 @@ function buildPurityPinGroups(state) {
         if (body.name !== undefined) ap.name = body.name.trim() || ap.name;
         if (body.enabled !== undefined) ap.enabled = Boolean(body.enabled);
         if (body.costProtect !== undefined) ap.costProtect = Boolean(body.costProtect);
+        if (body.billingCycle !== undefined) {
+          ap.billingCycle = ['monthly_reset', 'never_expire'].includes(body.billingCycle) ? body.billingCycle : 'auto';
+        }
         if (body.role !== undefined && VALID_AIRPORT_ROLES.includes(body.role)) ap.role = body.role;
         if (Array.isArray(body.roles)) {
           const validMulti = ['unlimited_main', 'residential_ai_only', 'residential_all', 'ai_vip', 'monthly_main', 'bulk_download', 'backup_never_expire'];
@@ -10987,13 +11448,6 @@ function buildPurityPinGroups(state) {
         if (proxiesResp?.proxies?.['▶️ YouTube防拦截专线']?.type !== 'Selector') {
           await rebuildMasterAggregation(state, pushLog);
           await hotReloadLiveMihomo();
-          if (hasYtSelector && ytGroupAllSet.has(winner.name)) {
-            await fetch(`${ctrlBase}/proxies/${encodeURIComponent(targetGroupName)}`, {
-              method: 'PUT',
-              headers,
-              body: JSON.stringify({ name: winner.name }),
-            }).catch(() => null);
-          }
           await new Promise((r) => setTimeout(r, 700));
           proxiesResp = await fetch(`${ctrlBase}/proxies`, { headers }).then((r) => r.json()).catch(() => proxiesResp);
         }
@@ -11019,6 +11473,7 @@ function buildPurityPinGroups(state) {
         for (const apBlock of (state.lastAggregation?.nodesByAirport || [])) {
           const apObj = apMetaByName.get(apBlock.name);
           const isExpensiveRes = Boolean(apObj?.costProtect || (apObj?.roles || [apObj?.role]).includes('residential_ai_only'));
+          if (isExpensiveRes) continue;
           for (const n of (apBlock.nodes || [])) {
             if (HIGH_RATE_REGEX.test(n) || /避免晚高峰|下载专用|0\.1倍|到期|流量|官网|剩余/i.test(n)) continue;
             if (probeAllSet.size > 0 && !probeAllSet.has(n)) continue;
@@ -11099,13 +11554,13 @@ function buildPurityPinGroups(state) {
           }).catch(() => null);
         }
         const beforeCheck = await probeYouTubeCleanNode(proxyPort, prevNow, true);
-        const badNodes = new Set();
+        const badNodes = new Set(Array.isArray(state.settings.routing.ytAntiVpnBadNodes) ? state.settings.routing.ytAntiVpnBadNodes : []);
         const tested = [];
         let winner = null;
         let fallbackDcWinner = null;
 
         try {
-          if (beforeCheck.ok && beforeCheck.ms > 0 && beforeCheck.ms < 550 && prevNow && !/避免晚高峰|下载专用|0\.1倍/i.test(prevNow) && prevNow !== '🎬 视频流媒体大带宽' && prevNow !== '▶️ YouTube自动容灾') {
+          if (beforeCheck.ok && rawCands.some(c => c.name === prevNow) && beforeCheck.ms > 0 && beforeCheck.ms < 550 && prevNow && !/避免晚高峰|下载专用|0\.1倍/i.test(prevNow) && prevNow !== '🎬 视频流媒体大带宽' && prevNow !== '▶️ YouTube自动容灾') {
             winner = { name: prevNow, ms: beforeCheck.ms, status: 'OK', alreadyOk: true, country: beforeCheck.country, isp: beforeCheck.isp };
           } else {
             if (prevNow && !beforeCheck.ok && prevNow !== '🎬 视频流媒体大带宽' && prevNow !== '▶️ YouTube自动容灾') {
@@ -11178,6 +11633,7 @@ function buildPurityPinGroups(state) {
           }
         }
 
+        if (winner) badNodes.delete(winner.name);
         state.settings.routing.ytAntiVpnBadNodes = [...badNodes].slice(-60);
         if (winner) {
           state.settings.routing.generalPrimary = {
@@ -11594,7 +12050,11 @@ function buildPurityPinGroups(state) {
     try {
       const st = loadVault();
       const bootedEffVer = hotfixManager.getEffectiveVersion();
-      if (st.lastBootedVersion && st.lastBootedVersion !== bootedEffVer) {
+      if (st.airports.some(a => a.enabled) && st.lastAggregation?.totalNodes && st.lastAggregation?.routeHealthVersion !== 3
+          && st.airports.filter(a => a.enabled).every(a => fs.existsSync(path.join(CACHE_DIR,a.id + '.yaml')))) {
+        st.lastBootedVersion = bootedEffVer;
+        rebuildMasterAggregation(st,pushLog).catch(() => pushLog('⚠ [分流] 启动时重建失败，请检查缓存'));
+      } else if (st.lastBootedVersion && st.lastBootedVersion !== bootedEffVer) {
         const oldV = st.lastBootedVersion;
         st.lastBootedVersion = bootedEffVer;
         saveVault(st);

@@ -459,11 +459,28 @@
         <a class="btn btn-gray btn-sm" href="https://github.com/daguov6-beep/AirportManager" target="_blank" rel="noopener">⭐ GitHub</a>
       </div>
     </header>
+    <style>
+      .source-review{margin:12px 0 16px;border-radius:16px;border:1px solid var(--border);padding:16px 19px;background:var(--card);color:var(--text)}
+      .source-review header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+      .source-review h2{font-size:1rem;margin:0}.source-review p{font-size:.8rem;line-height:1.65;color:var(--muted);margin:8px 0 0}
+      .review-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+      .review-stats span{background:rgba(115,123,210,.08);border-radius:10px;padding:10px 13px;font-size:.78rem}
+      .review-stats b{display:block;font-size:1.3rem;line-height:1.4;font-variant-numeric:tabular-nums}
+      @media(max-width:620px){.review-stats{grid-template-columns:1fr 1fr}.source-review{padding:13px}}
+    </style>
+    <section class="source-review" aria-labelledby="review-title">
+      <header><h2 id="review-title">订阅检查</h2><button class="btn btn-gray btn-sm" id="review-input" type="button">前往导入</button></header>
+      <div class="review-stats">
+        <span><b id="rev-count">—</b>解析条目</span><span><b id="rev-tls">—</b>跳过证书校验</span>
+        <span><b id="rev-ws">—</b>WebSocket 传输</span><span><b id="rev-rate">—</b>高倍率标记</span>
+      </div>
+      <p id="rev-note" role="status">粘贴节点或导入本地文件后自动检查。浏览器只读配置，不能据此确认真实出口、家宽身份或 AI 登录状态。</p>
+    </section>
 
     <!-- 2. 首屏视觉能力条：12 个真实官方 LOGO + 当前出口实时状态 -->
     <section class="hero-visual">
       <div id="webUnlockCardTrigger" class="logo-showcase" title="点击直接弹出 152 项连通性与延迟实测">
-        <div class="logo-row-head"><span>🤖 AI 洁净池（自动隔离港澳）</span><span style="color:#34d399;">109+ AI 域名热更</span></div>
+        <div class="logo-row-head"><span>🤖 AI 候选池（按规则筛选）</span><span style="color:#34d399;">109+ AI 域名热更</span></div>
         <div class="logo-grid">
           <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/chatgpt.com.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CG'"/></span>ChatGPT</div>
           <div class="logo-chip"><span class="brand-ico"><img src="https://icons.duckduckgo.com/ip3/claude.ai.ico" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('fb');this.parentElement.textContent='CL'"/></span>Claude</div>
@@ -1219,7 +1236,22 @@
       return out;
     }
 
+    function reviewFlag(p,pattern){
+      return pattern.test(p.rawBlock||p.flowLine||JSON.stringify(p.obj||{}));
+    }
+    function insecureEntry(p){
+      return reviewFlag(p,/(?:^|[,{ \t-])["']?skip-cert-verify["']?\s*:\s*["']?(true|yes|1)\b/im);
+    }
+    function renderReview(sources){
+      const items=sources.flatMap(src=>extractProxiesFromContent(src.content,''));
+      const tls=items.filter(insecureEntry).length;
+      const ws=items.filter(p=>reviewFlag(p,/["']?network["']?\s*:\s*["']?ws\b/i)).length;
+      const high=items.filter(p=>HIGH_RATE_REGEX.test(p.rawName)).length;
+      [items.length,tls,ws,high].forEach((n,i)=>document.getElementById(['rev-count','rev-tls','rev-ws','rev-rate'][i]).textContent=n);
+      document.getElementById('rev-note').textContent=(tls?'有线路跳过证书验证，建议先向服务商确认。':'')+'统计为过滤前的静态配置。WebSocket 不代表使用 Cloudflare，入口也不能证明出口地区。动态订阅在客户端拉取，不在本页检测。';
+    }
     function compileAggregatedYaml(sources, opts) {
+      renderReview(sources);
       const aiBlockedRegex = buildKeywordRegex(opts.aiBlockedStr, AI_BLOCKED_DEFAULT_REGEX);
       const excludeRegex = opts.excludeStr ? buildKeywordRegex(opts.excludeStr, null) : null;
       const roleIcons = { unlimited_main: '♾️', ai_vip: '💎', monthly_main: '📅', bulk_download: '⬇️', backup_never_expire: '🔋' };
@@ -1265,10 +1297,12 @@
       const aiVipSafe = opts.aiIsolation ? [...aiVipMergedMap.values()].filter((n) => !aiBlockedRegex.test(n.rawName)) : [...aiVipMergedMap.values()];
       const aiSourcePool = aiVipSafe.length ? aiVipSafe : (opts.aiIsolation ? activePool.filter((n) => !aiBlockedRegex.test(n.rawName)) : activePool);
       const aiFinalPool = aiSourcePool.length ? aiSourcePool : (opts.aiIsolation ? valid.filter((n) => !aiBlockedRegex.test(n.rawName)) : valid);
-      const effAi = [...(aiFinalPool.length ? aiFinalPool : valid)]
+      const eligibleAi = aiFinalPool.filter(n=>!insecureEntry(n));
+      const effAi = [...eligibleAi]
         .sort((a, b) => (b.baseScore + roleSceneBonus(b.role, b.priority, 'ai')) - (a.baseScore + roleSceneBonus(a.role, a.priority, 'ai')))
         .map((n) => n.uniqName);
 
+      if (!effAi.length) effAi.push('REJECT');
       const bulkNodes = activePool.filter((n) => n.role === 'bulk_download');
       const dlPool = bulkNodes.length ? bulkNodes : activePool;
       const lowNames = dlPool.filter((n) => LOW_RATE_REGEX.test(n.rawName)).map((n) => n.uniqName);
@@ -2916,9 +2950,17 @@
     })();
 
     let uploadedSources = [];
+    let reviewTimer;
+    const reviewLocal=()=>{clearTimeout(reviewTimer);reviewTimer=setTimeout(()=>{
+      try{renderReview([...uploadedSources,{content:document.getElementById('rawInput').value.trim()}]);}
+      catch{document.getElementById('rev-note').textContent='无法解析，请检查文件格式。'}
+    },250)};
+    document.getElementById('review-input').onclick=()=>document.getElementById('rawInput').focus();
+    document.getElementById('rawInput').addEventListener('input',reviewLocal);
     document.getElementById('fileInput').addEventListener('change', async (e) => {
       const files = [...(e.target.files || [])];
       uploadedSources = await Promise.all(files.map(async (f) => ({ label: f.name.replace(/\.\w+$/, ''), content: await f.text() })));
+      reviewLocal();
       document.getElementById('fileHint').textContent = uploadedSources.length ? `已载入 ${uploadedSources.length} 个本地配置文件` : '';
     });
 
@@ -3005,8 +3047,8 @@
         const fname = 'AirportManager-防断流聚合.yaml';
         triggerYamlDownload(fname, res.yaml);
         statusEl.style.color = '#4ade80';
-        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个纯净节点，已下载「${fname}」。`;
-        openImportGuide(fname, `共聚合 <b>${res.nodeCount} 个纯净节点</b>，已应用你勾选的分流与过滤选项。`, false);
+        statusEl.textContent = `✅ 生成成功！共聚合 ${res.nodeCount} 个已解析节点，已下载「${fname}」。`;
+        openImportGuide(fname, `共聚合 <b>${res.nodeCount} 个已解析节点</b>，已应用你勾选的分流与过滤选项。`, false);
       } catch (err) {
         statusEl.style.color = '#fb7185';
         statusEl.textContent = '⚠️ ' + (err.message.includes('Failed to fetch')
@@ -3145,12 +3187,12 @@
         ["DOMAIN-SUFFIX", "taobao.com", "DIRECT", "国内直连规则集 (cn_direct)"],
         ["DOMAIN-SUFFIX", "baidu.com", "DIRECT", "国内直连规则集 (cn_direct)"],
         ["DOMAIN-SUFFIX", "cn", "DIRECT", "中国顶级域国内直连"],
-        ["DOMAIN-SUFFIX", "chatgpt.com", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
-        ["DOMAIN-SUFFIX", "openai.com", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
-        ["DOMAIN-SUFFIX", "claude.ai", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
-        ["DOMAIN-SUFFIX", "gemini.google.com", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
-        ["DOMAIN-SUFFIX", "cursor.com", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
-        ["DOMAIN-SUFFIX", "grok.com", "🤖 AI专属解锁", "AI 洁净池（自动隔离港澳）"],
+        ["DOMAIN-SUFFIX", "chatgpt.com", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
+        ["DOMAIN-SUFFIX", "openai.com", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
+        ["DOMAIN-SUFFIX", "claude.ai", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
+        ["DOMAIN-SUFFIX", "gemini.google.com", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
+        ["DOMAIN-SUFFIX", "cursor.com", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
+        ["DOMAIN-SUFFIX", "grok.com", "🤖 AI专属解锁", "AI 候选池（按规则筛选）"],
         ["DOMAIN-SUFFIX", "x.com", "⚡ 日常极速优选", "社交极速通道（避开 UDP443 拦截）"],
         ["DOMAIN-SUFFIX", "twitter.com", "⚡ 日常极速优选", "社交极速通道"],
         ["DOMAIN-SUFFIX", "youtube.com", "🎬 视频流媒体优选", "大带宽亚太视频流媒体池"],

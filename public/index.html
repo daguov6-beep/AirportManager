@@ -5045,6 +5045,7 @@
         </div>
         <div class="fl-tools-wrap">
           <button type="button" class="fl-tool-chip fl-btn-chain-hero" id="fl-tool-chain-res" data-open-chain-res="1" title="导入单独购买的家庭宽带 IP（支持不限量批量粘贴），一键验真并作为链式最终出口">🏠 我有家宽 IP</button>
+          <button type="button" class="fl-tool-chip" id="am-health-open">📊 实时分流与日志 · 订阅变化</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-trace">🔍 分流追踪</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-boost">⚡ 降延迟</button>
           <button type="button" class="fl-tool-chip" id="fl-tool-alerts">🔔 保底预警</button>
@@ -6237,7 +6238,7 @@
 
           <div style="border-top:1px solid rgba(255,255,255,0.08);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:7px;">
             <div class="policy-title" style="font-size:0.86rem;color:#38bdf8;">
-              <span>🚀 真实带宽打擂台 <span class="am-tip" title="3MB 真实下载测速，揪出低延迟限速坑节点，结果保留 7 天">?</span></span>
+              <span>🚀 真实带宽打擂台 <span class="am-tip" title="默认 512 KiB 小样本，完整模式 3 MB。同条件连续两次明显下降才提示，结果保留 7 天">?</span></span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
               <select id="sel-bw-audit-region" style="padding:5px 9px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);font-size:0.76rem;">
@@ -6253,6 +6254,9 @@
               </select>
               <button type="button" id="btn-run-bw-audit" class="btn btn-green btn-sm">🚀 测带宽</button>
               <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="am-quick" checked /> 小流量估算（最多 4 × 512 KiB，取消后最多 12 × 3 MB，不含协议开销）
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;">
                 <input type="checkbox" id="chk-bw-incremental" checked />
                 <span>仅测新节点</span>
               </label>
@@ -6268,6 +6272,7 @@
     <div class="section-head" data-tab-section="home">
       <h2>🔐 机场保险箱 <span class="am-tip" title="AES-256 本地加密保存订阅与账密，支持自动换链与优先级排序">?</span></h2>
       <div class="btn-group">
+        <button type="button" id="btn-open-strategy-advisor" class="btn btn-amber btn-sm" style="font-weight:800;" title="根据各订阅的剩余流量、到期周期与四源真假家宽实测，一键诊断配反项并梳理最佳分工">🧭 一键梳理策略分工</button>
         <button type="button" id="btn-pool-sync-status" class="btn btn-green btn-sm" style="font-weight:800;" title="一键拉取全部启用机场最新订阅，对比节点新增/下线变化并实测各机场延迟速率">🔄 一键更新同步状态</button>
         <button type="button" id="btn-pool-open-chain" class="btn btn-sm fl-btn-chain-hero" data-open-chain-res="1" title="导入你单独购买的家庭宽带 IP（不限量），一键验真并作为链式代理最终出口">🏠 我有家庭宽带 IP</button>
         <button type="button" id="btn-add-airport-vault" class="btn btn-blue btn-sm">➕ 完整新增</button>
@@ -6717,11 +6722,21 @@
         </div>
       </div>
 
-      <div class="field" style="margin-top:4px;">
-        <label class="chip-toggle" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;font-size:0.82rem;cursor:pointer;" title="勾选后系统将把此机场视为贵价小流量，在 4K 流媒体、大文件下载、带宽测速及非 AI 一键修复中自动避让保护">
-          <input id="ap-cost-protect" type="checkbox" />
-          <span>💰 贵价 / 省流保护（仅用于 AI 与必要兜底，避免大流量视频和下载消耗）</span>
-        </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;align-items:end;">
+        <div class="field" style="margin:0;">
+          <label for="ap-billing-cycle">📆 计费周期（服务端未返到期日时辅助判别）</label>
+          <select id="ap-billing-cycle" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.84rem;">
+            <option value="auto">✨ 自动识别（默认）</option>
+            <option value="monthly_reset">📅 包月 / 按周期重置</option>
+            <option value="never_expire">🔋 长期 / 不限时买断</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label class="chip-toggle" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;font-size:0.82rem;cursor:pointer;width:100%;box-sizing:border-box;" title="勾选后系统将把此机场视为贵价小流量，在 4K 流媒体、大文件下载、带宽测速及非 AI 一键修复中自动避让保护">
+            <input id="ap-cost-protect" type="checkbox" />
+            <span>💰 贵价 / 省流保护（避开视频与下载）</span>
+          </label>
+        </div>
       </div>
 
       <div class="field">
@@ -6737,6 +6752,30 @@
         </div>
       </div>
     </form>
+  </dialog>
+
+  <!-- 原生 Modal Dialog：智能特征体检与一键策略梳理 -->
+  <style>#strategy-advisor-dialog[open]{display:flex;flex-direction:column;}</style>
+  <dialog id="strategy-advisor-dialog" closedby="any" aria-labelledby="advisor-title" style="width:min(860px,calc(100vw - 28px));max-height:86vh;overflow:hidden;background:var(--card);color:var(--text);border:1px solid var(--card-border);border-radius:16px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,0.32);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-shrink:0;">
+      <div>
+        <h1 id="advisor-title" style="margin:0;font-size:1.08rem;font-weight:800;color:var(--text);">🧭 智能订阅特征体检与策略分工梳理</h1>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">综合剩余流量、周期属性与四源真假家宽实测，识别配反项并支持确认后一键批量生效（不会静默篡改配置）。</div>
+      </div>
+      <button type="button" id="btn-advisor-close-x" class="btn btn-gray btn-sm" style="padding:4px 10px;">✕</button>
+    </div>
+    <div id="advisor-summary-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);font-size:0.78rem;color:var(--text);margin-bottom:10px;flex-shrink:0;">正在分析各订阅特征...</div>
+    <div id="advisor-items-list" style="display:flex;flex-direction:column;gap:9px;margin-bottom:12px;flex:1 1 auto;min-height:120px;overflow-y:auto;padding-right:4px;"></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--card-border);flex-shrink:0;">
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;font-weight:700;color:var(--text);cursor:pointer;">
+        <input type="checkbox" id="chk-advisor-enable-autosync" />
+        <span>同步开启「跨订阅自动收录 1x 实测真家宽并剔除伪家宽」</span>
+      </label>
+      <div class="btn-group">
+        <button type="button" id="btn-advisor-cancel" class="btn btn-gray btn-sm">取消</button>
+        <button type="button" id="btn-advisor-apply" class="btn btn-green btn-sm" style="font-weight:800;">一键应用已选策略并重聚合</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- 原生 Modal Dialog：新手 3 步使用说明书 -->
@@ -7317,6 +7356,7 @@
       $('ap-password').placeholder = ap?.hasPassword ? '已加密保存，点右侧👁️查看' : '输入机场登录密码';
       $('ap-sub').value = ap?.manualSubUrl || '';
       $('ap-role').value = ap?.role || 'auto';
+      if ($('ap-billing-cycle')) $('ap-billing-cycle').value = ap?.billingCycle || 'auto';
       if ($('ap-cost-protect')) $('ap-cost-protect').checked = Boolean(ap?.costProtect);
       $('ap-expire').value = ap?.customExpireDate || '';
       $('ap-notes').value = ap?.notes || '';
@@ -8433,21 +8473,21 @@
         const res = await fetch('/api/bandwidth-audit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ region, incremental }),
+          body: JSON.stringify({ region, incremental, quick: $('am-quick').checked }),
         });
         const data = await res.json();
         if (!data.ok) {
           showToast(data.error || '带宽测速失败');
           if (stEl) stEl.textContent = '⚠️ ' + (data.error || '带宽测速失败');
         } else {
-          showToast(`🚀 带宽实测完成！本次实测 ${data.audit?.newlyTestedCount ?? data.audit?.testedCount ?? 0} 条，榜首 ${data.audit?.results?.[0]?.mbps || 0} Mbps`);
+          showToast((data.audit?.quick ? '小样本估算' : '下载实测') + '完成，共 ' + data.audit.testedCount + ' 条');
           await refreshState();
         }
       } catch (err) {
         showToast('带宽测速请求异常: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🚀 开始真实带宽测速';
+        btn.textContent = '🚀 测带宽';
       }
     });
 
@@ -8704,6 +8744,7 @@
         password: $('ap-password').value,
         manualSubUrl: $('ap-sub').value,
         role: $('ap-role').value,
+        billingCycle: $('ap-billing-cycle')?.value || 'auto',
         costProtect: Boolean($('ap-cost-protect')?.checked),
         customExpireDate: $('ap-expire').value,
         notes: $('ap-notes').value,
@@ -10290,11 +10331,19 @@
         const pinCnt =
           Object.entries(purityDraft.categories || {}).filter(([k, t]) => t === 'PIN' && purityDraft.categoryPins?.[k]).length +
           (purityDraft.customRules || []).filter((x) => x.tier === 'PIN' && x.pinNode).length;
+        const aiScopeCnt = Array.isArray(appState?.settings?.routing?.aiPreferredAirports)
+          ? appState.settings.routing.aiPreferredAirports.filter(Boolean).length
+          : 0;
+        const scopeHint = aiScopeCnt > 0
+          ? (purityDraft.autoSyncVerifiedResidential
+              ? ` · 已开启跨订阅收录真家宽`
+              : ` · T1 严格锁定在已选 ${aiScopeCnt} 家 AI/家宽订阅内`)
+          : '';
         if (purityDraft.enabled) {
           modeBanner.style.background = 'rgba(5,150,105,0.12)';
           modeBanner.style.borderColor = 'rgba(5,150,105,0.38)';
           modeBanner.style.color = '#047857';
-          modeBanner.textContent = `当前：T1/T2/T3 单节点分级已生效${pinCnt > 0 ? ` + ${pinCnt} 项指定节点锁定` : ''}`;
+          modeBanner.textContent = `当前：T1/T2/T3 单节点分级已生效${scopeHint}${pinCnt > 0 ? ` + ${pinCnt} 项指定节点锁定` : ''}`;
         } else {
           modeBanner.style.background = 'rgba(105,80,184,0.08)';
           modeBanner.style.borderColor = 'rgba(105,80,184,0.24)';
@@ -10415,6 +10464,152 @@
     $('chk-purity-enabled')?.addEventListener('change', () => savePurityConfig(true));
     $('chk-purity-auto-res')?.addEventListener('change', () => savePurityConfig(true));
     $('btn-purity-save')?.addEventListener('click', () => savePurityConfig(true));
+
+    // === 🧭 智能订阅特征体检与策略分工梳理弹窗逻辑 ===
+    const advisorDialog = $('strategy-advisor-dialog');
+    let lastAdvisorItems = [];
+    const ADVISOR_ROLE_OPTIONS = [
+      { v: 'monthly_main,bulk_download', label: '大流量主力 + 下载' },
+      { v: 'monthly_main', label: '包月主力 / 辅助' },
+      { v: 'unlimited_main', label: '不限流主力' },
+      { v: 'unlimited_main,residential_all', label: '不限流 + 真家宽' },
+      { v: 'residential_ai_only', label: '真家宽 · 专供 AI' },
+      { v: 'residential_all', label: '真家宽 · AI+风控' },
+      { v: 'ai_vip', label: 'AI 专属辅助' },
+      { v: 'bulk_download', label: '下载专用' },
+      { v: 'backup_never_expire', label: '长期不限时备用' },
+    ];
+    function advisorRoleSig(roles) {
+      const sorted = [...new Set(Array.isArray(roles) ? roles : [])].sort().join(',');
+      const match = ADVISOR_ROLE_OPTIONS.find((o) => o.v.split(',').sort().join(',') === sorted);
+      return match ? match.v : (Array.isArray(roles) && roles[0] ? roles[0] : 'monthly_main');
+    }
+    async function openStrategyAdvisorModal() {
+      if (!advisorDialog) return;
+      const sumBar = $('advisor-summary-bar');
+      const listEl = $('advisor-items-list');
+      const autoChk = $('chk-advisor-enable-autosync');
+      if (sumBar) sumBar.textContent = '正在分析各订阅剩余流量、到期周期与四源家宽实测特征...';
+      if (listEl) listEl.innerHTML = '';
+      if (!advisorDialog.open && typeof advisorDialog.showModal === 'function') advisorDialog.showModal();
+      try {
+        const data = await api('/api/strategy/advisor');
+        if (!data || !data.ok) throw new Error(data?.error || '获取策略诊断失败');
+        lastAdvisorItems = Array.isArray(data.items) ? data.items : [];
+        if (sumBar) {
+          sumBar.innerHTML = [
+            `<span style="font-weight:800;">已启用 ${data.totalEnabled} 家订阅</span>`,
+            `<span style="padding:2px 8px;border-radius:999px;background:${data.misconfigCount > 0 ? 'rgba(220,38,38,0.12)' : 'rgba(5,150,105,0.12)'};color:${data.misconfigCount > 0 ? '#dc2626' : '#047857'};font-weight:700;">配反提醒 ${data.misconfigCount} 家</span>`,
+            `<span style="padding:2px 8px;border-radius:999px;background:rgba(5,150,105,0.12);color:#047857;font-weight:700;">实测真家宽 ${data.totalVerifiedRes} 条</span>`,
+            `<span style="padding:2px 8px;border-radius:999px;background:${data.totalFakeRes > 0 ? 'rgba(217,119,6,0.15)' : 'rgba(100,116,139,0.12)'};color:${data.totalFakeRes > 0 ? '#b45309' : 'var(--muted)'};font-weight:700;">伪家宽预警 ${data.totalFakeRes} 条</span>`,
+          ].join('');
+        }
+        if (autoChk) {
+          autoChk.checked = Boolean(data.recommendAutoSyncVerifiedRes || data.autoSyncCurrentlyOn);
+        }
+        if (!lastAdvisorItems.length) {
+          if (listEl) listEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:0.82rem;">暂无已启用订阅，请先导入订阅后再使用策略梳理。</div>';
+          return;
+        }
+        if (listEl) {
+          listEl.innerHTML = lastAdvisorItems.map((it) => {
+            const quotaTxt = it.isUnlimited
+              ? '不限量'
+              : (it.totalGb > 0 ? `余 ${it.remGb >= 0 ? it.remGb.toFixed(1) : '?'}G / ${it.totalGb.toFixed(0)}G` : '未知余量');
+            const daysTxt = it.daysLeft != null ? `剩 ${it.daysLeft} 天` : (it.hasExpireHeader ? '已到期' : '未返到期日');
+            const gradeBadge = it.grade
+              ? `<span style="padding:1px 6px;border-radius:6px;background:rgba(105,80,184,0.12);color:#5b21b6;font-size:0.69rem;font-weight:700;">${escapeHtml(it.grade)}级 ${it.bestScore}分</span>`
+              : `<span style="padding:1px 6px;border-radius:6px;background:rgba(148,163,184,0.16);color:var(--muted);font-size:0.69rem;font-weight:600;">未测纯净度</span>`;
+            const resBadge = (it.verifiedResCount > 0 || it.fakeResCount > 0)
+              ? `<span style="font-size:0.7rem;color:var(--text);font-weight:600;">真家宽:${it.verifiedResCount} · 伪家宽:${it.fakeResCount}</span>`
+              : '';
+            const warnHtml = (Array.isArray(it.warnings) && it.warnings.length > 0)
+              ? it.warnings.map((w) => `<span style="padding:1px 7px;border-radius:6px;background:rgba(220,38,38,0.11);color:#dc2626;border:1px solid rgba(220,38,38,0.3);font-size:0.69rem;font-weight:700;">${escapeHtml(w)}</span>`).join('')
+              : '';
+            const recVal = advisorRoleSig(it.recommendedRoles);
+            const roleOpts = ADVISOR_ROLE_OPTIONS.map((o) => `<option value="${o.v}"${o.v === recVal ? ' selected' : ''}>${o.label}</option>`).join('');
+            const cycleStyle = it.needsCycleConfirm
+              ? 'border:1.5px solid #d97706;background:rgba(245,158,11,0.1);color:var(--text);'
+              : 'border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);';
+            return `<div style="border:1px solid ${it.warnings?.length ? 'rgba(220,38,38,0.32)' : 'var(--card-border)'};background:var(--input-bg);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-width:0;">
+                  <input type="checkbox" data-adv-chk="${escapeAttr(it.id)}"${it.hasDiff ? ' checked' : ''} />
+                  <strong style="font-size:0.86rem;color:var(--text);">${escapeHtml(it.name)}</strong>
+                  <span style="padding:1px 7px;border-radius:6px;background:rgba(2,132,199,0.12);color:#0369a1;font-size:0.69rem;font-weight:700;">${escapeHtml(it.profileTag)}</span>
+                  ${gradeBadge}
+                </label>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:0.72rem;color:var(--muted);">
+                  <span>${escapeHtml(quotaTxt)}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(daysTxt)}</span>
+                  ${resBadge ? `<span>·</span>${resBadge}` : ''}
+                </div>
+              </div>
+              ${warnHtml ? `<div style="display:flex;flex-wrap:wrap;gap:5px;">${warnHtml}</div>` : ''}
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <span style="font-size:0.72rem;color:var(--muted);">计费周期:</span>
+                <select data-adv-cycle="${escapeAttr(it.id)}" style="padding:4px 7px;border-radius:7px;font-size:0.74rem;${cycleStyle}">
+                  <option value="auto"${it.recommendedBillingCycle === 'auto' ? ' selected' : ''}>自动识别</option>
+                  <option value="monthly_reset"${it.recommendedBillingCycle === 'monthly_reset' ? ' selected' : ''}>包月 / 周期重置</option>
+                  <option value="never_expire"${it.recommendedBillingCycle === 'never_expire' ? ' selected' : ''}>长期 / 不限时买断</option>
+                </select>
+                <span style="font-size:0.72rem;color:var(--muted);">推荐分工:</span>
+                <select data-adv-role="${escapeAttr(it.id)}" style="padding:4px 7px;border-radius:7px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:0.74rem;font-weight:700;">${roleOpts}</select>
+                ${it.needsCycleConfirm ? '<span style="font-size:0.69rem;color:#b45309;font-weight:700;">未返到期日，请确认周期</span>' : ''}
+              </div>
+              <div style="font-size:0.72rem;color:var(--muted);line-height:1.45;">${escapeHtml(it.reason || '')}</div>
+            </div>`;
+          }).join('');
+        }
+      } catch (err) {
+        if (sumBar) sumBar.textContent = `获取诊断失败：${err.message}`;
+      }
+    }
+    $('btn-open-strategy-advisor')?.addEventListener('click', openStrategyAdvisorModal);
+    $('btn-advisor-close-x')?.addEventListener('click', () => advisorDialog?.close());
+    $('btn-advisor-cancel')?.addEventListener('click', () => advisorDialog?.close());
+    $('btn-advisor-apply')?.addEventListener('click', async () => {
+      const btn = $('btn-advisor-apply');
+      const items = [];
+      for (const it of lastAdvisorItems) {
+        const chk = advisorDialog?.querySelector(`input[data-adv-chk="${it.id}"]`);
+        if (!chk || !chk.checked) continue;
+        const cycleSel = advisorDialog.querySelector(`select[data-adv-cycle="${it.id}"]`);
+        const roleSel = advisorDialog.querySelector(`select[data-adv-role="${it.id}"]`);
+        const roles = String(roleSel?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+        items.push({
+          id: it.id,
+          roles,
+          billingCycle: cycleSel?.value || it.recommendedBillingCycle || 'auto',
+          priority: it.recommendedPriority,
+          costProtect: it.recommendedCostProtect,
+        });
+      }
+      const enableAutoSyncVerifiedRes = Boolean($('chk-advisor-enable-autosync')?.checked);
+      if (!items.length && !enableAutoSyncVerifiedRes) {
+        showToast('请至少勾选一项订阅策略调整或开启真家宽收录');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '正在应用并重聚合...'; }
+      try {
+        const r = await api('/api/strategy/advisor/apply', {
+          method: 'POST',
+          body: JSON.stringify({ items, enableAutoSyncVerifiedRes }),
+        });
+        if (r && r.ok) {
+          advisorDialog?.close();
+          showToast(`已应用 ${r.updatedCount} 家订阅分工并重聚合，请去代理客户端点一次「更新订阅」生效`);
+          await loadState();
+        } else {
+          showToast(r?.error || '应用失败');
+        }
+      } catch (err) {
+        showToast('应用失败: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '一键应用已选策略并重聚合'; }
+      }
+    });
     let purityPollTimer = null;
     function stopPurityPolling() {
       if (purityPollTimer) { clearInterval(purityPollTimer); purityPollTimer = null; }
@@ -15360,5 +15555,116 @@
 
   </script>
   <script src="/i18n.js" defer></script>
+<style>
+#am-health{box-sizing:border-box;width:min(1120px,96vw);max-width:96vw;max-height:90vh;padding:22px;border:1px solid #8899ac55;border-radius:18px;color:var(--text,#e5ecf8);background:var(--card,#162236);box-shadow:0 18px 70px #0004}
+#am-health::backdrop{background:#10192c88;backdrop-filter:blur(4px)}
+#am-health .ah-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#am-health h2{font-size:19px;margin:0 auto 0 0}
+#am-health :is(input,select,button){background:transparent;color:inherit;font:inherit;font-size:13px;padding:7px 11px;border:1px solid #879cb977;border-radius:9px}
+#am-health button{cursor:pointer}#am-health button:hover{background:#669cff30}
+#am-health option{color:#162236;background:white}
+#am-health .ah-wrap{overflow:auto;max-height:48vh;border:1px solid #8398b344;border-radius:12px}
+#am-health table{font-size:12px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#am-health :is(th,td){padding:10px;text-align:left;white-space:nowrap;border-bottom:1px solid #8499aa25}
+#am-health th{background:#24354d;color:#fff;position:sticky;top:0;z-index:1}
+#am-health td:nth-child(3){white-space:normal;min-width:140px;overflow-wrap:anywhere}
+#am-health tr:hover{background:#669cff12}
+#am-health .ah-note{font-size:12px;line-height:1.65;margin:10px 0;opacity:.85}
+#am-health pre{max-height:22vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.8 monospace}
+#am-health summary{cursor:pointer;font-size:14px;margin:12px 0}
+#am-health [data-warn="yes"]{color:#db8315;font-weight:600}
+#am-health .ah-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}
+#am-health .ah-metric{padding:12px 14px;background:#6289e410;border:1px solid #8398b344;border-radius:12px;font-size:12px}
+#am-health .ah-metric b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin-bottom:3px}
+#am-health details{border-top:1px solid #8398b344;margin:10px 0}
+#am-health summary{font-weight:600}
+#am-health #ah-events{max-height:28vh}
+#am-health #ah-events summary{font-size:12px}
+@media(max-width:640px){#am-health{padding:12px}#am-health .ah-cards{grid-template-columns:1fr 1fr}#am-health h2{width:100%}}
+</style>
+<dialog id="am-health" aria-labelledby="ah-title">
+ <div class="ah-bar"><h2 id="ah-title">实时分流与日志</h2><button id="ah-check">检测 T1 并更新 AI 分流</button><button id="ah-refresh">刷新快照</button><button id="ah-close">关闭</button></div>
+ <div class="ah-cards" id="ah-cards"></div>
+ <details id="ah-monitor"><summary>订阅变化与线路检查</summary>
+  <div id="ah-watch" class="ah-note"></div>
+  <div class="ah-wrap"><table><thead><tr><th>机场</th><th>状态</th><th>缓存节点</th><th>跳过证书校验</th><th>历史 CN 出口</th><th>未测或已过期</th><th>最近同步</th></tr></thead><tbody id="ah-sources"></tbody></table></div>
+  <pre id="ah-events"></pre>
+  <p class="ah-note">节点名中的倍率指计费，标称带宽不代表实测速率。入口 CDN、出口地区与服务识别地区独立判断。历史 CN 仅是出口记录，不能确定网站当前判区。登录前优先使用证书校验开启且近期验证过的线路。</p>
+ </details>
+ <div class="ah-bar"><input id="ah-search" placeholder="搜索软件、节点或策略组" aria-label="搜索软件、节点或策略组"><span id="ah-status" role="status"></span></div>
+ <div class="ah-note" id="ah-probe" role="status">检测会通过 T1 节点访问三个服务首页并重建分流，结果用于 24 小时内选路，不代表登录成功。</div>
+ <div class="ah-wrap"><table><thead><tr><th>进程</th><th>命中策略</th><th>实际出口</th><th>网络类型</th><th>历史评分</th><th>延迟 ms</th><th>下载 Mbps</th><th>连接数</th><th>收发 MiB</th></tr></thead><tbody id="ah-rows"></tbody></table></div>
+ <p class="ah-note">按活动连接统计，最多显示流量最高的 300 行。旧连接可能沿用旧出口。评分超过 24 小时标为旧，悬停可看时间。延迟取内核最近一次检测，下载为近 7 天采样，非实时网速。— 表示没有数据。</p>
+ <details><summary>本次运行日志 · 最近 150 条</summary><div class="ah-bar"><select id="ah-level" aria-label="日志筛选"><option>全部</option><option>警告与错误</option><option>分流与测速</option></select><input id="ah-key" placeholder="搜索日志" aria-label="搜索日志"></div><pre id="ah-log"></pre></details>
+</dialog>
+<script>
+(() => {
+ const el=id=>document.getElementById(id), dialog=el('am-health');
+ let data={rows:[],logs:[]};
+ function monitor(){
+   const enabled=(data.sources||[]).filter(x=>x.enabled);
+   const sum=k=>enabled.reduce((n,x)=>n+x[k],0);
+   const cards=el('ah-cards');cards.replaceChildren();
+   const events=data.changes||[];
+   for(const [value,label,warning] of [[sum('count'),'启用订阅 · 去重前',false],[sum('insecure'),'跳过证书校验',true],[sum('cn'),'历史 CN 出口',true],[events[0]?.total||0,'最近一次变更条数',false]]){
+     const box=document.createElement('div'),num=document.createElement('b');
+     box.className='ah-metric';num.textContent=value||0;num.dataset.warn=warning&&value?'yes':'no';
+     box.append(num,label);cards.append(box);
+   }
+   el('ah-watch').textContent=(data.auto?.enabled?'每 '+data.auto.intervalMinutes+' 分钟检查已启用订阅':'定时刷新未启用')+' · 仅在同步时发现变化。测速需手动启动。保留最近 30 次变化，每次显示前 60 条。';
+   const tb=el('ah-sources');tb.replaceChildren();
+   for(const x of data.sources||[]){
+     const tr=tb.insertRow();
+     [x.name,x.enabled?'启用':'停用',x.count,x.insecure,x.cn,x.stale,x.at?.includes('T')?new Date(x.at).toLocaleString():x.at||'—'].forEach((v,i)=>{
+       const td=tr.insertCell();td.textContent=v;if((i===3||i===4)&&v)td.dataset.warn='yes';
+     });
+   }
+   const lines=(data.slow||[]).map(n=>'连续两次测速下降 · '+n);
+   for(const e of events){
+     lines.push(new Date(e.at).toLocaleString()+'  '+e.airport+'  '+e.summary);
+     for(const c of e.changes)lines.push('  '+c.kind+'  '+[c.oldName,c.name!==c.oldName?c.name:''].filter(Boolean).join(' → ')+(c.from!==c.to?'  '+(c.from||'未标注')+' → '+(c.to||'未标注'):''));
+   }
+   el('ah-events').textContent=lines.join('\n')||'暂无变化记录。下次同步将与现有缓存比较。';
+ }
+ function paint(){
+   const term=el('ah-search').value.trim().toLowerCase();
+   const rows=data.rows.filter(r=>[r.app,r.group,r.node,r.kind].join(' ').toLowerCase().includes(term));
+   const body=el('ah-rows');body.replaceChildren();
+   for(const r of rows){
+     const tr=body.insertRow();
+     [r.app,r.group,r.node,r.kind,r.score==null?'—':r.score+(r.stale?' · 旧':''),r.delay??'—',r.mbps??'—',r.count,(r.bytes/1048576).toFixed(2)].forEach((v,i)=>{
+       const cell=tr.insertCell();cell.textContent=v;
+       if(i===4&&r.score!=null){cell.title=r.checked?new Date(r.checked).toLocaleString():'无检测时间';cell.dataset.warn=r.stale?'yes':'no'}
+     });
+   }
+   if(!rows.length){const cell=body.insertRow().insertCell();cell.colSpan=9;cell.textContent='没有匹配的活动连接'}
+   const level=el('ah-level').selectedIndex,key=el('ah-key').value.toLowerCase();
+   el('ah-log').textContent=data.logs.filter(x=>x.toLowerCase().includes(key)&&[/.*/,/警告|失败|错误|异常|超时|⚠|✖/,/分流|聚合|测速|体检/][level].test(x)).reverse().join('\n')||'暂无匹配日志';
+ }
+ async function refresh(){
+   const status=el('ah-status');status.textContent='正在读取内核…';el('ah-refresh').disabled=true;
+   try{
+     const res=await fetch('/api/route-health',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+     const result=await res.json();if(!result.ok)throw Error(result.error||'读取失败');
+     data=result;status.dataset.warn=data.drift?.length?'yes':'no';
+     status.textContent=new Date().toLocaleTimeString()+' · '+(data.drift==null?'缺少聚合文件':data.drift.length?'需刷新订阅：'+data.drift.join('、'):'重点策略组一致');
+   }catch(e){data={rows:[],logs:[]};status.textContent='无法读取快照，请检查后台和代理内核。'}
+   finally{el('ah-refresh').disabled=false;monitor();paint()}
+ }
+ el('am-health-open').onclick=()=>{dialog.showModal();refresh()};
+ el('ah-check').onclick=async()=>{
+   const b=el('ah-check'),note=el('ah-probe');b.disabled=true;note.textContent='正在检测三个服务，请稍候…';
+   try{
+     const r=await fetch('/api/check-ai-routes',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+     const v=await r.json();if(!v.ok)throw Error(v.error);
+     note.textContent='共 '+v.total+' 条 · ChatGPT / Claude / Gemini 可达数 '+v.counts.join(' / ')+'。仅为 HTTP 连通性，未验证登录。';
+     await refresh();
+   }catch(e){note.textContent='检测未完成：'+e.message}
+   finally{b.disabled=false}
+ };
+ el('ah-close').onclick=()=>dialog.close();el('ah-refresh').onclick=refresh;
+ for(const id of ['ah-search','ah-level','ah-key'])el(id).oninput=paint;
+})();
+</script>
 </body>
 </html>
