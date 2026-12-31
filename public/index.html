@@ -5885,7 +5885,7 @@
                 <input type="checkbox" id="chk-purity-enabled" />
                 <span>启用分级</span>
               </label>
-              <button type="button" id="btn-purity-scan-new" class="btn btn-sm" style="display:none;padding:4px 10px;font-size:0.74rem;background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-weight:700;" title="一次性导入多家新机场或重置节点后，点此仅快测新增/未测节点并自动并入全池排序（测完自动消失）">仅测新增</button>
+              <button type="button" id="btn-purity-scan-new" class="btn btn-sm" style="display:none;padding:4px 10px;font-size:0.74rem;background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-weight:700;" title="一次性导入多家新机场或重置节点后，点此仅快测新增/未测节点并自动并入全池排序（测完自动消失）">新增及过期</button>
               <select id="sel-purity-scope" style="padding:4px 7px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:0.73rem;max-width:140px;" title="选择扫描范围：默认全池，或仅针对某一家指定机场快速重测">
                 <option value="ALL">范围：全部机场</option>
               </select>
@@ -6632,11 +6632,11 @@
     </div>
     <p id="post-import-desc" style="margin:0 0 10px 0;font-size:0.84rem;line-height:1.55;color:var(--text);"></p>
     <div style="padding:8px 11px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--card-border);font-size:0.75rem;line-height:1.5;color:var(--muted);margin-bottom:14px;">
-      💡 若还要继续导入多家机场，建议先点「继续导入，稍后一起测」；全部导完并在 FlClash 点一次「更新订阅」后，再点「仅测新增」一次测完省时 80%+。
+      💡 若还要继续导入多家机场，建议先点「继续导入，稍后一起测」；全部导完并在 FlClash 点一次「更新订阅」后，再点「新增及过期」一次测完省时 80%+。
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
       <button type="button" id="btn-post-import-later" class="btn btn-gray btn-sm" style="padding:7px 13px;font-size:0.8rem;">继续导入，稍后一起测</button>
-      <button type="button" id="btn-post-import-scan" class="btn btn-blue btn-sm" style="padding:7px 14px;font-size:0.8rem;font-weight:700;">🚀 立即仅测新增节点</button>
+      <button type="button" id="btn-post-import-scan" class="btn btn-blue btn-sm" style="padding:7px 14px;font-size:0.8rem;font-weight:700;">🚀 立即新增及过期节点</button>
     </div>
   </dialog>
 
@@ -7195,7 +7195,7 @@
       if ($('btn-purity-scan-new') && typeof data.purityUntestedCount === 'number') {
         const uCnt = data.purityUntestedCount;
         $('btn-purity-scan-new').style.display = uCnt > 0 ? '' : 'none';
-        $('btn-purity-scan-new').textContent = `仅测新增 (${uCnt})`;
+        $('btn-purity-scan-new').textContent = `新增及过期 (${uCnt})`;
       }
       const scopeSel = $('sel-purity-scope');
       if (scopeSel) {
@@ -10300,7 +10300,7 @@
       const list = Array.isArray(g?.unloadedAirports) ? g.unloadedAirports : [];
       if (g && g.mihomoOnline && list.length > 0 && Number(g.unloadedNewCount || 0) > 0) {
         const names = list.map((a) => `${a.name}(${a.unloadedCount}节点)`).join('、');
-        txt.textContent = `检测到 ${list.length} 个机场有新增/更新节点（${names}，共 ${g.unloadedNewCount} 节点）尚未载入代理客户端，测速与纯净度暂无法测到它们；请先去 FlClash 等客户端点一次「更新订阅」，再点「仅测新增」！`;
+        txt.textContent = `检测到 ${list.length} 个机场有新增/更新节点（${names}，共 ${g.unloadedNewCount} 节点）尚未载入代理客户端，测速与纯净度暂无法测到它们；请先去 FlClash 等客户端点一次「更新订阅」，再点「新增及过期」！`;
         box.style.display = 'flex';
       } else {
         box.style.display = 'none';
@@ -10396,7 +10396,7 @@
           if (unlCnt > 0) {
             chipsHtml.push(`<span style="padding:2px 8px;border-radius:7px;border:1px dashed rgba(217,119,6,0.6);background:rgba(245,158,11,0.13);color:#b45309;font-weight:700;" title="该新增机场尚未载入代理客户端，请先去 FlClash 点一次「更新订阅」再测">待更新订阅 · ${escapeHtml(ap.name)} (${unlCnt}节点)</span>`);
           } else if (aggCnt > 0) {
-            chipsHtml.push(`<span style="padding:2px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.5);background:rgba(105,80,184,0.1);color:#5b21b6;font-weight:700;" title="点击上方「仅测新增」快速检测该机场纯净度">待测 · ${escapeHtml(ap.name)} (${aggCnt}节点)</span>`);
+            chipsHtml.push(`<span style="padding:2px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.5);background:rgba(105,80,184,0.1);color:#5b21b6;font-weight:700;" title="点击上方「新增及过期」快速检测该机场纯净度">待测 · ${escapeHtml(ap.name)} (${aggCnt}节点)</span>`);
           }
         }
         if (chipsHtml.length > 0) apSumBox.innerHTML = chipsHtml.join('');
@@ -10637,7 +10637,7 @@
           btnNew.disabled = false;
           if (typeof untestedCount === 'number') {
             btnNew.style.display = untestedCount > 0 ? '' : 'none';
-            btnNew.textContent = `仅测新增 (${untestedCount})`;
+            btnNew.textContent = `新增及过期 (${untestedCount})`;
           }
         }
       }
@@ -10663,7 +10663,7 @@
               showToast(st.progress.lastMessage);
             } else if (unlAps.length > 0) {
               const nm = unlAps.map((a) => a.name).join('、');
-              showToast(`扫描完成；另有新机场「${nm}」尚未载入客户端，请去 FlClash 点「更新订阅」再点「仅测新增」`);
+              showToast(`扫描完成；另有新机场「${nm}」尚未载入客户端，请去 FlClash 点「更新订阅」再点「新增及过期」`);
             } else if (st.summary && st.summary.total > 0) {
               showToast(`纯净度扫描完成：已并入全池排序，共 ${st.summary.total} 节点 (T1极净 ${st.summary.t1Count} / T2洁净 ${st.summary.t2Count} / T3高速 ${st.summary.t3Count})`);
             }
@@ -10701,13 +10701,13 @@
       const scanBtn = $('btn-post-import-scan');
       if (titleEl) titleEl.textContent = `✨ 「${airportName || '新机场'}」已导入完成`;
       if (descEl) descEl.textContent = `当前共有 ${untested} 个新增待测节点。若使用 FlClash 等代理客户端，请先在客户端点一次「更新订阅」载入新节点，再点下方按钮仅测这批新增节点的 IP 纯净度并自动并入全池排序。`;
-      if (scanBtn) scanBtn.textContent = `🚀 立即仅测新增 (${untested})`;
+      if (scanBtn) scanBtn.textContent = `🚀 立即新增及过期 (${untested})`;
       if (!modal.open) modal.showModal();
     }
     $('btn-post-import-x')?.addEventListener('click', () => $('am-post-import-modal')?.close());
     $('btn-post-import-later')?.addEventListener('click', () => {
       $('am-post-import-modal')?.close();
-      showToast('已记下待测新增节点，全部导完后去代理客户端点一次「更新订阅」，再到「解锁体检 -> 仅测新增」一次测完');
+      showToast('已记下待测新增节点，全部导完后去代理客户端点一次「更新订阅」，再到「解锁体检 -> 新增及过期」一次测完');
     });
     $('btn-post-import-scan')?.addEventListener('click', () => {
       $('am-post-import-modal')?.close();
@@ -10729,7 +10729,7 @@
           const left = Number(st.syncGap?.unloadedNewCount || 0);
           showToast(left > 0
             ? `客户端仍未载入这 ${left} 个新节点，请确认已在 FlClash 中点击「更新订阅」`
-            : '已检测到新机场全部载入客户端！现在可直接点「仅测新增」快速测出评分');
+            : '已检测到新机场全部载入客户端！现在可直接点「新增及过期」快速测出评分');
         }
       } finally {
         btn.disabled = false;
@@ -11029,7 +11029,7 @@
         if (unlCnt > 0) {
           pendingChips.push(`<span title="该新增机场尚未载入代理客户端，请先去 FlClash 点「更新订阅」再测" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(217,119,6,0.58);background:rgba(245,158,11,0.12);color:#b45309;font-weight:700;"><span>待客户端更新订阅</span><span>${escapeHtml(a.name)}</span><span style="opacity:0.8;font-weight:500;">(${unlCnt}节点)</span></span>`);
         } else {
-          pendingChips.push(`<span title="点击「仅测新增」或「全池纯净度联合评估」获取评分" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.48);background:rgba(105,80,184,0.09);color:#5b21b6;font-weight:700;"><span>待测</span><span>${escapeHtml(a.name)}</span></span>`);
+          pendingChips.push(`<span title="点击「新增及过期」或「全池纯净度联合评估」获取评分" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(105,80,184,0.48);background:rgba(105,80,184,0.09);color:#5b21b6;font-weight:700;"><span>待测</span><span>${escapeHtml(a.name)}</span></span>`);
         }
       }
       if (pendingChips.length > 0) {
@@ -15586,6 +15586,7 @@
  <div class="ah-bar"><h2 id="ah-title">实时分流与日志</h2><button id="ah-check">检测 T1 并更新 AI 分流</button><button id="ah-refresh">刷新快照</button><button id="ah-close">关闭</button></div>
  <div class="ah-cards" id="ah-cards"></div>
  <details id="ah-monitor"><summary>订阅变化与线路检查</summary>
+  <div class="ah-bar"><label><input type="checkbox" id="ah-auto-check"> 每 24 小时自动复测过期线路</label><span class="ah-note" id="ah-auto-note">应用运行时检查，仅访问检测站点，会消耗少量流量。</span></div>
   <div id="ah-watch" class="ah-note"></div>
   <div class="ah-wrap"><table><thead><tr><th>机场</th><th>状态</th><th>缓存节点</th><th>跳过证书校验</th><th>历史 CN 出口</th><th>未测或已过期</th><th>最近同步</th></tr></thead><tbody id="ah-sources"></tbody></table></div>
   <pre id="ah-events"></pre>
@@ -15602,6 +15603,8 @@
  const el=id=>document.getElementById(id), dialog=el('am-health');
  let data={rows:[],logs:[]};
  function monitor(){
+   el('ah-auto-check').checked=!!data.autoPurity;
+   el('ah-auto-check').disabled=!data.ok;
    const enabled=(data.sources||[]).filter(x=>x.enabled);
    const sum=k=>enabled.reduce((n,x)=>n+x[k],0);
    const cards=el('ah-cards');cards.replaceChildren();
@@ -15652,6 +15655,16 @@
    finally{el('ah-refresh').disabled=false;monitor();paint()}
  }
  el('am-health-open').onclick=()=>{dialog.showModal();refresh()};
+ el('ah-auto-check').onchange=async e=>{
+   const input=e.target, note=el('ah-auto-note');
+   input.disabled=true;
+   try{
+     const res=await fetch('/api/purity/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({autoScanEnabled:input.checked,autoScanHours:24})});
+     if(!res.ok || !(await res.json()).ok)throw Error();
+     note.textContent=input.checked?'已开启，运行时每 15 分钟检查一次到期节点。':'已关闭自动复测。';
+   }catch{input.checked=!input.checked;note.textContent='保存失败，请重试。'}
+   finally{input.disabled=false}
+ };
  el('ah-check').onclick=async()=>{
    const b=el('ah-check'),note=el('ah-probe');b.disabled=true;note.textContent='正在检测三个服务，请稍候…';
    try{

@@ -1,6 +1,6 @@
 import { lineKind, freshAt, groupDrift, routeRows, redactLog, preferMeasured } from '../lib/route-health.mjs';
 import {compareNodes,skipsVerification,clearMeasurements,trend,rateLabel} from '../lib/subscription-changes.mjs';
-import { prunePurityHistory } from '../lib/purity.mjs';
+import { purityDue, prunePurityHistory } from '../lib/purity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1350,6 +1350,18 @@ test('36. 单机场复测不会删除其他机场的历史检测',()=>{
   assert.deepEqual(Object.keys(entries),['[A] current','[B] offline']);
   prunePurityHistory(entries,['[A] current']);
   assert.deepEqual(Object.keys(entries),['[A] current']);
+});
+
+test('37. 下载不允许跳过证书校验，全不合格时拒绝',()=>{
+  const members=content=>parseYamlStructure(buildAggregatedClashYaml([{name:'Test',yamlContent:'proxies:\n'+content}],{}).yaml).groupMembers.get('⬇️ 大文件下载专用').members;
+  const bad='  - { name: "JP unsafe", type: trojan, server: example.org, port: 445, password: demo, skip-cert-verify: true }';
+  assert.deepEqual(members(bad+'\n  - { name: "JP normal", type: trojan, server: example.org, port: 443, password: demo }'),['[Test] JP normal']);
+  assert.deepEqual(members(bad),['REJECT']);
+});
+test('38. 满24小时复测，缺失或异常时间立即复测',()=>{
+  const now=Date.now();
+  for(const h of [-1,23,24,25]) assert.equal(purityDue({checkedAt:new Date(now-h*3600000).toISOString()},24,now),h!==23);
+  assert.ok(purityDue({}));
 });
 
 if (process.exitCode) {
