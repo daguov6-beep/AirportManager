@@ -1,0 +1,59 @@
+<style>
+[data-am-history] .am-log-badge{font-weight:700;padding:0 6px;background:#6451c4;color:white;border-radius:8px;font-size:11px;margin-left:4px}
+#am-log{--line:#dfe2ed;--surface:#fff;--ink:#22293d;--muted:#536179;--accent:#5642bb;--tint:#eeecfd;box-sizing:border-box;max-width:none;width:min(718px,94vw);max-height:88vh;max-height:88dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 20px 65px #10193238;text-align:left;font:14px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;overscroll-behavior:contain}
+#am-log:not([open]),[data-am-history] .am-log-badge[hidden]{display:none!important}
+#am-log::backdrop{background:#15173473}
+:root[data-fl-mode=dark] #am-log,:root[data-fl-mode=amoled] #am-log{--surface:#222234;--line:#41415a;--ink:#f6f4ff;--muted:#c3c6e3;--tint:#373250;--accent:#cfc7ff}
+#am-log .am-log-header{position:sticky;top:0;padding:18px 23px 14px;background:var(--surface);border-bottom:1px solid var(--line);z-index:1}
+#am-log .am-log-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#am-log .am-log-title b{font-size:21px;color:var(--ink)}
+#am-log .am-log-title button{font:inherit;cursor:pointer;margin:0;padding:4px 13px;background:var(--tint);border:0;border-radius:8px;color:var(--accent);width:auto;height:auto;box-shadow:none}
+#am-log p{font:inherit;color:var(--muted);font-size:13px;margin:7px 0 0}
+#am-log details{padding:0;margin:0 23px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+#am-log summary{cursor:pointer;padding:15px 0;color:var(--ink);font-size:16px;font-weight:700;line-height:1.55;display:list-item}
+#am-log summary::marker{color:var(--accent)}
+#am-log small{display:block;margin:3px 0 0 18px;font-size:12px;font-weight:500;color:var(--muted)}
+#am-log ul{list-style:none;padding:0;margin:0 0 17px}
+#am-log li{display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:start;padding:6px 0;margin:0;color:var(--ink)}
+#am-log strong{color:var(--accent);background:var(--tint);border-radius:6px;text-align:center;font-size:13px;padding:1px}
+#am-log :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:540px){#am-log .am-log-header{padding:13px 15px}#am-log details{margin:0 15px}#am-log li{display:block}#am-log strong{display:inline-block;padding:0 7px;margin:0 7px 3px 0}}
+</style>
+<dialog id="am-log" data-no-i18n="1" aria-labelledby="am-log-title">
+  <div class="am-log-header">
+    <div class="am-log-title"><b id="am-log-title">更新记录</b><button type="button" id="am-log-close">关闭</button></div>
+    <p id="am-log-state" role="status">列出本次更新和最近的版本变化。</p>
+  </div>
+  @@CARDS@@
+</dialog>
+<script>
+(()=>{
+  const dialog=document.getElementById('am-log'),line=document.getElementById('am-log-state');
+  const badges=document.querySelectorAll('[data-am-history] .am-log-badge');
+  const key='am-update-history-seen',rev='@@REV@@';
+  try{if(localStorage.getItem(key)!==rev)badges.forEach(b=>b.hidden=false)}catch{}
+  let n=0;
+  async function openHistory(){
+    const seq=++n;
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+    badges.forEach(b=>b.hidden=true);
+    try{localStorage.setItem(key,rev)}catch{}
+    line.textContent='正在核对后台巡检功能…';
+    try{
+      const r=await fetch('/api/policy-checks',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
+      if(seq!==n)return;
+      if(r.status===404){line.textContent='新界面已加载，后台尚未支持新版巡检。请在电脑正常重启后再核对工作线路。';return}
+      const d=await r.json();
+      if(seq!==n)return;
+      if(!r.ok||!d.ok||d.policy?.schema!==2)throw Error();
+      line.textContent='新版巡检接口已响应。工作保护是否生效，请到工作线路查看授权和客户端回执。';
+    }catch{if(seq===n)line.textContent='后台状态未确认。仍可离线查阅这些更新，实际线路以客户端回执为准。'}
+  }
+  document.querySelectorAll('[data-am-history]').forEach(b=>b.addEventListener('click',openHistory));
+  document.getElementById('am-log-close').onclick=()=>dialog.close();
+  const route=()=>{if(location.hash==='#update-history')openHistory()};
+  dialog.onclose=()=>{n++;if(location.hash==='#update-history')history.replaceState(null,'',location.pathname+location.search)};
+  window.addEventListener('hashchange',route);route();
+})();
+</script>

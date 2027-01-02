@@ -178,7 +178,9 @@ test('1. 配置文件 JSON 与前后端脚本语法全部合法', () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'rules/config.json'), 'utf8'));
   assert.ok(cfg.broadcast && typeof cfg.broadcast.id === 'string' && cfg.broadcast.id.length > 0);
   const pol = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'rules/region_policy.json'), 'utf8'));
-  assert.ok(Array.isArray(pol.changes) && pol.changes.length > 0 && Array.isArray(pol.matrix));
+  assert.equal(pol.schema,2);
+  assert.ok(pol.sources.length && pol.products.length && pol.products.every(p=>p.regions&&p.url.startsWith('https://')));
+  assert.deepEqual(new Set(pol.products.map(p=>p.category)),new Set(['ai','store','pay','social']));
 
   for (const rel of ['public/index.html', 'web/index.html']) {
     const html = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');

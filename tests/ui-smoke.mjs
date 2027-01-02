@@ -5,6 +5,16 @@ import vm from 'node:vm';
 
 const web=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
 const desktop=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+// Both dashboard layouts must show brand marks without first contacting third parties.
+const marks=[...desktop.matchAll(/data-unlock-id="(\w+)"><span class="brand-ico-box">([^]*?)<\/span>/g)];
+const brandIds=['chatgpt','claude','gemini','copilot','cursor','antigravity','youtube','tiktok','netflix','samsungtv','twitch','spotify'];
+for(const id of brandIds){
+  const icons=marks.filter(m=>m[1]===id).map(m=>m[2]);
+  assert.equal(icons.length,2,id);
+  assert.equal(icons[0],icons[1],id);
+  assert.match(icons[0],/^<img\b[^>]*src="data:image\/(?:png|svg\+xml|x-icon);base64,[A-Za-z0-9+/=]+"/,id);
+}
+assert.equal(new Set(marks.map(m=>m[2])).size,brandIds.length);
 for(const html of [web,desktop]){
   for(const [,attrs,source] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)){
     if(!source.trim())continue;
