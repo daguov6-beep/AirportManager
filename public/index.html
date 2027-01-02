@@ -5894,6 +5894,16 @@
             </div>
           </div>
 
+          <details style="border:1px solid var(--card-border);border-radius:10px;padding:10px 12px">
+            <summary style="cursor:pointer;font-weight:700">按 IP 反查网络归属与家宽类型</summary>
+            <p style="font-size:.8rem;color:var(--muted)">点击查询后，仅将输入的公网 IPv4 地址提交给 RIPEstat、IPinfo、IPWho 和 ProxyCheck。结果不会更改节点或分流。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input id="lookup-ip" aria-label="公网 IPv4 地址" placeholder="输入公网 IPv4 地址" maxlength="15" autocomplete="off" style="flex:1;min-width:145px;padding:7px">
+              <button id="lookup-ip-run" type="button" class="btn btn-blue btn-sm">查询归属</button>
+            </div>
+            <div role="status" id="lookup-ip-result" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.81rem;line-height:1.8"></div>
+            <small>ISP 表示运营商。公开数据无法确认是否接入住宅、是否独享或能否使用 AI。</small>
+          </details>
           <div id="purity-scan-progress-wrap" style="display:none;flex-direction:column;gap:5px;padding:7px 10px;border-radius:9px;background:rgba(105,80,184,0.08);border:1px solid rgba(105,80,184,0.28);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.73rem;font-weight:700;color:var(--text);">
               <span id="purity-scan-progress-text">扫描中...</span>
@@ -10758,6 +10768,24 @@
       const sc = $('sel-purity-scope')?.value || 'ALL';
       triggerPurityScan(true, sc === 'ALL' ? '' : sc);
     });
+    async function inspectPublicIP(){
+      const btn=$('lookup-ip-run'),field=$('lookup-ip'),out=$('lookup-ip-result');
+      if(btn.disabled)return;
+      field.disabled=btn.disabled=true;
+      out.textContent='正在核对网络归属…';
+      try {
+        const result=await api('/api/purity/ip-lookup',{method:'POST',body:JSON.stringify({ip:field.value.trim()})});
+        if (!result.ok) {out.textContent=result.error || '查询失败';return;}
+        out.textContent=[result.ip+' · '+result.verdict,...result.rows.map(x=>[
+          x.name,x.asn||'暂无数据',x.prefix,x.org,x.country,x.city,x.type,
+          x.proxy==='yes'?'有代理标记':x.proxy==='no'?'未标记为代理':''
+        ].filter(Boolean).join(' · '))].join('\n');
+      } catch {out.textContent='查询暂不可用，请稍后重试。';}
+      finally {field.disabled=btn.disabled=false;}
+    }
+    $('lookup-ip-run')?.addEventListener('click',inspectPublicIP);
+    $('lookup-ip')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inspectPublicIP();}});
+    $('lookup-ip')?.addEventListener('input',()=>{$('lookup-ip-result').textContent='';});
     $('btn-purity-scan-new')?.addEventListener('click', () => triggerPurityScan(false, ''));
     $('hdr-ai-audit-toggle')?.addEventListener('click', () => {
       const card = $('card-ai-audit');

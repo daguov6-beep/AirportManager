@@ -1,3 +1,4 @@
+import {lookupAddress} from './lib/ip-lookup.mjs';
 import { lineKind, freshAt, preferMeasured, groupDrift, routeRows, redactLog } from './lib/route-health.mjs';
 import { sampleDownload } from './lib/route-speed.mjs';
 import { compareNodes, clearMeasurements, skipsVerification, trend } from './lib/subscription-changes.mjs';
@@ -8581,6 +8582,13 @@ function buildPurityPinGroups(state) {
 }
 
       // 节点纯净度智能分级分流 API（全池多源 0 断流扫描 / 实时进度 / 保存分级规则 / 锁定 T1 首选防跳 IP）
+      if (req.method === 'POST' && url.pathname === '/api/purity/ip-lookup') {
+        if (!isLoopback || isCloudMode) return sendJson(res,{ok:false,error:'仅限本机查询'},403);
+        const {ip}=await readJsonBody(req);
+        const result=await lookupAddress(ip);
+        return sendJson(res,result,result.ok ? 200 : 400);
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/purity/status') {
         const state = loadVault();
         const forceRefresh = url.searchParams.get('refresh') === '1';

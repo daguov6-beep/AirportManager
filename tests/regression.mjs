@@ -1401,6 +1401,23 @@ test('43. 仅对日常自动测速组加速复测，保留手选和AI分流',()=
   assert.equal(dailySlow(180,150),true);
 });
 
+import {lookupAddress,publicAddress} from '../lib/ip-lookup.mjs';
+test('44. IP 反查拒绝本地、保留、文档地址和网址',()=>{
+  for (const ip of ['localhost','http://example.com','1.1.1.1:80','::1','127.0.0.1','169.254.169.254','192.168.0.1','172.16.1.1','100.64.0.1','10.0.0.1','198.18.1.2','203.0.113.5','224.0.0.1']) assert.equal(publicAddress(ip),'');
+  assert.equal(publicAddress(' 1.1.1.1 '),'1.1.1.1');
+});
+const mockLookup=async(type,asn=123)=>lookupAddress('1.1.1.1',async url=>{
+  if(url.includes('ipwho.is')) return {ok:true,json:async()=>({ip:'1.1.1.1',success:true,connection:{type:'isp',asn:123}})};
+  if(url.includes('proxycheck.io')&&type) return {ok:true,json:async()=>({'1.1.1.1':{type,asn,proxy:'no'}})};
+  throw Error('offline');
+});
+const lookupSamples=await Promise.all([mockLookup(),mockLookup('Business'),mockLookup('Business',456)]);
+test('45. IP 反查容忍部分失败，区分运营商、商业网络和归属冲突',()=>{
+  assert.match(lookupSamples[0].verdict,/运营商网络，家宽未证实/);
+  assert.match(lookupSamples[1].verdict,/商业网络倾向/);
+  assert.match(lookupSamples[2].verdict,/有冲突/);
+});
+
 if (process.exitCode) {
   console.error('\n❌ 回归测试未通过，禁止部署/推送！');
 } else {
