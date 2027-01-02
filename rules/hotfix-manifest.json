@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.4+hot3",
+  "hotfixId": "3.3.4+hot4",
   "baseVersion": "3.3.4",
   "minAppVersion": "3.3.2",
-  "commitSha": "c34b2e2bb3a6d2fbba108d2065989e32054ebc54",
-  "publishedAt": "2026-12-31T14:41:35.575Z",
-  "title": "日常线路复测与订阅同步修复",
+  "commitSha": "1bcc67273d974c5991c3eb750af2e2435e2c4710",
+  "publishedAt": "2027-01-02T12:58:01.999Z",
+  "title": "公网 IP 归属与家宽反查",
   "benefits": [
-    "日常自动组连续高延迟时提前复测，校验内核实际选择",
-    "固定机场组名，修正已加载节点计数、全量测速和单机场重试状态"
+    "在纯净度面板按需查询公网 IPv4，分别展示运营商、网络类型和代理标记",
+    "不自动更改分流，单独的 ISP 标记不作为住宅证明"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +19,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "4dafc4dcb661bd5b89487a929c0ceab31c577648e6288ff16e3138115afe2898",
-      "size": 593851
+      "sha256": "5730944cd5ae35ae4353a7966d5ad569eb67f8d72a71626ce331ac3b0fd3fee4",
+      "size": 594243
     },
     {
       "path": "public/index.html",
-      "sha256": "ffea91a315e8333bf5b127101289c6ddf1abd2cb00d783f4271b2d68fd76eddc",
-      "size": 851631
+      "sha256": "43fea79f3edf9ae6c84fde8523caf386e446b2ae84aaa410edf6d1e56a73027a",
+      "size": 853865
     },
     {
       "path": "public/i18n.js",
@@ -51,6 +51,11 @@
       "path": "lib/hotfix.mjs",
       "sha256": "7cfb862727f4a8b503b5cb7b353e7f159d6c7be53f2e32682d057e933dbd37ac",
       "size": 21968
+    },
+    {
+      "path": "lib/ip-lookup.mjs",
+      "sha256": "11acae8bbe8987ef28edbe6c3a4b2816f4077b1e76ba3bea26f3ebfd4f2fca14",
+      "size": 2682
     },
     {
       "path": "lib/mihomo.mjs",
