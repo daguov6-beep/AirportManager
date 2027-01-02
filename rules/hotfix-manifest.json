@@ -1,14 +1,17 @@
 {
   "schemaVersion": 1,
-  "hotfixId": "3.3.4+hot4",
+  "hotfixId": "3.3.4+hot5",
   "baseVersion": "3.3.4",
   "minAppVersion": "3.3.2",
-  "commitSha": "1bcc67273d974c5991c3eb750af2e2435e2c4710",
-  "publishedAt": "2027-01-02T12:58:01.999Z",
-  "title": "公网 IP 归属与家宽反查",
+  "commitSha": "b5ae928dd21949d7f72e221bee34163192da0fd3",
+  "publishedAt": "2027-01-02T17:37:26.564Z",
+  "title": "工作线路、网站政策巡检与证书校验更新",
   "benefits": [
-    "在纯净度面板按需查询公网 IPv4，分别展示运营商、网络类型和代理标记",
-    "不自动更改分流，单独的 ISP 标记不作为住宅证明"
+    "为 AI、社交、店铺和收款分别锁定线路或指定备用，需单独授权、导入和核对回执。",
+    "本地查询 56 项产品与业务，桌面后台定期复查 57 个来源。公开入口响应不代表账号资格。",
+    "手选站点测试，修复部分拒绝响应被误判、旧检测覆盖线路记录和链式代理跳过证书校验的问题。",
+    "恢复 12 个离线图标，新增更新记录。网页版同步改进 YAML 导出。",
+    "部署会短暂重启管家后台，请避开重要会话。"
   ],
   "requiresRestart": true,
   "files": [
@@ -19,13 +22,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "5730944cd5ae35ae4353a7966d5ad569eb67f8d72a71626ce331ac3b0fd3fee4",
-      "size": 594243
+      "sha256": "1a7738929efcf189c922904b50858e899f67973ba66df25845ffaa95fe3b531c",
+      "size": 526027
     },
     {
       "path": "public/index.html",
-      "sha256": "43fea79f3edf9ae6c84fde8523caf386e446b2ae84aaa410edf6d1e56a73027a",
-      "size": 853865
+      "sha256": "fa8214d059837855a27cdfe570fd88b8600762dc3e73fe5f855c9510e5804b6c",
+      "size": 1199863
     },
     {
       "path": "public/i18n.js",
@@ -34,13 +37,18 @@
     },
     {
       "path": "lib/ai-memory.mjs",
-      "sha256": "50afeb4311c39c46adf31327cbd0e9b0c32818e900f7ac394576f0f727a18047",
-      "size": 10173
+      "sha256": "05aa8387612f29b1590108790caf452839111f93857b86300a708797cbda3230",
+      "size": 9662
     },
     {
       "path": "lib/chain-residential.mjs",
-      "sha256": "3577787c6a427308b52290701b216179df1b334d411ba5d3a5b0819ae2e3121b",
-      "size": 34221
+      "sha256": "0d010f7127fa32a377884a0ec11dac7000b6f36c99fa4f0f62e7377b7d1af9e1",
+      "size": 34952
+    },
+    {
+      "path": "lib/continuity.mjs",
+      "sha256": "603daf8887bf90401553f94b45e394307f6ff83f2525c19635019271c1c86c6f",
+      "size": 4893
     },
     {
       "path": "lib/globe.mjs",
@@ -49,8 +57,8 @@
     },
     {
       "path": "lib/hotfix.mjs",
-      "sha256": "7cfb862727f4a8b503b5cb7b353e7f159d6c7be53f2e32682d057e933dbd37ac",
-      "size": 21968
+      "sha256": "b8684e4ba25d19fc6dbed098c9dde7a082457f46453f2c22a66bee2e56956724",
+      "size": 27359
     },
     {
       "path": "lib/ip-lookup.mjs",
@@ -59,18 +67,28 @@
     },
     {
       "path": "lib/mihomo.mjs",
-      "sha256": "3fe53479be010aaeb8016a4c169af29d46530b56d74ab1dfb6b5492167f56d83",
-      "size": 19191
+      "sha256": "91a82024da92d82e30977358adddd155f7453d4e9541154297604b1e7fafa556",
+      "size": 19535
+    },
+    {
+      "path": "lib/policy-watch.mjs",
+      "sha256": "66d32d38f1a81e700d26b98eb4fd0d9a13c4c321fabf19bafaf876fc832b8770",
+      "size": 8320
     },
     {
       "path": "lib/purity.mjs",
-      "sha256": "2535bb6c7df8536c1c4cad6566625f16d6692ef44e955d753e67f2f9787b4223",
-      "size": 31477
+      "sha256": "b750222abdc195ba5af7303fe6ccb56de28aa5a2002d154cad049a0ad0f48213",
+      "size": 46597
     },
     {
       "path": "lib/route-health.mjs",
       "sha256": "8e7ec13c1f34fb0d16c621f0fd8ea99b1f7fffdb2e956aacfb81ddf134219e12",
       "size": 3627
+    },
+    {
+      "path": "lib/route-review.mjs",
+      "sha256": "2b6979814e3f8e4e74cb16830238e5addec1d69122afdab0d5a72d3d7f84a1bb",
+      "size": 8852
     },
     {
       "path": "lib/route-speed.mjs",
@@ -83,9 +101,29 @@
       "size": 4801
     },
     {
+      "path": "lib/site-catalog.mjs",
+      "sha256": "84743636ec10edea7f72f4fcf6908b16cbdfeb9f009cf210d231c2d5e6806b53",
+      "size": 11620
+    },
+    {
+      "path": "lib/site-check.mjs",
+      "sha256": "6722adb4834d9a9ef7a0b1dd467fd4fb6500803bacc0785e45ff0c6882c96f08",
+      "size": 16257
+    },
+    {
       "path": "lib/subscription-changes.mjs",
       "sha256": "c65faf07e4c5ad1d60465a4881e564481049c7c17cf8153803936acb1cd7630b",
       "size": 3348
+    },
+    {
+      "path": "lib/work-gateway.mjs",
+      "sha256": "6fdba6ce128b2ad35b6b7f66f53a31a5bc2158440691fc83f4f2aa65c164f204",
+      "size": 16202
+    },
+    {
+      "path": "lib/work-lines.mjs",
+      "sha256": "79dc64d70301b61590536ba11b030255f0768190a788355130cef7d293189cd3",
+      "size": 17285
     },
     {
       "path": "rules/ai_extra.yaml",
@@ -139,8 +177,8 @@
     },
     {
       "path": "rules/region_policy.json",
-      "sha256": "214ef31895045ddeb38aec0a74ecf4571ce552e9b2fefa8a1aad0d47b6a25c6f",
-      "size": 4197
+      "sha256": "d19503f538091dda16c04a137fad9c53871275b954f0b01cd0ecf26b91b91597",
+      "size": 152192
     },
     {
       "path": "rules/us_streaming.yaml",
